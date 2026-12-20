@@ -72,6 +72,10 @@ Buka ⚙ → **Mulai kalibrasi (3 menit)** → buka "Dilihat oleh" di WhatsApp �
   untuk alat bantu disabilitas terverifikasi. Pembaca Status bukan alat bantu disabilitas dan tidak mengaku sebagai
   alat bantu (`isAccessibilityTool=false`), jadi Story Analytics tidak bisa dipakai selama mode itu aktif.
   Fitur lain tetap berjalan.
+- Sejak Android 14, aplikasi bisa menandai tampilannya sebagai data sensitif (`accessibilityDataSensitive`, juga otomatis
+  untuk tampilan ber-`filterTouchesWhenObscured`). Bila WhatsApp melakukannya pada daftar penonton, Android tidak
+  memberikan isinya kepada layanan Aksesibilitas yang bukan alat bantu disabilitas. Akibatnya tidak ada penonton yang
+  tercatat dan rekaman kalibrasi tidak memuat baris penonton. Tidak ada data yang dikarang untuk menutupinya.
 
 ---
 

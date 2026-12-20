@@ -7,9 +7,9 @@ Sejak versi 1.1.0 ada juga **Story Analytics** (siapa saja yang melihat Status A
 (galeri, riwayat, dan cadangan media WhatsApp dari folder yang Anda izinkan).
 
 > **Status jujur (versi 1.1.0)**
-> - **Build & tes otomatis lolos di GitHub Actions**: kompilasi asli, 74 unit test (JVM), dan 12 uji instrumentasi di
->   **emulator Android 14** (Room + Keystore sungguhan, migrasi database 1→2, pencatatan penonton Status, media
->   sekali lihat, kueri media, dan uji UI yang membuka semua layar baru).
+> - **Build & tes otomatis lolos di GitHub Actions**: kompilasi asli, 74 unit test (JVM), dan 13 uji instrumentasi di
+>   **emulator Android 14** (Room + Keystore sungguhan, migrasi database 1→2, pencatatan penonton Status, pembacaan
+>   pohon Aksesibilitas dari tampilan sungguhan, media sekali lihat, kueri media, dan uji UI yang membuka semua layar baru).
 > - APK release ditandatangani dengan kunci yang sama seperti 1.0.0, sehingga bisa dipasang sebagai update.
 >   Manifest tetap tanpa izin INTERNET.
 > - **Belum diuji di HP sungguhan dengan WhatsApp sungguhan.** Khususnya pembaca layar "Dilihat oleh" (Story

@@ -292,3 +292,6 @@ saat aplikasi terkunci. Konsekuensinya, pencarian pertama pada arsip sangat besa
 11. Story Analytics bergantung pada susunan layar "Dilihat oleh" WhatsApp yang tidak didokumentasikan. Pembaca dibuat
     dari pola umum dan belum dicocokkan dengan WhatsApp sungguhan; gunakan mode kalibrasi bila penonton tidak tercatat.
 12. Jumlah pemutaran ulang Status, info kontak penonton selain nama/foto, dan isi media sekali lihat tidak tersedia.
+13. Android 17 dengan *Advanced Protection* aktif memblokir Aksesibilitas untuk aplikasi yang bukan alat bantu disabilitas,
+    dan sejak Android 14 tampilan yang ditandai `accessibilityDataSensitive` tidak terbaca oleh layanan seperti ini.
+    Dalam kedua kasus Story Analytics tidak bisa membaca daftar penonton.

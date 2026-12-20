@@ -10,7 +10,7 @@ Sesuai permintaan proyek, tidak ada fitur yang dinyatakan "berhasil di HP" sebel
 | Unit test JVM, logika inti + pengaturan backup dengan data simulasi (`app/src/test`) | 74 test | ✅ **Lulus di GitHub Actions** (`./gradlew testDebugUnitTest`, Kotlin 2.2.20) dan lokal. |
 | Kompilasi asli seluruh aplikasi + APK uji (`assembleDebug`, `assembleDebugAndroidTest`) | 1 build | ✅ **Lulus** di workflow *Periksa kode*. |
 | Validasi SQL Room: setiap `@Query` dijalankan ke SQLite dengan skema identik | 103 query | ✅ **Semua valid**, kolom hasil cocok dengan kelas tujuan. |
-| Instrumented test di **emulator Android 14 (API 34)**: Room + Keystore asli, migrasi, Story Analytics, sekali lihat, kueri media, uji UI semua layar baru | 12 test | ✅ **Lulus** di workflow *Periksa kode* (emulator x86_64, Google APIs). |
+| Instrumented test di **emulator Android 14 (API 34)**: Room + Keystore asli, migrasi, Story Analytics, pembaca pohon Aksesibilitas, sekali lihat, kueri media, uji UI semua layar baru | 13 test | ✅ **Lulus** di workflow *Periksa kode* (emulator x86_64, Google APIs, profil Pixel 6). |
 | Uji mandiri di aplikasi (notifikasi simulasi lewat `NotificationListenerService` sungguhan) | 6 skenario + uji layar mati | ⏳ **Belum dijalankan.** Butuh HP. |
 | Uji manual dengan WhatsApp sungguhan: arsip pesan | 12 skenario | ⏳ **Belum dijalankan.** Butuh HP + pengirim kedua. |
 | Uji manual dengan WhatsApp sungguhan: Story Analytics & Media Manager | 14 skenario | ⏳ **Belum dijalankan.** Butuh HP + penonton Status + pengirim media. |
@@ -74,6 +74,7 @@ Jalankan dengan HP (USB debugging aktif) atau emulator Android 10+:
 | `statusTanpaWaktuUnggahTidakDigabung` | tanpa waktu unggah, sesi baca berbeda = Status berbeda (tidak ditebak) |
 | `mediaSekaliLihatHanyaBuktiPenerimaan` | notifikasi "📷 Foto sekali lihat" disimpan sebagai foto **tanpa isi** dengan tanda sekali lihat |
 | `kueriMediaMenandaiFileHilangDanCadangan` | file yang tidak terlihat lagi ditandai hilang; antrean cadangan per jenis benar |
+| `PembacaLayarInstrumentedTest.pohonViewSungguhanDikenaliSebagaiDaftarPenonton` | tampilan Android sungguhan bergaya daftar "Dilihat oleh 3" dibaca lewat UiAutomation → `AccessibilityTreeReader` → `StatusScreenParser`: 3 penonton (termasuk nomor telepon), tanda suka, posisi foto, dan waktu dikenali; rekaman kalibrasi tidak memuat nama. Susunannya tiruan, bukan WhatsApp |
 | `LayarBaruUiTest.semuaLayarBaruTerbuka` | dengan data contoh: Dashboard → Izin aplikasi → Riwayat aktivitas → Status → detail + grafik → penonton → pembaca Status → Media (4 tab, dialog *Minta kirim ulang*) → Folder → Pengaturan → Pesan → Recovery, tanpa crash |
 
 ## 3. Uji mandiri di aplikasi (di HP)
