@@ -1,0 +1,10 @@
+# Jaga akhir baris tetap benar walau proyek di-commit dari Windows (core.autocrlf=true).
+* text=auto
+gradlew text eol=lf
+*.sh text eol=lf
+*.bat text eol=crlf
+*.jar binary
+*.jks binary
+*.keystore binary
+*.png binary
+*.webp binary

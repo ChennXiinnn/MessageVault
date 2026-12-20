@@ -1,0 +1,99 @@
+package com.messagevault.app
+
+import android.app.Application
+import android.net.Uri
+import com.messagevault.app.data.db.AppDatabase
+import com.messagevault.app.data.repo.ArchiveRepository
+import com.messagevault.app.data.repo.AvatarStore
+import com.messagevault.app.data.repo.BackupRepository
+import com.messagevault.app.data.repo.ChatImportManager
+import com.messagevault.app.data.repo.SettingsTableMirror
+import com.messagevault.app.data.settings.DiagnosticsRepository
+import com.messagevault.app.data.settings.PortableSettings
+import com.messagevault.app.data.settings.SettingsRepository
+import com.messagevault.app.security.AppLockManager
+import com.messagevault.app.security.CryptoManager
+import com.messagevault.app.service.CaptureProcessor
+import com.messagevault.app.service.SelfTestRunner
+import com.messagevault.app.service.WorkScheduler
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+class MessageVaultApp : Application() {
+    lateinit var container: AppContainer
+        private set
+
+    override fun onCreate() {
+        super.onCreate()
+        container = AppContainer(this)
+        container.appLock.attachToProcessLifecycle()
+        WorkScheduler.schedulePeriodic(this)
+        // Siapkan kunci enkripsi lebih awal (di latar belakang) agar status kunci cepat diketahui.
+        container.appScope.launch {
+            try {
+                container.crypto.ensureReady()
+            } catch (_: Exception) {
+                // Status kegagalan ditampilkan oleh UI lewat CryptoManager.status.
+            }
+        }
+        // Cerminkan pengaturan portabel ke tabel database app_settings (ikut diekspor ke backup).
+        container.appScope.launch {
+            container.settings.settings
+                .map { PortableSettings.encode(it) }
+                .distinctUntilChanged()
+                .collect { values ->
+                    try {
+                        withContext(Dispatchers.IO) { container.settingsMirror.sync(values) }
+                    } catch (_: Exception) {
+                        // Gagal sementara (mis. penyimpanan penuh): dicoba lagi pada perubahan berikutnya
+                        // dan selalu disinkronkan ulang tepat sebelum ekspor backup.
+                    }
+                }
+        }
+    }
+}
+
+/** Berbagi file/teks dari aplikasi lain ke MessageVault (menu "Bagikan"). */
+sealed interface IncomingShare {
+    data class ChatFile(val uri: Uri) : IncomingShare
+    data class Text(val text: String) : IncomingShare
+}
+
+/** Dependency container sederhana (tanpa framework DI) untuk seluruh aplikasi. */
+class AppContainer(val app: MessageVaultApp) {
+    val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+
+    val crypto = CryptoManager(app)
+    val settings = SettingsRepository(app)
+    val diagnostics = DiagnosticsRepository(app)
+
+    val database: AppDatabase by lazy { AppDatabase.build(app) }
+    val archive: ArchiveRepository by lazy { ArchiveRepository(database, crypto) }
+    val avatars: AvatarStore by lazy { AvatarStore(app, crypto) }
+    val capture: CaptureProcessor by lazy { CaptureProcessor(settings, archive, diagnostics, avatars) }
+    val importer: ChatImportManager by lazy { ChatImportManager(app, archive, crypto) }
+    val settingsMirror: SettingsTableMirror by lazy { SettingsTableMirror(database) }
+    val backup: BackupRepository by lazy { BackupRepository(app, database, crypto, archive, settings, settingsMirror) }
+    val selfTest: SelfTestRunner by lazy { SelfTestRunner(app, archive, settings) }
+
+    val appLock = AppLockManager(settings, appScope) { archive.clearSearchCache() }
+
+    val pendingShare = MutableStateFlow<IncomingShare?>(null)
+
+    /** Hapus seluruh arsip secara permanen + ganti kunci enkripsi. */
+    suspend fun wipeEverything() = withContext(Dispatchers.IO) {
+        archive.wipeDatabase()
+        avatars.deleteAll()
+        crypto.destroyKeys()
+        crypto.ensureReady()
+        diagnostics.resetCounters()
+        // clearAllTables() ikut mengosongkan app_settings; isi ulang dari pengaturan yang masih berlaku.
+        settingsMirror.sync(PortableSettings.encode(settings.current()))
+    }
+}

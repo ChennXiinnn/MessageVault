@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <!--
+        Kebijakan izin MessageVault:
+        - TIDAK ada izin INTERNET: seluruh data diproses dan disimpan di perangkat.
+        - TIDAK memakai Accessibility, root, READ_SMS, atau MANAGE_EXTERNAL_STORAGE.
+        - Notification Access diberikan MANUAL oleh pemilik HP di Pengaturan Android
+          (deklarasi service di bawah, tidak bisa diberikan otomatis oleh aplikasi).
+    -->
+
+    <!-- Kunci aplikasi dengan sidik jari / biometrik. -->
+    <uses-permission android:name="android.permission.USE_BIOMETRIC" />
+
+    <!-- Hanya dipakai fitur "Uji mandiri" di halaman Diagnostik; diminta saat fitur itu dibuka. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
+    <!-- Dibawa library WorkManager tetapi tidak dipakai (tidak ada foreground service). -->
+    <uses-permission
+        android:name="android.permission.FOREGROUND_SERVICE"
+        tools:node="remove" />
+
+    <!-- Android 11+: agar bisa memeriksa apakah WhatsApp terpasang & membukanya dari panduan. -->
+    <queries>
+        <package android:name="com.whatsapp" />
+        <package android:name="com.whatsapp.w4b" />
+    </queries>
+
+    <application
+        android:name=".MessageVaultApp"
+        android:allowBackup="false"
+        android:dataExtractionRules="@xml/data_extraction_rules"
+        android:fullBackupContent="@xml/backup_rules"
+        android:icon="@mipmap/ic_launcher"
+        android:label="@string/app_name"
+        android:roundIcon="@mipmap/ic_launcher_round"
+        android:supportsRtl="true"
+        android:theme="@style/Theme.MessageVault"
+        tools:targetApi="36">
+
+        <activity
+            android:name=".MainActivity"
+            android:exported="true"
+            android:launchMode="singleTask"
+            android:theme="@style/Theme.MessageVault"
+            android:windowSoftInputMode="adjustResize">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+
+            <!-- Terima file hasil "Ekspor chat" WhatsApp (dan teks) lewat menu Bagikan. -->
+            <intent-filter android:label="@string/share_target_label">
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
+                <data android:mimeType="application/zip" />
+            </intent-filter>
+        </activity>
+
+        <service
+            android:name=".service.WhatsAppNotificationListener"
+            android:exported="true"
+            android:label="@string/listener_label"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService" />
+            </intent-filter>
+        </service>
+    </application>
+</manifest>

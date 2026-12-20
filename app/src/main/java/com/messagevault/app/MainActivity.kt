@@ -1,0 +1,84 @@
+package com.messagevault.app
+
+import android.content.Intent
+import android.graphics.Color
+import android.net.Uri
+import android.os.Bundle
+import android.view.WindowManager
+import androidx.activity.SystemBarStyle
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.core.content.IntentCompat
+import androidx.fragment.app.FragmentActivity
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.messagevault.app.data.settings.ThemeMode
+import com.messagevault.app.ui.AppRoot
+import com.messagevault.app.ui.common.LocalAppContainer
+import com.messagevault.app.ui.theme.MessageVaultTheme
+
+/**
+ * Satu-satunya Activity. Turunan FragmentActivity karena BiometricPrompt membutuhkannya.
+ */
+class MainActivity : FragmentActivity() {
+
+    private val container: AppContainer
+        get() = (application as MessageVaultApp).container
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
+        if (savedInstanceState == null) handleShareIntent(intent)
+
+        setContent {
+            val settings by container.settings.settings.collectAsStateWithLifecycle(initialValue = null)
+            val dark = when (settings?.themeMode ?: ThemeMode.DARK) {
+                ThemeMode.DARK -> true
+                ThemeMode.LIGHT -> false
+                ThemeMode.SYSTEM -> isSystemInDarkTheme()
+            }
+            LaunchedEffect(dark) {
+                val style = if (dark) {
+                    SystemBarStyle.dark(Color.TRANSPARENT)
+                } else {
+                    SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT)
+                }
+                enableEdgeToEdge(statusBarStyle = style, navigationBarStyle = style)
+            }
+            val secure = settings?.secureScreen ?: true
+            LaunchedEffect(secure) {
+                if (secure) {
+                    window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+                } else {
+                    window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
+                }
+            }
+            CompositionLocalProvider(LocalAppContainer provides container) {
+                MessageVaultTheme(darkTheme = dark) {
+                    AppRoot(container = container, settings = settings)
+                }
+            }
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        handleShareIntent(intent)
+    }
+
+    /** File "Ekspor chat" atau teks yang dibagikan dari aplikasi lain. */
+    private fun handleShareIntent(intent: Intent?) {
+        if (intent?.action != Intent.ACTION_SEND) return
+        val stream: Uri? = IntentCompat.getParcelableExtra(intent, Intent.EXTRA_STREAM, Uri::class.java)
+        val text = intent.getStringExtra(Intent.EXTRA_TEXT)
+        container.pendingShare.value = when {
+            stream != null -> IncomingShare.ChatFile(stream)
+            !text.isNullOrBlank() -> IncomingShare.Text(text)
+            else -> null
+        }
+    }
+}

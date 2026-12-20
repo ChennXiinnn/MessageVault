@@ -1,0 +1,132 @@
+package com.messagevault.app.data.settings
+
+import android.content.Context
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.MutablePreferences
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.emptyPreferences
+import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.longPreferencesKey
+import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.preferencesDataStore
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
+import java.io.IOException
+
+private val Context.settingsStore: DataStore<Preferences> by preferencesDataStore(name = "settings")
+
+/** Pengaturan aplikasi disimpan di DataStore (lokal, di penyimpanan privat aplikasi). */
+class SettingsRepository(context: Context) {
+    private val store = context.applicationContext.settingsStore
+
+    private object Keys {
+        val ARCHIVING = booleanPreferencesKey("archiving_enabled")
+        val MONITOR_WA = booleanPreferencesKey("monitor_whatsapp")
+        val MONITOR_WAB = booleanPreferencesKey("monitor_whatsapp_business")
+        val RECORD_HIDDEN = booleanPreferencesKey("record_hidden_notifications")
+        val THEME = stringPreferencesKey("theme_mode")
+        val LOCK = booleanPreferencesKey("app_lock_enabled")
+        val BIOMETRIC = booleanPreferencesKey("biometric_enabled")
+        val PIN_HASH = stringPreferencesKey("pin_hash")
+        val PIN_SALT = stringPreferencesKey("pin_salt")
+        val PIN_ITER = intPreferencesKey("pin_iterations")
+        val AUTO_LOCK = intPreferencesKey("auto_lock_seconds")
+        val SECURE = booleanPreferencesKey("secure_screen")
+        val RETENTION = intPreferencesKey("retention_days")
+        val KEEP_DELETED = booleanPreferencesKey("keep_deleted_on_retention")
+        val ONBOARDING = booleanPreferencesKey("onboarding_done")
+        val PIN_FAILED = intPreferencesKey("pin_failed_attempts")
+        val PIN_LOCKOUT = longPreferencesKey("pin_lockout_until")
+    }
+
+    val settings: Flow<AppSettings> = store.data
+        .catch { e -> if (e is IOException) emit(emptyPreferences()) else throw e }
+        .map { p ->
+            val defaults = AppSettings()
+            AppSettings(
+                archivingEnabled = p[Keys.ARCHIVING] ?: defaults.archivingEnabled,
+                monitorWhatsApp = p[Keys.MONITOR_WA] ?: defaults.monitorWhatsApp,
+                monitorWhatsAppBusiness = p[Keys.MONITOR_WAB] ?: defaults.monitorWhatsAppBusiness,
+                recordHiddenNotifications = p[Keys.RECORD_HIDDEN] ?: defaults.recordHiddenNotifications,
+                themeMode = p[Keys.THEME]?.let { name -> ThemeMode.entries.firstOrNull { it.name == name } }
+                    ?: defaults.themeMode,
+                appLockEnabled = p[Keys.LOCK] ?: defaults.appLockEnabled,
+                biometricEnabled = p[Keys.BIOMETRIC] ?: defaults.biometricEnabled,
+                pinHash = p[Keys.PIN_HASH],
+                pinSalt = p[Keys.PIN_SALT],
+                pinIterations = p[Keys.PIN_ITER] ?: 0,
+                autoLockSeconds = p[Keys.AUTO_LOCK] ?: defaults.autoLockSeconds,
+                secureScreen = p[Keys.SECURE] ?: defaults.secureScreen,
+                retentionDays = p[Keys.RETENTION] ?: defaults.retentionDays,
+                keepDeletedOnRetention = p[Keys.KEEP_DELETED] ?: defaults.keepDeletedOnRetention,
+                onboardingDone = p[Keys.ONBOARDING] ?: defaults.onboardingDone,
+                pinFailedAttempts = p[Keys.PIN_FAILED] ?: 0,
+                pinLockoutUntil = p[Keys.PIN_LOCKOUT] ?: 0L
+            )
+        }
+
+    suspend fun current(): AppSettings = settings.first()
+
+    private suspend fun edit(block: (MutablePreferences) -> Unit) {
+        store.edit { block(it) }
+    }
+
+    suspend fun setArchivingEnabled(value: Boolean) = edit { it[Keys.ARCHIVING] = value }
+    suspend fun setMonitorWhatsApp(value: Boolean) = edit { it[Keys.MONITOR_WA] = value }
+    suspend fun setMonitorWhatsAppBusiness(value: Boolean) = edit { it[Keys.MONITOR_WAB] = value }
+    suspend fun setRecordHidden(value: Boolean) = edit { it[Keys.RECORD_HIDDEN] = value }
+    suspend fun setThemeMode(value: ThemeMode) = edit { it[Keys.THEME] = value.name }
+    suspend fun setAutoLockSeconds(value: Int) = edit { it[Keys.AUTO_LOCK] = value }
+    suspend fun setSecureScreen(value: Boolean) = edit { it[Keys.SECURE] = value }
+    suspend fun setRetention(days: Int, keepDeleted: Boolean) = edit {
+        it[Keys.RETENTION] = days
+        it[Keys.KEEP_DELETED] = keepDeleted
+    }
+    suspend fun setOnboardingDone(value: Boolean) = edit { it[Keys.ONBOARDING] = value }
+    suspend fun setBiometricEnabled(value: Boolean) = edit { it[Keys.BIOMETRIC] = value }
+
+    suspend fun setAppLockEnabled(value: Boolean) = edit {
+        it[Keys.LOCK] = value
+        if (!value) it[Keys.BIOMETRIC] = false
+    }
+
+    suspend fun savePin(hash: String, salt: String, iterations: Int) = edit {
+        it[Keys.PIN_HASH] = hash
+        it[Keys.PIN_SALT] = salt
+        it[Keys.PIN_ITER] = iterations
+        it[Keys.PIN_FAILED] = 0
+        it[Keys.PIN_LOCKOUT] = 0L
+    }
+
+    suspend fun clearPin() = edit {
+        it.remove(Keys.PIN_HASH)
+        it.remove(Keys.PIN_SALT)
+        it.remove(Keys.PIN_ITER)
+        it[Keys.LOCK] = false
+        it[Keys.BIOMETRIC] = false
+        it[Keys.PIN_FAILED] = 0
+        it[Keys.PIN_LOCKOUT] = 0L
+    }
+
+    suspend fun recordPinAttempt(failedAttempts: Int, lockoutUntil: Long) = edit {
+        it[Keys.PIN_FAILED] = failedAttempts
+        it[Keys.PIN_LOCKOUT] = lockoutUntil
+    }
+
+    /** Menerapkan pengaturan portabel hasil restore backup. Pengaturan keamanan tidak pernah disentuh. */
+    suspend fun applyPortable(update: PortableSettings.Update) = edit { p ->
+        update.archivingEnabled?.let { p[Keys.ARCHIVING] = it }
+        update.monitorWhatsApp?.let { p[Keys.MONITOR_WA] = it }
+        update.monitorWhatsAppBusiness?.let { p[Keys.MONITOR_WAB] = it }
+        update.recordHiddenNotifications?.let { p[Keys.RECORD_HIDDEN] = it }
+        update.themeMode?.let { p[Keys.THEME] = it.name }
+        update.autoLockSeconds?.let { p[Keys.AUTO_LOCK] = it }
+        update.secureScreen?.let { p[Keys.SECURE] = it }
+        update.retentionDays?.let { p[Keys.RETENTION] = it }
+        update.keepDeletedOnRetention?.let { p[Keys.KEEP_DELETED] = it }
+    }
+}

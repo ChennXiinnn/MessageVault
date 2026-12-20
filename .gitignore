@@ -1,0 +1,20 @@
+*.iml
+.gradle/
+/local.properties
+/.idea/
+.DS_Store
+/build/
+/app/build/
+/captures/
+.externalNativeBuild/
+.cxx/
+*.apk
+*.aab
+
+# Kunci tanda tangan & kata sandinya JANGAN pernah di-commit.
+keystore.properties
+*.jks
+*.keystore
+*.p12
+# Pengecualian: keystore buatan GitHub Actions, terenkripsi; password-nya hanya ada di GitHub Secrets.
+!signing/github-release.p12

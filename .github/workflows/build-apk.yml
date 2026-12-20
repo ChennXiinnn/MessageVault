@@ -1,0 +1,201 @@
+# Membangun APK MessageVault di server GitHub lalu menaruhnya di halaman Releases.
+#
+# Pemicu: push tag "v*" (mis. v1.0.0), atau tombol "Run workflow" di tab Actions.
+#
+# Tanda tangan (cukup SATU secret):
+#   MV_KEYSTORE_PASSWORD  = password buatan Anda sendiri (min. 8 karakter).
+#   Build pertama membuat keystore otomatis, terenkripsi dengan password itu, lalu menyimpannya di
+#   signing/github-release.p12. Build berikutnya memakai keystore yang sama, sehingga APK baru selalu
+#   bisa dipasang sebagai UPDATE tanpa menghapus arsip. Password hanya ada di GitHub Secrets.
+#   Opsional: MV_KEYSTORE_BASE64 (+ MV_KEY_ALIAS, MV_KEY_PASSWORD) untuk memakai keystore sendiri.
+# Tanpa secret: tetap dibuat APK uji (debug) yang bisa dipasang, tetapi tidak bisa di-update.
+name: Build APK
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write # menyimpan keystore pertama kali + membuat Release
+
+concurrency:
+  group: build-apk
+  cancel-in-progress: false # antre, jangan paralel (keystore tidak boleh dibuat dua kali)
+
+jobs:
+  build:
+    name: Unit test + APK + Release
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      GH_TOKEN: ${{ github.token }}
+      MV_VERSION_CODE: ${{ github.run_number }}
+      MV_KEYSTORE_PASSWORD: ${{ secrets.MV_KEYSTORE_PASSWORD }}
+      MV_KEY_ALIAS: ${{ secrets.MV_KEY_ALIAS || 'messagevault' }}
+      MV_KEY_PASSWORD: ${{ secrets.MV_KEY_PASSWORD || secrets.MV_KEYSTORE_PASSWORD }}
+      DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Siapkan JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Siapkan Gradle (cache + validasi gradle-wrapper.jar)
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Pasang Android SDK Platform 36
+        run: |
+          SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
+          SDKMANAGER="$SDK/cmdline-tools/latest/bin/sdkmanager"
+          if [ -n "$SDK" ] && [ -x "$SDKMANAGER" ]; then
+            yes | "$SDKMANAGER" --licenses > /dev/null || true
+            "$SDKMANAGER" --install "platforms;android-36" > /dev/null
+            echo "Platform android-36 siap."
+          else
+            echo "::warning::sdkmanager tidak ditemukan; Android Gradle Plugin akan mengunduh komponen yang kurang."
+          fi
+
+      - name: Tentukan versi
+        run: |
+          if [ "$GITHUB_REF_TYPE" = "tag" ]; then
+            NAME="${GITHUB_REF_NAME#v}"
+            TAG="$GITHUB_REF_NAME"
+          else
+            NAME="1.0.0-build.$GITHUB_RUN_NUMBER"
+            TAG="build-$GITHUB_RUN_NUMBER"
+          fi
+          echo "MV_VERSION_NAME=$NAME" >> "$GITHUB_ENV"
+          echo "RELEASE_TAG=$TAG" >> "$GITHUB_ENV"
+          echo "Versi $NAME (versionCode $MV_VERSION_CODE), rilis $TAG"
+
+      - name: Izinkan gradlew dieksekusi
+        run: chmod +x gradlew
+
+      - name: Unit test (data simulasi)
+        run: ./gradlew --no-daemon --stacktrace testDebugUnitTest
+
+      - name: Siapkan keystore release
+        env:
+          MV_KEYSTORE_BASE64: ${{ secrets.MV_KEYSTORE_BASE64 }}
+        run: |
+          set -euo pipefail
+          KS="$RUNNER_TEMP/release.p12"
+          API_PATH="repos/$GITHUB_REPOSITORY/contents/signing/github-release.p12"
+          if [ -n "$MV_KEYSTORE_BASE64" ]; then
+            # Keystore milik sendiri. Toleran terhadap baris -----BEGIN/END-----, CRLF, dan spasi.
+            printf '%s\n' "$MV_KEYSTORE_BASE64" | sed '/^-----/d' | tr -d '\r\n\t ' | base64 --decode > "$KS"
+            echo "Memakai keystore dari secret MV_KEYSTORE_BASE64."
+          elif [ -n "$MV_KEYSTORE_PASSWORD" ]; then
+            if [ "${#MV_KEYSTORE_PASSWORD}" -lt 8 ]; then
+              echo "::error::Secret MV_KEYSTORE_PASSWORD minimal 8 karakter. Ganti di Settings > Secrets and variables > Actions."
+              exit 1
+            fi
+            if gh api "$API_PATH?ref=$DEFAULT_BRANCH" --jq .content > "$RUNNER_TEMP/ks.b64" 2>/dev/null && [ -s "$RUNNER_TEMP/ks.b64" ]; then
+              tr -d '\n' < "$RUNNER_TEMP/ks.b64" | base64 --decode > "$KS"
+              echo "Memakai keystore tersimpan: signing/github-release.p12"
+            else
+              keytool -genkeypair -noprompt -storetype PKCS12 -keystore "$KS" -alias "$MV_KEY_ALIAS" \
+                -keyalg RSA -keysize 4096 -validity 10000 \
+                -storepass "$MV_KEYSTORE_PASSWORD" -keypass "$MV_KEYSTORE_PASSWORD" \
+                -dname "CN=MessageVault, OU=Pribadi, O=Pribadi, C=ID"
+              gh api -X PUT "$API_PATH" \
+                -f message="Simpan keystore release (terenkripsi; password hanya di GitHub Secrets)" \
+                -f content="$(base64 -w0 "$KS")" \
+                -f branch="$DEFAULT_BRANCH" > /dev/null
+              echo "::notice::Keystore baru dibuat dan disimpan di signing/github-release.p12 (branch $DEFAULT_BRANCH)."
+            fi
+          else
+            echo "::warning::Secret MV_KEYSTORE_PASSWORD belum dibuat. Yang dibangun hanya APK UJI (debug): bisa dipasang, tetapi versi berikutnya tidak bisa dipasang sebagai update."
+            echo "SIGNED=false" >> "$GITHUB_ENV"
+            exit 0
+          fi
+          if ! keytool -list -keystore "$KS" -storepass "$MV_KEYSTORE_PASSWORD" > /dev/null 2>&1; then
+            echo "::error::Password di secret tidak cocok dengan keystore. Kembalikan password lama di secret MV_KEYSTORE_PASSWORD (bila keystore hilang, hapus signing/github-release.p12 untuk membuat yang baru; APK lama harus di-uninstall)."
+            exit 1
+          fi
+          echo "MV_KEYSTORE_PATH=$KS" >> "$GITHUB_ENV"
+          echo "SIGNED=true" >> "$GITHUB_ENV"
+
+      - name: Build APK
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          if [ "$SIGNED" = "true" ]; then
+            ./gradlew --no-daemon --stacktrace assembleRelease
+            OUT="dist/MessageVault-$MV_VERSION_NAME.apk"
+            cp app/build/outputs/apk/release/app-release.apk "$OUT"
+          else
+            ./gradlew --no-daemon --stacktrace assembleDebug
+            OUT="dist/MessageVault-$MV_VERSION_NAME-UJI-debug.apk"
+            cp app/build/outputs/apk/debug/app-debug.apk "$OUT"
+          fi
+          BT="$(ls -d "${ANDROID_HOME:-$ANDROID_SDK_ROOT}"/build-tools/* | sort -V | tail -1)"
+          "$BT/apksigner" verify --print-certs "$OUT" | tee "$RUNNER_TEMP/cert.txt"
+          echo "APK_FILE=$OUT" >> "$GITHUB_ENV"
+          grep -m1 "SHA-256" "$RUNNER_TEMP/cert.txt" | sed 's/.*: //' > "$RUNNER_TEMP/sha256.txt" || true
+
+      - name: Hapus keystore dari runner
+        if: always()
+        run: rm -f "$RUNNER_TEMP/release.p12" "$RUNNER_TEMP/ks.b64"
+
+      - name: Buat Release
+        run: |
+          set -euo pipefail
+          CERT="$(cat "$RUNNER_TEMP/sha256.txt" 2>/dev/null || echo '-')"
+          {
+            echo "## MessageVault $MV_VERSION_NAME"
+            echo
+            if [ "$SIGNED" = "true" ]; then
+              echo "Unduh **$(basename "$APK_FILE")** di bawah dari HP Android (10 ke atas), lalu ketuk untuk memasang."
+              echo "Versi baru dari workflow ini bisa dipasang langsung di atas versi lama. Arsip tetap aman."
+            else
+              echo "⚠️ **APK UJI (debug).** Secret \`MV_KEYSTORE_PASSWORD\` belum dibuat, jadi versi berikutnya tidak bisa"
+              echo "dipasang sebagai update. Buat secret itu, lalu jalankan ulang workflow untuk APK release."
+            fi
+            echo
+            echo "- versionCode: $MV_VERSION_CODE"
+            echo "- Sertifikat SHA-256: \`$CERT\`"
+            echo "- Setelah dipasang: Dashboard → **Aktifkan Pengarsipan** → beri izin akses notifikasi."
+            echo "  Jika sakelar abu-abu: Info aplikasi → ⋮ → *Izinkan setelan terbatas*."
+            echo "- Uji: Pengaturan → **Diagnostik layanan** → *Jalankan 6 skenario uji*."
+          } > "$RUNNER_TEMP/notes.md"
+          if gh release view "$RELEASE_TAG" > /dev/null 2>&1; then
+            # Job dijalankan ulang: ganti APK pada Release yang sudah ada.
+            gh release upload "$RELEASE_TAG" "$APK_FILE" --clobber
+            gh release edit "$RELEASE_TAG" --notes-file "$RUNNER_TEMP/notes.md"
+          elif [ "$GITHUB_REF_TYPE" = "tag" ]; then
+            gh release create "$RELEASE_TAG" "$APK_FILE" --title "MessageVault $MV_VERSION_NAME" --notes-file "$RUNNER_TEMP/notes.md"
+          else
+            gh release create "$RELEASE_TAG" "$APK_FILE" --title "MessageVault $MV_VERSION_NAME" --notes-file "$RUNNER_TEMP/notes.md" \
+              --target "$GITHUB_SHA" --prerelease
+          fi
+
+      - name: Unggah APK sebagai artefak juga
+        uses: actions/upload-artifact@v4
+        with:
+          name: MessageVault-apk
+          path: dist/*.apk
+          if-no-files-found: error
+
+      - name: Unggah skema database Room
+        uses: actions/upload-artifact@v4
+        with:
+          name: room-schemas
+          path: app/schemas/
+          if-no-files-found: warn
+
+      - name: Unggah laporan test & build (jika gagal)
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: laporan-gagal
+          path: |
+            app/build/reports/
+            app/build/test-results/
+          if-no-files-found: ignore

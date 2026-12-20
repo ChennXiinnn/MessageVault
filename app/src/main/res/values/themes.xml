@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Tema jendela dasar; tampilan sebenarnya digambar Jetpack Compose (Material 3). -->
+    <style name="Theme.MessageVault" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/mv_navy</item>
+    </style>
+</resources>

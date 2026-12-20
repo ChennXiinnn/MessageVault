@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Versi satu warna untuk ikon bertema (Android 13+). Gelembung chat menjadi lubang. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:fillType="evenOdd"
+        android:pathData="M54,27 L76,35 L76,53 C76,67 66.5,77.5 54,82 C41.5,77.5 32,67 32,53 L32,35 Z M45,44 L63,44 A5,5 0 0 1 68,49 L68,58 A5,5 0 0 1 63,63 L55,63 L48.5,68.5 L48.5,63 L45,63 A5,5 0 0 1 40,58 L40,49 A5,5 0 0 1 45,44 Z" />
+</vector>

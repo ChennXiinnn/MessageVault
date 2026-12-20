@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Ikon MessageVault: perisai cyan dengan gelembung chat. Area aman ikon adaptif = lingkaran 66dp di tengah. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="#FF22D3EE"
+        android:pathData="M54,27 L76,35 L76,53 C76,67 66.5,77.5 54,82 C41.5,77.5 32,67 32,53 L32,35 Z" />
+    <path
+        android:fillColor="#FF0A1222"
+        android:pathData="M45,44 L63,44 A5,5 0 0 1 68,49 L68,58 A5,5 0 0 1 63,63 L55,63 L48.5,68.5 L48.5,63 L45,63 A5,5 0 0 1 40,58 L40,49 A5,5 0 0 1 45,44 Z" />
+    <path
+        android:fillColor="#FF22D3EE"
+        android:pathData="M46.5,53.5 a2.2,2.2 0 1,0 4.4,0 a2.2,2.2 0 1,0 -4.4,0 M51.8,53.5 a2.2,2.2 0 1,0 4.4,0 a2.2,2.2 0 1,0 -4.4,0 M57.1,53.5 a2.2,2.2 0 1,0 4.4,0 a2.2,2.2 0 1,0 -4.4,0" />
+</vector>
