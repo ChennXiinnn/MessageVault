@@ -5,7 +5,6 @@ import android.accessibilityservice.AccessibilityService.ScreenshotResult
 import android.accessibilityservice.AccessibilityService.TakeScreenshotCallback
 import android.graphics.Bitmap
 import android.graphics.Color
-import android.graphics.Rect
 import android.os.Build
 import android.os.Handler
 import android.os.HandlerThread
@@ -235,52 +234,8 @@ class StatusAccessibilityService : AccessibilityService() {
         val roots = collectRoots(pkg)
         if (roots.isEmpty()) return null
         val nodes = ArrayList<ScreenNode>(256)
-        for ((windowId, root) in roots) traverse(root, windowId, nodes)
+        for ((windowId, root) in roots) AccessibilityTreeReader.read(root, windowId, nodes, MAX_NODES, MAX_DEPTH)
         return ScreenSnapshot(pkg, now, nodes)
-    }
-
-    private class Pending(val node: AccessibilityNodeInfo, val parent: Int, val depth: Int)
-
-    private fun traverse(root: AccessibilityNodeInfo, window: Int, out: MutableList<ScreenNode>) {
-        val stack = ArrayDeque<Pending>()
-        stack.addLast(Pending(root, -1, 0))
-        val rect = Rect()
-        while (stack.isNotEmpty()) {
-            val item = stack.removeLast()
-            val node = item.node
-            try {
-                if (out.size >= MAX_NODES) continue
-                node.getBoundsInScreen(rect)
-                val index = out.size
-                out += ScreenNode(
-                    index = index,
-                    parent = item.parent,
-                    depth = item.depth,
-                    window = window,
-                    className = node.className?.toString(),
-                    viewId = node.viewIdResourceName,
-                    text = node.text?.toString(),
-                    description = node.contentDescription?.toString(),
-                    left = rect.left,
-                    top = rect.top,
-                    right = rect.right,
-                    bottom = rect.bottom,
-                    clickable = node.isClickable
-                )
-                if (item.depth < MAX_DEPTH) {
-                    for (i in node.childCount - 1 downTo 0) {
-                        val child = try {
-                            node.getChild(i)
-                        } catch (_: Exception) {
-                            null
-                        } ?: continue
-                        stack.addLast(Pending(child, index, item.depth + 1))
-                    }
-                }
-            } finally {
-                node.recycleCompat()
-            }
-        }
     }
 
     // =====================================================================
@@ -377,16 +332,6 @@ class StatusAccessibilityService : AccessibilityService() {
         val sd = sqrt(max(0.0, sumL2 / n - mean * mean)) * 255.0
         val saturation = sumS / n
         return sd < 10.0 || (saturation < 0.06 && sd < 40.0)
-    }
-
-    @Suppress("DEPRECATION")
-    private fun AccessibilityNodeInfo.recycleCompat() {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
-            try {
-                recycle()
-            } catch (_: Exception) {
-            }
-        }
     }
 
     private companion object {

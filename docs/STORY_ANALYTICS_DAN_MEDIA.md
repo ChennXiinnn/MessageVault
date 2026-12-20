@@ -68,6 +68,10 @@ Buka ⚙ → **Mulai kalibrasi (3 menit)** → buka "Dilihat oleh" di WhatsApp �
 - Penonton yang tidak pernah tampil di layar tidak tercatat; aplikasi tidak menggulir sendiri.
 - Bila waktu unggah tidak terbaca, setiap sesi baca dicatat sebagai Status terpisah (tidak ditebak digabung).
 - Pembaruan WhatsApp bisa mengubah susunan layar; gunakan kalibrasi.
+- Android 17: bila **Perlindungan Lanjutan (Advanced Protection)** diaktifkan, Android hanya mengizinkan Aksesibilitas
+  untuk alat bantu disabilitas terverifikasi. Pembaca Status bukan alat bantu disabilitas dan tidak mengaku sebagai
+  alat bantu (`isAccessibilityTool=false`), jadi Story Analytics tidak bisa dipakai selama mode itu aktif.
+  Fitur lain tetap berjalan.
 
 ---
 
