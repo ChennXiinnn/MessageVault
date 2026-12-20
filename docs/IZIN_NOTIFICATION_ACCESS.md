@@ -110,3 +110,15 @@ Tips: di WhatsApp → Setelan → Notifikasi, aktifkan **Gunakan notifikasi prio
 Matikan sakelar MessageVault di halaman akses notifikasi yang sama. Pengarsipan berhenti seketika, dan arsip yang
 sudah tersimpan **tetap ada**. Untuk menghapus arsip: **Pengaturan → Hapus seluruh arsip**. Penghapusan ini
 permanen, dan kunci enkripsi ikut diganti.
+
+## Izin lain sejak versi 1.1.0
+
+| Izin | Untuk | Cara memberi | Cara mencabut |
+|---|---|---|---|
+| **Aksesibilitas** (*MessageVault – Pembaca Status*) | Story Analytics: membaca layar "Dilihat oleh" di WhatsApp | Tab Status → ⚙ → *Aktifkan di pengaturan Aksesibilitas* (Android 13+: mungkin perlu *Izinkan setelan terbatas* dulu) | Pengaturan → Aksesibilitas → nonaktifkan |
+| **Folder media** (Storage Access Framework) | Media Manager: membaca folder Android/media/com.whatsapp/WhatsApp/Media | Tab Media → *Pilih folder WhatsApp* → *Gunakan folder ini* → *Izinkan* | Media → ikon folder → hapus folder |
+| **Folder cadangan** (Storage Access Framework, baca & tulis) | Menyalin media ke folder pilihan Anda | Media → Cadangan → *Pilih folder tujuan* | Ganti folder atau *Hapus seluruh arsip* |
+
+Ketiganya opsional: arsip pesan tetap berjalan tanpa izin-izin ini. Penjelasan lengkap apa yang dibaca dan
+disimpan ada di [STORY_ANALYTICS_DAN_MEDIA.md](STORY_ANALYTICS_DAN_MEDIA.md). Ringkasan semua izin bisa dilihat di
+aplikasi: **Dashboard → Izin aplikasi**.

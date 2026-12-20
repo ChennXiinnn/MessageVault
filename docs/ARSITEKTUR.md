@@ -4,24 +4,28 @@
 
 ```
 ┌──────────────────────────────── UI (Jetpack Compose + Material 3) ────────────────────────────────┐
-│  Dashboard · Pesan · Percakapan · Recovery · Pengaturan · Impor · Arsip manual · Backup ·           │
-│  Diagnostik · Asisten Chat Privat · Panduan · Izin · Layar kunci          (ViewModel per layar)     │
+│  Dashboard · Pesan · Status · Media · Pengaturan (menu bawah) · Percakapan · Recovery · Impor ·     │
+│  Arsip manual · Backup · Diagnostik · Story Analytics (detail, penonton, pembaca, kalibrasi) ·      │
+│  Media (galeri, riwayat, sekali lihat, cadangan, folder) · Riwayat aktivitas · Izin aplikasi        │
 └───────────────▲──────────────────────────────────────────────────────────────▲────────────────────┘
                 │ Flow (Room/DataStore)                                         │ aksi pengguna
 ┌───────────────┴──────────────── data/repo ───────────────────────────────────┴────────────────────┐
-│ ArchiveRepository · ChatImportManager · BackupRepository · AvatarStore · SettingsTableMirror        │
+│ ArchiveRepository · ChatImportManager · BackupRepository · AvatarStore · SettingsTableMirror ·      │
+│ StatusRepository · MediaRepository (SAF) · ActivityRepository                                       │
 └──────▲───────────────────────▲───────────────────────────────▲─────────────────────────────────────┘
        │                       │                               │
 ┌──────┴───────┐  ┌────────────┴─────────────┐  ┌──────────────┴──────────────┐  ┌───────────────────┐
 │ data/db      │  │ security                 │  │ data/settings (DataStore)   │  │ core (Kotlin murni)│
-│ Room 6 tabel │  │ CryptoManager (Keystore) │  │ AppSettings, Diagnostics,   │  │ Interpreter, Parser│
+│ Room 11 tabel│  │ CryptoManager (Keystore) │  │ AppSettings, Diagnostics,   │  │ Interpreter, Parser│
 │ + migrasi    │  │ PIN, AppLockManager      │  │ PortableSettings            │  │ Revocation, Crypto │
 └──────────────┘  └──────────────────────────┘  └─────────────────────────────┘  └─────────▲─────────┘
                                                                                            │
 ┌──────────────────────────────── service ─────────────────────────────────────────────────┴─────────┐
 │ WhatsAppNotificationListener → NotificationSnapshotFactory → NotificationInterpreter (core)         │
 │   → RevocationDetector (core) → CaptureProcessor → ArchiveRepository                                │
-│ ListenerControl · SelfTestRunner · Workers (WorkManager)                                            │
+│ ListenerControl · SelfTestRunner · Workers (WorkManager: pemeliharaan, pindai & cadangan media)     │
+│ StatusAccessibilityService → StatusScreenParser (core) → StatusRepository   (Story Analytics)       │
+│ ReplyRegistry (tombol Balas notifikasi, di memori) · StatusReaderState · AccessibilityControl       │
 └─────────────────────────────────────────────────────────────────────────────────────────────────────┘
 ```
 
@@ -80,6 +84,15 @@ Kolom ber-akhiran `_encrypted` berisi ciphertext AES-GCM (BLOB). Kolom `*_key`, 
 | `archived_messages` | `id`, `conversation_id`, `contact_id`, `sender_name_encrypted`, `message_body_encrypted`, `message_type`, `source_type`, `source_package`, `is_outgoing`, `content_available`, `original_timestamp`, `captured_timestamp`, `deleted_status`, `deleted_detected_at`, `is_favorite`, `import_source`, `imported_chat_id`, `attachment_name_encrypted`, `is_edited`, `sequence_index`, `revision_of_id`, `dedup_hash`, `created_at` | FK `conversation_id` → conversations (CASCADE), `contact_id` → contacts (SET NULL), `imported_chat_id` → imported_chats (SET NULL); `dedup_hash` UNIK; (`conversation_id`, `original_timestamp`); (`deleted_status`, `original_timestamp`); (`source_type`, `original_timestamp`); `contact_id`; `imported_chat_id`; `is_favorite`; `captured_timestamp` |
 | `app_settings` | `key`, `value`, `updated_at` | PK `key`. Cermin pengaturan portabel (lihat di bawah) |
 | `backup_history` | `id`, `operation`, `created_at`, `file_label`, `message_count`, `size_bytes`, `status`, `error_message` | `created_at` |
+| `status_posts` (v2) | `id`, `status_key`, `source_package`, `posted_at`, `posted_precision`, `identity`, `reported_viewers`, `label_encrypted`, `first_captured_at`, `last_captured_at`, `created_at` | `status_key` UNIK (HMAC paket + waktu unggah/sesi); `posted_at`; `last_captured_at` |
+| `status_viewers` (v2) | `id`, `status_id`, `viewer_key`, `display_name_encrypted`, `viewed_at`, `viewed_text`, `viewed_precision`, `liked`, `first_captured_at`, `last_captured_at` | FK `status_id` → status_posts (CASCADE); (`status_id`, `viewer_key`) UNIK; `viewer_key`; `viewed_at`. `liked` NULL = tidak diketahui |
+| `media_trees` (v2) | `id`, `tree_uri`, `source_package`, `label`, `granted_at`, `last_scan_at`, `last_scan_files`, `last_error` | `tree_uri` UNIK |
+| `media_files` (v2) | `id`, `tree_id`, `document_id`, `relative_path`, `display_name`, `mime_type`, `category`, `direction`, `size_bytes`, `last_modified`, `name_date`, `first_seen_at`, `last_seen_at`, `missing`, `matched_message_id`, `match_method`, `backed_up_at`, `backup_size` | FK `tree_id` → media_trees (CASCADE), `matched_message_id` → archived_messages (SET NULL); (`tree_id`, `document_id`) UNIK; (`category`, `last_modified`) |
+| `activity_events` (v2) | `id`, `type`, `occurred_at`, `summary_encrypted`, `ref_id` | `occurred_at`; (`type`, `occurred_at`). Dihapus otomatis setelah 90 hari |
+
+Versi 2 juga menambah kolom `archived_messages.is_view_once` (default 0): media sekali lihat yang hanya dicatat
+penerimaannya. Indeks media (nama file & lokasi) **tidak** dienkripsi karena berasal dari folder yang memang bisa dibuka
+aplikasi lain; nama penonton, label Status, dan ringkasan aktivitas dienkripsi.
 
 ### Kesesuaian dengan field minimum spesifikasi
 
@@ -98,14 +111,17 @@ ini (penyimpanan privat), dan `allowBackup=false` mencegahnya ikut backup Google
 
 ### Migrasi yang aman
 
-- Skema versi **1** diekspor otomatis ke `app/schemas/` saat build (KSP `room.schemaLocation`). Simpan folder
-  ini di git sebagai acuan migrasi.
+- Skema diekspor otomatis ke `app/schemas/` saat build (KSP `room.schemaLocation`). `1.json` disimpan di git
+  sebagai acuan migrasi.
 - **Tidak ada** `fallbackToDestructiveMigration`. Jika suatu saat migrasi tidak ditemukan, aplikasi menolak
   membuka database alih-alih menghapus arsip.
 - Sebelum Room membuka database yang versinya lebih lama, `DatabaseSafety.backupBeforeUpgrade` menyalin file
   database (+ `-wal`/`-shm`) ke `files/db-backups/` (3 salinan terakhir disimpan).
-- Menambah versi 2: naikkan `version` di `@Database`, tulis `Migration(1, 2)` di `DbMigrations.ALL` (templat ada
-  di file tersebut), lalu uji dengan `MigrationTestHelper` dan skema JSON yang diekspor.
+- Versi 2 (1.1.0) memakai `AutoMigration(from = 1, to = 2)`: Room membandingkan `1.json` dengan entity terbaru dan
+  membuat SQL migrasinya (kolom baru ber-default + tabel baru, tanpa menyentuh data lama). Diuji
+  `AnalyticsInstrumentedTest.migrasi1Ke2MempertahankanPesan` dengan `MigrationTestHelper` di emulator.
+- Versi berikutnya: naikkan `version`, tambahkan AutoMigration (perubahan aditif) atau `Migration` manual di
+  `DbMigrations.ALL` (templat ada di file tersebut), lalu uji dengan `MigrationTestHelper`.
 
 ## Enkripsi
 
@@ -195,6 +211,33 @@ saat aplikasi terkunci. Konsekuensinya, pencarian pertama pada arsip sangat besa
 - Hemat baterai: tidak ada polling atau wake lock milik aplikasi. Pekerjaan hanya terjadi saat ada notifikasi.
   Avatar kontak diperbarui paling sering tiap 6 jam per kontak.
 
+## Story Analytics (pembaca layar Status)
+
+- `StatusAccessibilityService` hanya menerima event `com.whatsapp`/`com.whatsapp.w4b`, tanpa izin gesture.
+  Event di-*debounce* 350 ms di thread latar. Pemeriksaan murah `findAccessibilityNodeInfosByText("Dilihat oleh" …)`
+  dilakukan dulu; pohon layar baru dibaca utuh bila judulnya ada (atau sesi daftar penonton masih berjalan).
+- `StatusScreenParser` (core, diuji JVM) memilih judul "Dilihat oleh N", mengumpulkan baris yang berisi satu teks
+  waktu + satu nama, membaca tanda hati, posisi foto, dan waktu unggah di dekat "Status saya". Waktu diurai
+  `TimeExpressionParser` (Hari ini/Kemarin/jam/tanggal/"x menit lalu", ID/EN + beberapa bahasa).
+- Identitas Status = waktu unggah (toleransi 1 menit untuk jam tertulis, 2 menit untuk "x menit lalu"); bila tidak
+  terbaca, per sesi baca. Penonton dikunci dengan HMAC (paket + nama ternormalisasi). Bacaan berikutnya hanya
+  memperbaiki: jam tertulis menggantikan perkiraan, tanda suka yang pernah terlihat tidak dihapus.
+- Foto penonton (Android 11+, opsional): `takeScreenshot` hanya bila susunan layar identik sebelum & sesudah
+  tangkapan (tidak sedang bergulir), dipotong per foto, foto bawaan abu-abu ditolak, disimpan terenkripsi.
+- Mode kalibrasi merekam struktur layar dengan teks pribadi disamarkan (`CalibrationDump`).
+
+## Media Manager (SAF)
+
+- Folder dipilih pengguna lewat `ACTION_OPEN_DOCUMENT_TREE` dengan lokasi awal
+  `primary:Android/media/<paket>/WhatsApp[ Business]/Media`; izin dibuat permanen (`takePersistableUriPermission`).
+- Pemindaian menelusuri folder lewat `DocumentsContract` (maks. kedalaman 6, folder berawalan titik dilewati),
+  membandingkan dengan indeks (ukuran & waktu ubah), menandai file yang hilang hanya bila penelusuran selesai.
+  Berjalan di WorkManager dengan batas waktu dan bisa dilanjutkan.
+- `SenderMatcher` (core) mengaitkan file dengan notifikasi media hanya bila keduanya saling satu-satunya kandidat.
+- Cadangan menyalin file ke `MessageVault Media/<aplikasi> - <jenis>/` di folder tujuan pilihan pengguna, melewati
+  file bernama & berukuran sama, dan menghapus salinan setengah jadi bila gagal.
+- Gambar & bingkai video dimuat Coil 3 (tanpa modul jaringan, tanpa cache disk).
+
 ## Build & tanda tangan di GitHub Actions
 
 - Workflow `Build APK` (`.github/workflows/build-apk.yml`) berjalan saat ada push ke `main` (kecuali perubahan dokumen),
@@ -208,6 +251,8 @@ saat aplikasi terkunci. Konsekuensinya, pencarian pertama pada arsip sangat besa
 - `versionCode` = nomor run workflow (selalu naik). `versionName` = file `VERSION`, atau nama tag tanpa `v`.
   Jika versi itu sudah dirilis, akhirannya menjadi `-build.N` sebagai prerelease.
 - Job berjalan antre (`concurrency`), sehingga keystore tidak mungkin dibuat dua kali secara bersamaan.
+- Workflow `Periksa kode` (`check.yml`) berjalan untuk branch selain `main`: kompilasi + unit test, lalu uji
+  instrumentasi di emulator Android API 34 (KVM). Log lengkap disimpan di draft release `ci-log`.
 
 ## Target SDK
 
@@ -232,7 +277,8 @@ saat aplikasi terkunci. Konsekuensinya, pencarian pertama pada arsip sangat besa
 3. Pesan keluar tidak tertangkap otomatis. Sesekali balasan lewat notifikasi ikut tercatat. Sisanya lewat
    impor/arsip manual.
 4. Deteksi penarikan bergantung pada notifikasi yang **masih tampil** saat pengirim menarik pesan.
-5. File media (foto, video, voice note, dokumen) tidak disimpan. Yang tersimpan hanya jenis & keterangannya.
+5. Arsip pesan tidak menyimpan file media; Media Manager membaca file yang sudah tersimpan WhatsApp di folder yang
+   Anda izinkan. Media sekali lihat tidak pernah tersedia, hanya bukti penerimaannya.
 6. Teks placeholder penarikan dikenali untuk bahasa Indonesia, Inggris, Spanyol, Portugis, Jerman, Prancis, dan
    Italia. Dengan
    bahasa WhatsApp lain, pesan tetap terarsip tetapi penarikan mungkin tidak terdeteksi.
@@ -243,3 +289,6 @@ saat aplikasi terkunci. Konsekuensinya, pencarian pertama pada arsip sangat besa
 9. Tidak ada sinkronisasi cloud. Pemindahan antar-HP dilakukan lewat file `.mvbak` (sengaja, karena tanpa internet).
 10. Uji mandiri memakai notifikasi tiruan buatan MessageVault. Bentuknya mendekati notifikasi WhatsApp, tetapi
     tetap perlu dikonfirmasi dengan WhatsApp sungguhan.
+11. Story Analytics bergantung pada susunan layar "Dilihat oleh" WhatsApp yang tidak didokumentasikan. Pembaca dibuat
+    dari pola umum dan belum dicocokkan dengan WhatsApp sungguhan; gunakan mode kalibrasi bila penonton tidak tercatat.
+12. Jumlah pemutaran ulang Status, info kontak penonton selain nama/foto, dan isi media sekali lihat tidak tersedia.

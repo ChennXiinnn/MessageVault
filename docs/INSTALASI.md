@@ -132,6 +132,12 @@ Yang terjadi di balik layar:
 3. Jika **Google Play Protect** memperingatkan "aplikasi tidak dikenal", itu wajar untuk APK di luar Play Store.
    Pilih **Detail lainnya → Tetap instal**. Play Protect mungkin menawarkan pemindaian. Aplikasi ini tidak
    memiliki izin internet, sehingga tidak bisa mengirim data ke mana pun.
+   - **Diblokir total ("Tidak dapat menginstal", tanpa tombol Tetap instal)?** Di beberapa negara, termasuk Indonesia,
+     Play Protect memblokir APK yang diunduh dari internet bila aplikasinya meminta izin sensitif seperti akses
+     notifikasi atau Aksesibilitas. Pilihan resminya: pasang lewat **PC dengan `adb install`**, atau matikan sementara
+     **Play Store → profil → Play Protect → ⚙ → Pindai aplikasi dengan Play Protect**, pasang, lalu **nyalakan lagi**.
+   - **Samsung (One UI 6+)**: bila muncul pesan **Auto Blocker**, matikan sementara di **Pengaturan → Keamanan dan
+     privasi → Auto Blocker**, pasang APK, lalu nyalakan lagi.
 4. Buka **MessageVault** → ikuti layar sambutan → **Aktifkan Pengarsipan** → lanjutkan ke
    [IZIN_NOTIFICATION_ACCESS.md](IZIN_NOTIFICATION_ACCESS.md).
 
@@ -164,4 +170,6 @@ dan menyimpan arsip sendiri. Untuk pemakaian sehari-hari gunakan **release**.
 | Gradle sync: *"Unsupported class file major version"* | Gradle JDK terlalu baru/lama. Pilih **jbr-21** (lihat Cara A langkah 2). |
 | Build: *"Failed to find target with hash string 'android-36'"* | Pasang **Android 16 (API 36)** lewat SDK Manager. |
 | Tombol izin Notification Access abu-abu | Lihat *Setelan terbatas* di [IZIN_NOTIFICATION_ACCESS.md](IZIN_NOTIFICATION_ACCESS.md). |
+| Sakelar *MessageVault – Pembaca Status* di Aksesibilitas abu-abu | Sama: **Info aplikasi → ⋮ → Izinkan setelan terbatas**, lalu aktifkan lagi. Detail: [STORY_ANALYTICS_DAN_MEDIA.md](STORY_ANALYTICS_DAN_MEDIA.md). |
+| Pemilih folder tidak langsung terbuka di folder media WhatsApp | Buka menu ☰ di pemilih folder → pilih penyimpanan internal (nama HP) → **Android → media → com.whatsapp → WhatsApp → Media** → *Gunakan folder ini*. |
 | Lupa PIN aplikasi | Di layar kunci pilih **Lupa PIN → ketik RESET**. Arsip dihapus permanen, karena PIN tidak bisa dipulihkan tanpa melemahkan keamanan. Restore dari backup `.mvbak` setelahnya. |

@@ -44,6 +44,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
@@ -162,8 +163,8 @@ fun StatusHomeScreen(navigator: Navigator) {
         },
         belowTopBar = {
             TabRow(selectedTabIndex = tab, containerColor = MaterialTheme.colorScheme.background) {
-                Tab(selected = tab == 0, onClick = { tab = 0 }, text = { Text("Status") })
-                Tab(selected = tab == 1, onClick = { tab = 1 }, text = { Text("Penonton") })
+                Tab(selected = tab == 0, onClick = { tab = 0 }, text = { Text("Status") }, modifier = Modifier.testTag("status_tab_0"))
+                Tab(selected = tab == 1, onClick = { tab = 1 }, text = { Text("Penonton") }, modifier = Modifier.testTag("status_tab_1"))
             }
         }
     ) { padding ->

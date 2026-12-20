@@ -39,7 +39,7 @@ import androidx.compose.material.icons.rounded.Description
 import androidx.compose.material.icons.rounded.EmojiEmotions
 import androidx.compose.material.icons.rounded.Folder
 import androidx.compose.material.icons.rounded.Image
-import androidx.compose.material.icons.rounded.InsertDriveFile
+import androidx.compose.material.icons.automirrored.rounded.InsertDriveFile
 import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.material.icons.rounded.PhotoLibrary
 import androidx.compose.material.icons.rounded.PlayArrow
@@ -73,6 +73,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
@@ -131,7 +132,7 @@ fun categoryIcon(c: MediaCategory): ImageVector = when (c) {
     MediaCategory.AUDIO -> Icons.Rounded.Audiotrack
     MediaCategory.VOICE -> Icons.Rounded.Mic
     MediaCategory.STICKER -> Icons.Rounded.EmojiEmotions
-    MediaCategory.OTHER -> Icons.Rounded.InsertDriveFile
+    MediaCategory.OTHER -> Icons.AutoMirrored.Rounded.InsertDriveFile
 }
 
 fun messageTypeIcon(t: MessageType): ImageVector = when (t) {
@@ -141,7 +142,7 @@ fun messageTypeIcon(t: MessageType): ImageVector = when (t) {
     MessageType.AUDIO -> Icons.Rounded.Audiotrack
     MessageType.DOCUMENT -> Icons.Rounded.Description
     MessageType.STICKER -> Icons.Rounded.EmojiEmotions
-    else -> Icons.Rounded.InsertDriveFile
+    else -> Icons.AutoMirrored.Rounded.InsertDriveFile
 }
 
 /** Membuka file dengan aplikasi lain (izin baca sementara untuk URI itu saja). */
@@ -269,7 +270,7 @@ fun MediaHomeScreen(navigator: Navigator) {
         belowTopBar = {
             TabRow(selectedTabIndex = tab, containerColor = MaterialTheme.colorScheme.background) {
                 listOf("Galeri", "Riwayat", "Sekali lihat", "Cadangan").forEachIndexed { i, label ->
-                    Tab(selected = tab == i, onClick = { tab = i }, text = { Text(label, maxLines = 1) })
+                    Tab(selected = tab == i, onClick = { tab = i }, text = { Text(label, maxLines = 1) }, modifier = Modifier.testTag("media_tab_$i"))
                 }
             }
         }

@@ -30,6 +30,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavGraph.Companion.findStartDestination
@@ -162,6 +163,7 @@ fun AppNavHost(container: AppContainer, startWithWelcome: Boolean) {
                     topLevelItems.forEach { item ->
                         val selected = currentRoute == item.route
                         NavigationBarItem(
+                            modifier = Modifier.testTag("nav_${item.route}"),
                             selected = selected,
                             onClick = { navigator.openTopLevel(item.route) },
                             icon = { Icon(if (selected) item.selectedIcon else item.icon, contentDescription = null) },
