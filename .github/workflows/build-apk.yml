@@ -1,6 +1,11 @@
 # Membangun APK MessageVault di server GitHub lalu menaruhnya di halaman Releases.
 #
-# Pemicu: push tag "v*" (mis. v1.0.0), atau tombol "Run workflow" di tab Actions.
+# Pemicu:
+#   - push ke branch main (kecuali perubahan dokumen *.md / docs/), versi diambil dari file VERSION:
+#       tag v<VERSION> belum ada -> Release resmi "MessageVault <VERSION>"
+#       tag sudah ada            -> Release uji (prerelease) "<VERSION>-build.<nomor>"
+#   - push tag "v*" (mis. v1.0.1)
+#   - tombol "Run workflow" di tab Actions (boleh mengisi versi)
 #
 # Tanda tangan (cukup SATU secret):
 #   MV_KEYSTORE_PASSWORD  = password buatan Anda sendiri (min. 8 karakter).
@@ -13,9 +18,19 @@ name: Build APK
 
 on:
   workflow_dispatch:
+    inputs:
+      versi:
+        description: "Versi rilis, mis. 1.0.1 (kosongkan = pakai file VERSION)"
+        required: false
+        default: ""
   push:
+    branches:
+      - main
     tags:
       - "v*"
+    paths-ignore:
+      - "**.md"
+      - "docs/**"
 
 permissions:
   contents: write # menyimpan keystore pertama kali + membuat Release
@@ -62,17 +77,34 @@ jobs:
           fi
 
       - name: Tentukan versi
+        env:
+          INPUT_VERSI: ${{ github.event.inputs.versi }}
         run: |
+          set -euo pipefail
+          PRE=false
           if [ "$GITHUB_REF_TYPE" = "tag" ]; then
             NAME="${GITHUB_REF_NAME#v}"
             TAG="$GITHUB_REF_NAME"
           else
-            NAME="1.0.0-build.$GITHUB_RUN_NUMBER"
-            TAG="build-$GITHUB_RUN_NUMBER"
+            BASE="${INPUT_VERSI:-$(tr -d ' \r\n' < VERSION 2>/dev/null || true)}"
+            BASE="${BASE#v}"
+            [ -n "$BASE" ] || BASE="1.0.0"
+            if ! [[ "$BASE" =~ ^[0-9]+(\.[0-9]+){1,2}$ ]]; then
+              echo "::error::Versi '$BASE' tidak valid. Gunakan format angka seperti 1.0.1 (file VERSION atau isian Run workflow)."
+              exit 1
+            fi
+            if gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/v$BASE" > /dev/null 2>&1; then
+              NAME="$BASE-build.$GITHUB_RUN_NUMBER"
+              PRE=true
+            else
+              NAME="$BASE"
+            fi
+            TAG="v$NAME"
           fi
           echo "MV_VERSION_NAME=$NAME" >> "$GITHUB_ENV"
           echo "RELEASE_TAG=$TAG" >> "$GITHUB_ENV"
-          echo "Versi $NAME (versionCode $MV_VERSION_CODE), rilis $TAG"
+          echo "RELEASE_PRE=$PRE" >> "$GITHUB_ENV"
+          echo "Versi $NAME (versionCode $MV_VERSION_CODE), rilis $TAG, prerelease=$PRE"
 
       - name: Izinkan gradlew dieksekusi
         run: chmod +x gradlew
@@ -169,11 +201,12 @@ jobs:
             # Job dijalankan ulang: ganti APK pada Release yang sudah ada.
             gh release upload "$RELEASE_TAG" "$APK_FILE" --clobber
             gh release edit "$RELEASE_TAG" --notes-file "$RUNNER_TEMP/notes.md"
-          elif [ "$GITHUB_REF_TYPE" = "tag" ]; then
-            gh release create "$RELEASE_TAG" "$APK_FILE" --title "MessageVault $MV_VERSION_NAME" --notes-file "$RUNNER_TEMP/notes.md"
           else
-            gh release create "$RELEASE_TAG" "$APK_FILE" --title "MessageVault $MV_VERSION_NAME" --notes-file "$RUNNER_TEMP/notes.md" \
-              --target "$GITHUB_SHA" --prerelease
+            PRE_FLAG=""
+            [ "$RELEASE_PRE" = "true" ] && PRE_FLAG="--prerelease"
+            # Untuk pemicu selain tag, tag rilis dibuat di sini (oleh GitHub Actions) pada commit yang dibangun.
+            gh release create "$RELEASE_TAG" "$APK_FILE" --title "MessageVault $MV_VERSION_NAME" \
+              --notes-file "$RUNNER_TEMP/notes.md" --target "$GITHUB_SHA" $PRE_FLAG
           fi
 
       - name: Unggah APK sebagai artefak juga

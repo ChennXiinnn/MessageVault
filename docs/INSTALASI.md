@@ -94,7 +94,8 @@ Dari sana file `.apk` bisa langsung diunduh dan dipasang di HP.
 3. Unggah kode proyek ke repositori. Jika Claude terhubung ke akun GitHub Anda, Claude bisa melakukannya.
    Jika tidak, unggah isi folder `MessageVault` lewat *Add file → Upload files*, termasuk `.github`, `gradlew`,
    dan `gradle/wrapper/gradle-wrapper.jar`.
-4. Picu build dengan salah satu cara: push tag versi (mis. `v1.0.0`), atau tab **Actions → Build APK → Run workflow**.
+4. Build berjalan **otomatis** setiap ada push ke branch `main`, kecuali jika yang berubah hanya dokumen (`*.md`, `docs/`).
+   Bisa juga dipicu manual: tab **Actions → Build APK → Run workflow** (versi boleh diisi), atau dengan push tag `v*`.
 5. Tunggu ±10–15 menit, lalu buka **Releases** di halaman repositori dan unduh `MessageVault-<versi>.apk` dari HP.
 
 Yang terjadi di balik layar:
@@ -103,6 +104,9 @@ Yang terjadi di balik layar:
   tidak bisa dipakai. Password-nya **hanya** ada di GitHub Secrets.
 - **Build berikutnya** memakai keystore yang sama, dan nomor versi (`versionCode`) naik otomatis. APK baru selalu
   bisa dipasang langsung di atas versi lama, dan arsip tetap utuh.
+- Nomor versi diambil dari file `VERSION` (mis. `1.0.0`). Jika tag `v<versi>` belum ada, terbit Release resmi
+  *MessageVault 1.0.0*. Jika versi itu sudah pernah dirilis, build berikutnya terbit sebagai Release uji
+  (*prerelease*) `1.0.0-build.N`. Untuk rilis baru, naikkan angka di `VERSION` (mis. `1.0.1`).
 - Unit test dijalankan dulu. Jika ada test gagal, APK tidak dibuat.
 - Catatan rilis memuat sidik jari sertifikat SHA-256. Jika sidik jari ini berubah, berarti APK ditandatangani
   kunci lain.

@@ -28,6 +28,9 @@ fun signingValue(propKey: String, envKey: String): String? =
 // selalu bisa dipasang sebagai update) dan MV_VERSION_NAME (dari tag, mis. v1.0.1 -> 1.0.1).
 val ciVersionCode: Int? = System.getenv("MV_VERSION_CODE")?.trim()?.toIntOrNull()?.takeIf { it > 0 }
 val ciVersionName: String? = System.getenv("MV_VERSION_NAME")?.trim()?.takeIf { it.isNotEmpty() }
+// Versi dasar ada di file VERSION (root proyek) agar Gradle dan GitHub Actions memakai angka yang sama.
+val fileVersionName: String? = rootProject.file("VERSION").takeIf { it.exists() }
+    ?.readText()?.trim()?.takeIf { it.isNotEmpty() }
 
 val releaseStorePath: String? = signingValue("storeFile", "MV_KEYSTORE_PATH")
 val hasReleaseSigning: Boolean =
@@ -42,7 +45,7 @@ android {
         minSdk = 29          // Android 10
         targetSdk = 36       // Android 16 (lihat docs/ARSITEKTUR.md bagian "Target SDK")
         versionCode = ciVersionCode ?: 1
-        versionName = ciVersionName ?: "1.0.0"
+        versionName = ciVersionName ?: fileVersionName ?: "1.0.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
