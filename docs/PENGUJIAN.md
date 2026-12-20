@@ -5,8 +5,22 @@ Sesuai permintaan proyek, tidak ada fitur yang dinyatakan "berhasil di HP" sebel
 
 ## Ringkasan status
 
-| Lapisan uji | Jumlah | Status saat proyek diserahkan |
+| Lapisan uji | Jumlah | Status (versi 1.1.0) |
 |---|---|---|
+| Unit test JVM, logika inti + pengaturan backup dengan data simulasi (`app/src/test`) | 74 test | ✅ **Lulus di GitHub Actions** (`./gradlew testDebugUnitTest`, Kotlin 2.2.20) dan lokal. |
+| Kompilasi asli seluruh aplikasi + APK uji (`assembleDebug`, `assembleDebugAndroidTest`) | 1 build | ✅ **Lulus** di workflow *Periksa kode*. |
+| Validasi SQL Room: setiap `@Query` dijalankan ke SQLite dengan skema identik | 103 query | ✅ **Semua valid**, kolom hasil cocok dengan kelas tujuan. |
+| Instrumented test di **emulator Android 14 (API 34)**: Room + Keystore asli, migrasi, Story Analytics, sekali lihat, kueri media, uji UI semua layar baru | 12 test | ✅ **Lulus** di workflow *Periksa kode* (emulator x86_64, Google APIs). |
+| Uji mandiri di aplikasi (notifikasi simulasi lewat `NotificationListenerService` sungguhan) | 6 skenario + uji layar mati | ⏳ **Belum dijalankan.** Butuh HP. |
+| Uji manual dengan WhatsApp sungguhan: arsip pesan | 12 skenario | ⏳ **Belum dijalankan.** Butuh HP + pengirim kedua. |
+| Uji manual dengan WhatsApp sungguhan: Story Analytics & Media Manager | 14 skenario | ⏳ **Belum dijalankan.** Butuh HP + penonton Status + pengirim media. |
+| Build APK release (`assembleRelease`, R8, tanda tangan) | 1 build per rilis | ✅ Lihat halaman Releases (v1.0.0, v1.1.0). |
+
+Emulator membuktikan bahwa database, enkripsi, migrasi dari 1.0.0, dan semua layar berjalan di Android
+sungguhan. Emulator **tidak** membuktikan bahwa pembaca layar mengenali tampilan WhatsApp yang asli, karena
+WhatsApp tidak ada di emulator CI. Itu hanya bisa dipastikan lewat skenario 13–26 di HP Anda.
+
+---|---|---|
 | Unit test JVM, logika inti + pengaturan backup dengan data simulasi (`app/src/test`) | 46 test | ✅ **Dijalankan: 46/46 lulus**. Dijalankan dengan kompiler Kotlin 2.0.21 + JUnit 4.13.2 tanpa Android SDK. Gradle proyek memakai Kotlin 2.2.20, jadi jalankan ulang dengan `./gradlew testDebugUnitTest`. |
 | Pemeriksaan tipe seluruh kode aplikasi (53 file Kotlin di `app/src/main`, termasuk semua layar UI, ditambah instrumented test) | 1 kompilasi | ✅ **0 error, 0 peringatan**, tetapi terhadap **stub** (tiruan) API Android/AndroidX/Compose yang ditulis tangan. Ini membuktikan konsistensi antar-kelas, bukan kecocokan 100% dengan pustaka asli. |
 | Validasi SQL Room: setiap `@Query` dijalankan ke SQLite dengan skema identik | 46 query | ✅ **Semua valid**. Kolom hasil cocok dengan kelas tujuan. Pemeriksa juga terbukti menangkap kesalahan yang sengaja disisipkan. |
@@ -36,7 +50,11 @@ placeholder "Pesan ini telah dihapus", chat terkunci tanpa isi, dan format lama 
 | `WhatsAppExportParserTest` | 10 | format Android Indonesia (multi-baris, media disembunyikan, pesan dihapus, "<Pesan ini diedit>", duplikat); Inggris AS AM/PM dengan spasi sempit U+202F; iPhone `[tanggal, jam:detik]` + lampiran; urutan tanggal ambigu bisa dipaksa; format ISO & Jerman; baris berisi angka tidak dianggap header; pesan sistem bertitik dua tidak dianggap pengirim; file bukan ekspor ditolak dengan pesan jelas; BOM & CRLF; judul dari nama file |
 | `MessageClassifierTest` | 5 | jenis media dari emoji/kata kunci; placeholder penarikan dicocokkan utuh; isi tersembunyi & ringkasan; lampiran dari nama file; inisial & akhiran jumlah |
 | `BackupCryptoTest` | 5 | enkripsi → dekripsi kembali utuh; password salah ditolak; file yang diubah 1 byte ditolak (tag GCM); file bukan backup ditolak; enkripsi dua kali menghasilkan ciphertext berbeda |
-| `PortableSettingsTest` | 4 | pengaturan yang ikut backup utuh bolak-balik; PIN, kunci aplikasi, biometrik, dan onboarding **tidak pernah** ikut; nilai tidak valid/kunci asing diabaikan; semua pilihan di layar Pengaturan diterima |
+| `PortableSettingsTest` | 4 | pengaturan yang ikut backup utuh bolak-balik (termasuk 3 pengaturan baru); PIN, kunci aplikasi, biometrik, onboarding, dan folder cadangan **tidak pernah** ikut; nilai tidak valid/kunci asing diabaikan; semua pilihan di layar Pengaturan diterima |
+| `TimeExpressionParserTest` | 6 | "Hari ini 10.23", "Hari ini, 10.23", "hari ini pukul 10.23", "Kemarin, pukul 22.10"; "Today, 10:05 AM" (termasuk spasi sempit U+202F), "Yesterday at 11:10 PM", 12 AM/PM; jam saja (masa depan → kemarin); "Baru saja", "5 menit yang lalu", "2 hours ago"; tanggal lengkap; teks bukan waktu ditolak |
+| `StatusScreenParserTest` | 9 | daftar penonton lengkap (judul "Dilihat oleh N", nama, waktu, foto, tanda hati); tanpa tanda suka → tidak diketahui; versi Inggris; daftar chat **bukan** daftar penonton; sesi lanjutan hanya membaca jendela yang sama; jumlah di node terpisah; deskripsi gabungan sebagai cadangan; daftar "Status saya" + jumlah dilihat; rekaman kalibrasi menyamarkan nama |
+| `StatusIdentityTest` | 4 | toleransi waktu unggah (jam tertulis vs relatif); kunci penonton dari nama ternormalisasi & per aplikasi; identitas per menit/sesi; nomor telepon dikenali |
+| `MediaPathClassifierTest`, `SenderMatcherTest`, `StatsAndViewOnceTest` | 9 | jenis & arah dari folder/nama/MIME, folder tersembunyi dilewati, tanggal dari nama `IMG-YYYYMMDD-WA`; pengirim hanya dicocokkan bila saling satu-satunya; file terkirim & sekali lihat tidak pernah dicocokkan; histogram jam, kumulatif sejak unggah, median; label sekali lihat dikenali utuh tanpa salah tangkap kalimat biasa |
 
 ## 2. Instrumented test (Room + Keystore asli)
 
@@ -50,7 +68,13 @@ Jalankan dengan HP (USB debugging aktif) atau emulator Android 10+:
 | `pesanDitarikTetapTersimpanDenganStatus` | setelah penarikan terdeteksi, pesan **tetap ada** dan berstatus *Ditarik pengirim* |
 | `imporUlangFileSamaTidakMenambahDuplikat` | mengimpor file ekspor yang sama dua kali tidak menambah pesan |
 | `backupLaluRestoreKeDatabaseBaru` | ekspor `.mvbak` → restore ke database kosong → jumlah & isi pesan sama; pengaturan dicerminkan ke tabel `app_settings` sebelum ekspor; mode gabung tidak mengubah pengaturan |
-| `restoreGantiMembawaPengaturanPortabel` | restore mode ganti membaca & menerapkan ke-9 pengaturan portabel. Nilainya berasal dari HP yang sama, jadi aman dijalankan di HP pribadi |
+| `restoreGantiMembawaPengaturanPortabel` | restore mode ganti membaca & menerapkan pengaturan portabel. Nilainya berasal dari HP yang sama, jadi aman dijalankan di HP pribadi |
+| `migrasi1Ke2MempertahankanPesan` | database versi 1 (MessageVault 1.0.0) berisi pesan dimigrasikan ke versi 2: pesan tetap ada, `is_view_once` = 0, tabel baru kosong; skema hasil divalidasi `MigrationTestHelper` |
+| `penontonStatusTercatatTanpaAngkaKarangan` | dua bacaan daftar penonton tergabung ke Status yang sama; jam tertulis menggantikan perkiraan; tanda suka yang pernah terlihat tidak hilang; suka yang tidak diketahui tetap *null*; jumlah dari judul & riwayat aktivitas tercatat |
+| `statusTanpaWaktuUnggahTidakDigabung` | tanpa waktu unggah, sesi baca berbeda = Status berbeda (tidak ditebak) |
+| `mediaSekaliLihatHanyaBuktiPenerimaan` | notifikasi "📷 Foto sekali lihat" disimpan sebagai foto **tanpa isi** dengan tanda sekali lihat |
+| `kueriMediaMenandaiFileHilangDanCadangan` | file yang tidak terlihat lagi ditandai hilang; antrean cadangan per jenis benar |
+| `LayarBaruUiTest.semuaLayarBaruTerbuka` | dengan data contoh: Dashboard → Izin aplikasi → Riwayat aktivitas → Status → detail + grafik → penonton → pembaca Status → Media (4 tab, dialog *Minta kirim ulang*) → Folder → Pengaturan → Pesan → Recovery, tanpa crash |
 
 ## 3. Uji mandiri di aplikasi (di HP)
 
@@ -93,6 +117,28 @@ dan ada **orang/HP kedua** (pengirim). Gunakan chat yang **tidak dibisukan**.
 | 11 | Izin Notification Access dinonaktifkan | Matikan izin → pengirim mengirim pesan → buka MessageVault → aktifkan lagi → kirim pesan lagi. | Saat nonaktif: Dashboard/Diagnostik menampilkan peringatan izin dan pesan **tidak** tersimpan. Arsip lama tetap ada. Setelah aktif: pesan baru tersimpan lagi | — (hanya bisa di perangkat) | ☐ |
 | 12 | Database tidak kehilangan pesan | Setelah semua skenario: catat total pesan → paksa tutup aplikasi → buka lagi → restart HP → buka lagi. Pasang ulang APK versi sama (update) → buka lagi. | Total pesan identik di setiap langkah. Tidak ada pesan dobel | Instr.: `pesanNotifikasiTersimpanDanTidakDobel`; desain: indeks unik `dedup_hash`, tanpa *destructive migration*, salinan DB otomatis sebelum upgrade skema | ☐ |
 
+### Skenario 13–26: Story Analytics & Media Manager (versi 1.1.0)
+
+Persiapan: Status WhatsApp milik Anda dengan **≥ 3 penonton** (sebaiknya satu menyukai), pengirim kedua untuk foto
+biasa & foto **sekali lihat**, dan versi Android 11+ untuk foto profil penonton.
+
+| No | Skenario | Langkah | Hasil yang diharapkan | Hasil |
+|---|---|---|---|---|
+| 13 | Mengaktifkan pembaca Status | Tab Status → ⚙ → aktifkan di Aksesibilitas (izinkan setelan terbatas bila perlu) | *Izin Aksesibilitas* ✓ dan *Layanan pembaca tersambung* ✓ | ☐ |
+| 14 | Daftar penonton tercatat | Buka Status Anda → "Dilihat oleh" → gulir sampai bawah → kembali ke MessageVault | Status muncul; "N dari N penonton tercatat" sama dengan angka di WhatsApp; nama sesuai | ☐ |
+| 15 | Waktu melihat | Bandingkan waktu tiap penonton dengan WhatsApp | Sama (yang relatif ditandai ±) | ☐ |
+| 16 | Tanda suka | Penonton yang menyukai Status | Ikon hati penuh; yang lain hati kosong. Bila tak ada yang suka: "Tidak tersedia" | ☐ |
+| 17 | Data yang tidak tersedia | Buka detail Status & detail penonton | *Pemutaran ulang: Tidak tersedia*; info kontak lain tidak tersedia; tidak ada angka perkiraan | ☐ |
+| 18 | Foto profil penonton (Android 11+) | Biarkan daftar diam ±2 detik saat membuka "Dilihat oleh" | Foto penonton tampil benar (orang yang tepat); foto bawaan abu-abu tidak dipakai | ☐ |
+| 19 | Tidak dobel | Buka lagi "Dilihat oleh" Status yang sama, lalu Status kedua | Penonton Status pertama tidak bertambah dobel; Status kedua tercatat terpisah | ☐ |
+| 20 | Kalibrasi | ⚙ → Mulai kalibrasi → buka "Dilihat oleh" → kembali → Simpan ke file | File berisi susunan layar; nama asli **tidak** ada (diganti ‹teks N›) | ☐ |
+| 21 | Folder & galeri media | Tab Media → Pilih folder WhatsApp → izinkan → tunggu pemindaian | Galeri terisi; filter jenis/arah/cari bekerja; Buka & Bagikan file bekerja; `.Statuses` tidak ikut | ☐ |
+| 22 | Pengirim media | Saat notifikasi aktif, pengirim mengirim 1 foto biasa → tunggu unduhan → Media → pindai ulang | Di Riwayat ada "File cocok"; detail file menunjukkan pengirim + keterangan "dicocokkan dari notifikasi" | ☐ |
+| 23 | Media sekali lihat | Pengirim mengirim foto **sekali lihat** | Tab Sekali lihat: tercatat dengan pengirim & waktu, isi "Tidak tersedia"; tidak ada file di galeri | ☐ |
+| 24 | Minta kirim ulang | Pada item sekali lihat → Minta kirim ulang → Kirim sekarang (notifikasi masih ada) / Buka WhatsApp | Pesan permintaan terkirim ke chat yang benar; tercatat di Riwayat aktivitas | ☐ |
+| 25 | Cadangan media | Media → Cadangan → pilih folder (mis. Documents) → Cadangkan sekarang; ulangi | File tersalin ke `MessageVault Media/...`; percobaan kedua tidak menggandakan file | ☐ |
+| 26 | Backup, hapus, restore | Backup `.mvbak` → Hapus seluruh arsip → Restore (ganti) | Data Status & penonton kembali; izin folder perlu dipilih ulang (sengaja) | ☐ |
+
 ### Catatan penting untuk skenario 4
 
 WhatsApp hanya memperbarui notifikasi menjadi "Pesan ini telah dihapus" **jika notifikasinya masih tampil**.
@@ -103,7 +149,8 @@ menandai pesan sebagai ditarik tanpa bukti.
 ## 5. Pemeriksaan statis yang sudah dilakukan saat pembuatan
 
 - **Tidak ada izin INTERNET** dan tidak ada kode jaringan (`HttpURLConnection`, `Socket`, `URL(...)`, OkHttp/Retrofit tidak dipakai).
-- Tidak ada `MANAGE_EXTERNAL_STORAGE`, `READ_SMS`, Accessibility service, atau foreground service.
+- Tidak ada `MANAGE_EXTERNAL_STORAGE`, `READ_SMS`, `READ_CONTACTS`, `READ_MEDIA_*`, atau foreground service. Layanan
+  Aksesibilitas (1.1.0) dibatasi ke paket WhatsApp, tanpa izin gesture.
 - Tidak ada `TODO()`, `NotImplementedError`, atau fungsi utama kosong di kode aplikasi.
 - Log aplikasi tidak pernah memuat isi pesan. Yang dicatat hanya nama kelas error dan alasan notifikasi dihapus. `Log.d`/`Log.v` juga dibuang di build release (ProGuard).
 

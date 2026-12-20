@@ -3,6 +3,7 @@ package com.messagevault.app
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -70,60 +71,87 @@ class LayarBaruUiTest {
         compose.waitUntil(15_000) { compose.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty() }
     }
 
+    private fun tungguSebagian(text: String) {
+        compose.waitUntil(15_000) { compose.onAllNodesWithText(text, substring = true).fetchSemanticsNodes().isNotEmpty() }
+    }
+
+    private fun tungguDeskripsi(description: String) {
+        compose.waitUntil(15_000) { compose.onAllNodesWithContentDescription(description).fetchSemanticsNodes().isNotEmpty() }
+    }
+
+    /** Menggulir daftar utama layar (daftar terluar) sampai teks terlihat. */
+    private fun gulirKe(text: String) {
+        compose.onAllNodes(hasScrollAction()).onFirst().performScrollToNode(hasText(text))
+    }
+
     @Test
     fun semuaLayarBaruTerbuka() {
         siapkanData()
         ActivityScenario.launch(MainActivity::class.java).use {
             tunggu("MessageVault")
 
-            // Dashboard: ringkasan baru + tautan riwayat aktivitas & izin.
-            compose.onNode(hasScrollAction()).performScrollToNode(hasText("Izin aplikasi"))
+            // Dashboard: tautan halaman izin & riwayat aktivitas.
+            gulirKe("Izin aplikasi")
             compose.onNodeWithText("Izin aplikasi").performClick()
-            tunggu("Tidak pernah diminta".uppercase())
+            tunggu("Semua izin diberikan sendiri oleh pemilik HP")
+            gulirKe("TIDAK PERNAH DIMINTA")
             compose.onNodeWithContentDescription("Kembali").performClick()
-            compose.onNode(hasScrollAction()).performScrollToNode(hasText("Riwayat aktivitas"))
+            tunggu("MessageVault")
+            gulirKe("Riwayat aktivitas")
             compose.onNodeWithText("Riwayat aktivitas").performClick()
-            tunggu("Kirim ulang")
+            tunggu("Disimpan 90 hari, terenkripsi")
             compose.onNodeWithContentDescription("Kembali").performClick()
 
             // Story Analytics → detail Status (grafik) → detail penonton.
             compose.onNodeWithTag("nav_status").performClick()
             tunggu("Story Analytics")
+            gulirKe("Status uji UI")
             compose.onNodeWithText("Status uji UI").performClick()
-            tunggu("Penonton kumulatif sejak diunggah")
-            compose.onNode(hasScrollAction()).performScrollToNode(hasText("Budi Uji"))
+            tungguDeskripsi("Beri nama")
+            gulirKe("Penonton kumulatif sejak diunggah")
+            gulirKe("Penonton per jam")
+            gulirKe("Budi Uji")
             compose.onNodeWithText("Budi Uji").performClick()
-            tunggu("Riwayat (1 Status)".uppercase())
+            tunggu("Aktivitas melihat Status Anda")
+            gulirKe("RIWAYAT (1 STATUS)")
             compose.onNodeWithContentDescription("Kembali").performClick()
+            tungguDeskripsi("Beri nama")
             compose.onNodeWithContentDescription("Kembali").performClick()
+            tunggu("Story Analytics")
             compose.onNodeWithTag("status_tab_1").performClick()
-            tunggu("Sari Uji")
+            tunggu("Terakhir aktif")
+            gulirKe("Sari Uji")
             compose.onNodeWithContentDescription("Pengaturan pembaca Status").performClick()
             tunggu("Izin Aksesibilitas")
+            gulirKe("KALIBRASI PEMBACA")
             compose.onNodeWithContentDescription("Kembali").performClick()
 
             // Media Manager: semua tab, termasuk dialog minta kirim ulang.
             compose.onNodeWithTag("nav_media").performClick()
             tunggu("Pilih folder media WhatsApp")
             compose.onNodeWithTag("media_tab_1").performClick()
-            tunggu("Andi Uji")
+            tungguSebagian("Riwayat notifikasi media yang masuk")
+            gulirKe("Andi Uji")
             compose.onNodeWithTag("media_tab_2").performClick()
-            tunggu("Minta kirim ulang")
+            tunggu("Media sekali lihat tidak disimpan")
+            gulirKe("Minta kirim ulang")
             compose.onAllNodesWithText("Minta kirim ulang").onFirst().performClick()
             tunggu("Buka WhatsApp")
             compose.onNodeWithText("Batal").performClick()
             compose.onNodeWithTag("media_tab_3").performClick()
             tunggu("Cadangan lokal media")
             compose.onNodeWithContentDescription("Folder media").performClick()
-            tunggu("Folder yang diizinkan".uppercase())
+            tunggu("Tambah folder WhatsApp")
             compose.onNodeWithContentDescription("Kembali").performClick()
 
-            // Pengaturan & Pesan tetap terbuka; Recovery kini lewat ikon di layar Pesan.
+            // Pengaturan & Pesan; Recovery kini lewat ikon di layar Pesan.
             compose.onNodeWithTag("nav_settings").performClick()
-            tunggu("Story Analytics & Media".uppercase())
+            tunggu("Pengaturan")
+            gulirKe("STORY ANALYTICS & MEDIA")
             compose.onNodeWithTag("nav_messages").performClick()
+            tungguDeskripsi("Recovery: pesan ditarik & dihapus")
             compose.onNodeWithContentDescription("Recovery: pesan ditarik & dihapus").performClick()
-            tunggu("Recovery")
+            tunggu("Pesan ditarik, dihapus, impor, & arsip pribadi")
         }
     }
 }

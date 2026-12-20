@@ -3,16 +3,19 @@
 Aplikasi Android untuk **mengarsipkan riwayat pesan WhatsApp milik Anda sendiri** di HP Anda sendiri:
 pesan masuk disimpan dari notifikasi sebelum sempat ditarik pengirim atau terhapus, riwayat chat bisa
 diimpor dari fitur *Ekspor chat* WhatsApp, dan seluruh arsip terenkripsi serta tidak pernah keluar dari perangkat.
+Sejak versi 1.1.0 ada juga **Story Analytics** (siapa saja yang melihat Status Anda) dan **Media Manager**
+(galeri, riwayat, dan cadangan media WhatsApp dari folder yang Anda izinkan).
 
-> **Status jujur (versi 1.0.0)**
-> - **APK release sudah berhasil dibangun** oleh GitHub Actions dan terbit di halaman
->   [Releases](https://github.com/ChennXiinnn/MessageVault/releases). Kompilasi asli lolos, dan 46 unit test lolos lewat Gradle.
->   APK ditandatangani dan lolos `apksigner verify`. Manifest finalnya tidak memuat izin INTERNET.
-> - Kode sumber lengkap. Unit test **46/46 lulus** (dijalankan di JVM): logika inti dan pengaturan yang ikut backup.
-> - Seluruh kode (termasuk semua layar UI) lolos pemeriksaan tipe Kotlin. Pemeriksaannya memakai tiruan (stub) API
->   Android/Compose, bukan pustaka aslinya. Ke-46 query Room juga sudah dijalankan ke SQLite sungguhan dengan skema yang sama.
-> - **Aplikasi belum diuji di HP Android sungguhan.** Pasang APK dari Releases, lalu jalankan uji mandiri dan
->   12 skenario di [docs/PENGUJIAN.md](docs/PENGUJIAN.md).
+> **Status jujur (versi 1.1.0)**
+> - **Build & tes otomatis lolos di GitHub Actions**: kompilasi asli, 74 unit test (JVM), dan 12 uji instrumentasi di
+>   **emulator Android 14** (Room + Keystore sungguhan, migrasi database 1→2, pencatatan penonton Status, media
+>   sekali lihat, kueri media, dan uji UI yang membuka semua layar baru).
+> - APK release ditandatangani dengan kunci yang sama seperti 1.0.0, sehingga bisa dipasang sebagai update.
+>   Manifest tetap tanpa izin INTERNET.
+> - **Belum diuji di HP sungguhan dengan WhatsApp sungguhan.** Khususnya pembaca layar "Dilihat oleh" (Story
+>   Analytics) dibuat dari pola umum karena susunan layar WhatsApp tidak didokumentasikan; bila penonton tidak
+>   tercatat, gunakan mode kalibrasi ([docs/STORY_ANALYTICS_DAN_MEDIA.md](docs/STORY_ANALYTICS_DAN_MEDIA.md)).
+> - Uji manual yang perlu Anda jalankan ada di [docs/PENGUJIAN.md](docs/PENGUJIAN.md).
 
 ---
 
@@ -29,7 +32,10 @@ diimpor dari fitur *Ekspor chat* WhatsApp, dan seluruh arsip terenkripsi serta t
 | **Asisten Chat Privat** | Panduan resmi untuk chat diarsipkan, chat terkunci, kode rahasia, autentikasi chat, ekspor chat, serta cek & restore backup WhatsApp, lengkap dengan peringatan risiko. |
 | **Keamanan** | Isi pesan, nama pengirim, judul chat, dan nama file dienkripsi AES-256-GCM. Kuncinya dibungkus Android Keystore. Tersedia kunci aplikasi (PIN + sidik jari), blokir screenshot, dan tombol hapus permanen (kunci enkripsi ikut diganti). |
 | **Diagnostik** | Status layanan, statistik penangkapan, uji mandiri 6 skenario lewat notifikasi simulasi, uji saat layar mati, sambung ulang layanan, panduan baterai. |
-| **Tampilan** | Jetpack Compose + Material 3, tema gelap (bawaan) & terang, navy + cyan, navigasi bawah: Dashboard · Pesan · Recovery · Pengaturan. |
+| **Story Analytics** (1.1.0) | Daftar penonton Status milik Anda dari layar "Dilihat oleh" (layanan Aksesibilitas, hanya membaca, hanya WhatsApp): nama, foto profil (opsional), waktu melihat, tanda suka bila terlihat, jumlah penonton unik vs angka di judul, riwayat Status, grafik kumulatif & per jam, peringkat penonton, profil tiap penonton. **Jumlah pemutaran ulang: Tidak tersedia** (tidak ditampilkan WhatsApp, tidak ada angka perkiraan). |
+| **Media Manager** (1.1.0) | Folder media WhatsApp dipilih sendiri lewat Storage Access Framework. Galeri foto/video, dokumen, audio, pesan suara, stiker; filter jenis & arah, pencarian, per bulan; riwayat notifikasi media; pengirim file hanya bila pasti cocok dengan notifikasi; cadangan lokal ke folder pilihan Anda. **Sekali lihat**: hanya bukti penerimaan + tombol *Minta kirim ulang*, tanpa melewati pembatasan. |
+| **Riwayat & izin** (1.1.0) | Riwayat aktivitas (90 hari, terenkripsi) dan halaman *Izin aplikasi* untuk melihat/mencabut semua izin. |
+| **Tampilan** | Jetpack Compose + Material 3, tema gelap (bawaan) & terang, navy + cyan, navigasi bawah: Dashboard · Pesan · Status · Media · Pengaturan (Recovery lewat Dashboard & Pesan). |
 
 ## Yang **tidak** dilakukan (dan alasannya)
 
@@ -42,7 +48,10 @@ diimpor dari fitur *Ekspor chat* WhatsApp, dan seluruh arsip terenkripsi serta t
   dikirim lewat notifikasi kadang ikut tercatat. Sisanya bisa diarsipkan lewat impor atau arsip manual.
 - **Tidak ada tombol "Restore ke WhatsApp".** Tidak ada cara resmi untuk menyuntikkan pesan ke WhatsApp.
 - **Tidak mendekripsi backup WhatsApp** (Google Drive/lokal). Yang tersedia hanya panduan fitur resmi WhatsApp.
-- Tidak memakai Accessibility, root, WhatsApp modifikasi, bypass PIN, pencurian token, atau pembongkaran enkripsi.
+- **Tidak menghitung pemutaran ulang Status** dan tidak menebak penonton yang tidak tampil di layar.
+- **Tidak mengambil isi media sekali lihat** dan tidak melewati pembatasannya. Yang ada hanya bukti penerimaan.
+- Aksesibilitas hanya dipakai Story Analytics (opsional, diaktifkan manual, hanya membaca layar WhatsApp, tanpa
+  gesture). Tidak memakai root, WhatsApp modifikasi, bypass PIN, pencurian token, atau pembongkaran enkripsi.
 
 ## Mulai cepat
 
@@ -63,8 +72,10 @@ diimpor dari fitur *Ekspor chat* WhatsApp, dan seluruh arsip terenkripsi serta t
 | `USE_BIOMETRIC` (+ `USE_FINGERPRINT` dari library biometric untuk Android lama) | Membuka kunci aplikasi dengan sidik jari | Otomatis (normal) |
 | `POST_NOTIFICATIONS` | Hanya untuk notifikasi simulasi fitur *Uji mandiri* | Dialog Android, diminta saat fitur itu dipakai |
 | `WAKE_LOCK`, `RECEIVE_BOOT_COMPLETED`, `ACCESS_NETWORK_STATE` | Dibawa library WorkManager (penjadwal pemeliharaan 6 jam) | Otomatis (normal). `ACCESS_NETWORK_STATE` hanya untuk *membaca status* jaringan, bukan akses internet |
+| Aksesibilitas (`BIND_ACCESSIBILITY_SERVICE`) — opsional | Story Analytics: membaca layar "Dilihat oleh" di WhatsApp | **Manual** di Pengaturan → Aksesibilitas, setelah penjelasan di aplikasi |
+| Folder via Storage Access Framework — opsional | Media Manager: membaca folder media WhatsApp & menulis cadangan ke folder pilihan | Pemilih folder Android, per folder, bisa dicabut kapan saja |
 
-**Tidak ada izin `INTERNET`.** Tidak ada `READ_SMS`, `MANAGE_EXTERNAL_STORAGE`, Accessibility, akun Google,
+**Tidak ada izin `INTERNET`.** Tidak ada `READ_SMS`, `READ_CONTACTS`, `MANAGE_EXTERNAL_STORAGE`, `READ_MEDIA_*`, akun Google,
 atau kredensial WhatsApp. Izin `FOREGROUND_SERVICE` bawaan WorkManager dibuang lewat `tools:node="remove"`.
 
 ## Struktur proyek
@@ -84,20 +95,23 @@ MessageVault/
 │       │   │   │   ├── NotificationInterpreter.kt, RevocationDetector.kt
 │       │   │   │   ├── WhatsAppExportParser.kt, MessageClassifier.kt
 │       │   │   │   ├── Fingerprints.kt, BackupCrypto.kt, TextTools.kt, ...
+│       │   │   │   ├── status/ (StatusScreenParser, TimeExpressionParser, StatusIdentity, CalibrationDump)
+│       │   │   │   ├── media/ (MediaPathClassifier, SenderMatcher) · stats/ (StatsMath)
 │       │   │   ├── service/                    # NotificationListenerService & pendukung
 │       │   │   │   ├── WhatsAppNotificationListener.kt, CaptureProcessor.kt
 │       │   │   │   ├── NotificationSnapshotFactory.kt, ListenerControl.kt
-│       │   │   │   └── SelfTestRunner.kt, Workers.kt
+│       │   │   │   ├── SelfTestRunner.kt, Workers.kt (pemeliharaan, pindai & cadangan media)
+│       │   │   │   └── StatusAccessibilityService.kt, StatusReaderState.kt, ReplyRegistry.kt
 │       │   │   ├── security/                   # CryptoManager (Keystore + AES-GCM), PIN, kunci app
 │       │   │   ├── data/db/                    # Room: Entities, Daos, AppDatabase, migrasi
-│       │   │   ├── data/repo/                  # Arsip, impor, backup, avatar
+│       │   │   ├── data/repo/                  # Arsip, impor, backup, avatar, Status, media, aktivitas
 │       │   │   ├── data/settings/              # DataStore: pengaturan & diagnostik
-│       │   │   └── ui/                         # Compose: tema, komponen, navigasi, 15+ layar
+│       │   │   └── ui/                         # Compose: tema, komponen, grafik, navigasi, 25+ layar
 │       │   └── res/
-│       ├── test/          # Unit test JVM (46 test, data simulasi)
-│       └── androidTest/   # Instrumented test (Room + Keystore asli)
+│       ├── test/          # Unit test JVM (74 test, data simulasi)
+│       └── androidTest/   # Instrumented test (Room + Keystore asli, migrasi, uji UI)
 ├── docs/                  # Instalasi, izin, pengujian, arsitektur
-├── .github/workflows/     # Build APK → GitHub Releases (keystore otomatis)
+├── .github/workflows/     # Build APK → Releases (keystore otomatis); Periksa kode (emulator) untuk branch
 ├── gradle/libs.versions.toml
 └── gradlew, gradlew.bat, settings.gradle.kts, build.gradle.kts
 ```
@@ -105,7 +119,7 @@ MessageVault/
 ## Teknologi
 
 Kotlin 2.2.20 · Android Gradle Plugin 8.13.2 · Gradle 8.14.3 · Jetpack Compose (BOM 2025.08.00) + Material 3 ·
-Room 2.7.2 (KSP) · DataStore · WorkManager · AndroidX Biometric · Android Keystore + AES-GCM ·
+Room 2.7.2 (KSP) · DataStore · WorkManager · AndroidX Biometric · Android Keystore + AES-GCM · Coil 3.1 (tanpa jaringan) ·
 minSdk 29 · targetSdk 36.
 Alasan memakai target 36, bukan Android 17 (API 37), ada di [docs/ARSITEKTUR.md](docs/ARSITEKTUR.md#target-sdk).
 
@@ -115,6 +129,7 @@ Alasan memakai target 36, bukan Android 17 (API 37), ada di [docs/ARSITEKTUR.md]
 - [docs/IZIN_NOTIFICATION_ACCESS.md](docs/IZIN_NOTIFICATION_ACCESS.md): memberi izin, setelan terbatas, baterai, dan pengaturan WhatsApp
 - [docs/PENGUJIAN.md](docs/PENGUJIAN.md): 12 skenario uji, test otomatis, uji mandiri, dan hasil yang sudah/belum dijalankan
 - [docs/ARSITEKTUR.md](docs/ARSITEKTUR.md): arsitektur, skema database & migrasi, enkripsi, format backup, dan batasan
+- [docs/STORY_ANALYTICS_DAN_MEDIA.md](docs/STORY_ANALYTICS_DAN_MEDIA.md): data yang tersedia/tidak tersedia, cara mengaktifkan, kalibrasi, media sekali lihat, cadangan
 
 ## Penggunaan yang bertanggung jawab
 
