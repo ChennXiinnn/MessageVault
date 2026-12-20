@@ -13,9 +13,10 @@ Sesuai permintaan proyek, tidak ada fitur yang dinyatakan "berhasil di HP" sebel
 | Instrumented test: Room + Android Keystore asli (`app/src/androidTest`) | 6 test | ⏳ **Belum dijalankan.** Butuh emulator/HP. |
 | Uji mandiri di aplikasi (notifikasi simulasi lewat `NotificationListenerService` sungguhan) | 6 skenario + uji layar mati | ⏳ **Belum dijalankan.** Butuh HP. |
 | Uji manual dengan WhatsApp sungguhan | 12 skenario | ⏳ **Belum dijalankan.** Butuh HP + pengirim kedua. |
-| Build APK (`assembleRelease`) | — | ⏳ **Belum dijalankan.** Lingkungan pembuatan tidak punya Android SDK/internet (lihat [INSTALASI.md](INSTALASI.md)). |
+| Build APK (`assembleRelease`) di GitHub Actions | run #2 | ✅ **Berhasil.** Kompilasi asli (Kotlin 2.2.20, KSP Room, Compose, R8) lolos, `testDebugUnitTest` lolos, dan APK release ditandatangani serta lolos `apksigner verify`. Manifest final: tanpa INTERNET dan tanpa FOREGROUND_SERVICE. APK: Release v1.0.0. |
 
-Urutan yang disarankan setelah proyek dibuka: **build → unit test → instrumented test → uji mandiri di HP → uji manual WhatsApp**.
+Langkah berikutnya: **pasang APK v1.0.0 → uji mandiri di HP → uji manual WhatsApp**. Instrumented test bisa dijalankan
+kapan saja dengan HP yang tersambung ke PC.
 Isi kolom *Hasil* pada lembar uji di bawah.
 
 ---

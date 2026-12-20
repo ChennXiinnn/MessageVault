@@ -5,12 +5,14 @@ pesan masuk disimpan dari notifikasi sebelum sempat ditarik pengirim atau terhap
 diimpor dari fitur *Ekspor chat* WhatsApp, dan seluruh arsip terenkripsi serta tidak pernah keluar dari perangkat.
 
 > **Status jujur (versi 1.0.0)**
+> - **APK release sudah berhasil dibangun** oleh GitHub Actions dan terbit di halaman
+>   [Releases](https://github.com/ChennXiinnn/MessageVault/releases). Kompilasi asli lolos, dan 46 unit test lolos lewat Gradle.
+>   APK ditandatangani dan lolos `apksigner verify`. Manifest finalnya tidak memuat izin INTERNET.
 > - Kode sumber lengkap. Unit test **46/46 lulus** (dijalankan di JVM): logika inti dan pengaturan yang ikut backup.
 > - Seluruh kode (termasuk semua layar UI) lolos pemeriksaan tipe Kotlin. Pemeriksaannya memakai tiruan (stub) API
 >   Android/Compose, bukan pustaka aslinya. Ke-46 query Room juga sudah dijalankan ke SQLite sungguhan dengan skema yang sama.
-> - **APK belum dibangun dan aplikasi belum diuji di HP Android sungguhan.** Lingkungan pembuatan
->   proyek ini tidak memiliki Android SDK maupun akses internet. Bangun APK dengan
->   [docs/INSTALASI.md](docs/INSTALASI.md), lalu jalankan uji mandiri di HP ([docs/PENGUJIAN.md](docs/PENGUJIAN.md)).
+> - **Aplikasi belum diuji di HP Android sungguhan.** Pasang APK dari Releases, lalu jalankan uji mandiri dan
+>   12 skenario di [docs/PENGUJIAN.md](docs/PENGUJIAN.md).
 
 ---
 
@@ -58,7 +60,7 @@ diimpor dari fitur *Ekspor chat* WhatsApp, dan seluruh arsip terenkripsi serta t
 | Izin | Untuk apa | Cara diberikan |
 |---|---|---|
 | Notification Access (`BIND_NOTIFICATION_LISTENER_SERVICE`) | Membaca notifikasi WhatsApp untuk diarsipkan | **Manual** oleh pemilik HP di Pengaturan Android, setelah penjelasan di aplikasi |
-| `USE_BIOMETRIC` | Membuka kunci aplikasi dengan sidik jari | Otomatis (normal) |
+| `USE_BIOMETRIC` (+ `USE_FINGERPRINT` dari library biometric untuk Android lama) | Membuka kunci aplikasi dengan sidik jari | Otomatis (normal) |
 | `POST_NOTIFICATIONS` | Hanya untuk notifikasi simulasi fitur *Uji mandiri* | Dialog Android, diminta saat fitur itu dipakai |
 | `WAKE_LOCK`, `RECEIVE_BOOT_COMPLETED`, `ACCESS_NETWORK_STATE` | Dibawa library WorkManager (penjadwal pemeliharaan 6 jam) | Otomatis (normal). `ACCESS_NETWORK_STATE` hanya untuk *membaca status* jaringan, bukan akses internet |
 
