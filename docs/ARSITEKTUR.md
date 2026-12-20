@@ -201,7 +201,8 @@ saat aplikasi terkunci. Konsekuensinya, pencarian pertama pada arsip sangat besa
   saat tag `v*` di-push, atau lewat *Run workflow*.
   Urutannya: unit test → siapkan keystore → `assembleRelease` → `apksigner verify` → GitHub Release berisi APK.
 - Keystore dibuat otomatis pada build pertama: PKCS12, RSA 4096, berlaku 10.000 hari, terenkripsi dengan
-  password dari secret `MV_KEYSTORE_PASSWORD`. Keystore disimpan ke `signing/github-release.p12` lewat GitHub API.
+  password dari secret `MV_KEYSTORE_PASSWORD`. Keystore disimpan sebagai lampiran draft release `signing-key`
+  (draft hanya terlihat oleh pemilik repo, juga pada repo publik), bukan di-commit ke repositori.
   Password tidak pernah ditulis ke repositori atau log (GitHub menyamarkan nilai secret), dan file keystore
   dihapus dari runner di akhir job.
 - `versionCode` = nomor run workflow (selalu naik). `versionName` = file `VERSION`, atau nama tag tanpa `v`.

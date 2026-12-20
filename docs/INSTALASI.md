@@ -100,8 +100,9 @@ Dari sana file `.apk` bisa langsung diunduh dan dipasang di HP.
 
 Yang terjadi di balik layar:
 - **Build pertama** membuat keystore tanda tangan secara otomatis, terenkripsi dengan password dari secret, lalu
-  menyimpannya di `signing/github-release.p12`. File itu aman disimpan di repositori karena tanpa password
-  tidak bisa dipakai. Password-nya **hanya** ada di GitHub Secrets.
+  menyimpannya sebagai lampiran **draft Release** bernama `signing-key`. Draft hanya terlihat oleh pemilik repo,
+  juga jika repo dijadikan publik. **Jangan dipublikasikan dan jangan dihapus.** Password-nya **hanya** ada di
+  GitHub Secrets.
 - **Build berikutnya** memakai keystore yang sama, dan nomor versi (`versionCode`) naik otomatis. APK baru selalu
   bisa dipasang langsung di atas versi lama, dan arsip tetap utuh.
 - Nomor versi diambil dari file `VERSION` (mis. `1.0.0`). Jika tag `v<versi>` belum ada, terbit Release resmi
@@ -115,7 +116,7 @@ Yang terjadi di balik layar:
 |---|---|
 | Release berisi `...-UJI-debug.apk` | Secret `MV_KEYSTORE_PASSWORD` belum dibuat. Buat secret itu, lalu **Run workflow** lagi. APK uji tidak bisa di-update ke APK release, jadi uninstall dulu (backup `.mvbak` bila perlu). |
 | Build gagal: *password tidak cocok* | Isi secret dengan password yang dipakai saat build pertama. |
-| Password terlanjur hilang | Hapus file `signing/github-release.p12` di repositori, buat secret baru, lalu build ulang. Versi lama harus di-uninstall karena tanda tangannya berbeda. |
+| Password terlanjur hilang | Hapus draft release `signing-key`, buat secret baru, lalu build ulang. Versi lama harus di-uninstall karena tanda tangannya berbeda. |
 | Ingin memakai keystore sendiri | Tambahkan secret `MV_KEYSTORE_BASE64` (isi base64 file keystore), `MV_KEYSTORE_PASSWORD`, serta `MV_KEY_ALIAS` dan `MV_KEY_PASSWORD` bila berbeda. Membuat base64 di Windows (PowerShell): `[Convert]::ToBase64String([IO.File]::ReadAllBytes("kunci.jks")) \| Set-Content kunci.txt` |
 
 > Build lokal (Android Studio) memakai `versionCode` 1. APK itu tidak bisa dipasang di atas APK dari GitHub

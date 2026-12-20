@@ -9,9 +9,11 @@
 #
 # Tanda tangan (cukup SATU secret):
 #   MV_KEYSTORE_PASSWORD  = password buatan Anda sendiri (min. 8 karakter).
-#   Build pertama membuat keystore otomatis, terenkripsi dengan password itu, lalu menyimpannya di
-#   signing/github-release.p12. Build berikutnya memakai keystore yang sama, sehingga APK baru selalu
-#   bisa dipasang sebagai UPDATE tanpa menghapus arsip. Password hanya ada di GitHub Secrets.
+#   Build pertama membuat keystore otomatis, terenkripsi dengan password itu, lalu menyimpannya sebagai
+#   lampiran Release DRAFT bernama "signing-key". Draft hanya terlihat oleh pemilik repo, juga saat repo
+#   publik. Build berikutnya memakai keystore yang sama, sehingga APK baru selalu bisa dipasang sebagai
+#   UPDATE tanpa menghapus arsip. Password hanya ada di GitHub Secrets.
+#   JANGAN mempublikasikan atau menghapus draft "signing-key".
 #   Opsional: MV_KEYSTORE_BASE64 (+ MV_KEY_ALIAS, MV_KEY_PASSWORD) untuk memakai keystore sendiri.
 # Tanpa secret: tetap dibuat APK uji (debug) yang bisa dipasang, tetapi tidak bisa di-update.
 name: Build APK
@@ -33,7 +35,7 @@ on:
       - "docs/**"
 
 permissions:
-  contents: write # menyimpan keystore pertama kali + membuat Release
+  contents: write # menyimpan keystore (draft release) + membuat Release
 
 concurrency:
   group: build-apk
@@ -50,7 +52,6 @@ jobs:
       MV_KEYSTORE_PASSWORD: ${{ secrets.MV_KEYSTORE_PASSWORD }}
       MV_KEY_ALIAS: ${{ secrets.MV_KEY_ALIAS || 'messagevault' }}
       MV_KEY_PASSWORD: ${{ secrets.MV_KEY_PASSWORD || secrets.MV_KEYSTORE_PASSWORD }}
-      DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -118,7 +119,6 @@ jobs:
         run: |
           set -euo pipefail
           KS="$RUNNER_TEMP/release.p12"
-          API_PATH="repos/$GITHUB_REPOSITORY/contents/signing/github-release.p12"
           if [ -n "$MV_KEYSTORE_BASE64" ]; then
             # Keystore milik sendiri. Toleran terhadap baris -----BEGIN/END-----, CRLF, dan spasi.
             printf '%s\n' "$MV_KEYSTORE_BASE64" | sed '/^-----/d' | tr -d '\r\n\t ' | base64 --decode > "$KS"
@@ -128,19 +128,21 @@ jobs:
               echo "::error::Secret MV_KEYSTORE_PASSWORD minimal 8 karakter. Ganti di Settings > Secrets and variables > Actions."
               exit 1
             fi
-            if gh api "$API_PATH?ref=$DEFAULT_BRANCH" --jq .content > "$RUNNER_TEMP/ks.b64" 2>/dev/null && [ -s "$RUNNER_TEMP/ks.b64" ]; then
-              tr -d '\n' < "$RUNNER_TEMP/ks.b64" | base64 --decode > "$KS"
-              echo "Memakai keystore tersimpan: signing/github-release.p12"
+            # Keystore disimpan sebagai lampiran draft release "signing-key" (tidak terlihat publik).
+            ASSET_ID="$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" \
+              --jq '[.[] | select(.draft and .name == "signing-key") | .assets[] | select(.name == "github-release.p12") | .id][0] // empty')"
+            if [ -n "$ASSET_ID" ]; then
+              gh api -H "Accept: application/octet-stream" "repos/$GITHUB_REPOSITORY/releases/assets/$ASSET_ID" > "$KS"
+              echo "Memakai keystore tersimpan (draft release signing-key)."
             else
               keytool -genkeypair -noprompt -storetype PKCS12 -keystore "$KS" -alias "$MV_KEY_ALIAS" \
                 -keyalg RSA -keysize 4096 -validity 10000 \
                 -storepass "$MV_KEYSTORE_PASSWORD" -keypass "$MV_KEYSTORE_PASSWORD" \
                 -dname "CN=MessageVault, OU=Pribadi, O=Pribadi, C=ID"
-              gh api -X PUT "$API_PATH" \
-                -f message="Simpan keystore release (terenkripsi; password hanya di GitHub Secrets)" \
-                -f content="$(base64 -w0 "$KS")" \
-                -f branch="$DEFAULT_BRANCH" > /dev/null
-              echo "::notice::Keystore baru dibuat dan disimpan di signing/github-release.p12 (branch $DEFAULT_BRANCH)."
+              cp "$KS" "$RUNNER_TEMP/github-release.p12"
+              gh release create signing-key "$RUNNER_TEMP/github-release.p12" --draft --title "signing-key" \
+                --notes "Kunci tanda tangan APK MessageVault, terenkripsi dengan secret MV_KEYSTORE_PASSWORD. JANGAN dipublikasikan dan JANGAN dihapus: tanpa file ini, versi baru tidak bisa dipasang sebagai update." > /dev/null
+              echo "::notice::Keystore baru dibuat dan disimpan di draft release 'signing-key' (hanya terlihat oleh pemilik repo)."
             fi
           else
             echo "::warning::Secret MV_KEYSTORE_PASSWORD belum dibuat. Yang dibangun hanya APK UJI (debug): bisa dipasang, tetapi versi berikutnya tidak bisa dipasang sebagai update."
@@ -148,7 +150,7 @@ jobs:
             exit 0
           fi
           if ! keytool -list -keystore "$KS" -storepass "$MV_KEYSTORE_PASSWORD" > /dev/null 2>&1; then
-            echo "::error::Password di secret tidak cocok dengan keystore. Kembalikan password lama di secret MV_KEYSTORE_PASSWORD (bila keystore hilang, hapus signing/github-release.p12 untuk membuat yang baru; APK lama harus di-uninstall)."
+            echo "::error::Password di secret tidak cocok dengan keystore. Kembalikan password lama di secret MV_KEYSTORE_PASSWORD (bila password hilang: hapus draft release 'signing-key' agar dibuat kunci baru; APK lama harus di-uninstall)."
             exit 1
           fi
           echo "MV_KEYSTORE_PATH=$KS" >> "$GITHUB_ENV"
@@ -174,7 +176,7 @@ jobs:
 
       - name: Hapus keystore dari runner
         if: always()
-        run: rm -f "$RUNNER_TEMP/release.p12" "$RUNNER_TEMP/ks.b64"
+        run: rm -f "$RUNNER_TEMP/release.p12" "$RUNNER_TEMP/github-release.p12"
 
       - name: Buat Release
         run: |
