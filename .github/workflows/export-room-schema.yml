@@ -1,0 +1,41 @@
+# Membangkitkan skema database Room (app/schemas/*.json) lalu menyimpannya ke repositori.
+# Skema dibutuhkan untuk migrasi otomatis (AutoMigration) dan uji migrasi.
+# Dijalankan manual: tab Actions -> "Ekspor skema Room" -> Run workflow.
+name: Ekspor skema Room
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  schema:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Bangkitkan skema (KSP)
+        run: chmod +x gradlew && ./gradlew --no-daemon kspDebugKotlin
+      - name: Simpan skema ke repositori
+        run: |
+          set -euo pipefail
+          find app/schemas -name '*.json' | sort | while read -r f; do
+            remote_sha="$(gh api "repos/$GITHUB_REPOSITORY/contents/$f?ref=$GITHUB_REF_NAME" --jq .sha 2>/dev/null || true)"
+            local_sha="$(git hash-object "$f")"
+            if [ "$remote_sha" = "$local_sha" ]; then
+              echo "Tidak berubah: $f"
+              continue
+            fi
+            args=(-X PUT "repos/$GITHUB_REPOSITORY/contents/$f" -f message="Skema Room: $f [skip ci]" -f content="$(base64 -w0 "$f")" -f branch="$GITHUB_REF_NAME")
+            [ -n "$remote_sha" ] && args+=(-f sha="$remote_sha")
+            gh api "${args[@]}" > /dev/null
+            echo "::notice::Disimpan: $f"
+          done
