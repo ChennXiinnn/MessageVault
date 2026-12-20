@@ -179,7 +179,7 @@ class MediaHomeViewModel(private val container: AppContainer) : ViewModel() {
     private val media = container.media
     val filter = MutableStateFlow(MediaFilter())
 
-    val files: StateFlow<List<MediaFileItem>?> = filter.debounce(200).flatMapLatest { media.observeFiles(it) }
+    val files: StateFlow<List<MediaFileItem>?> = filter.debounce(200).flatMapLatest { media.observeFiles(it, GALLERY_LIMIT) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
     val stats: StateFlow<List<MediaCategoryCount>> = media.observeCategoryStats()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
@@ -234,6 +234,8 @@ class MediaHomeViewModel(private val container: AppContainer) : ViewModel() {
         )
     }
 }
+
+private const val GALLERY_LIMIT = 900
 
 private val GALLERY_CATEGORIES = listOf(
     MediaCategory.IMAGE, MediaCategory.VIDEO, MediaCategory.DOCUMENT, MediaCategory.AUDIO, MediaCategory.VOICE,
@@ -368,7 +370,17 @@ private fun GalleryTab(vm: MediaHomeViewModel, trees: List<MediaTreeItem>?, addF
         }
         if (files != null && list.isEmpty()) {
             item(span = { GridItemSpan(maxLineSpan) }) {
-                EmptyState(Icons.Rounded.PhotoLibrary, "Tidak ada file", "Belum ada file yang cocok. Tarik ulang dengan tombol pindai di kanan atas bila folder baru diberi izin.")
+                EmptyState(Icons.Rounded.PhotoLibrary, "Tidak ada file", "Belum ada file yang cocok. Pindai ulang dengan tombol di kanan atas bila folder baru diberi izin.")
+            }
+        }
+        if (list.size >= GALLERY_LIMIT) {
+            item(span = { GridItemSpan(maxLineSpan) }) {
+                Text(
+                    "Menampilkan ${Format.number(GALLERY_LIMIT)} file terbaru. Gunakan pencarian atau filter jenis untuk file lain.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(4.dp)
+                )
             }
         }
         grouped.forEach { (month, monthFiles) ->

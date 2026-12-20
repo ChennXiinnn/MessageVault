@@ -77,32 +77,51 @@ class PembacaLayarInstrumentedTest {
 
     @Test
     fun pohonViewSungguhanDikenaliSebagaiDaftarPenonton() {
-        val ui = InstrumentationRegistry.getInstrumentation().uiAutomation
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        val ui = instrumentation.uiAutomation
         ui.serviceInfo = ui.serviceInfo.apply {
-            flags = flags or AccessibilityServiceInfo.FLAG_INCLUDE_NOT_IMPORTANT_VIEWS or AccessibilityServiceInfo.FLAG_REPORT_VIEW_IDS
+            flags = flags or AccessibilityServiceInfo.FLAG_INCLUDE_NOT_IMPORTANT_VIEWS or
+                AccessibilityServiceInfo.FLAG_REPORT_VIEW_IDS or AccessibilityServiceInfo.FLAG_RETRIEVE_INTERACTIVE_WINDOWS
         }
+        val targetPackage = instrumentation.targetContext.packageName
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
-            scenario.onActivity { it.setContentView(viewerSheet(it)) }
+            scenario.onActivity {
+                // FLAG_SECURE aplikasi ini tidak relevan untuk tes pembaca (yang dibaca di HP adalah jendela WhatsApp).
+                it.window.clearFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE)
+                it.setContentView(viewerSheet(it))
+            }
             var snapshot: ScreenSnapshot? = null
-            repeat(40) {
+            val seen = StringBuilder()
+            repeat(40) { attempt ->
                 if (snapshot != null) return@repeat
                 try {
                     ui.waitForIdle(200, 2_000)
                 } catch (_: java.util.concurrent.TimeoutException) {
                 }
-                val root = ui.rootInActiveWindow
-                if (root != null) {
+                // Semua jendela interaktif (dialog sistem seperti ANR bisa menutupi jendela aktif di emulator CI).
+                val roots = buildList {
+                    try {
+                        ui.windows.forEach { w -> w.root?.let { add(w.id to it) } }
+                    } catch (_: Exception) {
+                    }
+                    ui.rootInActiveWindow?.let { add(it.windowId to it) }
+                }
+                for ((windowId, root) in roots) {
+                    val pkg = root.packageName?.toString()
                     val nodes = ArrayList<ScreenNode>()
-                    AccessibilityTreeReader.read(root, root.windowId, nodes)
-                    if (nodes.any { it.text == "Dilihat oleh 3" } && nodes.any { it.text == "Kemarin 22.10" }) {
+                    AccessibilityTreeReader.read(root, windowId, nodes)
+                    if (attempt == 39) {
+                        seen.append("[jendela ").append(windowId).append(' ').append(pkg).append(" node=").append(nodes.size)
+                            .append(" teks=").append(nodes.mapNotNull { it.text }.take(6)).append("]\n")
+                    }
+                    if (snapshot == null && pkg == targetPackage && nodes.any { it.text == "Dilihat oleh 3" } && nodes.any { it.text == "Kemarin 22.10" }) {
                         snapshot = ScreenSnapshot("com.whatsapp", System.currentTimeMillis(), nodes)
                     }
                 }
                 if (snapshot == null) Thread.sleep(250)
             }
-            val s = snapshot
-            assertNotNull("Pohon aksesibilitas tidak terbaca", s)
-            s!!
+            assertNotNull("Pohon aksesibilitas tidak terbaca. Jendela terlihat:\n$seen", snapshot)
+            val s = snapshot!!
             // Struktur pre-order: induk selalu sebelum anak, letak terisi.
             assertTrue(s.nodes.all { it.parent < it.index })
             assertTrue(s.nodes.filter { it.text != null }.all { it.right > it.left && it.bottom > it.top })
