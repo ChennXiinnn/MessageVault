@@ -165,7 +165,7 @@ fun RecoveryScreen(navigator: Navigator) {
     VaultScaffold(
         title = "Recovery",
         subtitle = "Pesan ditarik, dihapus, impor, & arsip pribadi",
-        topLevel = true,
+        onBack = { navigator.back() },
         belowTopBar = {
             LazyRow(
                 contentPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp),

@@ -8,6 +8,8 @@ import com.messagevault.app.core.MessageType
 import com.messagevault.app.core.MonitoredApps
 import com.messagevault.app.core.NotificationInterpreter
 import com.messagevault.app.core.RevocationDetector
+import com.messagevault.app.data.repo.ActivityRepository
+import com.messagevault.app.data.repo.ActivityType
 import com.messagevault.app.data.repo.ArchiveRepository
 import com.messagevault.app.data.repo.AvatarStore
 import com.messagevault.app.data.settings.DiagnosticsRepository
@@ -25,7 +27,8 @@ class CaptureProcessor(
     private val settings: SettingsRepository,
     private val archive: ArchiveRepository,
     private val diagnostics: DiagnosticsRepository,
-    private val avatars: AvatarStore
+    private val avatars: AvatarStore,
+    private val activity: ActivityRepository
 ) {
     private val detector = RevocationDetector()
 
@@ -59,6 +62,20 @@ class CaptureProcessor(
                 if (!capture.conversation.isGroup && !isSimulation) {
                     avatars.maybeSave(outcome.conversationKey, sbn.notification)
                 }
+                if (!isSimulation) {
+                    // Tombol "Balas" notifikasi ini (di memori saja) untuk fitur "Minta kirim ulang".
+                    ReplyRegistry.register(outcome.conversationKey, sbn)
+                }
+                if (outcome.viewOnceReceived > 0) {
+                    val senders = capture.messages.filter { it.isViewOnce }.map { it.senderName }.distinct()
+                    val where = if (capture.conversation.isGroup) " di grup ${capture.conversation.title}" else ""
+                    activity.log(
+                        ActivityType.VIEW_ONCE,
+                        "Media sekali lihat diterima dari ${senders.joinToString(", ")}$where (isi tidak tersedia bagi aplikasi ini)",
+                        refId = outcome.insertedIds.firstOrNull(),
+                        now = now
+                    )
+                }
             }
         }
     }
@@ -70,6 +87,7 @@ class CaptureProcessor(
      */
     suspend fun onRemoved(key: String, reason: Int) {
         detector.forget(key)
+        ReplyRegistry.unregisterNotification(key)
         diagnostics.recordRemoval(removalReasonLabel(reason))
     }
 

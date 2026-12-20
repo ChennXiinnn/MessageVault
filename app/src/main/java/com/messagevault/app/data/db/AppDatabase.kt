@@ -1,6 +1,7 @@
 package com.messagevault.app.data.db
 
 import android.content.Context
+import androidx.room.AutoMigration
 import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
@@ -12,10 +13,18 @@ import androidx.room.RoomDatabase
         ImportedChatEntity::class,
         ArchivedMessageEntity::class,
         AppSettingEntity::class,
-        BackupHistoryEntity::class
+        BackupHistoryEntity::class,
+        StatusPostEntity::class,
+        StatusViewerEntity::class,
+        MediaTreeEntity::class,
+        MediaFileEntity::class,
+        ActivityEventEntity::class
     ],
     version = AppDatabase.VERSION,
-    exportSchema = true
+    exportSchema = true,
+    // v1 -> v2: kolom is_view_once + tabel Status, Media, aktivitas. Dibangkitkan Room dari
+    // app/schemas/.../1.json dan 2.json; diuji oleh MigrationTest (instrumented).
+    autoMigrations = [AutoMigration(from = 1, to = 2)]
 )
 abstract class AppDatabase : RoomDatabase() {
     abstract fun conversationDao(): ConversationDao
@@ -24,9 +33,12 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun importedChatDao(): ImportedChatDao
     abstract fun appSettingDao(): AppSettingDao
     abstract fun backupHistoryDao(): BackupHistoryDao
+    abstract fun statusDao(): StatusDao
+    abstract fun mediaDao(): MediaDao
+    abstract fun activityDao(): ActivityDao
 
     companion object {
-        const val VERSION = 1
+        const val VERSION = 2
         const val NAME = "messagevault.db"
 
         fun build(context: Context): AppDatabase {

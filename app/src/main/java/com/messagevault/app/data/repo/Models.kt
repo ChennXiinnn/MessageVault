@@ -51,7 +51,9 @@ data class MessageItem(
     val isRevision: Boolean,
     val decryptFailed: Boolean,
     val conversationTitle: String? = null,
-    val conversationIsGroup: Boolean = false
+    val conversationIsGroup: Boolean = false,
+    /** Media "sekali lihat": hanya bukti penerimaan, isi tidak pernah tersedia bagi aplikasi ini. */
+    val isViewOnce: Boolean = false
 )
 
 data class ContactItem(val id: Long, val name: String)

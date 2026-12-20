@@ -10,12 +10,14 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Chat
 import androidx.compose.material.icons.outlined.Dashboard
-import androidx.compose.material.icons.outlined.Restore
+import androidx.compose.material.icons.outlined.PhotoLibrary
 import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material.icons.outlined.Visibility
 import androidx.compose.material.icons.rounded.Chat
 import androidx.compose.material.icons.rounded.Dashboard
-import androidx.compose.material.icons.rounded.Restore
+import androidx.compose.material.icons.rounded.PhotoLibrary
 import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material.icons.rounded.Visibility
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
@@ -40,6 +42,7 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.messagevault.app.AppContainer
 import com.messagevault.app.IncomingShare
+import com.messagevault.app.ui.screens.activity.ActivityScreen
 import com.messagevault.app.ui.screens.backup.BackupScreen
 import com.messagevault.app.ui.screens.conversation.ConversationScreen
 import com.messagevault.app.ui.screens.dashboard.DashboardScreen
@@ -48,12 +51,20 @@ import com.messagevault.app.ui.screens.guides.GuideScreen
 import com.messagevault.app.ui.screens.guides.PrivateChatAssistantScreen
 import com.messagevault.app.ui.screens.importchat.ImportScreen
 import com.messagevault.app.ui.screens.manual.ManualArchiveScreen
+import com.messagevault.app.ui.screens.media.MediaDetailScreen
+import com.messagevault.app.ui.screens.media.MediaFoldersScreen
+import com.messagevault.app.ui.screens.media.MediaHomeScreen
 import com.messagevault.app.ui.screens.messages.MessagesScreen
 import com.messagevault.app.ui.screens.onboarding.AboutScreen
 import com.messagevault.app.ui.screens.onboarding.PermissionScreen
 import com.messagevault.app.ui.screens.onboarding.WelcomeScreen
+import com.messagevault.app.ui.screens.permissions.PermissionsHubScreen
 import com.messagevault.app.ui.screens.recovery.RecoveryScreen
 import com.messagevault.app.ui.screens.settings.SettingsScreen
+import com.messagevault.app.ui.screens.status.StatusDetailScreen
+import com.messagevault.app.ui.screens.status.StatusHomeScreen
+import com.messagevault.app.ui.screens.status.StatusSetupScreen
+import com.messagevault.app.ui.screens.status.ViewerDetailScreen
 
 object Routes {
     const val WELCOME = "welcome"
@@ -70,9 +81,21 @@ object Routes {
     const val PRIVATE_ASSISTANT = "private_assistant"
     const val GUIDE = "guide/{guideId}"
     const val ABOUT = "about"
+    const val STATUS = "status"
+    const val STATUS_DETAIL = "status/{id}"
+    const val VIEWER_DETAIL = "viewer/{key}"
+    const val STATUS_SETUP = "status_setup"
+    const val MEDIA = "media"
+    const val MEDIA_DETAIL = "media/{id}"
+    const val MEDIA_FOLDERS = "media_folders"
+    const val ACTIVITY = "activity"
+    const val PERMISSIONS = "permissions"
 
     fun conversation(id: Long, highlightMessageId: Long? = null) = "conversation/$id?highlight=${highlightMessageId ?: -1L}"
     fun guide(id: String) = "guide/$id"
+    fun statusDetail(id: Long) = "status/$id"
+    fun viewerDetail(key: String) = "viewer/$key"
+    fun mediaDetail(id: Long) = "media/$id"
 }
 
 private data class TopLevelItem(val route: String, val label: String, val icon: ImageVector, val selectedIcon: ImageVector)
@@ -80,9 +103,12 @@ private data class TopLevelItem(val route: String, val label: String, val icon: 
 private val topLevelItems = listOf(
     TopLevelItem(Routes.DASHBOARD, "Dashboard", Icons.Outlined.Dashboard, Icons.Rounded.Dashboard),
     TopLevelItem(Routes.MESSAGES, "Pesan", Icons.Outlined.Chat, Icons.Rounded.Chat),
-    TopLevelItem(Routes.RECOVERY, "Recovery", Icons.Outlined.Restore, Icons.Rounded.Restore),
+    TopLevelItem(Routes.STATUS, "Status", Icons.Outlined.Visibility, Icons.Rounded.Visibility),
+    TopLevelItem(Routes.MEDIA, "Media", Icons.Outlined.PhotoLibrary, Icons.Rounded.PhotoLibrary),
     TopLevelItem(Routes.SETTINGS, "Pengaturan", Icons.Outlined.Settings, Icons.Rounded.Settings)
 )
+
+private val topLevelRoutes = topLevelItems.map { it.route }.toSet()
 
 /** Aksi navigasi yang dibagikan ke semua layar. */
 class Navigator(private val nav: NavHostController) {
@@ -103,6 +129,9 @@ class Navigator(private val nav: NavHostController) {
     }
 
     fun conversation(id: Long, highlight: Long? = null) = open(Routes.conversation(id, highlight))
+
+    /** Membuka tujuan apa pun: menu bawah lewat [openTopLevel], halaman lain lewat [open]. */
+    fun go(route: String) = if (route in topLevelRoutes) openTopLevel(route) else open(route)
 }
 
 @Composable
@@ -186,6 +215,21 @@ fun AppNavHost(container: AppContainer, startWithWelcome: Boolean) {
                 GuideScreen(guideId = backStack.arguments?.getString("guideId").orEmpty(), navigator = navigator)
             }
             composable(Routes.ABOUT) { AboutScreen(navigator) }
+            composable(Routes.STATUS) { StatusHomeScreen(navigator) }
+            composable(Routes.STATUS_DETAIL, arguments = listOf(navArgument("id") { type = NavType.LongType })) { backStack ->
+                StatusDetailScreen(statusId = backStack.arguments?.getLong("id") ?: 0L, navigator = navigator)
+            }
+            composable(Routes.VIEWER_DETAIL, arguments = listOf(navArgument("key") { type = NavType.StringType })) { backStack ->
+                ViewerDetailScreen(viewerKey = backStack.arguments?.getString("key").orEmpty(), navigator = navigator)
+            }
+            composable(Routes.STATUS_SETUP) { StatusSetupScreen(navigator) }
+            composable(Routes.MEDIA) { MediaHomeScreen(navigator) }
+            composable(Routes.MEDIA_DETAIL, arguments = listOf(navArgument("id") { type = NavType.LongType })) { backStack ->
+                MediaDetailScreen(fileId = backStack.arguments?.getLong("id") ?: 0L, navigator = navigator)
+            }
+            composable(Routes.MEDIA_FOLDERS) { MediaFoldersScreen(navigator) }
+            composable(Routes.ACTIVITY) { ActivityScreen(navigator) }
+            composable(Routes.PERMISSIONS) { PermissionsHubScreen(navigator) }
         }
     }
 }

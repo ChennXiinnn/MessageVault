@@ -26,8 +26,14 @@ import androidx.compose.material.icons.rounded.FileOpen
 import androidx.compose.material.icons.rounded.Forum
 import androidx.compose.material.icons.rounded.Groups
 import androidx.compose.material.icons.rounded.Person
+import androidx.compose.material.icons.rounded.History
+import androidx.compose.material.icons.rounded.PhotoLibrary
 import androidx.compose.material.icons.rounded.PrivacyTip
+import androidx.compose.material.icons.rounded.Restore
 import androidx.compose.material.icons.rounded.Shield
+import androidx.compose.material.icons.rounded.Timer
+import androidx.compose.material.icons.rounded.Verified
+import androidx.compose.material.icons.rounded.Visibility
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -48,10 +54,16 @@ import androidx.lifecycle.viewModelScope
 import com.messagevault.app.AppContainer
 import com.messagevault.app.core.MonitoredApps
 import com.messagevault.app.data.db.ArchiveStats
+import com.messagevault.app.data.repo.StatusPostItem
+import com.messagevault.app.data.repo.StatusSummary
 import com.messagevault.app.data.settings.AppSettings
 import com.messagevault.app.data.settings.Diagnostics
+import com.messagevault.app.service.AccessibilityControl
 import com.messagevault.app.service.ListenerControl
 import com.messagevault.app.service.ListenerStatus
+import com.messagevault.app.service.StatusReaderState
+import com.messagevault.app.ui.common.ChartCard
+import com.messagevault.app.ui.common.ColumnChart
 import com.messagevault.app.ui.common.CheckLine
 import com.messagevault.app.ui.common.Format
 import com.messagevault.app.ui.common.IconBadge
@@ -70,12 +82,26 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
+import java.util.Locale
 
 data class Environment(
     val permissionGranted: Boolean = false,
     val whatsappInstalled: Boolean = false,
     val whatsappBusinessInstalled: Boolean = false,
-    val batteryUnrestricted: Boolean = true
+    val batteryUnrestricted: Boolean = true,
+    val accessibilityEnabled: Boolean = false
+)
+
+/** Ringkasan Story Analytics & Media Manager untuk Dashboard. */
+data class DashboardExtras(
+    val statusSummary: StatusSummary = StatusSummary(0, 0),
+    val latestPost: StatusPostItem? = null,
+    val readerConnected: Boolean = false,
+    val mediaFiles: Int = 0,
+    val viewOnce: Int = 0,
+    val daily: List<Pair<LocalDate, Int>> = emptyList()
 )
 
 data class DashboardState(
@@ -102,12 +128,24 @@ class DashboardViewModel(private val container: AppContainer) : ViewModel() {
         DashboardState(stats, settings, diagnostics, connected, environment)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), DashboardState())
 
+    val extras: StateFlow<DashboardExtras> = combine(
+        combine(container.status.observeSummary(), container.status.observePosts(), StatusReaderState.connected) { summary, posts, connected ->
+            Triple(summary, posts.firstOrNull(), connected)
+        },
+        container.media.observeFileCount(),
+        container.media.observeViewOnceCount(),
+        container.archive.observeDailyIncoming(7)
+    ) { status, files, viewOnce, daily ->
+        DashboardExtras(status.first, status.second, status.third, files, viewOnce, daily)
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), DashboardExtras())
+
     fun refreshEnvironment() {
         env.value = Environment(
             permissionGranted = ListenerControl.isPermissionGranted(app),
             whatsappInstalled = ListenerControl.isAppInstalled(app, MonitoredApps.WHATSAPP),
             whatsappBusinessInstalled = ListenerControl.isAppInstalled(app, MonitoredApps.WHATSAPP_BUSINESS),
-            batteryUnrestricted = ListenerControl.isIgnoringBatteryOptimizations(app)
+            batteryUnrestricted = ListenerControl.isIgnoringBatteryOptimizations(app),
+            accessibilityEnabled = AccessibilityControl.isEnabled(app)
         )
     }
 
@@ -128,6 +166,7 @@ class DashboardViewModel(private val container: AppContainer) : ViewModel() {
 fun DashboardScreen(navigator: Navigator) {
     val vm = vaultViewModel { DashboardViewModel(it) }
     val state by vm.state.collectAsStateWithLifecycle()
+    val extras by vm.extras.collectAsStateWithLifecycle()
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { vm.refreshEnvironment() }
     val status = LocalStatusColors.current
 
@@ -175,7 +214,7 @@ fun DashboardScreen(navigator: Navigator) {
                     StatTile(
                         "Ditarik/dihapus setelah diarsipkan", Format.number(state.stats.deletedAfterArchive),
                         Icons.Rounded.DeleteSweep, MaterialTheme.colorScheme.error, Modifier.weight(1f),
-                        onClick = { navigator.openTopLevel(Routes.RECOVERY) }
+                        onClick = { navigator.open(Routes.RECOVERY) }
                     )
                 }
             }
@@ -189,6 +228,63 @@ fun DashboardScreen(navigator: Navigator) {
                         MiniStat("Manual", state.stats.manualMessages)
                         MiniStat("Favorit", state.stats.favoriteMessages)
                     }
+                }
+            }
+
+            if (extras.daily.isNotEmpty()) {
+                item {
+                    Spacer(Modifier.height(12.dp))
+                    val days = extras.daily
+                    ChartCard(
+                        title = "Pesan masuk 7 hari terakhir",
+                        subtitle = "Dari notifikasi WhatsApp yang diarsipkan",
+                        table = days.map { (d, c) -> dayFormat.format(d) to "${Format.number(c)} pesan" }
+                    ) {
+                        ColumnChart(
+                            values = days.map { it.second },
+                            labels = days.map { weekdayFormat.format(it.first) },
+                            describe = { i -> "${dayFormat.format(days[i].first)}: ${Format.number(days[i].second)} pesan" }
+                        )
+                    }
+                }
+            }
+
+            item { SectionHeader("Story Analytics") }
+            item {
+                VaultCard(onClick = { navigator.openTopLevel(Routes.STATUS) }) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        IconBadge(Icons.Rounded.Visibility, MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.primary.copy(alpha = 0.15f), 38.dp)
+                        Spacer(Modifier.width(12.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text(
+                                "${Format.number(extras.statusSummary.posts)} Status · ${Format.number(extras.statusSummary.uniqueViewers)} penonton unik",
+                                style = MaterialTheme.typography.titleSmall
+                            )
+                            val latest = extras.latestPost
+                            Text(
+                                when {
+                                    !state.env.accessibilityEnabled -> "Pembaca Status belum diaktifkan"
+                                    latest == null -> "Buka \"Dilihat oleh\" di WhatsApp untuk mulai mencatat"
+                                    else -> "Terbaru: ${latest.capturedViewers}" + (latest.reportedViewers?.let { " dari $it" } ?: "") + " penonton tercatat"
+                                },
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+                }
+            }
+            item { SectionHeader("Media Manager") }
+            item {
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    StatTile(
+                        "File media terindeks", Format.number(extras.mediaFiles), Icons.Rounded.PhotoLibrary,
+                        MaterialTheme.colorScheme.secondary, Modifier.weight(1f), onClick = { navigator.openTopLevel(Routes.MEDIA) }
+                    )
+                    StatTile(
+                        "Sekali lihat diterima", Format.number(extras.viewOnce), Icons.Rounded.Timer,
+                        status.warning, Modifier.weight(1f), onClick = { navigator.openTopLevel(Routes.MEDIA) }
+                    )
                 }
             }
 
@@ -223,6 +319,9 @@ fun DashboardScreen(navigator: Navigator) {
                     SettingRow(Icons.Rounded.Backup, "Backup & Restore", "Ekspor/impor arsip terenkripsi", onClick = { navigator.open(Routes.BACKUP) })
                     SettingRow(Icons.Rounded.PrivacyTip, "Asisten Chat Privat", "Chat diarsipkan, terkunci, & kode rahasia", onClick = { navigator.open(Routes.PRIVATE_ASSISTANT) })
                     SettingRow(Icons.Rounded.Forum, "Semua percakapan", "${Format.number(state.stats.totalConversations)} percakapan tersimpan", onClick = { navigator.openTopLevel(Routes.MESSAGES) })
+                    SettingRow(Icons.Rounded.Restore, "Recovery", "Pesan ditarik, dihapus, & riwayat impor", onClick = { navigator.open(Routes.RECOVERY) })
+                    SettingRow(Icons.Rounded.History, "Riwayat aktivitas", "Penonton, sekali lihat, pemindaian, cadangan", onClick = { navigator.open(Routes.ACTIVITY) })
+                    SettingRow(Icons.Rounded.Verified, "Izin aplikasi", "Status semua izin & cara mencabutnya", onClick = { navigator.open(Routes.PERMISSIONS) })
                 }
             }
 
@@ -297,3 +396,6 @@ private fun ServiceStatusCard(state: DashboardState, onActivate: () -> Unit, onD
         }
     }
 }
+
+private val dayFormat = DateTimeFormatter.ofPattern("EEEE, d MMM", Locale.forLanguageTag("id-ID"))
+private val weekdayFormat = DateTimeFormatter.ofPattern("EEE", Locale.forLanguageTag("id-ID"))

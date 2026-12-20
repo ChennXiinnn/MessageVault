@@ -156,6 +156,38 @@ interface MessageDao {
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insert(entity: ArchivedMessageEntity): Long
 
+    /** Riwayat notifikasi media yang diterima (v2, Media Manager). */
+    @Query(
+        """SELECT m.*, c.title_encrypted AS conv_title, c.is_group AS conv_is_group, c.conversation_key AS conv_key
+        FROM archived_messages m JOIN conversations c ON c.id = m.conversation_id
+        WHERE m.source_type = 'NOTIFICATION' AND m.is_outgoing = 0 AND m.message_type IN (:types)
+        AND (:viewOnceOnly = 0 OR m.is_view_once = 1)
+        ORDER BY m.original_timestamp DESC LIMIT :limit"""
+    )
+    fun observeMediaNotifications(types: List<String>, viewOnceOnly: Boolean, limit: Int): Flow<List<MediaNotificationRow>>
+
+    @Query(
+        """SELECT id, message_type, original_timestamp, source_package, is_outgoing, is_view_once
+        FROM archived_messages
+        WHERE source_type = 'NOTIFICATION' AND message_type IN (:types) AND original_timestamp BETWEEN :from AND :to"""
+    )
+    suspend fun mediaCandidates(types: List<String>, from: Long, to: Long): List<MediaCandidateRow>
+
+    @Query("SELECT COUNT(*) FROM archived_messages WHERE is_view_once = 1")
+    fun observeViewOnceCount(): Flow<Int>
+
+    @Query(
+        """SELECT m.*, c.title_encrypted AS conv_title, c.is_group AS conv_is_group, c.conversation_key AS conv_key
+        FROM archived_messages m JOIN conversations c ON c.id = m.conversation_id WHERE m.id = :id"""
+    )
+    fun observeWithConversation(id: Long): Flow<MediaNotificationRow?>
+
+    @Query(
+        """SELECT original_timestamp FROM archived_messages
+        WHERE source_type = 'NOTIFICATION' AND is_outgoing = 0 AND original_timestamp >= :from"""
+    )
+    fun observeIncomingTimestampsSince(from: Long): Flow<List<Long>>
+
     @Query("SELECT * FROM archived_messages WHERE id = :id")
     suspend fun getById(id: Long): ArchivedMessageEntity?
 

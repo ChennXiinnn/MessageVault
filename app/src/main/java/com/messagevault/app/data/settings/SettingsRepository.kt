@@ -41,6 +41,10 @@ class SettingsRepository(context: Context) {
         val ONBOARDING = booleanPreferencesKey("onboarding_done")
         val PIN_FAILED = intPreferencesKey("pin_failed_attempts")
         val PIN_LOCKOUT = longPreferencesKey("pin_lockout_until")
+        val STATUS_RECORDING = booleanPreferencesKey("status_recording_enabled")
+        val STATUS_AVATAR = booleanPreferencesKey("status_avatar_capture")
+        val MEDIA_MATCHING = booleanPreferencesKey("media_sender_matching")
+        val MEDIA_BACKUP_TREE = stringPreferencesKey("media_backup_tree_uri")
     }
 
     val settings: Flow<AppSettings> = store.data
@@ -65,7 +69,11 @@ class SettingsRepository(context: Context) {
                 keepDeletedOnRetention = p[Keys.KEEP_DELETED] ?: defaults.keepDeletedOnRetention,
                 onboardingDone = p[Keys.ONBOARDING] ?: defaults.onboardingDone,
                 pinFailedAttempts = p[Keys.PIN_FAILED] ?: 0,
-                pinLockoutUntil = p[Keys.PIN_LOCKOUT] ?: 0L
+                pinLockoutUntil = p[Keys.PIN_LOCKOUT] ?: 0L,
+                statusRecordingEnabled = p[Keys.STATUS_RECORDING] ?: defaults.statusRecordingEnabled,
+                statusAvatarCapture = p[Keys.STATUS_AVATAR] ?: defaults.statusAvatarCapture,
+                mediaSenderMatching = p[Keys.MEDIA_MATCHING] ?: defaults.mediaSenderMatching,
+                mediaBackupTreeUri = p[Keys.MEDIA_BACKUP_TREE]
             )
         }
 
@@ -87,6 +95,12 @@ class SettingsRepository(context: Context) {
         it[Keys.KEEP_DELETED] = keepDeleted
     }
     suspend fun setOnboardingDone(value: Boolean) = edit { it[Keys.ONBOARDING] = value }
+    suspend fun setStatusRecording(value: Boolean) = edit { it[Keys.STATUS_RECORDING] = value }
+    suspend fun setStatusAvatarCapture(value: Boolean) = edit { it[Keys.STATUS_AVATAR] = value }
+    suspend fun setMediaSenderMatching(value: Boolean) = edit { it[Keys.MEDIA_MATCHING] = value }
+    suspend fun setMediaBackupTree(uri: String?) = edit {
+        if (uri == null) it.remove(Keys.MEDIA_BACKUP_TREE) else it[Keys.MEDIA_BACKUP_TREE] = uri
+    }
     suspend fun setBiometricEnabled(value: Boolean) = edit { it[Keys.BIOMETRIC] = value }
 
     suspend fun setAppLockEnabled(value: Boolean) = edit {
@@ -128,5 +142,8 @@ class SettingsRepository(context: Context) {
         update.secureScreen?.let { p[Keys.SECURE] = it }
         update.retentionDays?.let { p[Keys.RETENTION] = it }
         update.keepDeletedOnRetention?.let { p[Keys.KEEP_DELETED] = it }
+        update.statusRecordingEnabled?.let { p[Keys.STATUS_RECORDING] = it }
+        update.statusAvatarCapture?.let { p[Keys.STATUS_AVATAR] = it }
+        update.mediaSenderMatching?.let { p[Keys.MEDIA_MATCHING] = it }
     }
 }

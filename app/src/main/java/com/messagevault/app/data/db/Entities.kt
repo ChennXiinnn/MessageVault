@@ -153,7 +153,9 @@ data class ArchivedMessageEntity(
     /** Jika pesan ini versi baru (diedit) dari pesan lain di arsip. */
     @ColumnInfo(name = "revision_of_id") val revisionOfId: Long? = null,
     @ColumnInfo(name = "dedup_hash") val dedupHash: String,
-    @ColumnInfo(name = "created_at") val createdAt: Long
+    @ColumnInfo(name = "created_at") val createdAt: Long,
+    /** Media "sekali lihat" (v2): hanya penerimaannya yang dicatat, isinya tidak pernah tersedia. */
+    @ColumnInfo(name = "is_view_once", defaultValue = "0") val isViewOnce: Boolean = false
 )
 
 @Entity(tableName = "app_settings")
@@ -178,4 +180,154 @@ data class BackupHistoryEntity(
     /** SUCCESS / FAILED */
     @ColumnInfo(name = "status") val status: String,
     @ColumnInfo(name = "error_message") val errorMessage: String?
+)
+
+// =====================================================================
+// v2: Story Analytics (Status), Media Manager, riwayat aktivitas
+// =====================================================================
+
+/** Satu Status milik pengguna yang daftar penontonnya pernah terbaca. */
+@Entity(
+    tableName = "status_posts",
+    indices = [
+        Index(value = ["status_key"], unique = true),
+        Index(value = ["posted_at"]),
+        Index(value = ["last_captured_at"])
+    ]
+)
+data class StatusPostEntity(
+    @PrimaryKey(autoGenerate = true) @ColumnInfo(name = "id") val id: Long = 0,
+    /** HMAC dari paket + waktu unggah (atau sesi baca bila waktu unggah tidak terbaca). */
+    @ColumnInfo(name = "status_key") val statusKey: String,
+    @ColumnInfo(name = "source_package") val sourcePackage: String,
+    /** Waktu unggah menurut layar WhatsApp; null jika tidak terbaca. */
+    @ColumnInfo(name = "posted_at") val postedAt: Long?,
+    /** CLOCK (jam tertulis) / RELATIVE ("5 menit lalu", perkiraan menit) / null. */
+    @ColumnInfo(name = "posted_precision") val postedPrecision: String?,
+    /** "posted:<menit>" atau "session:<waktu mulai baca>" (tanpa data pribadi). */
+    @ColumnInfo(name = "identity") val identity: String,
+    /** Jumlah penonton menurut judul "Dilihat oleh N"; null jika tidak terbaca. */
+    @ColumnInfo(name = "reported_viewers") val reportedViewers: Int?,
+    @ColumnInfo(name = "label_encrypted") val labelEncrypted: ByteArray?,
+    @ColumnInfo(name = "first_captured_at") val firstCapturedAt: Long,
+    @ColumnInfo(name = "last_captured_at") val lastCapturedAt: Long,
+    @ColumnInfo(name = "created_at") val createdAt: Long
+)
+
+/** Satu penonton pada satu Status. */
+@Entity(
+    tableName = "status_viewers",
+    foreignKeys = [
+        ForeignKey(
+            entity = StatusPostEntity::class,
+            parentColumns = ["id"],
+            childColumns = ["status_id"],
+            onDelete = ForeignKey.CASCADE
+        )
+    ],
+    indices = [
+        Index(value = ["status_id", "viewer_key"], unique = true),
+        Index(value = ["viewer_key"]),
+        Index(value = ["viewed_at"])
+    ]
+)
+data class StatusViewerEntity(
+    @PrimaryKey(autoGenerate = true) @ColumnInfo(name = "id") val id: Long = 0,
+    @ColumnInfo(name = "status_id") val statusId: Long,
+    /** HMAC dari paket + nama yang dinormalisasi (sama untuk orang yang sama di semua Status). */
+    @ColumnInfo(name = "viewer_key") val viewerKey: String,
+    @ColumnInfo(name = "display_name_encrypted") val displayNameEncrypted: ByteArray,
+    /** Waktu tayang menurut WhatsApp; null jika teks waktunya tidak dikenali. */
+    @ColumnInfo(name = "viewed_at") val viewedAt: Long?,
+    /** Teks waktu apa adanya dari layar (bukan data pribadi), untuk ditampilkan bila tidak terurai. */
+    @ColumnInfo(name = "viewed_text") val viewedText: String?,
+    /** CLOCK / RELATIVE / null, lihat [StatusPostEntity.postedPrecision]. */
+    @ColumnInfo(name = "viewed_precision") val viewedPrecision: String?,
+    /** true/false bila tanda suka terbaca; null = tidak diketahui. */
+    @ColumnInfo(name = "liked") val liked: Boolean?,
+    @ColumnInfo(name = "first_captured_at") val firstCapturedAt: Long,
+    @ColumnInfo(name = "last_captured_at") val lastCapturedAt: Long
+)
+
+/** Folder media WhatsApp yang aksesnya diberikan pengguna lewat Storage Access Framework. */
+@Entity(tableName = "media_trees", indices = [Index(value = ["tree_uri"], unique = true)])
+data class MediaTreeEntity(
+    @PrimaryKey(autoGenerate = true) @ColumnInfo(name = "id") val id: Long = 0,
+    @ColumnInfo(name = "tree_uri") val treeUri: String,
+    /** com.whatsapp / com.whatsapp.w4b, atau null bila folder lain (pencocokan pengirim tidak dijalankan). */
+    @ColumnInfo(name = "source_package") val sourcePackage: String?,
+    @ColumnInfo(name = "label") val label: String,
+    @ColumnInfo(name = "granted_at") val grantedAt: Long,
+    @ColumnInfo(name = "last_scan_at") val lastScanAt: Long?,
+    @ColumnInfo(name = "last_scan_files") val lastScanFiles: Int?,
+    @ColumnInfo(name = "last_error") val lastError: String?
+)
+
+/**
+ * Satu file di folder media WhatsApp. Nama file disimpan apa adanya karena file aslinya memang berada di
+ * penyimpanan bersama; MessageVault tidak pernah mengubah atau menghapus file WhatsApp.
+ */
+@Entity(
+    tableName = "media_files",
+    foreignKeys = [
+        ForeignKey(
+            entity = MediaTreeEntity::class,
+            parentColumns = ["id"],
+            childColumns = ["tree_id"],
+            onDelete = ForeignKey.CASCADE
+        ),
+        ForeignKey(
+            entity = ArchivedMessageEntity::class,
+            parentColumns = ["id"],
+            childColumns = ["matched_message_id"],
+            onDelete = ForeignKey.SET_NULL
+        )
+    ],
+    indices = [
+        Index(value = ["tree_id", "document_id"], unique = true),
+        Index(value = ["category", "last_modified"]),
+        Index(value = ["last_modified"]),
+        Index(value = ["matched_message_id"]),
+        Index(value = ["missing"])
+    ]
+)
+data class MediaFileEntity(
+    @PrimaryKey(autoGenerate = true) @ColumnInfo(name = "id") val id: Long = 0,
+    @ColumnInfo(name = "tree_id") val treeId: Long,
+    @ColumnInfo(name = "document_id") val documentId: String,
+    @ColumnInfo(name = "relative_path") val relativePath: String,
+    @ColumnInfo(name = "display_name") val displayName: String,
+    @ColumnInfo(name = "mime_type") val mimeType: String?,
+    /** MediaCategory */
+    @ColumnInfo(name = "category") val category: String,
+    /** MediaDirection */
+    @ColumnInfo(name = "direction") val direction: String,
+    @ColumnInfo(name = "size_bytes") val sizeBytes: Long,
+    @ColumnInfo(name = "last_modified") val lastModified: Long,
+    /** Tanggal dari nama file WhatsApp (IMG-YYYYMMDD-WA…), awal hari. */
+    @ColumnInfo(name = "name_date") val nameDate: Long?,
+    @ColumnInfo(name = "first_seen_at") val firstSeenAt: Long,
+    @ColumnInfo(name = "last_seen_at") val lastSeenAt: Long,
+    /** File sudah tidak ada di folder WhatsApp (riwayatnya dipertahankan). */
+    @ColumnInfo(name = "missing") val missing: Boolean = false,
+    /** Notifikasi media yang dicocokkan berdasarkan waktu (lihat SenderMatcher). */
+    @ColumnInfo(name = "matched_message_id") val matchedMessageId: Long? = null,
+    @ColumnInfo(name = "match_method") val matchMethod: String? = null,
+    @ColumnInfo(name = "backed_up_at") val backedUpAt: Long? = null,
+    @ColumnInfo(name = "backup_size") val backupSize: Long? = null
+)
+
+/** Riwayat aktivitas penting (ringkasannya terenkripsi karena bisa memuat nama). */
+@Entity(
+    tableName = "activity_events",
+    indices = [Index(value = ["occurred_at"]), Index(value = ["type", "occurred_at"])]
+)
+data class ActivityEventEntity(
+    @PrimaryKey(autoGenerate = true) @ColumnInfo(name = "id") val id: Long = 0,
+    /** ActivityType */
+    @ColumnInfo(name = "type") val type: String,
+    @ColumnInfo(name = "occurred_at") val occurredAt: Long,
+    @ColumnInfo(name = "summary_encrypted") val summaryEncrypted: ByteArray,
+    /** Id terkait (pesan, Status, atau file) untuk membuka detailnya; boleh null. */
+    @ColumnInfo(name = "ref_id") val refId: Long?
 )

@@ -12,6 +12,7 @@ import com.messagevault.app.core.DeletedStatus
 import com.messagevault.app.core.Fingerprints
 import com.messagevault.app.core.MessageType
 import com.messagevault.app.core.SourceType
+import com.messagevault.app.core.status.StatusIdentity
 import com.messagevault.app.data.db.AppDatabase
 import com.messagevault.app.data.db.AppSettingEntity
 import com.messagevault.app.data.db.ArchivedMessageEntity
@@ -19,6 +20,8 @@ import com.messagevault.app.data.db.BackupHistoryEntity
 import com.messagevault.app.data.db.ContactEntity
 import com.messagevault.app.data.db.ConversationEntity
 import com.messagevault.app.data.db.ImportedChatEntity
+import com.messagevault.app.data.db.StatusPostEntity
+import com.messagevault.app.data.db.StatusViewerEntity
 import com.messagevault.app.data.settings.PortableSettings
 import com.messagevault.app.data.settings.SettingsRepository
 import com.messagevault.app.security.CryptoManager
@@ -246,9 +249,46 @@ class BackupRepository(
                     w.name("sequence_index").value(m.sequenceIndex.toLong())
                     w.nullableLong("revision_of_id", m.revisionOfId)
                     w.name("created_at").value(m.createdAt)
+                    w.name("is_view_once").value(m.isViewOnce)
                     w.endObject()
                     written++
                 }
+            }
+            w.endArray()
+
+            // Story Analytics (sejak 1.1.0). Versi lama melewati bagian yang tidak dikenalnya.
+            val statusDao = db.statusDao()
+            w.name("status_posts").beginArray()
+            for (p in statusDao.getAllPosts()) {
+                w.beginObject()
+                w.name("id").value(p.id)
+                w.name("source_package").value(p.sourcePackage)
+                w.nullableLong("posted_at", p.postedAt)
+                w.nullableString("posted_precision", p.postedPrecision)
+                w.name("identity").value(p.identity)
+                w.nullableLong("reported_viewers", p.reportedViewers?.toLong())
+                w.nullableString("label", crypto.decryptOrNull(p.labelEncrypted, Field.STATUS_LABEL))
+                w.name("first_captured_at").value(p.firstCapturedAt)
+                w.name("last_captured_at").value(p.lastCapturedAt)
+                w.name("created_at").value(p.createdAt)
+                w.endObject()
+            }
+            w.endArray()
+            w.name("status_viewers").beginArray()
+            for (v in statusDao.getAllViewers()) {
+                val name = crypto.decryptOrNull(v.displayNameEncrypted, Field.VIEWER_NAME) ?: continue
+                w.beginObject()
+                w.name("status_id").value(v.statusId)
+                w.name("name").value(name)
+                w.nullableLong("viewed_at", v.viewedAt)
+                w.nullableString("viewed_text", v.viewedText)
+                w.nullableString("viewed_precision", v.viewedPrecision)
+                w.name("liked")
+                val liked = v.liked
+                if (liked == null) w.nullValue() else w.value(liked)
+                w.name("first_captured_at").value(v.firstCapturedAt)
+                w.name("last_captured_at").value(v.lastCapturedAt)
+                w.endObject()
             }
             w.endArray()
             w.endObject()
@@ -369,6 +409,8 @@ class BackupRepository(
 
         if (replace) {
             db.openHelper.writableDatabase.apply {
+                execSQL("DELETE FROM status_viewers")
+                execSQL("DELETE FROM status_posts")
                 execSQL("DELETE FROM archived_messages")
                 execSQL("DELETE FROM imported_chats")
                 execSQL("DELETE FROM conversations")
@@ -377,6 +419,8 @@ class BackupRepository(
             }
         }
 
+        val statusDao = db.statusDao()
+        val statusMap = HashMap<Long, Pair<Long, String>>() // id Status lama -> (id baru, paket)
         val conversationMap = HashMap<Long, Pair<Long, String>>() // id lama -> (id baru, bahan kunci)
         val contactMap = HashMap<Long, Long>()
         val importedMap = HashMap<Long, Long>()
@@ -509,7 +553,8 @@ class BackupRepository(
                                 sequenceIndex = sequence,
                                 revisionOfId = null,
                                 dedupHash = dedup,
-                                createdAt = o.long("created_at") ?: timestamp
+                                createdAt = o.long("created_at") ?: timestamp,
+                                isViewOnce = o.bool("is_view_once")
                             )
                         )
                         if (rowId == -1L) {
@@ -524,6 +569,63 @@ class BackupRepository(
                             inserted++
                             messageMap[oldId] = rowId
                             o.long("revision_of_id")?.let { revisionLinks += rowId to it }
+                        }
+                    }
+
+                    "status_posts" -> r.forEachObject { o ->
+                        val oldId = o.long("id") ?: return@forEachObject
+                        val pkg = o.str("source_package") ?: return@forEachObject
+                        val identity = o.str("identity") ?: return@forEachObject
+                        val key = crypto.fingerprint(StatusIdentity.statusKeySource(pkg, identity))
+                        val existing = statusDao.findPostByKey(key)
+                        val newId = if (existing != null) {
+                            statusDao.touchPost(existing.id, maxOf(existing.lastCapturedAt, o.long("last_captured_at") ?: 0L), o.int("reported_viewers"))
+                            existing.id
+                        } else {
+                            val firstCaptured = o.long("first_captured_at") ?: System.currentTimeMillis()
+                            statusDao.insertPost(
+                                StatusPostEntity(
+                                    statusKey = key,
+                                    sourcePackage = pkg,
+                                    postedAt = o.long("posted_at"),
+                                    postedPrecision = o.str("posted_precision"),
+                                    identity = identity,
+                                    reportedViewers = o.int("reported_viewers"),
+                                    labelEncrypted = o.str("label")?.let { crypto.encrypt(it, Field.STATUS_LABEL) },
+                                    firstCapturedAt = firstCaptured,
+                                    lastCapturedAt = o.long("last_captured_at") ?: firstCaptured,
+                                    createdAt = o.long("created_at") ?: firstCaptured
+                                )
+                            ).takeIf { it != -1L } ?: return@forEachObject
+                        }
+                        statusMap[oldId] = newId to pkg
+                    }
+
+                    "status_viewers" -> r.forEachObject { o ->
+                        val (statusId, pkg) = statusMap[o.long("status_id") ?: -1L] ?: return@forEachObject
+                        val name = o.str("name") ?: return@forEachObject
+                        val viewerKey = crypto.fingerprint(StatusIdentity.viewerKeySource(pkg, name))
+                        val liked = o["liked"] as? Boolean
+                        val existing = statusDao.findViewer(statusId, viewerKey)
+                        if (existing != null) {
+                            statusDao.touchViewer(
+                                existing.id, existing.lastCapturedAt, o.long("viewed_at"), o.str("viewed_text"), o.str("viewed_precision"), liked
+                            )
+                        } else {
+                            val firstCaptured = o.long("first_captured_at") ?: System.currentTimeMillis()
+                            statusDao.insertViewer(
+                                StatusViewerEntity(
+                                    statusId = statusId,
+                                    viewerKey = viewerKey,
+                                    displayNameEncrypted = crypto.encrypt(name, Field.VIEWER_NAME),
+                                    viewedAt = o.long("viewed_at"),
+                                    viewedText = o.str("viewed_text"),
+                                    viewedPrecision = o.str("viewed_precision"),
+                                    liked = liked,
+                                    firstCapturedAt = firstCaptured,
+                                    lastCapturedAt = o.long("last_captured_at") ?: firstCaptured
+                                )
+                            )
                         }
                     }
 

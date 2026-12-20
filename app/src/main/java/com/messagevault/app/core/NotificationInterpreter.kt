@@ -19,7 +19,9 @@ data class CapturedMessage(
     val originalTimestamp: Long,
     val isOutgoing: Boolean,
     val contentAvailable: Boolean,
-    val fingerprintSource: String
+    val fingerprintSource: String,
+    /** Media "sekali lihat": hanya penerimaannya yang dicatat; isinya tidak pernah tersedia. */
+    val isViewOnce: Boolean = false
 )
 
 /** Tanda "pesan ini telah dihapus" yang muncul di notifikasi. */
@@ -176,6 +178,15 @@ object NotificationInterpreter {
                     senderKey = senderKey, body = "", type = MessageType.HIDDEN,
                     originalTimestamp = timestamp, isOutgoing = outgoing, contentAvailable = false,
                     fingerprintSource = Fingerprints.hidden(keySource, timestamp)
+                )
+                return
+            }
+            if (MessageClassifier.isViewOnce(body)) {
+                messages += CapturedMessage(
+                    senderName = sender, senderKey = senderKey, body = "", type = MessageClassifier.viewOnceType(body),
+                    originalTimestamp = timestamp, isOutgoing = outgoing, contentAvailable = false,
+                    fingerprintSource = Fingerprints.notification(keySource, timestamp, senderKey, body),
+                    isViewOnce = true
                 )
                 return
             }

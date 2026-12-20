@@ -18,7 +18,8 @@ import java.util.concurrent.Executors
  * Layanan pengarsipan notifikasi WhatsApp.
  *
  * - Diikat (bind) oleh sistem Android setelah pemilik HP mengaktifkan Notification Access
- *   secara manual. Tidak memakai foreground service, Accessibility, ataupun root.
+ *   secara manual. Tidak memakai foreground service ataupun root. (Fitur Story Analytics memakai
+ *   layanan Aksesibilitas terpisah yang hanya membaca layar daftar penonton Status, bukan percakapan.)
  * - Hanya memproses com.whatsapp dan com.whatsapp.w4b. Notifikasi aplikasi lain langsung
  *   diabaikan tanpa dibaca isinya.
  * - Pemrosesan berjalan di satu thread latar belakang agar urutan & anti-duplikat terjaga.

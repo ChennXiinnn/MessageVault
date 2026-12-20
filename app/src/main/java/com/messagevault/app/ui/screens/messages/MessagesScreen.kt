@@ -22,6 +22,7 @@ import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Forum
 import androidx.compose.material.icons.rounded.Groups
+import androidx.compose.material.icons.rounded.Restore
 import androidx.compose.material.icons.rounded.SearchOff
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -131,6 +132,11 @@ fun MessagesScreen(navigator: Navigator) {
         title = "Pesan",
         subtitle = conversations?.let { "${Format.number(it.size)} percakapan diarsipkan" },
         topLevel = true,
+        actions = {
+            IconButton(onClick = { navigator.open(Routes.RECOVERY) }) {
+                Icon(Icons.Rounded.Restore, contentDescription = "Recovery: pesan ditarik & dihapus")
+            }
+        },
         floatingActionButton = {
             FloatingActionButton(onClick = { navigator.open(Routes.MANUAL) }) {
                 Icon(Icons.Rounded.Add, contentDescription = "Tambah arsip manual")

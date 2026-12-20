@@ -31,6 +31,9 @@ import androidx.compose.material.icons.rounded.Backup
 import androidx.compose.material.icons.rounded.PrivacyTip
 import androidx.compose.material.icons.rounded.ScreenLockPortrait
 import androidx.compose.material.icons.rounded.VisibilityOff
+import androidx.compose.material.icons.rounded.Visibility
+import androidx.compose.material.icons.rounded.Folder
+import androidx.compose.material.icons.rounded.Verified
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
@@ -190,6 +193,16 @@ fun SettingsScreen(navigator: Navigator) {
                     )
                     SettingRow(Icons.Rounded.MonitorHeart, "Diagnostik layanan", "Status, statistik, & uji simulasi", onClick = { navigator.open(Routes.DIAGNOSTICS) })
                     SettingRow(Icons.Rounded.BatteryChargingFull, "Panduan baterai", "Agar layanan tidak dihentikan sistem", onClick = { navigator.open(Routes.guide("battery")) })
+                }
+            }
+
+            item { SectionHeader("Story Analytics & Media") }
+            item {
+                VaultCard(contentPadding = PaddingValues(6.dp)) {
+                    SettingRow(Icons.Rounded.Visibility, "Pembaca Status", "Izin Aksesibilitas, foto penonton, kalibrasi", onClick = { navigator.open(Routes.STATUS_SETUP) })
+                    SettingRow(Icons.Rounded.Folder, "Folder media", "Folder WhatsApp yang diizinkan & pencocokan pengirim", onClick = { navigator.open(Routes.MEDIA_FOLDERS) })
+                    SettingRow(Icons.Rounded.Verified, "Izin aplikasi", "Ringkasan semua izin yang diberikan", onClick = { navigator.open(Routes.PERMISSIONS) })
+                    SettingRow(Icons.Rounded.History, "Riwayat aktivitas", "Catatan Status, media, & cadangan (90 hari)", onClick = { navigator.open(Routes.ACTIVITY) })
                 }
             }
 
@@ -358,8 +371,9 @@ fun SettingsScreen(navigator: Navigator) {
     if (showWipe) {
         TypedConfirmDialog(
             title = "Hapus seluruh arsip?",
-            message = "Semua pesan, percakapan, impor, foto profil tersimpan, dan riwayat backup di MessageVault akan dihapus " +
-                "permanen, lalu kunci enkripsi diganti. Chat di WhatsApp tidak terpengaruh. Tindakan ini tidak bisa dibatalkan. " +
+            message = "Semua pesan, percakapan, impor, foto profil tersimpan, riwayat backup, catatan Status & penonton, indeks media, " +
+                "dan riwayat aktivitas di MessageVault akan dihapus permanen, izin folder media dilepas, lalu kunci enkripsi diganti. " +
+                "Chat & media di WhatsApp serta file cadangan media di folder Anda tidak terpengaruh. Tindakan ini tidak bisa dibatalkan. " +
                 "Buat backup terlebih dahulu jika perlu.",
             keyword = "HAPUS",
             confirmLabel = "Hapus permanen",

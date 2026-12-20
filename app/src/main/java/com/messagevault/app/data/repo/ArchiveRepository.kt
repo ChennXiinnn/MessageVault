@@ -57,7 +57,11 @@ class ArchiveRepository(
         val duplicates: Int,
         val revoked: Int,
         val possiblyRevoked: Int,
-        val placeholdersStored: Int
+        val placeholdersStored: Int,
+        /** Pesan "sekali lihat" baru yang dicatat (hanya bukti penerimaan, isi memang tidak ada di notifikasi). */
+        val viewOnceReceived: Int = 0,
+        /** ID baris pesan baru (dipakai untuk mencocokkan file media dan mendaftarkan tombol balas). */
+        val insertedIds: List<Long> = emptyList()
     )
 
     suspend fun saveCapture(
@@ -74,6 +78,8 @@ class ArchiveRepository(
 
             var inserted = 0
             var duplicates = 0
+            var viewOnceReceived = 0
+            val insertedIds = ArrayList<Long>()
             for (m in capture.messages) {
                 val contactId = when {
                     m.type == MessageType.HIDDEN -> null
@@ -100,13 +106,16 @@ class ArchiveRepository(
                         importedChatId = null,
                         attachmentNameEncrypted = null,
                         dedupHash = crypto.fingerprint(m.fingerprintSource),
-                        createdAt = now
+                        createdAt = now,
+                        isViewOnce = m.isViewOnce
                     )
                 )
                 if (rowId == -1L) {
                     duplicates++
                 } else {
                     inserted++
+                    insertedIds += rowId
+                    if (m.isViewOnce) viewOnceReceived++
                     if (m.type != MessageType.HIDDEN) linkRevision(conversation.id, rowId, m.originalTimestamp, m.senderKey)
                 }
             }
@@ -180,7 +189,9 @@ class ArchiveRepository(
                 duplicates = duplicates,
                 revoked = revoked,
                 possiblyRevoked = possibly,
-                placeholdersStored = placeholdersStored
+                placeholdersStored = placeholdersStored,
+                viewOnceReceived = viewOnceReceived,
+                insertedIds = insertedIds
             )
         }
     }
@@ -452,6 +463,15 @@ class ArchiveRepository(
 
     fun observeStats(): Flow<ArchiveStats> = messages.observeStats()
 
+    /** Jumlah pesan masuk (notifikasi) per hari untuk [days] hari terakhir, termasuk hari ini. */
+    fun observeDailyIncoming(days: Int, zone: java.time.ZoneId = java.time.ZoneId.systemDefault()): Flow<List<Pair<java.time.LocalDate, Int>>> {
+        val now = System.currentTimeMillis()
+        val start = java.time.LocalDate.now(zone).minusDays((days - 1).toLong()).atStartOfDay(zone).toInstant().toEpochMilli()
+        return messages.observeIncomingTimestampsSince(start)
+            .map { com.messagevault.app.core.stats.StatsMath.dailyCounts(it, zone, days, maxOf(now, System.currentTimeMillis())) }
+            .flowOn(Dispatchers.Default)
+    }
+
     fun observeConversationSummaries(): Flow<List<ConversationSummary>> =
         conversations.observeSummaries()
             .map { rows ->
@@ -588,7 +608,8 @@ class ArchiveRepository(
             isRevision = revisionOfId != null,
             decryptFailed = sender == null || bodyFailed,
             conversationTitle = conversationTitle,
-            conversationIsGroup = conversationIsGroup
+            conversationIsGroup = conversationIsGroup,
+            isViewOnce = isViewOnce
         )
     }
 

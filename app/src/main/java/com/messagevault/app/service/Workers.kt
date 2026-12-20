@@ -10,12 +10,15 @@ import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import androidx.work.workDataOf
 import com.messagevault.app.MessageVaultApp
+import com.messagevault.app.core.media.MediaCategory
+import com.messagevault.app.data.repo.MediaRepository
 import java.util.concurrent.TimeUnit
 
 /**
  * Pekerjaan berkala ringan (tiap 6 jam, tanpa foreground service):
  * 1. Jika izin ada & pengarsipan aktif tetapi listener tidak tersambung → minta sistem mengikat ulang.
  * 2. Menjalankan kebijakan penyimpanan arsip (hapus pesan lebih lama dari N hari, jika diatur).
+ * 3. Membersihkan riwayat aktivitas lama dan memindai ulang folder media yang aksesnya sudah diberikan.
  * WorkManager otomatis menjadwalkan ulang pekerjaan ini setelah HP restart.
  */
 class MaintenanceWorker(appContext: Context, params: WorkerParameters) : CoroutineWorker(appContext, params) {
@@ -33,6 +36,15 @@ class MaintenanceWorker(appContext: Context, params: WorkerParameters) : Corouti
             0
         }
         container.diagnostics.recordMaintenance(now, removed)
+        try {
+            container.activityLog.prune(now)
+        } catch (_: Exception) {
+        }
+        try {
+            if (container.database.mediaDao().getTrees().isNotEmpty()) container.media.scanAll(budgetMillis = 3 * 60_000L)
+        } catch (e: Exception) {
+            container.diagnostics.recordError(now, "Pindai media gagal: ${e.javaClass.simpleName}")
+        }
         return Result.success()
     }
 }
@@ -56,9 +68,69 @@ class SelfTestProbeWorker(appContext: Context, params: WorkerParameters) : Corou
     }
 }
 
+/** Memindai folder media WhatsApp yang diizinkan (dipicu pengguna). */
+class MediaScanWorker(appContext: Context, params: WorkerParameters) : CoroutineWorker(appContext, params) {
+    override suspend fun doWork(): Result {
+        val container = (applicationContext as MessageVaultApp).container
+        return try {
+            container.media.scanAll(budgetMillis = 8 * 60_000L)
+            Result.success()
+        } catch (e: Exception) {
+            container.diagnostics.recordError(System.currentTimeMillis(), "Pindai media gagal: ${e.javaClass.simpleName}")
+            Result.failure()
+        }
+    }
+}
+
+/** Menyalin media ke folder cadangan pilihan pengguna, bertahap (dilanjutkan otomatis bila belum selesai). */
+class MediaBackupWorker(appContext: Context, params: WorkerParameters) : CoroutineWorker(appContext, params) {
+    override suspend fun doWork(): Result {
+        val container = (applicationContext as MessageVaultApp).container
+        val categories = inputData.getStringArray(KEY_CATEGORIES)?.map { MediaCategory.fromName(it) }?.toSet()
+            ?: MediaRepository.DEFAULT_BACKUP_CATEGORIES
+        return try {
+            val run = container.media.backupBatch(categories, budgetMillis = 8 * 60_000L)
+            val progressed = run.copied + run.skippedExisting > 0
+            if (run.error == null && run.remaining > 0 && progressed) {
+                WorkScheduler.backupMedia(applicationContext, categories, continuation = true)
+            }
+            Result.success()
+        } catch (e: Exception) {
+            container.diagnostics.recordError(System.currentTimeMillis(), "Cadangan media gagal: ${e.javaClass.simpleName}")
+            Result.failure()
+        }
+    }
+
+    companion object {
+        const val KEY_CATEGORIES = "categories"
+    }
+}
+
 object WorkScheduler {
     private const val MAINTENANCE = "messagevault-maintenance"
     private const val PROBE = "messagevault-selftest-probe"
+    private const val MEDIA_SCAN = "messagevault-media-scan"
+    private const val MEDIA_BACKUP = "messagevault-media-backup"
+
+    fun scanMediaNow(context: Context) {
+        WorkManager.getInstance(context)
+            .enqueueUniqueWork(MEDIA_SCAN, ExistingWorkPolicy.KEEP, OneTimeWorkRequestBuilder<MediaScanWorker>().build())
+    }
+
+    fun backupMedia(context: Context, categories: Set<MediaCategory>, continuation: Boolean = false) {
+        val request = OneTimeWorkRequestBuilder<MediaBackupWorker>()
+            .setInputData(workDataOf(MediaBackupWorker.KEY_CATEGORIES to categories.map { it.name }.toTypedArray()))
+            .build()
+        WorkManager.getInstance(context).enqueueUniqueWork(
+            MEDIA_BACKUP,
+            if (continuation) ExistingWorkPolicy.APPEND_OR_REPLACE else ExistingWorkPolicy.KEEP,
+            request
+        )
+    }
+
+    fun cancelMediaBackup(context: Context) {
+        WorkManager.getInstance(context).cancelUniqueWork(MEDIA_BACKUP)
+    }
 
     fun schedulePeriodic(context: Context) {
         val request = PeriodicWorkRequestBuilder<MaintenanceWorker>(6, TimeUnit.HOURS).build()

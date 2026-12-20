@@ -2,19 +2,26 @@ package com.messagevault.app
 
 import android.app.Application
 import android.net.Uri
+import coil3.ImageLoader
+import coil3.video.VideoFrameDecoder
 import com.messagevault.app.data.db.AppDatabase
+import com.messagevault.app.data.repo.ActivityRepository
 import com.messagevault.app.data.repo.ArchiveRepository
 import com.messagevault.app.data.repo.AvatarStore
 import com.messagevault.app.data.repo.BackupRepository
 import com.messagevault.app.data.repo.ChatImportManager
+import com.messagevault.app.data.repo.MediaRepository
 import com.messagevault.app.data.repo.SettingsTableMirror
+import com.messagevault.app.data.repo.StatusRepository
 import com.messagevault.app.data.settings.DiagnosticsRepository
 import com.messagevault.app.data.settings.PortableSettings
 import com.messagevault.app.data.settings.SettingsRepository
 import com.messagevault.app.security.AppLockManager
 import com.messagevault.app.security.CryptoManager
 import com.messagevault.app.service.CaptureProcessor
+import com.messagevault.app.service.ReplyRegistry
 import com.messagevault.app.service.SelfTestRunner
+import com.messagevault.app.service.StatusReaderState
 import com.messagevault.app.service.WorkScheduler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -76,7 +83,18 @@ class AppContainer(val app: MessageVaultApp) {
     val database: AppDatabase by lazy { AppDatabase.build(app) }
     val archive: ArchiveRepository by lazy { ArchiveRepository(database, crypto) }
     val avatars: AvatarStore by lazy { AvatarStore(app, crypto) }
-    val capture: CaptureProcessor by lazy { CaptureProcessor(settings, archive, diagnostics, avatars) }
+    val activityLog: ActivityRepository by lazy { ActivityRepository(database, crypto) }
+    val status: StatusRepository by lazy { StatusRepository(database, crypto, avatars, activityLog) }
+    val media: MediaRepository by lazy { MediaRepository(app, database, crypto, settings, activityLog) }
+    val capture: CaptureProcessor by lazy { CaptureProcessor(settings, archive, diagnostics, avatars, activityLog) }
+
+    /** Pemuat gambar galeri media: hanya cache memori (tidak ada salinan gambar di disk), plus bingkai video. */
+    val imageLoader: ImageLoader by lazy {
+        ImageLoader.Builder(app)
+            .components { add(VideoFrameDecoder.Factory()) }
+            .diskCache { null }
+            .build()
+    }
     val importer: ChatImportManager by lazy { ChatImportManager(app, archive, crypto) }
     val settingsMirror: SettingsTableMirror by lazy { SettingsTableMirror(database) }
     val backup: BackupRepository by lazy { BackupRepository(app, database, crypto, archive, settings, settingsMirror) }
@@ -90,6 +108,9 @@ class AppContainer(val app: MessageVaultApp) {
     suspend fun wipeEverything() = withContext(Dispatchers.IO) {
         archive.wipeDatabase()
         avatars.deleteAll()
+        media.releaseAllPermissions()
+        ReplyRegistry.clear()
+        StatusReaderState.clearCalibration()
         crypto.destroyKeys()
         crypto.ensureReady()
         diagnostics.resetCounters()

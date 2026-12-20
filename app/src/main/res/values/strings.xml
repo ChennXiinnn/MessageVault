@@ -3,4 +3,6 @@
     <string name="app_name">MessageVault</string>
     <string name="listener_label">MessageVault – Pengarsipan WhatsApp</string>
     <string name="share_target_label">Impor ke MessageVault</string>
+    <string name="a11y_service_label">MessageVault – Pembaca Status</string>
+    <string name="a11y_service_description">Mencatat siapa saja yang melihat Status WhatsApp Anda. Saat Anda membuka daftar \"Dilihat oleh\" di WhatsApp atau WhatsApp Business, layanan ini membaca nama, waktu, tanda suka (bila terlihat), dan foto profil penonton yang tampil di layar, lalu menyimpannya terenkripsi di HP ini. Layanan hanya membaca: tidak mengetuk, tidak menggulir, tidak mengetik, dan tidak menyimpan isi chat. Tidak ada data yang dikirim ke internet (aplikasi tidak punya izin internet). Bisa dimatikan kapan saja di sini.</string>
 </resources>

@@ -29,7 +29,15 @@ data class AppSettings(
     val keepDeletedOnRetention: Boolean = true,
     val onboardingDone: Boolean = false,
     val pinFailedAttempts: Int = 0,
-    val pinLockoutUntil: Long = 0L
+    val pinLockoutUntil: Long = 0L,
+    /** Story Analytics: rekam daftar penonton saat layar "Dilihat oleh" dibuka (butuh izin Aksesibilitas). */
+    val statusRecordingEnabled: Boolean = true,
+    /** Ambil foto profil penonton dari layar (tangkapan sesaat, hanya area foto yang disimpan). */
+    val statusAvatarCapture: Boolean = true,
+    /** Media Manager: cocokkan file dengan notifikasi media berdasarkan waktu (hanya jika pasti). */
+    val mediaSenderMatching: Boolean = true,
+    /** Folder tujuan cadangan media (URI SAF); khusus perangkat ini, tidak ikut backup. */
+    val mediaBackupTreeUri: String? = null
 ) {
     val pinConfigured: Boolean get() = !pinHash.isNullOrBlank() && !pinSalt.isNullOrBlank()
 

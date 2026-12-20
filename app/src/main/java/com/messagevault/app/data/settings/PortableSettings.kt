@@ -4,8 +4,8 @@ package com.messagevault.app.data.settings
  * Pengaturan "portabel": dicerminkan ke tabel database `app_settings` dan ikut di dalam file backup,
  * sehingga terbawa saat arsip dipulihkan (mode *ganti*) di HP baru.
  *
- * SENGAJA tidak termasuk: PIN, status kunci aplikasi, biometrik, jumlah percobaan PIN, dan status
- * onboarding. Keamanan di perangkat baru harus diatur sendiri oleh pemiliknya, dan memulihkan PIN lama
+ * SENGAJA tidak termasuk: PIN, status kunci aplikasi, biometrik, jumlah percobaan PIN, status
+ * onboarding, dan folder tujuan cadangan media (izin folder SAF hanya berlaku di perangkat ini). Keamanan di perangkat baru harus diatur sendiri oleh pemiliknya, dan memulihkan PIN lama
  * dari file backup justru bisa mengunci pemilik di luar aplikasinya sendiri.
  */
 object PortableSettings {
@@ -18,6 +18,9 @@ object PortableSettings {
     const val SECURE_SCREEN = "secure_screen"
     const val RETENTION = "retention_days"
     const val KEEP_DELETED = "keep_deleted_on_retention"
+    const val STATUS_RECORDING = "status_recording_enabled"
+    const val STATUS_AVATAR = "status_avatar_capture"
+    const val MEDIA_MATCHING = "media_sender_matching"
 
     /** Nilai pengaturan saat ini dalam bentuk teks (urutan tetap, agar mudah dibaca di backup). */
     fun encode(s: AppSettings): Map<String, String> = linkedMapOf(
@@ -29,7 +32,10 @@ object PortableSettings {
         AUTO_LOCK to s.autoLockSeconds.toString(),
         SECURE_SCREEN to s.secureScreen.toString(),
         RETENTION to s.retentionDays.toString(),
-        KEEP_DELETED to s.keepDeletedOnRetention.toString()
+        KEEP_DELETED to s.keepDeletedOnRetention.toString(),
+        STATUS_RECORDING to s.statusRecordingEnabled.toString(),
+        STATUS_AVATAR to s.statusAvatarCapture.toString(),
+        MEDIA_MATCHING to s.mediaSenderMatching.toString()
     )
 
     /**
@@ -45,13 +51,17 @@ object PortableSettings {
         val autoLockSeconds: Int? = null,
         val secureScreen: Boolean? = null,
         val retentionDays: Int? = null,
-        val keepDeletedOnRetention: Boolean? = null
+        val keepDeletedOnRetention: Boolean? = null,
+        val statusRecordingEnabled: Boolean? = null,
+        val statusAvatarCapture: Boolean? = null,
+        val mediaSenderMatching: Boolean? = null
     ) {
         /** Jumlah pengaturan yang benar-benar akan diterapkan. */
         val count: Int
             get() = listOf(
                 archivingEnabled, monitorWhatsApp, monitorWhatsAppBusiness, recordHiddenNotifications,
-                themeMode, autoLockSeconds, secureScreen, retentionDays, keepDeletedOnRetention
+                themeMode, autoLockSeconds, secureScreen, retentionDays, keepDeletedOnRetention,
+                statusRecordingEnabled, statusAvatarCapture, mediaSenderMatching
             ).count { it != null }
     }
 
@@ -69,7 +79,10 @@ object PortableSettings {
         autoLockSeconds = values[AUTO_LOCK]?.trim()?.toIntOrNull()?.takeIf { it in AUTO_LOCK_OPTIONS },
         secureScreen = values[SECURE_SCREEN].strictBoolean(),
         retentionDays = values[RETENTION]?.trim()?.toIntOrNull()?.takeIf { it in RETENTION_OPTIONS },
-        keepDeletedOnRetention = values[KEEP_DELETED].strictBoolean()
+        keepDeletedOnRetention = values[KEEP_DELETED].strictBoolean(),
+        statusRecordingEnabled = values[STATUS_RECORDING].strictBoolean(),
+        statusAvatarCapture = values[STATUS_AVATAR].strictBoolean(),
+        mediaSenderMatching = values[MEDIA_MATCHING].strictBoolean()
     )
 
     private fun String?.strictBoolean(): Boolean? = this?.trim()?.toBooleanStrictOrNull()

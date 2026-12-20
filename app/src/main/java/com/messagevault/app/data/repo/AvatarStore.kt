@@ -13,8 +13,8 @@ import java.io.File
 import java.util.concurrent.ConcurrentHashMap
 
 /**
- * Menyimpan foto profil kontak dari notifikasi (large icon) dalam bentuk terenkripsi.
- * Jika foto tidak tersedia, UI menampilkan inisial.
+ * Menyimpan foto profil dalam bentuk terenkripsi: kontak dari notifikasi (large icon) dan penonton Status
+ * (potongan foto dari layar "Dilihat oleh", kunci berawalan "v_"). Jika foto tidak tersedia, UI menampilkan inisial.
  */
 class AvatarStore(context: Context, private val crypto: CryptoManager) {
     private val appContext = context.applicationContext
@@ -52,6 +52,43 @@ class AvatarStore(context: Context, private val crypto: CryptoManager) {
         } catch (_: Exception) {
             // Ikon tidak bisa dibaca (mis. URI milik WhatsApp) → tetap pakai inisial.
         }
+    }
+
+    /**
+     * Menyimpan foto yang sudah jadi (mis. potongan foto penonton Status dari layar). Blocking.
+     * [key] harus aman untuk nama file (heksadesimal / huruf-angka).
+     */
+    fun saveBitmap(key: String, bitmap: Bitmap): Boolean {
+        return try {
+            val scaled = if (bitmap.width == SIZE && bitmap.height == SIZE) bitmap
+            else Bitmap.createScaledBitmap(bitmap, SIZE, SIZE, true)
+            val bytes = ByteArrayOutputStream().use { out ->
+                scaled.compress(Bitmap.CompressFormat.PNG, 100, out)
+                out.toByteArray()
+            }
+            dir.mkdirs()
+            val atomic = AtomicFile(file(key))
+            val stream = atomic.startWrite()
+            try {
+                stream.write(crypto.encryptBytes(bytes, CryptoManager.Field.AVATAR))
+                atomic.finishWrite(stream)
+            } catch (e: Exception) {
+                atomic.failWrite(stream)
+                return false
+            }
+            cache.put(key, scaled)
+            missing.remove(key)
+            lastSaved[key] = System.currentTimeMillis()
+            true
+        } catch (_: Exception) {
+            false
+        }
+    }
+
+    /** Umur file foto dalam milidetik, atau null jika belum ada. */
+    fun ageMillis(key: String): Long? {
+        val f = file(key)
+        return if (f.exists()) System.currentTimeMillis() - f.lastModified() else null
     }
 
     /** Memuat foto profil (blocking, panggil dari background). */

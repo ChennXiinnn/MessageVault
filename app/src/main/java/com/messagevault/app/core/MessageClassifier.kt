@@ -97,6 +97,39 @@ object MessageClassifier {
 
     fun isDeletedPlaceholder(text: String?): Boolean = normalize(text) in DELETED_PLACEHOLDERS
 
+    /**
+     * Media "sekali lihat" (View Once). WhatsApp tidak menampilkan pratinjaunya di notifikasi dan isinya
+     * dilindungi; MessageVault hanya mencatat bahwa media itu diterima, tidak pernah isinya.
+     */
+    private val VIEW_ONCE_PATTERNS = listOf(
+        Regex("^(?:(?:foto|video|gambar|pesan suara|audio|pesan)\\s+)?(?:sekali lihat|lihat sekali|dilihat sekali|sekali putar|putar sekali|sekali dengar)(?:\\s+(?:foto|video|pesan suara))?$"),
+        Regex("^view[ -]once(?:\\s+(?:photo|video|voice message|message|audio))?$"),
+        Regex("^(?:photo|video|voice message|audio)\\s*\\(?view[ -]once\\)?$"),
+        Regex("^(?:(?:foto|vídeo|video|mensaje de voz|mensagem de voz)\\s+)?(?:de\\s+)?(?:ver una vez|visualização única|visualizacao unica)$"),
+        Regex("^(?:(?:foto|video|sprachnachricht)\\s+)?(?:zum\\s+)?einmal ansehen$"),
+        Regex("^(?:(?:photo|vidéo|message vocal)\\s+)?(?:à\\s+)?vue unique$"),
+        Regex("^(?:(?:foto|video|messaggio vocale)\\s+)?(?:da\\s+)?visualizza(?:re)? una volta$")
+    )
+
+    /** Hanya label pendek utuh ("Foto sekali lihat", "View once photo"), bukan potongan kalimat biasa. */
+    fun isViewOnce(text: String?): Boolean {
+        val t = normalize(text).trimStart { !it.isLetterOrDigit() }.trim()
+        if (t.isEmpty() || t.length > 40) return false
+        return VIEW_ONCE_PATTERNS.any { it.matches(t) }
+    }
+
+    /** Jenis media sekali lihat berdasarkan teksnya (bawaan: foto). */
+    fun viewOnceType(text: String?): MessageType {
+        val t = normalize(text)
+        val byText = classify(text)
+        return when {
+            byText == MessageType.VIDEO || t.contains("video") -> MessageType.VIDEO
+            byText == MessageType.VOICE || t.contains("suara") || t.contains("voice") || t.contains("audio") ||
+                t.contains("putar") || t.contains("dengar") -> MessageType.VOICE
+            else -> MessageType.IMAGE
+        }
+    }
+
     fun isHiddenContent(text: String?): Boolean {
         val t = normalize(text)
         if (t.isEmpty()) return false

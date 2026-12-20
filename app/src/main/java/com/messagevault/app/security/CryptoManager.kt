@@ -46,7 +46,10 @@ class CryptoManager(context: Context) {
         CONTACT_NAME("mv:contact_name"),
         ATTACHMENT_NAME("mv:attachment_name"),
         FILE_NAME("mv:file_name"),
-        AVATAR("mv:avatar");
+        AVATAR("mv:avatar"),
+        VIEWER_NAME("mv:viewer_name"),
+        STATUS_LABEL("mv:status_label"),
+        ACTIVITY_TEXT("mv:activity_text");
 
         val aad: ByteArray = aadText.toByteArray(Charsets.UTF_8)
     }

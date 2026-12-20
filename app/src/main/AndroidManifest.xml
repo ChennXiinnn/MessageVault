@@ -5,9 +5,12 @@
     <!--
         Kebijakan izin MessageVault:
         - TIDAK ada izin INTERNET: seluruh data diproses dan disimpan di perangkat.
-        - TIDAK memakai Accessibility, root, READ_SMS, atau MANAGE_EXTERNAL_STORAGE.
-        - Notification Access diberikan MANUAL oleh pemilik HP di Pengaturan Android
-          (deklarasi service di bawah, tidak bisa diberikan otomatis oleh aplikasi).
+        - TIDAK memakai root, READ_SMS, MANAGE_EXTERNAL_STORAGE, READ_MEDIA_*, atau READ_CONTACTS.
+        - Notification Access & layanan Aksesibilitas diberikan MANUAL oleh pemilik HP di Pengaturan
+          Android (deklarasi service di bawah, tidak bisa diberikan otomatis oleh aplikasi).
+        - Aksesibilitas hanya untuk fitur opsional Story Analytics: terbatas pada WhatsApp & WhatsApp
+          Business, hanya membaca layar "Dilihat oleh", tanpa gesture/ketukan otomatis.
+        - Folder media diakses lewat Storage Access Framework (folder yang dipilih sendiri oleh pengguna).
     -->
 
     <!-- Kunci aplikasi dengan sidik jari / biometrik. -->
@@ -67,6 +70,20 @@
             <intent-filter>
                 <action android:name="android.service.notification.NotificationListenerService" />
             </intent-filter>
+        </service>
+
+        <!-- Story Analytics: membaca daftar penonton Status milik pengguna (lihat res/xml/status_reader_config.xml). -->
+        <service
+            android:name=".service.StatusAccessibilityService"
+            android:exported="true"
+            android:label="@string/a11y_service_label"
+            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
+            <intent-filter>
+                <action android:name="android.accessibilityservice.AccessibilityService" />
+            </intent-filter>
+            <meta-data
+                android:name="android.accessibilityservice"
+                android:resource="@xml/status_reader_config" />
         </service>
     </application>
 </manifest>

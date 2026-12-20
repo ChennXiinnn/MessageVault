@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Layanan Aksesibilitas Story Analytics.
+    - packageNames: hanya WhatsApp & WhatsApp Business; aplikasi lain tidak pernah dikirimi event.
+    - Tanpa canPerformGestures: layanan tidak bisa mengetuk/menggulir.
+    - canTakeScreenshot (Android 11+): hanya untuk memotong foto profil penonton; tangkapan layar langsung dibuang.
+    - isAccessibilityTool=false: jujur bahwa ini bukan alat bantu disabilitas.
+-->
+<accessibility-service xmlns:android="http://schemas.android.com/apk/res/android"
+    android:accessibilityEventTypes="typeWindowStateChanged|typeWindowContentChanged|typeViewScrolled"
+    android:accessibilityFeedbackType="feedbackGeneric"
+    android:accessibilityFlags="flagReportViewIds|flagIncludeNotImportantViews|flagRetrieveInteractiveWindows"
+    android:canRetrieveWindowContent="true"
+    android:canTakeScreenshot="true"
+    android:description="@string/a11y_service_description"
+    android:isAccessibilityTool="false"
+    android:notificationTimeout="250"
+    android:packageNames="com.whatsapp,com.whatsapp.w4b"
+    android:settingsActivity="com.messagevault.app.MainActivity" />

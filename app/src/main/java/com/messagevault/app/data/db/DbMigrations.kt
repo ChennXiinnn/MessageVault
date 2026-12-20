@@ -9,7 +9,12 @@ import java.io.RandomAccessFile
 /**
  * Daftar migrasi database.
  *
- * Versi 1 adalah skema awal, jadi belum ada migrasi. Aturan untuk perubahan berikutnya:
+ * Riwayat versi:
+ *  - v1 (MessageVault 1.0.0): skema awal.
+ *  - v2 (1.1.0): kolom archived_messages.is_view_once + tabel status_posts, status_viewers, media_trees,
+ *    media_files, activity_events. Memakai AutoMigration(1, 2) yang dibangkitkan Room (lihat AppDatabase).
+ *
+ * Aturan untuk perubahan berikutnya:
  *  1. Naikkan AppDatabase.VERSION (mis. ke 2) dan ubah entity.
  *  2. Build proyek → Room menulis app/schemas/.../2.json (skema 1.json sudah ada dari build sebelumnya).
  *  3. Tambahkan objek Migration di bawah, mis.:
