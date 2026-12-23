@@ -1,0 +1,66 @@
+# Uji pembaruan APK RILIS di emulator: versi rilis sebelumnya dipasang dan diisi data contoh, lalu APK terbaru dari
+# workflow "Build APK" dipasang di atasnya dan diperiksa lewat layar (lihat .github/scripts/uji_rilis.py).
+#
+# Pemicu: tombol "Run workflow" di tab Actions, atau push ke branch uji/**.
+# Hasil dan tangkapan layar (data fiktif) disimpan di Release DRAFT "ci-log" (hanya terlihat oleh pemilik repo).
+name: Uji APK rilis
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - "uji/**"
+
+permissions:
+  contents: write # menyimpan log di draft release "ci-log"
+  actions: read # mengambil APK dari workflow Build APK
+
+env:
+  GH_TOKEN: ${{ github.token }}
+
+jobs:
+  perbarui:
+    name: Pembaruan di Android API ${{ matrix.api }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        api: [34, 36] # 36 = Android 16, versi di Samsung Galaxy S25 FE
+    steps:
+      - uses: actions/checkout@v4
+      - name: Aktifkan KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Ambil APK terbaru dan rilis sebelumnya
+        run: |
+          set -euo pipefail
+          RUN="$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/build-apk.yml/runs?status=success&per_page=1" --jq '.workflow_runs[0].id')"
+          gh run download "$RUN" --repo "$GITHUB_REPOSITORY" --name MessageVault-apk --dir baru
+          BARU="$(ls baru/*.apk | head -1)"
+          VERSI="$(basename "$BARU" .apk | sed 's/^MessageVault-//')"
+          LAMA="$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=30" \
+            --jq "[.[] | select((.draft or .prerelease) | not) | .tag_name | select(. != \"v$VERSI\")][0]")"
+          gh release download "$LAMA" --repo "$GITHUB_REPOSITORY" --pattern '*.apk' --dir lama
+          echo "Baru: $BARU (run $RUN), lama: $LAMA"
+          mv "$BARU" baru.apk && mv "$(ls lama/*.apk | head -1)" lama.apk
+          sha256sum baru.apk lama.apk
+      - name: Uji di emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api }}
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          ram-size: 4096M
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: python3 .github/scripts/uji_rilis.py --lama lama.apk --baru baru.apk --keluaran "$RUNNER_TEMP/rilis" > "$RUNNER_TEMP/uji-rilis.log" 2>&1 || (tail -n 60 "$RUNNER_TEMP/uji-rilis.log"; exit 1)
+      - name: Simpan hasil ke draft release ci-log
+        if: always()
+        run: |
+          shopt -s nullglob
+          grep -E "LULUS|GAGAL|RINGKASAN|Android " "$RUNNER_TEMP/uji-rilis.log" || true
+          bash .github/scripts/upload-ci-log.sh "rilis${{ matrix.api }}-${GITHUB_SHA::7}" "$RUNNER_TEMP/uji-rilis.log" "$RUNNER_TEMP"/rilis/*.png

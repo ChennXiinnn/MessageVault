@@ -9,6 +9,7 @@ on:
   push:
     branches-ignore:
       - main
+      - "uji/**" # uji pembaruan APK rilis, lihat uji-rilis.yml
     paths-ignore:
       - "**.md"
       - "docs/**"
