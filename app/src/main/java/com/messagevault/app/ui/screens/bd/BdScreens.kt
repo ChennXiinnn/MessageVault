@@ -3,6 +3,7 @@ package com.messagevault.app.ui.screens.bd
 import android.Manifest
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -17,9 +18,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.rounded.Block
@@ -695,11 +696,11 @@ fun BdFilteredScreen(navigator: Navigator) {
         onBack = navigator::back,
         snackbarHostState = snackbar,
         belowTopBar = {
-            LazyRow(
-                contentPadding = PaddingValues(horizontal = 16.dp),
+            Row(
+                modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                items(BdFilteredKind.entries, key = { it.name }) { k ->
+                BdFilteredKind.entries.forEach { k ->
                     val n = all.count { k.shows(it) }
                     FilterChip(
                         selected = k == kind,

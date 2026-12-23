@@ -115,6 +115,12 @@ jobs:
           cp -r app/build/reports/androidTests "$RUNNER_TEMP/hasil/" 2>/dev/null || true
           find "$RUNNER_TEMP/hasil" -name '*.xml' -print0 | xargs -0 cat > "$RUNNER_TEMP/results.xml" 2>/dev/null || true
           grep -E '<testcase|<failure' "$RUNNER_TEMP/results.xml" | head -n 300 > "$RUNNER_TEMP/summary.txt" || true
+          # Tangkapan layar dari LayarBaruUiTest (data fiktif), untuk memeriksa tampilan.
+          mkdir -p "$RUNNER_TEMP/foto"
+          find app/build/outputs -path '*additional_output*' -name '*.png' -exec cp {} "$RUNNER_TEMP/foto/" \; 2>/dev/null || true
+          ls -la "$RUNNER_TEMP/foto" || true
       - name: Simpan log ke draft release ci-log
         if: always()
-        run: bash .github/scripts/upload-ci-log.sh "android-${GITHUB_SHA::7}" "$RUNNER_TEMP/connected.log" "$RUNNER_TEMP/results.xml" "$RUNNER_TEMP/summary.txt"
+        run: |
+          shopt -s nullglob
+          bash .github/scripts/upload-ci-log.sh "android-${GITHUB_SHA::7}" "$RUNNER_TEMP/connected.log" "$RUNNER_TEMP/results.xml" "$RUNNER_TEMP/summary.txt" "$RUNNER_TEMP"/foto/*.png

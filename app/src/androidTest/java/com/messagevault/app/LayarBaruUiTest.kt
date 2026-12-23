@@ -1,5 +1,6 @@
 package com.messagevault.app
 
+import android.graphics.Bitmap
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasText
@@ -17,6 +18,7 @@ import androidx.compose.ui.test.performTextInput
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
 import com.messagevault.app.core.Interpretation
 import com.messagevault.app.core.MonitoredApps
 import com.messagevault.app.core.NotificationInterpreter
@@ -25,10 +27,12 @@ import com.messagevault.app.core.RevocationDetector
 import com.messagevault.app.core.SnapshotMessage
 import com.messagevault.app.core.status.StatusScreenParser
 import com.messagevault.app.core.status.TimeExpressionParser
+import com.messagevault.app.data.settings.ThemeMode
 import kotlinx.coroutines.runBlocking
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.io.File
 
 /**
  * Uji asap UI di emulator: semua layar baru 1.1.0 & 1.2.0 bisa dibuka (tanpa crash) dengan data contoh,
@@ -44,6 +48,8 @@ class LayarBaruUiTest {
     private fun siapkanData() = runBlocking {
         val c = app.container
         c.settings.setOnboardingDone(true)
+        // Hanya di emulator uji: supaya tangkapan layar untuk pemeriksaan tampilan tidak hitam (datanya fiktif).
+        c.settings.setSecureScreen(false)
         c.crypto.ensureReady()
         val now = System.currentTimeMillis()
         val posted = now - 3 * 60 * 60_000L
@@ -69,7 +75,7 @@ class LayarBaruUiTest {
         val capture = NotificationInterpreter.interpret(snapshot, setOf(MonitoredApps.WHATSAPP)) as Interpretation.Capture
         c.archive.saveCapture(capture, RevocationDetector().update(capture), now)
 
-        // Grup laporan BD: tiga laporan (BD, RFU, greasing), satu info ritase, dan satu obrolan; grupnya dipilih untuk disaring.
+        // Grup laporan BD: enam laporan (satu per tab), satu perlu cek, dua info, dan satu obrolan; grupnya dipilih untuk disaring.
         val sent = now - 5 * 60_000L
         val group = NotificationSnapshot(
             packageName = MonitoredApps.WHATSAPP, notificationKey = "0|com.whatsapp|1|bd|1", postTime = sent, whenTime = sent,
@@ -78,6 +84,11 @@ class LayarBaruUiTest {
             category = "msg", selfDisplayName = "Anda",
             messages = listOf(
                 SnapshotMessage("Tono Uji", "DT 901 BD rem blong", sent - 60_000L, false),
+                SnapshotMessage("Tono Uji", "DT 903 menunggu part kampas kopling", sent - 58_000L, false),
+                SnapshotMessage("Dedi Uji", "DT 904 service PS 3 selesai 09.30", sent - 56_000L, false),
+                SnapshotMessage("Dedi Uji", "EX 960 masih running, bunyi di swing", sent - 54_000L, false),
+                SnapshotMessage("Budi Uji", "920 ban bocor di km 14", sent - 52_000L, false),
+                SnapshotMessage("Budi Uji", "Tolong di coaching DT 941 terkait overspeed malam ini", sent - 51_000L, false),
                 SnapshotMessage("Tono Uji", "DT 905 RFU 10.40 ganti lampu", sent - 50_000L, false),
                 SnapshotMessage("Rudi Uji", "EX 950 greasing selesai 10.20", sent - 40_000L, false),
                 SnapshotMessage("Rudi Uji", "DT 911 perdana RNI", sent - 30_000L, false),
@@ -87,6 +98,17 @@ class LayarBaruUiTest {
         val groupCapture = NotificationInterpreter.interpret(group, setOf(MonitoredApps.WHATSAPP)) as Interpretation.Capture
         val outcome = c.archive.saveCapture(groupCapture, RevocationDetector().update(groupCapture), sent)
         c.bd.setGroupSelected(outcome.conversationId, true)
+    }
+
+    /** Tangkapan layar untuk pemeriksaan tampilan; diambil CI dari folder keluaran tes. */
+    private fun foto(name: String) {
+        val dir = InstrumentationRegistry.getArguments().getString("additionalTestOutputDir") ?: return
+        compose.waitForIdle()
+        Thread.sleep(600)
+        runCatching {
+            val shot = InstrumentationRegistry.getInstrumentation().uiAutomation.takeScreenshot() ?: return
+            File(dir, "$name.png").outputStream().use { shot.compress(Bitmap.CompressFormat.PNG, 90, it) }
+        }
     }
 
     private fun tunggu(text: String) {
@@ -176,12 +198,17 @@ class LayarBaruUiTest {
             // Kotak Laporan BD: AI memisahkan laporan ke tabnya; info ritase tidak ikut masuk.
             compose.onNodeWithTag("nav_bd").performClick()
             tunggu("Kotak Laporan BD")
-            tungguSebagian("Semua · 3")
-            tungguSebagian("1 unit BD belum ada RFU")
+            tungguSebagian("Semua · 7")
+            tungguSebagian("2 unit BD belum ada RFU")
             compose.onAllNodesWithText("DT 911 perdana RNI").assertCountEquals(0)
+            foto("bd-1-semua")
             compose.onNodeWithTag("bd_tab_GREASING").performScrollTo().performClick()
             gulirBd("EX 950 greasing selesai 10.20")
             compose.onAllNodesWithText("DT 901 BD rem blong").assertCountEquals(0)
+            foto("bd-2-greasing")
+            compose.onNodeWithTag("bd_tab_CEK").performScrollTo().performClick()
+            gulirBd("920 ban bocor di km 14")
+            foto("bd-3-perlu-cek")
             compose.onNodeWithTag("bd_tab_RFU").performScrollTo().performClick()
             gulirBd("DT 905 RFU 10.40 ganti lampu")
             compose.onAllNodesWithText("EX 950 greasing selesai 10.20").assertCountEquals(0)
@@ -190,36 +217,40 @@ class LayarBaruUiTest {
             gulirBd("Hapus")
             compose.onAllNodesWithText("Hapus").onFirst().performClick()
             tunggu("Hapus laporan ini?")
+            foto("bd-4-hapus")
             compose.onNodeWithTag("bd_delete_wrong").performClick()
             tungguSebagian("1 laporan dihapus.")
             tungguSebagian("Belum ada laporan RFU")
             compose.onNodeWithTag("bd_tab_SEMUA").performScrollTo().performClick()
-            tungguSebagian("Semua · 2")
+            tungguSebagian("Semua · 6")
             gulirBd("Disaring")
             compose.onAllNodesWithText("Disaring").onFirst().performClick()
             tungguSebagian("Bukan laporan · 3 hari terakhir")
             compose.onNodeWithTag("bd_kind_INFO").performClick()
             tunggu("DT 911 perdana RNI")
             compose.onAllNodesWithText("siap pak").assertCountEquals(0)
+            foto("bd-5-disaring")
             compose.onNodeWithTag("bd_kind_DIHAPUS").performScrollTo().performClick()
             tunggu("DT 905 RFU 10.40 ganti lampu")
             compose.onNodeWithText("Kembalikan").performClick()
             compose.onNodeWithContentDescription("Kembali").performClick()
-            tungguSebagian("Semua · 3")
+            tungguSebagian("Semua · 7")
 
             compose.onNodeWithTag("bd_copy_all").performClick()
-            tungguSebagian("3 laporan disalin")
+            tungguSebagian("6 laporan disalin")
             compose.onNodeWithTag("bd_open_units").performClick()
             tunggu("DT-901")
             compose.onNodeWithContentDescription("Kembali").performClick()
             compose.onNodeWithContentDescription("Pengaturan Penyaring BD").performClick()
             tunggu("Grup BD Uji UI")
             compose.onNodeWithTag("bd_all_groups").assertExists()
+            foto("bd-6-pengaturan")
             gulirKe("Nilai pesan ini")
             compose.onNodeWithTag("bd_try_text").performTextInput("DT 912 perdana RNI")
             gulirKe("Nilai pesan ini")
             compose.onNodeWithTag("bd_try_run").performClick()
             gulirKe("Disaring: bukan laporan")
+            foto("bd-7-coba-ai")
             tunggu("Disaring: bukan laporan")
             gulirKe("PRIVASI")
             compose.onNodeWithContentDescription("Kembali").performClick()
@@ -234,6 +265,16 @@ class LayarBaruUiTest {
             tungguDeskripsi("Recovery: pesan ditarik & dihapus")
             compose.onNodeWithContentDescription("Recovery: pesan ditarik & dihapus").performClick()
             tunggu("Pesan ditarik, dihapus, impor, & arsip pribadi")
+            compose.onNodeWithContentDescription("Kembali").performClick()
+
+            // Tema terang: kartu dan tab tetap terbaca.
+            runBlocking { app.container.settings.setThemeMode(ThemeMode.LIGHT) }
+            compose.onNodeWithTag("nav_bd").performClick()
+            tungguSebagian("Sudah disalin (")
+            foto("bd-8-terang")
+            compose.onNodeWithTag("nav_dashboard").performClick()
+            tunggu("MessageVault")
+            foto("bd-9-dashboard")
         }
     }
 }
