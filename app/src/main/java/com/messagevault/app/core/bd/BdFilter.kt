@@ -478,7 +478,7 @@ object BdFilter {
             // Pertanyaan pendek tentang kerusakan/jam unit tetap diperiksa pengguna (7.3); pertanyaan lain bukan laporan.
             rule.number == 4 -> when {
                 rule.verdict == BdVerdict.CEK -> if (p >= 0.12f) BdVerdict.CEK else BdVerdict.OBROLAN
-                else -> if (p >= 0.6f) BdVerdict.CEK else BdVerdict.OBROLAN
+                else -> if (worded && p >= 0.5f) BdVerdict.CEK else BdVerdict.OBROLAN
             }
             rule.number == 5 -> BdVerdict.OBROLAN
             hasUnit -> when {

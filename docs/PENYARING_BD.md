@@ -150,7 +150,16 @@ Dijadwalkan dengan WorkManager, jadi bisa terlambat beberapa menit saat HP hemat
 - Gemini Nano di HP tidak dipakai: Android menolaknya saat aplikasi berjalan di latar belakang, dan Galaxy S25 FE belum termasuk HP yang
   didukung menurut daftar ML Kit GenAI saat versi ini dibuat. AI di internet tidak dipakai karena isi pesan tidak boleh keluar dari HP.
 
-HASIL_UJI
+### Hasil uji model
+
+| Set soal | Laporan | Bukan laporan |
+|---|---|---|
+| Soal tulisan tangan yang dipakai saat menyetel (termasuk 4 contoh dari pengguna) | 152/155 langsung masuk, 3 *Perlu cek* karena jenis unitnya tidak tertulis, **0 hilang** | 197/198 disaring, 1 *Perlu cek*, 0 salah masuk |
+| Soal baru yang tidak dipakai melatih maupun menyetel | 29/29 langsung masuk | 46/47 disaring, 1 salah masuk |
+| 1.281 kalimat problem dari log Base Control, diberi kode unit (diuji lokal, tidak disimpan di repo ini) | 99,8% dikenali laporan | – |
+
+Soal-soalnya (kode unit fiktif) ada di `tools/bd-ai/uji_manual.tsv` dan dijalankan ulang sebagai tes otomatis pada setiap perubahan. Soal dan
+data latih ditulis oleh pembuat yang sama, jadi anggap angka ini batas atas, bukan ramalan untuk grup Anda.
 
 ## Uji mandiri
 
@@ -169,9 +178,17 @@ ritase dan sapaan harus disaring AI, dan grup simulasi kedua (tidak dipilih) tid
 
 ## Permintaan untuk alat Base Control (terpisah dari MessageVault)
 
-Diuji dengan alat versi 23 Desember 2026; MessageVault tidak mengubah alat:
+Diuji silang dengan mesin alat versi 23 Desember 2026: dari 182 laporan contoh yang dipilih aplikasi, 181 menjadi kartu lengkap dengan unitnya.
+Yang masih berbeda adalah **statusnya**: kalimat tanpa kata baku dibaca BD. Di aplikasi kartunya diberi tanda; pembacaannya perlu ditambah
+di `bc-core.js`:
 
-1. "DT 901 selesai ganti ban pos 3 10.40" dan "DT 901 sudah bisa jalan lagi ganti hose rem" dibaca **BD**. Usulan: *selesai + pekerjaan*
-   dan *sudah bisa jalan/operasi lagi* dibaca RFU, dengan jam di belakangnya sebagai jam selesai.
-2. "DT.901", "DT: 901", "dt no 901", dan nomor lanjutan "DT 901, 905, 911" (selain yang pertama) tidak terbaca unitnya. Usulan: dibaca
-   sebagai DT-901, DT-905, dan DT-911.
+| Kalimat (contoh) | Dibaca alat | Seharusnya |
+|---|---|---|
+| "DT 901 selesai ganti ban 15.40", "DT 901 finish pasang per jam 14.10", "las bucket EX 950 beres, silahkan dipakai" | BD | RFU |
+| "DT 901 sudah bisa jalan lagi", "siap dipakai kembali", "sudah normal", "sudah nyala", "sudah jadi, ganti selang rem" | BD | RFU |
+| "DT 901 nunggu part", "part belum datang", "tunggu kiriman", "pending, tidak ada stok" | BD | CONTINUE |
+| "DT 901 sementara dikerja", "masih dibongkar", "masih dicari sumber bocornya", "belum bisa jalan", "besok pasang" | BD | CONTINUE |
+| "general greasing DZ 950 selesai" (tanpa jam), "selesai greasing 5 unit: …", "EX 950 sudah digreasing 07.10" | BD | RFU |
+| "EX 950 masih loading walau travel lemah" | BD | OPERASI |
+| "Done pak DT 901 stel kopling" | dibuang | RFU |
+| "DT.901", "DT: 901", "dt no 901", nomor lanjutan "DT 901, 905, 911" | unit tidak terbaca | DT-901, DT-905, DT-911 |

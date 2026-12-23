@@ -4,18 +4,20 @@ Aplikasi Android untuk **mengarsipkan riwayat pesan WhatsApp milik Anda sendiri*
 pesan masuk disimpan dari notifikasi sebelum sempat ditarik pengirim atau terhapus, riwayat chat bisa
 diimpor dari fitur *Ekspor chat* WhatsApp, dan seluruh arsip terenkripsi serta tidak pernah keluar dari perangkat.
 Sejak versi 1.1.0 ada juga **Story Analytics** (siapa saja yang melihat Status Anda) dan **Media Manager**
-(galeri, riwayat, dan cadangan media WhatsApp dari folder yang Anda izinkan). Versi 1.2.0 menambah
-**Penyaring BD**: laporan breakdown dari grup WhatsApp pilihan Anda dikumpulkan di **Kotak Laporan BD**, siap disalin
-ke alat Base Control (Tahap 1 dokumen *Panduan Integrasi Aplikasi Base Control*, sepenuhnya di HP).
+(galeri, riwayat, dan cadangan media WhatsApp dari folder yang Anda izinkan), serta sejak 1.2.0 **Penyaring BD**:
+laporan breakdown dari grup WhatsApp pilihan Anda dikumpulkan di **Kotak Laporan BD**, siap disalin ke alat Base Control.
+Versi 1.3.0 menambahkan **AI kecil di HP** yang membedakan laporan (BD, Continue, RFU, service, greasing) dari info
+operasional dan obrolan, lalu memasukkannya sendiri ke tab masing-masing. Tetap tanpa internet.
 
-> **Status jujur (versi 1.2.0)**
-> - **Build & tes otomatis lolos di GitHub Actions**: kompilasi asli, 121 unit test (JVM, termasuk 26 contoh uji
->   Penyaring BD dari dokumen Base Control), dan 18 uji instrumentasi di **emulator Android 14** (Room + Keystore
->   sungguhan, migrasi database 1→2 dan 2→3, pencatatan penonton Status, pembacaan pohon Aksesibilitas dari tampilan
+> **Status jujur (versi 1.3.0)**
+> - **Build & tes otomatis lolos di GitHub Actions**: kompilasi asli, 138 unit test (JVM, termasuk 26 contoh uji
+>   Penyaring BD dari dokumen Base Control dan set ujian AI), dan 23 uji instrumentasi di **emulator Android 14** (Room + Keystore
+>   sungguhan, migrasi database 1→2 sampai 3→4, pencatatan penonton Status, pembacaan pohon Aksesibilitas dari tampilan
 >   sungguhan, media sekali lihat, kueri media, alur lengkap Penyaring BD, dan uji UI yang membuka semua layar baru).
-> - APK release ditandatangani dengan kunci yang sama seperti 1.0.0 dan 1.1.0, sehingga bisa dipasang sebagai update.
+> - APK release ditandatangani dengan kunci yang sama seperti versi-versi sebelumnya, sehingga bisa dipasang sebagai update.
 >   Manifest tetap tanpa izin INTERNET (workflow rilis menolak APK yang memuat izin INTERNET).
-> - **Penyaring BD belum diuji dengan grup WhatsApp sungguhan**; lembar uji B1–B10 ada di [docs/PENGUJIAN.md](docs/PENGUJIAN.md).
+> - **Penyaring BD dan AI-nya belum diuji dengan grup WhatsApp sungguhan.** AI dilatih dari kalimat buatan, jadi ketepatannya di
+>   grup Anda belum diketahui; lembar uji B1–B14 ada di [docs/PENGUJIAN.md](docs/PENGUJIAN.md).
 > - **Belum diuji di HP sungguhan dengan WhatsApp sungguhan.** Khususnya pembaca layar "Dilihat oleh" (Story
 >   Analytics) dibuat dari pola umum karena susunan layar WhatsApp tidak didokumentasikan; bila penonton tidak
 >   tercatat, gunakan mode kalibrasi ([docs/STORY_ANALYTICS_DAN_MEDIA.md](docs/STORY_ANALYTICS_DAN_MEDIA.md)).
@@ -38,7 +40,7 @@ ke alat Base Control (Tahap 1 dokumen *Panduan Integrasi Aplikasi Base Control*,
 | **Diagnostik** | Status layanan, statistik penangkapan, uji mandiri 7 skenario lewat notifikasi simulasi (termasuk Penyaring BD), uji saat layar mati, sambung ulang layanan, panduan baterai. |
 | **Story Analytics** (1.1.0) | Daftar penonton Status milik Anda dari layar "Dilihat oleh" (layanan Aksesibilitas, hanya membaca, hanya WhatsApp): nama, foto profil (opsional), waktu melihat, tanda suka bila terlihat, jumlah penonton unik vs angka di judul, riwayat Status, grafik kumulatif & per jam, peringkat penonton, profil tiap penonton. **Jumlah pemutaran ulang: Tidak tersedia** (tidak ditampilkan WhatsApp, tidak ada angka perkiraan). |
 | **Media Manager** (1.1.0) | Folder media WhatsApp dipilih sendiri lewat Storage Access Framework. Galeri foto/video, dokumen, audio, pesan suara, stiker; filter jenis & arah, pencarian, per bulan; riwayat notifikasi media; pengirim file hanya bila pasti cocok dengan notifikasi; cadangan lokal ke folder pilihan Anda. **Sekali lihat**: hanya bukti penerimaan + tombol *Minta kirim ulang*, tanpa melewati pembatasan. |
-| **Penyaring BD** (1.2.0) | Hanya grup yang Anda pilih. Aturan tetap di HP (bukan AI, tanpa internet) memisahkan **laporan**, **perlu cek**, dan **obrolan**, lengkap dengan alasannya. Kotak per tanggal shift & shift (DAY/NIGHT), **Salin semua** dalam format `[JJ.MM, H/B/TTTT] Nama: teks` (penyesuaian salinan selalu terlihat), Disaring, BD terbuka, foto + rincian digabung, pesan sama di 2 grup, diedit, ditarik, saran unit, **Cek kelengkapan** dari Ekspor chat, aturan hasil belajar (ditawarkan, tidak diam-diam), pengingat 06.30 & 18.30 (opsional). Detail: [docs/PENYARING_BD.md](docs/PENYARING_BD.md). |
+| **Penyaring BD** (1.2.0, AI 1.3.0) | Hanya grup yang Anda pilih (atau *Semua grup*). AI kecil di HP + aturan panduan memisahkan laporan ke tab **BD · Continue · RFU · Service · Greasing · Running**, yang meragukan ke **Perlu cek**, dan sisanya (info ritase, keselamatan, permintaan, obrolan) ke **Disaring**, lengkap dengan alasannya. **Hapus** dengan dua pilihan (*Bukan laporan* = AI belajar, *Laporannya salah* = hanya dihapus), Urungkan, pelajaran AI yang bisa dilihat & dilupakan, *Coba AI*. **Salin semua** dalam format `[JJ.MM, H/B/TTTT] Nama: teks` dengan teks asli apa adanya. BD terbuka, foto + rincian digabung, pesan sama di 2 grup, diedit, ditarik, saran unit, **Cek kelengkapan** dari Ekspor chat, pengingat (opsional). Detail: [docs/PENYARING_BD.md](docs/PENYARING_BD.md). |
 | **Riwayat & izin** (1.1.0) | Riwayat aktivitas (90 hari, terenkripsi) dan halaman *Izin aplikasi* untuk melihat/mencabut semua izin. |
 | **Tampilan** | Jetpack Compose + Material 3, tema gelap (bawaan) & terang, navy + cyan, navigasi bawah: Dashboard · Pesan · Laporan BD · Status · Media (Pengaturan lewat ikon roda gigi di Dashboard; Recovery lewat Dashboard & Pesan). |
 
@@ -102,7 +104,7 @@ MessageVault/
 │       │   │   │   ├── Fingerprints.kt, BackupCrypto.kt, TextTools.kt, ...
 │       │   │   │   ├── status/ (StatusScreenParser, TimeExpressionParser, StatusIdentity, CalibrationDump)
 │       │   │   │   ├── media/ (MediaPathClassifier, SenderMatcher) · stats/ (StatsMath)
-│       │   │   │   ├── bd/ (BdFilter, BdCopy, BdSchedule — Penyaring BD tanpa Android)
+│       │   │   │   ├── bd/ (BdFilter, BdBrain, BdLessons, BdCopy — Penyaring BD & AI, tanpa Android)
 │       │   │   ├── service/                    # NotificationListenerService & pendukung
 │       │   │   │   ├── WhatsAppNotificationListener.kt, CaptureProcessor.kt
 │       │   │   │   ├── NotificationSnapshotFactory.kt, ListenerControl.kt

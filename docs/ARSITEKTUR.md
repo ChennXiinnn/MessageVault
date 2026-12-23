@@ -60,6 +60,11 @@
    di `bd_groups`, langsung berhenti tanpa mendekripsi apa pun. Bila dipilih, tiap pesan disaring `BdFilter`
    (Kotlin murni), digabung/ditautkan sesuai kasus khusus, lalu disimpan terenkripsi di `bd_items`. Kegagalan
    penyaring dicatat di diagnostik dan tidak pernah menggagalkan pengarsipan.
+9. (1.3.0) `BdFilter.classify` menggabungkan tiga hal: aturan panduan (format, unit, status, jam), pendapat `BdBrain`
+   (jaringan saraf kecil, bobot int8 di `resources/bd_ai/model.bin`, ciri dari `BdFeatures`/`BdLexicon`), dan `BdLessonBook`
+   (koreksi pengguna yang mirip, tabel `bd_lessons`). Yang tertulis jelas (format, BD/RFU + unit) tidak pernah dibuang oleh dua
+   yang terakhir. `BdRepository.upgradeEngine` menilai ulang laporan yang belum diputuskan sekali setiap `BdBrain.VERSION` naik.
+   Alat melatih & menguji model: `tools/bd-ai/`.
 
 ## Deteksi pesan ditarik: hanya status yang bisa dibuktikan
 
@@ -93,9 +98,10 @@ Kolom ber-akhiran `_encrypted` berisi ciphertext AES-GCM (BLOB). Kolom `*_key`, 
 | `media_trees` (v2) | `id`, `tree_uri`, `source_package`, `label`, `granted_at`, `last_scan_at`, `last_scan_files`, `last_error` | `tree_uri` UNIK |
 | `media_files` (v2) | `id`, `tree_id`, `document_id`, `relative_path`, `display_name`, `mime_type`, `category`, `direction`, `size_bytes`, `last_modified`, `name_date`, `first_seen_at`, `last_seen_at`, `missing`, `matched_message_id`, `match_method`, `backed_up_at`, `backup_size` | FK `tree_id` → media_trees (CASCADE), `matched_message_id` → archived_messages (SET NULL); (`tree_id`, `document_id`) UNIK; (`category`, `last_modified`) |
 | `activity_events` (v2) | `id`, `type`, `occurred_at`, `summary_encrypted`, `ref_id` | `occurred_at`; (`type`, `occurred_at`). Dihapus otomatis setelah 90 hari |
-| `bd_groups` (v3) | `conversation_id`, `added_at` | PK & FK `conversation_id` → conversations (CASCADE). Grup yang dipilih untuk Penyaring BD |
-| `bd_items` (v3) | `id`, `conversation_id`, `message_id`, `root_message_id`, `sender_key`, `message_time`, `shift_date`, `shift`, `verdict`, `user_verdict`, `status`, `job`, `payload_encrypted`, `text_hash`, `source`, `edited`, `keep_revoked`, `merged_into`, `copied_at`, `created_at`, `updated_at` | FK `conversation_id` → conversations (CASCADE), `message_id`/`root_message_id` → archived_messages (SET NULL), `merged_into` → bd_items (SET NULL); indeks waktu, teks, gabungan, shift, salin, pengirim. `verdict` = LAPORAN/CEK/OBROLAN, `user_verdict` = LAPORAN/BUKAN/NULL (selalu menang) |
+| `bd_groups` (v3) | `conversation_id`, `added_at`, `excluded` (v4) | PK & FK `conversation_id` → conversations (CASCADE). Grup yang dipilih untuk Penyaring BD; `excluded` = dilepas pengguna, tidak ikut "Semua grup" |
+| `bd_items` (v3) | `id`, `conversation_id`, `message_id`, `root_message_id`, `sender_key`, `message_time`, `shift_date`, `shift`, `verdict`, `user_verdict`, `status`, `job`, `payload_encrypted`, `text_hash`, `source`, `edited`, `keep_revoked`, `merged_into`, `copied_at`, `created_at`, `updated_at` | FK `conversation_id` → conversations (CASCADE), `message_id`/`root_message_id` → archived_messages (SET NULL), `merged_into` → bd_items (SET NULL); indeks waktu, teks, gabungan, shift, salin, pengirim. `verdict` = LAPORAN/CEK/OBROLAN, `user_verdict` = LAPORAN/BUKAN/HAPUS/NULL (selalu menang) |
 | `bd_rules` (v3) | `id`, `sender_key`, `shape_hash`, `action`, `state`, `corrections`, `sender_encrypted`, `shape_encrypted`, `example_encrypted`, `created_at`, `updated_at` | (`sender_key`, `shape_hash`, `action`) UNIK; `state` (COUNTING/SUGGESTED/ACTIVE/DISMISSED) |
+| `bd_lessons` (v4) | `id`, `text_hash`, `is_report`, `text_encrypted`, `created_at` | `text_hash` UNIK; `created_at`. Pelajaran AI dari koreksi pengguna, paling banyak 300 |
 
 Versi 2 juga menambah kolom `archived_messages.is_view_once` (default 0): media sekali lihat yang hanya dicatat
 penerimaannya. Versi 3 (1.2.0) hanya menambah tabel Penyaring BD; isi `bd_items` (teks, pengirim, grup, unit, jam,
@@ -130,9 +136,11 @@ ini (penyimpanan privat), dan `allowBackup=false` mencegahnya ikut backup Google
   membuat SQL migrasinya (kolom baru ber-default + tabel baru, tanpa menyentuh data lama). Diuji
   `AnalyticsInstrumentedTest.migrasi1Ke2MempertahankanPesan` dengan `MigrationTestHelper` di emulator.
 - Versi 3 (1.2.0) memakai `AutoMigration(from = 2, to = 3)` (tiga tabel baru, data lama tidak disentuh). Diuji
-  `BdInstrumentedTest.migrasi2Ke3MempertahankanArsipDanPengaturan`: database v2 berisi pesan terenkripsi, status
+  `BdInstrumentedTest.migrasi2Ke4MempertahankanArsipDanPengaturan`: database v2 berisi pesan terenkripsi, status
   ditarik, favorit, pengaturan, dan Status dimigrasikan, divalidasi `MigrationTestHelper`, lalu dibuka lewat Room dan
   didekripsi ulang. Kunci aplikasi (PIN/biometrik) disimpan di DataStore, bukan di database.
+- Versi 4 (1.3.0) memakai `AutoMigration(from = 3, to = 4)` (satu kolom ber-default dan satu tabel baru). Diuji
+  `BdInstrumentedTest.migrasi3Ke4MempertahankanLaporanDanPilihanGrup`: grup terpilih dan laporan 1.2.0 yang terenkripsi tetap terbaca.
 - Versi berikutnya: naikkan `version`, tambahkan AutoMigration (perubahan aditif) atau `Migration` manual di
   `DbMigrations.ALL` (templat ada di file tersebut), lalu uji dengan `MigrationTestHelper`.
 

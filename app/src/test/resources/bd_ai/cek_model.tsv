@@ -1,109 +1,109 @@
 # Dibuat latih.py --cek. Kolom: peluang laporan, maksud teratas, peluangnya, pesan (\n = baris baru)
-0.0208	HSE	0.9751	Pak pengawas @+6281200000001 Tolong di coaching DT 941 terkait overspeed malam ini dengan keadaan sedang ada muatan. terimakasih...
-0.0038	INFO	0.9957	DT 911 perdana RNI jam 07.25
-0.0020	INFO	0.9977	dt 908 selesai muat jam 14.20
-0.0018	HSE	0.9978	DT 941 terpantau 48 km/jam di km 14 arah turun
-0.0029	INFO	0.9931	yang muatan ONI merapat ke timbangan 31
-0.0071	INFO	0.9923	dt 925 rit ke 4 sudah dumping
-0.0073	INFO	0.9908	St-906 sudah refill grease pak
-0.0060	INFO	0.9928	dt 933 tonase 41 kelebihan
-0.0018	HSE	0.9977	dt 931 nyalip di tanjakan bahaya sekali
-0.0033	TUGAS	0.9946	DT 901 posisi dimana sekarang?
-0.0018	TUGAS	0.9978	minta foto hm dt 907
-0.0029	OBROLAN	0.9960	Oke lanjut pak
-0.0051	HSE	0.9867	Selamat pagi rekan-rekan, tetap semangat dan utamakan keselamatan
-0.0028	OBROLAN	0.9961	P5M jam 06.30 di parkiran atas ya
-0.9979	BD	0.9905	DT 901 ban kempes pos 4
-0.9897	BD	0.9867	adt 930 tidak bisa mundur
-0.9984	BD	0.9903	LV 945 aki tekor
-0.9991	BD	0.9962	dt 915 terguling di disposal operator selamat
+0.0205	HSE	0.9746	Pak pengawas @+6281200000001 Tolong di coaching DT 941 terkait overspeed malam ini dengan keadaan sedang ada muatan. terimakasih...
+0.0046	INFO	0.9949	DT 911 perdana RNI jam 07.25
+0.0026	INFO	0.9971	dt 908 selesai muat jam 14.20
+0.0027	HSE	0.9967	DT 941 terpantau 48 km/jam di km 14 arah turun
+0.0030	INFO	0.9941	yang muatan ONI merapat ke timbangan 31
+0.0077	INFO	0.9917	dt 925 rit ke 4 sudah dumping
+0.0069	INFO	0.9918	St-906 sudah refill grease pak
+0.0048	INFO	0.9942	dt 933 tonase 41 kelebihan
+0.0025	HSE	0.9968	dt 931 nyalip di tanjakan bahaya sekali
+0.0022	TUGAS	0.9968	DT 901 posisi dimana sekarang?
+0.0020	TUGAS	0.9977	minta foto hm dt 907
+0.0027	OBROLAN	0.9955	Oke lanjut pak
+0.0062	HSE	0.9815	Selamat pagi rekan-rekan, tetap semangat dan utamakan keselamatan
+0.0028	OBROLAN	0.9958	P5M jam 06.30 di parkiran atas ya
+0.9979	BD	0.9890	DT 901 ban kempes pos 4
+0.9878	BD	0.9850	adt 930 tidak bisa mundur
+0.9985	BD	0.9912	LV 945 aki tekor
+0.9992	BD	0.9959	dt 915 terguling di disposal operator selamat
 0.9993	CONT	0.9985	ex 962 lanjut shift malam pasang hose
-0.9985	RFU	0.9972	dt 920 selesai ganti ban 15.40
-0.9959	RFU	0.9796	lampu EX 950 sudah nyala, ganti bohlam 1 pcs
-0.9989	SERV	0.9980	DT 905 service 500 selesai 13.20
-0.9983	GREAS	0.9964	dt 907 greasing inspeksi aman tidak ada temuan 09.15
-0.9996	GREAS	0.9987	Jum'at 20,11,2026*\n *Shift: day\n *Code  Unit.  :dz953\n *HM/KM       :1744.9\n   *START        : \n   *FINISH       : 06:35\n\n*Location       :c2\n*Kode ST        : ST 907\n*Action          :  general greasing + add oli hyd 3L\n\n *Status         : rfu\n *MP             : Tono,pak Rudi\n\n*NOTE           :
-0.0049	INFO	0.9946	dt 909 dt 910 dt 911 sudah merapat di EX 917
-0.0077	INFO	0.9908	hauling RNI per jam 21.00 total 43 rit
-0.0046	INFO	0.9937	tambahan unit hauling malam: DT 940, DT 941, DT 945
-0.0697	INFO	0.9197	EX 911 selesai loading lanjut general cleaning front
-0.0109	INFO	0.9877	stock RNI cukup, sisa dt geser ke ONI semua
-0.0008	INFO	0.9990	hm awal dt 902 6412 hm akhir 6421
-0.0022	INFO	0.9961	LV 951 antar makan ke CE 2
-0.0019	INFO	0.9972	dt 939 timbang ulang, selisih 2 ton
-0.0031	INFO	0.9945	LV 946 dipakai pak Surya ke kantor
-0.0024	HSE	0.9972	dt 929 melawan arah di simpang tiga
-0.0268	HSE	0.9706	Coaching operator DT 915 sudah dilakukan
-0.0003	TUGAS	0.9996	siapa mekanik yang standby di CE 1?
-0.0029	TUGAS	0.9970	jadwal greasing hari ini EX 962 EX 974 EX 964 DZ 953
-0.0484	TUGAS	0.9223	minta tolong buka portal pos 3
-0.0141	OBROLAN	0.9707	sinyal jelek sekali di sini
-0.0084	OBROLAN	0.9914	Ok siap menunggu
-0.0025	OBROLAN	0.9967	sudah saya kirim di grup sebelah
-0.2086	OBROLAN	0.7767	lanjut besok lagi ya, selamat istirahat
-0.9956	BD	0.9641	dt 940 klakson tidak bunyi
-0.9936	BD	0.9817	ex 964 swing lambat sekali
-0.9978	BD	0.9898	dt 947 ac tidak dingin
-0.9970	BD	0.9914	dt 935 spion kanan hilang
-0.9990	BD	0.9953	dt 919 ada bocoran angin di chamber pos 6
-0.9936	BD	0.9734	WT 912 pompa air tidak menyedot
-0.9928	BD	0.9840	MG 913 bocor oli di silinder blade
-0.9964	CONT	0.9942	EX 911 menunggu tooth dari gudang
-0.9993	CONT	0.9984	adt 928 part belum datang
-0.9983	RFU	0.9967	dt 922 ban sudah terpasang siap jalan
-0.9978	RFU	0.9955	dt 902 rfu
-0.9992	RFU	0.9981	kelar pak DT 910 rem sudah distel
-0.9975	SERV	0.9956	DT 908 PS 3 mulai 08.00
-0.9987	GREAS	0.9973	EX 917 sudah digreasing 07.10
-0.9963	BD	0.9921	920 ban pecah di CE 3
-0.9998	SERV	0.9993	✅ LAPORAN UNIT ✅\n  Code Number : EX 969\n  Hm : 7788\n  Location : Workshop\n  Date : 02-12-26\n  Start : 08.00\n  Finish : 14.30\n  Status : Rfu\n\n😵 Keluhan operator : -\n☣️ Trouble : PS 250\n⚒️ Action:\n- Replace oil engine\n- Replace oil filter\n👷🏻‍♂️Mekanik :\n- Dedi
-0.0224	TUGAS	0.7007	Assalamualaikum pak, mohon izin besok saya terlambat karena antar motor ke bengkel
-0.0036	TUGAS	0.9940	Tabe pak dt 920 sudah dimana
-0.0184	INFO	0.9250	Dt 917 dibelakang saya pak
-0.0070	INFO	0.9921	dt 908 dt 914 dt 917 arah ETO, sisanya RNI
-0.0028	INFO	0.9964	Yang belum timbang DT 911 DT 914
-0.0795	INFO	0.8819	Hujan deras di CE 3 unit parkir semua
-0.0031	INFO	0.9959	driver DT 911 sakit perut minta diganti
-0.0046	TUGAS	0.9946	Foto muatan DT 911 tolong
-0.0055	OBROLAN	0.9754	oke 911 siap merapat
-0.0058	OBROLAN	0.9930	Genset mess mati
-0.0108	INFO	0.9141	dt 911 kosong pak, mau diarahkan kemana
-0.0085	HSE	0.9883	Dt 911 jangan ugal ugalan pak banyak orang kerja jalan
-0.0055	OBROLAN	0.9843	saya sudah lapor ke pak Budi
-0.9979	BD	0.9964	Pak dt 911 nda bisa masuk gigi 3
-0.9955	BD	0.9893	Adt 930 berasap mesinnya
-0.9990	RFU	0.9967	DT 911 sdh bs dipakai, bautnya sdh dikencangkan
-0.9990	CONT	0.9974	dt 911 mesinnya dibongkar, lama ini pak
-0.9984	GREAS	0.9961	Selesai greasing 5 unit: dt 911, dt 912, dt 913, dt 914, dt 915
-0.9974	BD	0.9722	dt 911 spion copot
-0.9782	BD	0.9094	dt 911 ac nya panas sekali
-0.9963	BD	0.9916	dt 911 oleng kiri waktu direm
-0.9872	RFU	0.9836	Dt 911 ✅ ready
-0.9982	RFU	0.9973	dt 911 finish ganti ban, lanjut kerja
-0.9079	BD	0.8657	DT 911 tdk bs naik vesselnya sdh 3x dicoba
-0.9997	CONT	0.9996	Dt 911 lanjut malam pak, transmisi blm terpasang
-0.0024	TUGAS	0.9969	list greasing malam ini ex 962 ex 974
-0.0210	INFO	0.9748	EX 962 loading point pindah ke blok C
-0.0020	INFO	0.9973	EX 962 nunggu material dari dozer
-0.0487	INFO	0.9485	DT 933 lepas dari portal jam 9.10
-0.0039	INFO	0.9941	EX 962 sudah siap, DT merapat
-0.9991	GREAS	0.9972	greasing ex 962, ex 974, dz 953 selesai semua
-0.0034	INFO	0.9961	Jam 11 baru 14 ret pak, kurang DT
-0.0035	INFO	0.9959	EX 960 tunggu dozer dorong dulu baru muat
-0.0253	INFO	0.9706	Dt 921 muat batu untuk perbaikan jalan
-0.0033	INFO	0.9946	EX 960 selesai rapikan front, siap loading
-0.0206	INFO	0.8400	unit yang standby di parkiran : 921, 927, 934
-0.0070	HSE	0.9671	Mohon yang bawa DT 934 jaga jarak dengan unit di depan
-0.0320	HSE	0.9451	DT 921 parkir di turunan tanpa ganjal
-0.1391	TUGAS	0.7439	Mohon list unit BD tadi malam pak
-0.1059	TUGAS	0.8866	Besok jam 8 ex 960 mau digreasing, tolong unit diparkir dekat workshop
-0.0333	OBROLAN	0.9477	Mantap kerja bagus tim malam
-0.0550	OBROLAN	0.9447	izin pak saya telat, motor mogok di jalan
-0.9994	BD	0.9978	Lapor pak dt 921 kopling tidak bisa diinjak
-0.9989	BD	0.9957	dt 934 keluar asap dari kap mesin
-0.9989	BD	0.9852	EX 960 hose grease lepas
-0.9957	BD	0.9509	DZ 953 pisau blade lepas
-0.9967	RFU	0.9935	DT 921 ok sudah, rem sudah distel
-0.9938	CONT	0.9808	Ex 960 masih dicari sumber bocornya
-0.9856	RFU	0.9727	DT 934 ganti oli mesin filter oli filter solar selesai 11.15
-0.9992	RUN	0.9977	dt 934 lampu kanan mati tapi masih jalan hauling
+0.9977	RFU	0.9958	dt 920 selesai ganti ban 15.40
+0.9972	RFU	0.9715	lampu EX 950 sudah nyala, ganti bohlam 1 pcs
+0.9992	SERV	0.9986	DT 905 service 500 selesai 13.20
+0.9978	GREAS	0.9957	dt 907 greasing inspeksi aman tidak ada temuan 09.15
+0.9994	GREAS	0.9980	Jum'at 20,11,2026*\n *Shift: day\n *Code  Unit.  :dz953\n *HM/KM       :1744.9\n   *START        : \n   *FINISH       : 06:35\n\n*Location       :c2\n*Kode ST        : ST 907\n*Action          :  general greasing + add oli hyd 3L\n\n *Status         : rfu\n *MP             : Tono,pak Rudi\n\n*NOTE           :
+0.0047	INFO	0.9947	dt 909 dt 910 dt 911 sudah merapat di EX 917
+0.0080	INFO	0.9901	hauling RNI per jam 21.00 total 43 rit
+0.0059	INFO	0.9917	tambahan unit hauling malam: DT 940, DT 941, DT 945
+0.0401	INFO	0.9561	EX 911 selesai loading lanjut general cleaning front
+0.0061	INFO	0.9925	stock RNI cukup, sisa dt geser ke ONI semua
+0.0014	INFO	0.9983	hm awal dt 902 6412 hm akhir 6421
+0.0022	INFO	0.9962	LV 951 antar makan ke CE 2
+0.0034	INFO	0.9952	dt 939 timbang ulang, selisih 2 ton
+0.0035	INFO	0.9936	LV 946 dipakai pak Surya ke kantor
+0.0029	HSE	0.9967	dt 929 melawan arah di simpang tiga
+0.0765	HSE	0.9180	Coaching operator DT 915 sudah dilakukan
+0.0002	TUGAS	0.9997	siapa mekanik yang standby di CE 1?
+0.0032	TUGAS	0.9966	jadwal greasing hari ini EX 962 EX 974 EX 964 DZ 953
+0.0546	TUGAS	0.9152	minta tolong buka portal pos 3
+0.0102	OBROLAN	0.9829	sinyal jelek sekali di sini
+0.0152	OBROLAN	0.9846	Ok siap menunggu
+0.0019	OBROLAN	0.9975	sudah saya kirim di grup sebelah
+0.2350	OBROLAN	0.7586	lanjut besok lagi ya, selamat istirahat
+0.9971	BD	0.9769	dt 940 klakson tidak bunyi
+0.9946	BD	0.9863	ex 964 swing lambat sekali
+0.9983	BD	0.9908	dt 947 ac tidak dingin
+0.9983	BD	0.9933	dt 935 spion kanan hilang
+0.9992	BD	0.9957	dt 919 ada bocoran angin di chamber pos 6
+0.9880	BD	0.9589	WT 912 pompa air tidak menyedot
+0.9910	BD	0.9811	MG 913 bocor oli di silinder blade
+0.9961	CONT	0.9930	EX 911 menunggu tooth dari gudang
+0.9991	CONT	0.9981	adt 928 part belum datang
+0.9988	RFU	0.9976	dt 922 ban sudah terpasang siap jalan
+0.9980	RFU	0.9956	dt 902 rfu
+0.9991	RFU	0.9977	kelar pak DT 910 rem sudah distel
+0.9979	SERV	0.9963	DT 908 PS 3 mulai 08.00
+0.9986	GREAS	0.9968	EX 917 sudah digreasing 07.10
+0.9975	BD	0.9948	920 ban pecah di CE 3
+0.9997	SERV	0.9991	✅ LAPORAN UNIT ✅\n  Code Number : EX 969\n  Hm : 7788\n  Location : Workshop\n  Date : 02-12-26\n  Start : 08.00\n  Finish : 14.30\n  Status : Rfu\n\n😵 Keluhan operator : -\n☣️ Trouble : PS 250\n⚒️ Action:\n- Replace oil engine\n- Replace oil filter\n👷🏻‍♂️Mekanik :\n- Dedi
+0.0118	TUGAS	0.6844	Assalamualaikum pak, mohon izin besok saya terlambat karena antar motor ke bengkel
+0.0036	TUGAS	0.9943	Tabe pak dt 920 sudah dimana
+0.0161	INFO	0.9331	Dt 917 dibelakang saya pak
+0.0064	INFO	0.9930	dt 908 dt 914 dt 917 arah ETO, sisanya RNI
+0.0024	INFO	0.9964	Yang belum timbang DT 911 DT 914
+0.0571	INFO	0.9187	Hujan deras di CE 3 unit parkir semua
+0.0047	INFO	0.9930	driver DT 911 sakit perut minta diganti
+0.0038	TUGAS	0.9955	Foto muatan DT 911 tolong
+0.0050	OBROLAN	0.9689	oke 911 siap merapat
+0.0052	OBROLAN	0.9937	Genset mess mati
+0.0125	INFO	0.9123	dt 911 kosong pak, mau diarahkan kemana
+0.0067	HSE	0.9911	Dt 911 jangan ugal ugalan pak banyak orang kerja jalan
+0.0048	OBROLAN	0.9876	saya sudah lapor ke pak Budi
+0.9969	BD	0.9943	Pak dt 911 nda bisa masuk gigi 3
+0.9957	BD	0.9905	Adt 930 berasap mesinnya
+0.9992	RFU	0.9974	DT 911 sdh bs dipakai, bautnya sdh dikencangkan
+0.9986	CONT	0.9975	dt 911 mesinnya dibongkar, lama ini pak
+0.9981	GREAS	0.9956	Selesai greasing 5 unit: dt 911, dt 912, dt 913, dt 914, dt 915
+0.9985	BD	0.9745	dt 911 spion copot
+0.9849	BD	0.9384	dt 911 ac nya panas sekali
+0.9979	BD	0.9947	dt 911 oleng kiri waktu direm
+0.9853	RFU	0.9816	Dt 911 ✅ ready
+0.9977	RFU	0.9962	dt 911 finish ganti ban, lanjut kerja
+0.9460	BD	0.9052	DT 911 tdk bs naik vesselnya sdh 3x dicoba
+0.9997	CONT	0.9995	Dt 911 lanjut malam pak, transmisi blm terpasang
+0.0015	TUGAS	0.9981	list greasing malam ini ex 962 ex 974
+0.0235	INFO	0.9735	EX 962 loading point pindah ke blok C
+0.0022	INFO	0.9972	EX 962 nunggu material dari dozer
+0.2366	INFO	0.7567	DT 933 lepas dari portal jam 9.10
+0.0037	INFO	0.9943	EX 962 sudah siap, DT merapat
+0.9990	GREAS	0.9966	greasing ex 962, ex 974, dz 953 selesai semua
+0.0027	INFO	0.9966	Jam 11 baru 14 ret pak, kurang DT
+0.0027	INFO	0.9970	EX 960 tunggu dozer dorong dulu baru muat
+0.0152	INFO	0.9829	Dt 921 muat batu untuk perbaikan jalan
+0.0034	INFO	0.9949	EX 960 selesai rapikan front, siap loading
+0.0166	INFO	0.8468	unit yang standby di parkiran : 921, 927, 934
+0.0079	HSE	0.9739	Mohon yang bawa DT 934 jaga jarak dengan unit di depan
+0.0446	HSE	0.8949	DT 921 parkir di turunan tanpa ganjal
+0.1060	TUGAS	0.8018	Mohon list unit BD tadi malam pak
+0.0633	TUGAS	0.9300	Besok jam 8 ex 960 mau digreasing, tolong unit diparkir dekat workshop
+0.0447	OBROLAN	0.9242	Mantap kerja bagus tim malam
+0.0712	OBROLAN	0.9284	izin pak saya telat, motor mogok di jalan
+0.9995	BD	0.9985	Lapor pak dt 921 kopling tidak bisa diinjak
+0.9985	BD	0.9917	dt 934 keluar asap dari kap mesin
+0.9988	BD	0.9839	EX 960 hose grease lepas
+0.9974	BD	0.9711	DZ 953 pisau blade lepas
+0.9980	RFU	0.9949	DT 921 ok sudah, rem sudah distel
+0.9947	CONT	0.9778	Ex 960 masih dicari sumber bocornya
+0.9878	RFU	0.9708	DT 934 ganti oli mesin filter oli filter solar selesai 11.15
+0.9995	RUN	0.9987	dt 934 lampu kanan mati tapi masih jalan hauling
