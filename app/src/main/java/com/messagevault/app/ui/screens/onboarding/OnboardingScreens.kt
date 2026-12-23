@@ -163,7 +163,7 @@ fun PermissionScreen(navigator: Navigator) {
                     Bullet("Hanya memproses notifikasi WhatsApp (com.whatsapp) dan WhatsApp Business (com.whatsapp.w4b). Notifikasi aplikasi lain diabaikan tanpa dibaca atau disimpan.")
                     Bullet("Menyimpan nama pengirim/grup, isi pesan yang tampil di notifikasi, dan waktunya — terenkripsi di HP ini.")
                     Bullet("Tidak ada izin internet: data tidak pernah dikirim ke server mana pun.")
-                    Bullet("Tidak memakai Accessibility, root, atau WhatsApp modifikasi, dan tidak meminta kredensial apa pun.")
+                    Bullet("Pengarsipan pesan tidak memakai Aksesibilitas, root, atau WhatsApp modifikasi, dan tidak meminta kredensial apa pun. Aksesibilitas hanya dipakai fitur opsional Story Analytics, dengan izin terpisah.")
                     SectionHeader("Batasan")
                     Bullet("Isi yang disembunyikan WhatsApp (misalnya chat terkunci) tidak bisa dibaca — dicatat sebagai \"isi tidak tersedia\".")
                     Bullet("Pesan yang tidak memunculkan notifikasi (chat sedang dibuka, chat di-mute) tidak tertangkap.")
