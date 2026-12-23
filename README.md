@@ -10,7 +10,7 @@ Versi 1.3.0 menambahkan **AI kecil di HP** yang membedakan laporan (BD, Continue
 operasional dan obrolan, lalu memasukkannya sendiri ke tab masing-masing. Tetap tanpa internet.
 
 > **Status jujur (versi 1.3.0)**
-> - **Build & tes otomatis lolos di GitHub Actions**: kompilasi asli, 138 unit test (JVM, termasuk 26 contoh uji
+> - **Build & tes otomatis lolos di GitHub Actions**: kompilasi asli, 139 unit test (JVM, termasuk 26 contoh uji
 >   Penyaring BD dari dokumen Base Control dan set ujian AI), dan 23 uji instrumentasi di **emulator Android 14** (Room + Keystore
 >   sungguhan, migrasi database 1→2 sampai 3→4, pencatatan penonton Status, pembacaan pohon Aksesibilitas dari tampilan
 >   sungguhan, media sekali lihat, kueri media, alur lengkap Penyaring BD, dan uji UI yang membuka semua layar baru).

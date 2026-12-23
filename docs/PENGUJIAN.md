@@ -7,7 +7,7 @@ Sesuai permintaan proyek, tidak ada fitur yang dinyatakan "berhasil di HP" sebel
 
 | Lapisan uji | Jumlah | Status (versi 1.3.0) |
 |---|---|---|
-| Unit test JVM, logika inti + pengaturan backup dengan data simulasi (`app/src/test`) | 138 test (64 untuk Penyaring BD, termasuk **26 contoh uji bagian 9.10** dan set ujian AI 429 pesan) | ✅ **Lulus di GitHub Actions** (`./gradlew testDebugUnitTest`, Kotlin 2.2.20) dan lokal. |
+| Unit test JVM, logika inti + pengaturan backup dengan data simulasi (`app/src/test`) | 139 test (65 untuk Penyaring BD, termasuk **26 contoh uji bagian 9.10** dan set ujian AI 429 pesan) | ✅ **Lulus di GitHub Actions** (`./gradlew testDebugUnitTest`, Kotlin 2.2.20) dan lokal. |
 | Kompilasi asli seluruh aplikasi + APK uji (`assembleDebug`, `assembleDebugAndroidTest`) | 1 build | ✅ **Lulus** di workflow *Periksa kode*. |
 | Validasi SQL Room: setiap `@Query` dijalankan ke SQLite dengan skema identik | 148 query | ✅ **Semua valid**, kolom hasil cocok dengan kelas tujuan. |
 | Instrumented test di **emulator Android 14 (API 34)**: Room + Keystore asli, migrasi 1→2 sampai 3→4, Story Analytics, pembaca pohon Aksesibilitas, sekali lihat, kueri media, Penyaring BD (alur lengkap, kasus khusus, Cek kelengkapan, BD terbuka, aturan per pengirim, AI, hapus & belajar, semua grup, saran unit), uji UI semua layar baru | 23 test | HASIL_EMULATOR |

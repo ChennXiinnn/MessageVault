@@ -71,7 +71,8 @@ enum class BdFilteredKind(val label: String) {
             item.deletedByUser -> DIHAPUS
             item.intent == BdIntent.INFO -> INFO
             item.intent == BdIntent.HSE -> HSE
-            item.intent == BdIntent.TUGAS -> TUGAS
+            // Pertanyaan pendek (aturan 7.3) tetap pertanyaan, apa pun dugaan AI tentang isinya.
+            item.intent == BdIntent.TUGAS || item.rule == 4 -> TUGAS
             else -> OBROLAN
         }
     }

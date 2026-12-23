@@ -223,6 +223,12 @@ object BdFilter {
             ")\\s*(?:[.:_#/-]|\\bno(?:mor)?\\b\\.?|\\bunit\\b)?\\s*(\\d{1,5})\\b(?!\\s*(?:unit|buah)\\b|[.:,]\\d)"
     )
 
+    /** "hjp 3005 bd rem blong": tampak seperti kode unit, tetapi awalannya belum ada di daftar. */
+    private val CODE_LIKE = Regex("^\\W*(?:(?:unit|info|izin|ijin|lapor|laporan|pak|bang)\\W+){0,3}(([a-z]{2,6})\\s?-?\\s?\\d{2,5})\\b(?![.:]\\d)")
+
+    private fun unknownPrefix(lower: String): String? =
+        CODE_LIKE.find(lower)?.takeIf { !BdLexicon.isKnown(it.groupValues[2]) }?.groupValues?.get(1)
+
     private fun looseUnitOf(lower: String): String? = LOOSE_UNIT.find(lower)?.let { m ->
         val type = m.groupValues[1].replace(Regex("\\s+"), " ")
         (UNIT_ALIASES[type] ?: type.uppercase(Locale.ROOT)) + "-" + m.groupValues[2].trimStart('0').ifEmpty { "0" }
@@ -517,14 +523,17 @@ object BdFilter {
         if (learned != BdVerdict.OBROLAN || rule.verdict == BdVerdict.OBROLAN) reasons += rule.reasons
         else if (hasUnit) reasons += "$unitText disebut, tetapi isinya bukan laporan mekanik"
         val doubt = decided == BdVerdict.CEK && p in 0.1f..0.9f
-        reasons += (if (doubt) "AI ragu, kemungkinan laporan ${(p * 100).toInt()}%" else "AI: ${view.second.intent.label}, yakin ${view.second.confidence}%") +
-            if (keywords.isEmpty()) "" else " (kata penentu: ${keywords.joinToString(", ")})"
+        // Pertanyaan pendek ditentukan aturan 7.3; pendapat AI yang sebaliknya hanya membingungkan.
+        if (rule.number != 4 || learned != BdVerdict.OBROLAN || !view.second.intent.isReport) {
+            reasons += (if (doubt) "AI ragu, kemungkinan laporan ${(p * 100).toInt()}%" else "AI: ${view.second.intent.label}, yakin ${view.second.confidence}%") +
+                if (keywords.isEmpty()) "" else " (kata penentu: ${keywords.joinToString(", ")})"
+        }
         if (learned == BdVerdict.CEK && !hasUnit) {
             flags.remove("unit tidak tertulis")
             flags += when {
                 looseUnit != null -> "kode unit $looseUnit ditulis dengan cara yang tidak dibaca alat Base Control"
                 numberOnly != null -> "jenis unit tidak tertulis (hanya nomor $numberOnly)"
-                else -> "unit tidak tertulis"
+                else -> unknownPrefix(lower)?.let { "\"$it\" belum dikenal sebagai kode unit; bila benar, tambahkan awalannya di pengaturan" } ?: "unit tidak tertulis"
             }
         }
         val number = when {

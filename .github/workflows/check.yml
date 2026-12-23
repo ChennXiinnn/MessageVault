@@ -93,8 +93,10 @@ jobs:
           yes | "$SDK/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
           "$SDK/cmdline-tools/latest/bin/sdkmanager" --install "platforms;android-36" > /dev/null
           # KSP menulis skema Room versi terbaru ke app/schemas; jalankan dulu agar ikut ke aset tes migrasi.
-          ./gradlew --no-daemon kspDebugKotlin
-          ./gradlew --no-daemon assembleDebug assembleDebugAndroidTest
+          # Server pustaka kadang menolak sementara (429 Too Many Requests): tunggu lalu coba lagi.
+          ulang() { for i in 1 2 3; do "$@" && return 0; echo "Percobaan $i gagal"; sleep $((i * 60)); done; "$@"; }
+          ulang ./gradlew --no-daemon kspDebugKotlin
+          ulang ./gradlew --no-daemon assembleDebug assembleDebugAndroidTest
       - name: Jalankan tes di emulator
         uses: reactivecircus/android-emulator-runner@v2
         with:

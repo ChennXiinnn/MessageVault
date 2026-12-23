@@ -141,6 +141,13 @@ class BdAiTest {
         assertEquals(BdStatus.BD, laporan("DT 901 BD 3 jam karena rem blong").units.single().status)
     }
 
+    @Test
+    fun pertanyaanPendekDisaringKecualiMenyebutKerusakanAtauJam() {
+        val tanya = bukanLaporan("dt 921 sudah bisa dipakai belum pak?")
+        assertTrue(tanya.reasons.none { it.startsWith("AI: laporan") })
+        assertEquals(BdVerdict.CEK, nilai("DT 901 rem blong bisa ditangani?").verdict)
+    }
+
     // ------------------------------------------------------------------ formulir
 
     @Test
@@ -169,6 +176,8 @@ class BdAiTest {
             assertTrue(r.units.isEmpty())
             assertEquals(unit, r.looseUnit)
         }
+        assertTrue(nilai("hjp 3005 bd rem blong").flags.single().contains("\"hjp 3005\" belum dikenal"))
+        assertEquals(listOf("unit tidak tertulis"), nilai("tolong mekanik, rem blong di km 14").flags)
         val r = nilai("920 ban bocor di km 14")
         assertEquals(BdVerdict.CEK, r.verdict)
         assertEquals("920", r.numberOnly)
