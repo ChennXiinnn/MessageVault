@@ -153,10 +153,19 @@ def usap(turun=True, jarak=0.38):
 
 
 def gulir_ke(label, sama=True, maks=18, turun=True):
+    sebelum = None
     for _ in range(maks):
-        n = [k for k in cari(label, sama) if TINGGI * 0.08 < k.cy < TINGGI * 0.90]
-        if n:
-            return n[0]
+        simpul = layar()
+        n = cari(label, sama, simpul)
+        nyaman = [k for k in n if TINGGI * 0.08 < k.cy < TINGGI * 0.90]
+        if nyaman:
+            return nyaman[0]
+        kini = [(k.text, k.y1) for k in simpul if k.text]
+        if kini == sebelum:  # sudah di ujung daftar
+            if n:
+                return n[0]
+            break
+        sebelum = kini
         usap(turun)
     raise Gagal(f'"{label}" tidak ditemukan setelah digulir. Layar: {ringkas()}')
 
@@ -199,6 +208,13 @@ def buka(rute=None):
     tambahan = f" --es {PKG}.OPEN_ROUTE {rute}" if rute else ""
     sh(f"am start -W -n {MAIN}{tambahan}")
     time.sleep(2)
+
+
+def ke_kotak():
+    """Kotak Laporan BD lewat rute yang sama dengan notifikasi pengingat; harus tiba di daftarnya, bukan di sub-halaman."""
+    buka("bd")
+    tunggu("Kotak Laporan BD", 30)
+    time.sleep(1)
 
 
 def kembali():
@@ -322,14 +338,13 @@ def perbarui(apk):
 
 def periksa_tab():
     catat("== Tab Laporan BD ==")
-    buka("bd")
-    tunggu("Kotak Laporan BD")
-    time.sleep(3)
+    ke_kotak()
+    time.sleep(2)
     foto("3-semua")
     semua = kumpulkan()
     bocor = [isi for _, isi, tab in CONTOH if tab is None and any(isi in t for t in semua)]
     cek("Info operasional dan obrolan tidak tampil sebagai laporan", not bocor, str(bocor) if bocor else "")
-    buka("bd")
+    ke_kotak()
     for label in ["BD", "Continue", "RFU", "Service", "Greasing", "Running", "Perlu cek"]:
         pilih_tab(label)
         teks = kumpulkan(6)
@@ -344,7 +359,7 @@ def periksa_tab():
 
 def periksa_disaring():
     catat("== Disaring ==")
-    buka("bd")
+    ke_kotak()
     pilih_tab("Semua")
     gulir_ke("Disaring", turun=False)
     ketuk("Disaring")
@@ -359,7 +374,7 @@ def periksa_disaring():
 def periksa_hapus():
     catat("== Hapus dan urungkan ==")
     isi = next(i for _, i, tab in CONTOH if tab == "RFU")
-    buka("bd")
+    ke_kotak()
     pilih_tab("RFU")
     gulir_ke("Hapus")
     ketuk("Hapus")
@@ -381,7 +396,7 @@ def periksa_hapus():
 
 def periksa_salin():
     catat("== Salin semua ==")
-    buka("bd")
+    ke_kotak()
     pilih_tab("Semua")
     harap = [isi for _, isi, tab in CONTOH if tab not in (None, "Perlu cek")]
     ketuk(f"Salin semua ({len(harap)})")
@@ -408,7 +423,7 @@ def periksa_salin():
 def periksa_coba_ai():
     catat("== Coba AI ==")
     for teks, harap in [("DT 912 perdana RNI", "Disaring: bukan laporan"), ("DT 912 ngadat di tanjakan", "Masuk tab BD")]:
-        buka("bd")
+        ke_kotak()
         ketuk("Pengaturan Penyaring BD")
         tunggu("Penyaring BD")
         gulir_ke("Nilai pesan ini")

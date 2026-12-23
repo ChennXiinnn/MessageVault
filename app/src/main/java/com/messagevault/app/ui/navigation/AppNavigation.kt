@@ -134,6 +134,12 @@ class Navigator(private val nav: NavHostController) {
         restoreState = true
     }
 
+    /** Dari notifikasi: selalu ke halaman utamanya, bukan ke sub-halaman yang terakhir dibuka di sana. */
+    fun openRoot(route: String) = nav.navigate(route) {
+        popUpTo(nav.graph.findStartDestination().id)
+        launchSingleTop = true
+    }
+
     fun finishWelcome() = nav.navigate(Routes.DASHBOARD) {
         popUpTo(Routes.WELCOME) { inclusive = true }
     }
@@ -169,7 +175,7 @@ fun AppNavHost(container: AppContainer, startWithWelcome: Boolean) {
         val route = pendingRoute ?: return@LaunchedEffect
         if (startDestination == Routes.WELCOME) return@LaunchedEffect
         container.pendingRoute.value = null
-        if (route == Routes.BD) navigator.openTopLevel(Routes.BD)
+        if (route == Routes.BD) navigator.openRoot(Routes.BD)
     }
 
     Scaffold(
