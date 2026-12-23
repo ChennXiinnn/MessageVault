@@ -15,6 +15,7 @@ import com.messagevault.app.core.NotificationSnapshot
 import com.messagevault.app.core.RevocationDetector
 import com.messagevault.app.core.SnapshotMessage
 import com.messagevault.app.core.WhatsAppExportParser
+import com.messagevault.app.core.bd.BdCategory
 import com.messagevault.app.core.bd.BdStatus
 import com.messagevault.app.core.bd.BdVerdict
 import com.messagevault.app.data.db.AppDatabase
@@ -41,9 +42,10 @@ import java.time.ZoneId
 import java.time.ZonedDateTime
 
 /**
- * Uji instrumentasi Penyaring BD (1.2.0) dengan Room + Android Keystore sungguhan:
- * migrasi 2→3, hanya grup terpilih yang disaring, salinan sesuai format 7.1, kasus khusus 9.5,
- * Cek kelengkapan dari impor, BD terbuka, dan aturan hasil belajar.
+ * Uji instrumentasi Penyaring BD dengan Room + Android Keystore sungguhan:
+ * migrasi 2→4 dan 3→4, hanya grup terpilih yang disaring, salinan apa adanya (7.1 & 9.7), kasus khusus 9.5,
+ * Cek kelengkapan dari impor, BD terbuka, aturan per pengirim, dan (1.3.0) AI: info operasional disaring,
+ * tab per jenis, hapus/urungkan, belajar dari koreksi, semua grup, serta saran unit dari nomor.
  */
 @RunWith(AndroidJUnit4::class)
 class BdInstrumentedTest {
@@ -122,7 +124,7 @@ class BdInstrumentedTest {
     // ------------------------------------------------------------------ migrasi
 
     @Test
-    fun migrasi2Ke3MempertahankanArsipDanPengaturan() {
+    fun migrasi2Ke4MempertahankanArsipDanPengaturan() {
         val name = "migrasi-bd-uji.db"
         val sender = crypto.encrypt("Tono", CryptoManager.Field.SENDER_NAME)
         val body = crypto.encrypt("DT 901 BD rem blong jam 08.15", CryptoManager.Field.MESSAGE_BODY)
@@ -147,7 +149,7 @@ class BdInstrumentedTest {
             )
             close()
         }
-        val migrated = migrationHelper.runMigrationsAndValidate(name, 3, true, *DbMigrations.ALL)
+        val migrated = migrationHelper.runMigrationsAndValidate(name, 4, true, *DbMigrations.ALL)
         migrated.query("SELECT COUNT(*) FROM bd_items").use { c ->
             assertTrue(c.moveToFirst())
             assertEquals(0, c.getInt(0))
@@ -165,6 +167,52 @@ class BdInstrumentedTest {
             assertTrue(message.isFavorite)
             assertEquals("90", runBlocking { reopened.appSettingDao().get("retention_days") }?.value)
             assertEquals(1, runBlocking { reopened.statusDao().getAllPosts() }.size)
+        } finally {
+            reopened.close()
+        }
+    }
+
+    /** Pembaruan dari 1.2.0: grup terpilih dan laporan (termasuk isinya yang terenkripsi) tetap ada. */
+    @Test
+    fun migrasi3Ke4MempertahankanLaporanDanPilihanGrup() {
+        val name = "migrasi-bd-v4-uji.db"
+        val title = crypto.encrypt("Grup Produksi", CryptoManager.Field.CONVERSATION_TITLE)
+        // Isi laporan persis bentuk 1.2.0: unit belum menyimpan jenis pekerjaannya, belum ada penilaian AI.
+        val payload = crypto.encrypt(
+            "{\"v\":1,\"text\":\"EX 950 greasing selesai 10.20\",\"sender\":\"Tono\",\"group\":\"Grup Produksi\",\"units\":[{\"code\":\"EX-950\"," +
+                "\"raw\":\"ex 950\",\"status\":\"RFU\",\"finish\":\"10.20\"}],\"reasons\":[\"unit EX-950\"],\"flags\":[],\"notes\":[],\"rule\":6," +
+                "\"detailFollows\":false,\"isMedia\":false,\"fromImport\":false,\"textFromImport\":false}",
+            CryptoManager.Field.BD_PAYLOAD
+        )
+        val now = System.currentTimeMillis()
+        migrationHelper.createDatabase(name, 3).apply {
+            execSQL(
+                "INSERT INTO conversations (id, conversation_key, key_source_encrypted, title_encrypted, is_group, source_package, origin, created_at, last_message_at) " +
+                    "VALUES (1, 'k1', x'00', ?, 1, 'com.whatsapp', 'NOTIFICATION', 1, 1)",
+                arrayOf<Any>(title)
+            )
+            execSQL("INSERT INTO bd_groups (conversation_id, added_at) VALUES (1, 5)")
+            execSQL(
+                "INSERT INTO bd_items (id, conversation_id, message_id, root_message_id, sender_key, message_time, shift_date, shift, verdict, user_verdict, " +
+                    "status, job, payload_encrypted, text_hash, source, edited, merged_into, copied_at, keep_revoked, created_at, updated_at) " +
+                    "VALUES (7, 1, NULL, NULL, 's', $now, '2026-12-23', 'DAY', 'LAPORAN', NULL, 'RFU', 'GREASING', ?, 'h', 'NOTIFICATION', 0, NULL, NULL, 0, 5, 5)",
+                arrayOf<Any>(payload)
+            )
+            close()
+        }
+        migrationHelper.runMigrationsAndValidate(name, 4, true, *DbMigrations.ALL).close()
+        val reopened = Room.databaseBuilder(context, AppDatabase::class.java, name).addMigrations(*DbMigrations.ALL).allowMainThreadQueries().build()
+        try {
+            val repo = BdRepository(reopened, crypto, SettingsRepository(context)) { wita }
+            runBlocking {
+                assertTrue(repo.isGroupSelected(1))
+                val item = repo.loadBox().single()
+                assertEquals("EX 950 greasing selesai 10.20", item.text)
+                assertEquals(setOf(BdCategory.GREASING), item.categories)
+                assertNull(item.intent)
+                assertTrue(repo.observeLessons().first().isEmpty())
+                assertEquals(1, repo.buildCopy().count)
+            }
         } finally {
             reopened.close()
         }
@@ -346,29 +394,180 @@ class BdInstrumentedTest {
         assertEquals(listOf("EX-950"), open.map { it.unit })
 
         // Tiga koreksi serupa dari pengirim yang sama → aturan DITAWARKAN, belum berlaku.
-        listOf("DT 905 aman pak", "DT 906 aman pak", "DT 907 aman pak").forEachIndexed { i, text ->
+        // Pesannya jelas tertulis BD, jadi pelajaran AI saja tidak pernah menyembunyikannya.
+        listOf("DT 905 BD latihan", "DT 906 BD latihan", "DT 907 BD latihan").forEachIndexed { i, text ->
             kirim(produksi, "Wawan", text, now - (15 - i) * 60_000L)
         }
         val checks = box().filter { it.sender == "Wawan" }
         assertEquals(3, checks.size)
-        assertTrue(checks.all { it.verdict == BdVerdict.CEK })
+        assertTrue(checks.all { it.verdict == BdVerdict.LAPORAN })
         checks.forEach { bd.setUserVerdict(it.id, BdItem.USER_BUKAN) }
         val suggested = bd.observeRules().first().single()
         assertEquals("SUGGESTED", suggested.state)
         assertEquals("Wawan", suggested.sender)
 
-        kirim(produksi, "Wawan", "DT 908 aman pak", now - 5 * 60_000L)
-        assertEquals(1, box().count { it.sender == "Wawan" && it.text == "DT 908 aman pak" })
+        kirim(produksi, "Wawan", "DT 908 BD latihan", now - 5 * 60_000L)
+        assertEquals(1, box().count { it.sender == "Wawan" && it.text == "DT 908 BD latihan" })
 
         bd.acceptRule(suggested.id)
-        kirim(produksi, "Wawan", "DT 909 aman pak", now - 4 * 60_000L)
-        assertTrue(box().none { it.text == "DT 909 aman pak" })
-        val ignored = bd.observeFiltered().first().single { it.text == "DT 909 aman pak" }
+        kirim(produksi, "Wawan", "DT 909 BD latihan", now - 4 * 60_000L)
+        assertTrue(box().none { it.text == "DT 909 BD latihan" })
+        val ignored = bd.observeFiltered().first().single { it.text == "DT 909 BD latihan" }
         assertTrue(ignored.reasons.first().startsWith("aturan Anda"))
         // DT 908 yang belum diputuskan ikut disaring ulang setelah aturan disetujui.
-        assertTrue(box().none { it.text == "DT 908 aman pak" })
+        assertTrue(box().none { it.text == "DT 908 BD latihan" })
 
         bd.deleteRule(suggested.id)
-        assertEquals(1, box().count { it.text == "DT 909 aman pak" })
+        assertEquals(1, box().count { it.text == "DT 909 BD latihan" })
+    }
+
+    // ------------------------------------------------------------------ AI (1.3.0)
+
+    private suspend fun disaring(now: Long): List<BdItem> = bd.observeFiltered(now).first()
+
+    @Test
+    fun aiMemisahkanLaporanDariInfoOperasional() = runBlocking<Unit> {
+        val a = kirim(produksi, "Tono", "Pagi", at(3, 7, 30)).conversationId
+        bd.setGroupSelected(a, true, now = at(3, 7, 40))
+        val info = listOf(
+            "Pak pengawas @+6281200000001 Tolong di coaching DT 941 terkait overspeed malam ini dengan keadaan sedang ada muatan. terimakasih...",
+            "Dt 965 RNI per jam sekarang @~mus", "Info muatan 920", "DT 911 perdana RNI"
+        )
+        info.forEachIndexed { i, text -> kirim(produksi, "Rudi", text, at(3, 8, i)) }
+        kirim(produksi, "Tono", "DT 901 rem blong di km 5", at(3, 8, 10))
+        kirim(produksi, "Tono", "DT 902 menunggu part kampas kopling", at(3, 8, 11))
+        kirim(produksi, "Dedi", "DT 903 RFU 08.05 ganti lampu", at(3, 8, 12))
+        kirim(produksi, "Dedi", "DT 904 service PS 3 selesai 08.10", at(3, 8, 13))
+        kirim(produksi, "Dedi", "EX 950 greasing selesai 08.12", at(3, 8, 14))
+
+        val items = box()
+        assertEquals(5, items.size)
+        assertTrue(items.all { it.verdict == BdVerdict.LAPORAN && !it.needsCheck })
+        assertEquals(
+            listOf(BdCategory.BD, BdCategory.CONTINUE, BdCategory.RFU, BdCategory.SERVICE, BdCategory.GREASING),
+            items.sortedBy { it.sentAt }.map { it.categories.single() }
+        )
+        val view = bd.observeBox(now = at(3, 9, 0)).first()
+        assertEquals(5, view.pendingCount)
+        assertEquals(0, view.checkCount)
+        assertEquals(1, view.counts[BdCategory.GREASING])
+
+        // Info operasional tidak hilang: ada di Disaring, lengkap dengan alasan dan keyakinan AI.
+        val filtered = disaring(at(3, 9, 0)).filter { it.sender == "Rudi" }
+        assertEquals(info.toSet(), filtered.map { it.text }.toSet())
+        assertTrue(filtered.all { it.intent != null && !it.intent!!.isReport && it.confidence!! >= 80 })
+        assertTrue(filtered.first { it.text.contains("perdana") }.reasons.any { it.contains("AI:") })
+    }
+
+    @Test
+    fun hapusBelajarUrungkanDanKembalikan() = runBlocking<Unit> {
+        val now = System.currentTimeMillis()
+        val a = kirim(produksi, "Tono", "Pagi", now - 60 * 60_000L).conversationId
+        bd.setGroupSelected(a, true, now = now - 59 * 60_000L)
+        kirim(produksi, "Tono", "DT 911 tambah angin pos 4 di CE 3", now - 50 * 60_000L)
+        kirim(produksi, "Rudi", "Dt 912 tambah angin pos 2 di CE 5", now - 49 * 60_000L)
+        kirim(produksi, "Tono", "DT 901 BD rem blong", now - 48 * 60_000L)
+        kirim(produksi, "Tono", "DT 902 BD rem blong", now - 47 * 60_000L)
+        assertEquals(4, box().size)
+
+        // "Bukan laporan": AI belajar, pesan serupa ikut disaring, dan pesan serupa berikutnya tidak masuk lagi.
+        val first = box().single { it.text.startsWith("DT 911") }
+        val undo = bd.delete(listOf(first.id), wrongReport = false)
+        assertEquals(1, undo.alsoHidden)
+        assertEquals(listOf("DT 901 BD rem blong", "DT 902 BD rem blong"), box().sortedBy { it.sentAt }.map { it.text })
+        assertEquals(1, bd.observeLessons().first().size)
+        kirim(produksi, "Dedi", "dt 918 tambah angin pos 7 di CE 1", now - 40 * 60_000L)
+        assertTrue(box().none { it.text.contains("tambah angin") })
+        assertTrue(disaring(now).single { it.text.startsWith("dt 918") }.reasons.first().contains("Anda hapus"))
+
+        // Urungkan: semuanya kembali dan pelajarannya hilang.
+        bd.undo(undo)
+        assertEquals(3, box().count { it.text.contains("tambah angin") })
+        assertTrue(bd.observeLessons().first().isEmpty())
+
+        // Beberapa pesan serupa dihapus sekaligus, lalu diurungkan: tidak ada yang tertinggal tersembunyi.
+        val many = box().filter { it.text.contains("tambah angin") }.map { it.id }
+        val undoMany = bd.delete(many, wrongReport = false)
+        assertEquals(0, undoMany.alsoHidden)
+        assertTrue(box().none { it.text.contains("tambah angin") })
+        bd.undo(undoMany)
+        assertEquals(3, box().count { it.text.contains("tambah angin") })
+
+        // Laporan yang jelas tertulis BD tidak pernah hilang karena pelajaran dari laporan lain.
+        bd.delete(listOf(box().single { it.text == "DT 901 BD rem blong" }.id), wrongReport = false)
+        assertEquals(1, box().count { it.text == "DT 902 BD rem blong" })
+
+        // "Laporannya salah": hanya dihapus, AI tidak belajar; bisa dikembalikan dari Disaring.
+        val lessonsBefore = bd.observeLessons().first().size
+        val wrong = box().single { it.text == "DT 902 BD rem blong" }
+        bd.delete(listOf(wrong.id), wrongReport = true)
+        assertEquals(lessonsBefore, bd.observeLessons().first().size)
+        assertTrue(box().none { it.id == wrong.id })
+        assertTrue(disaring(now).single { it.id == wrong.id }.deletedByUser)
+        bd.setUserVerdict(wrong.id, null)
+        assertTrue(box().any { it.id == wrong.id })
+
+        // Dihapus karena salah, lalu pengirim memperbaiki pesannya: laporan versi baru masuk lagi.
+        kirim(produksi, "Sari", "DT 777 BD ban bocor", now - 30 * 60_000L)
+        bd.delete(listOf(box().single { it.sender == "Sari" }.id), wrongReport = true)
+        kirim(produksi, "Sari", "DT 778 BD ban bocor", now - 30 * 60_000L)
+        assertEquals("DT 778 BD ban bocor", box().single { it.sender == "Sari" }.text)
+
+        // Info yang dikembalikan pengguna membuat pesan serupanya masuk juga, sampai pelajarannya dilupakan.
+        kirim(produksi, "Budi", "DT 911 perdana RNI", now - 20 * 60_000L)
+        bd.setUserVerdict(disaring(now).single { it.sender == "Budi" }.id, BdItem.USER_LAPORAN)
+        kirim(produksi, "Budi", "DT 912 perdana RNI", now - 19 * 60_000L)
+        assertEquals(2, box().count { it.sender == "Budi" })
+        bd.forgetLesson(null)
+        assertEquals(1, box().count { it.sender == "Budi" })
+    }
+
+    @Test
+    fun semuaGrupOtomatisTanpaChatPribadi() = runBlocking<Unit> {
+        val settings = SettingsRepository(context)
+        try {
+            val a = kirim(produksi, "Tono", "DT 901 BD rem blong", at(3, 8, 0)).conversationId
+            val c = kirim(maintenance, "Wawan", "DT 902 BD ban bocor", at(3, 8, 1)).conversationId
+            assertTrue(box().isEmpty())
+            assertEquals(2, bd.setAllGroups(true, now = at(3, 8, 5)))
+            assertEquals(2, box().size)
+
+            // Grup baru ikut otomatis; chat pribadi tidak pernah.
+            val baru = kirim(lain, "Sari", "EX 950 BD hose bocor", at(3, 8, 10)).conversationId
+            val private = kirim(pribadi, "Budi Uji", "DT 905 BD rem blong", at(3, 8, 11)).conversationId
+            assertTrue(bd.isGroupSelected(baru))
+            assertFalse(bd.isGroupSelected(private))
+            assertTrue(box().none { it.text.contains("DT 905") })
+
+            // Grup yang dilepas pengguna tidak ikut lagi walaupun "Semua grup" menyala.
+            bd.setGroupSelected(c, false, now = at(3, 8, 20))
+            kirim(maintenance, "Wawan", "DT 903 BD lampu mati", at(3, 8, 21))
+            assertFalse(bd.isGroupSelected(c))
+            assertEquals(setOf(a, baru), box().map { it.conversationId }.toSet())
+        } finally {
+            settings.setBdAllGroups(false)
+        }
+    }
+
+    @Test
+    fun nomorTanpaJenisUnitMendapatSaranDariPesanLain() = runBlocking<Unit> {
+        val a = kirim(produksi, "Tono", "Pagi", at(3, 7, 0)).conversationId
+        bd.setGroupSelected(a, true, now = at(3, 7, 1))
+        kirim(produksi, "Rudi", "DT 920 perdana RNI", at(3, 7, 30))
+        kirim(produksi, "Tono", "920 ban bocor di km 14", at(3, 8, 0))
+        kirim(produksi, "Dedi", "DT.901 BD rem blong jam 08.15", at(3, 8, 20))
+
+        val number = box().single { it.sender == "Tono" }
+        assertTrue(number.needsCheck)
+        assertEquals("DT-920", number.suggestedUnit)
+        assertEquals(BdItem.SUGGEST_NUMBER, number.suggestedFrom)
+        val loose = box().single { it.sender == "Dedi" }
+        assertEquals("DT-901", loose.suggestedUnit)
+        assertEquals(BdItem.SUGGEST_TEXT, loose.suggestedFrom)
+
+        bd.chooseSuggestedUnit(number.id)
+        val chosen = box().single { it.id == number.id }
+        assertEquals("DT-920 920 ban bocor di km 14", chosen.copyPreview.text)
+        assertEquals(setOf(BdCategory.BD), chosen.categories)
     }
 }

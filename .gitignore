@@ -16,3 +16,7 @@ keystore.properties
 *.jks
 *.keystore
 *.p12
+
+# Python (tools/bd-ai)
+__pycache__/
+*.pyc

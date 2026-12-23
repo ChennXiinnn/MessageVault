@@ -1,5 +1,6 @@
 package com.messagevault.app
 
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
@@ -10,7 +11,9 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performTextInput
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -66,7 +69,7 @@ class LayarBaruUiTest {
         val capture = NotificationInterpreter.interpret(snapshot, setOf(MonitoredApps.WHATSAPP)) as Interpretation.Capture
         c.archive.saveCapture(capture, RevocationDetector().update(capture), now)
 
-        // Grup laporan BD (1.2.0): satu laporan BD dan satu obrolan, lalu grupnya dipilih untuk disaring.
+        // Grup laporan BD: tiga laporan (BD, RFU, greasing), satu info ritase, dan satu obrolan; grupnya dipilih untuk disaring.
         val sent = now - 5 * 60_000L
         val group = NotificationSnapshot(
             packageName = MonitoredApps.WHATSAPP, notificationKey = "0|com.whatsapp|1|bd|1", postTime = sent, whenTime = sent,
@@ -75,6 +78,9 @@ class LayarBaruUiTest {
             category = "msg", selfDisplayName = "Anda",
             messages = listOf(
                 SnapshotMessage("Tono Uji", "DT 901 BD rem blong", sent - 60_000L, false),
+                SnapshotMessage("Tono Uji", "DT 905 RFU 10.40 ganti lampu", sent - 50_000L, false),
+                SnapshotMessage("Rudi Uji", "EX 950 greasing selesai 10.20", sent - 40_000L, false),
+                SnapshotMessage("Rudi Uji", "DT 911 perdana RNI", sent - 30_000L, false),
                 SnapshotMessage("Dedi Uji", "siap pak", sent, false)
             )
         )
@@ -93,6 +99,13 @@ class LayarBaruUiTest {
 
     private fun tungguDeskripsi(description: String) {
         compose.waitUntil(15_000) { compose.onAllNodesWithContentDescription(description).fetchSemanticsNodes().isNotEmpty() }
+    }
+
+    /** Menggulir daftar laporan BD (di layar ini baris tab juga bisa digulir, jadi daftarnya dicari lewat tag). */
+    private fun gulirBd(text: String) {
+        compose.waitUntil(15_000) {
+            runCatching { compose.onNodeWithTag("bd_list").performScrollToNode(hasText(text)) }.isSuccess
+        }
     }
 
     /** Menggulir daftar utama layar (daftar terluar) sampai teks terlihat. */
@@ -160,22 +173,54 @@ class LayarBaruUiTest {
             tunggu("Tambah folder WhatsApp")
             compose.onNodeWithContentDescription("Kembali").performClick()
 
-            // Kotak Laporan BD (1.2.0): laporan dari grup terpilih, salin, Disaring, BD terbuka, pengaturan.
+            // Kotak Laporan BD: AI memisahkan laporan ke tabnya; info ritase tidak ikut masuk.
             compose.onNodeWithTag("nav_bd").performClick()
             tunggu("Kotak Laporan BD")
-            tungguSebagian("DT 901 BD rem blong")
+            tungguSebagian("Semua · 3")
             tungguSebagian("1 unit BD belum ada RFU")
-            compose.onNodeWithTag("bd_copy_all").performClick()
-            tungguSebagian("laporan disalin")
-            compose.onNodeWithText("Disaring").performClick()
-            tungguSebagian("Obrolan dari grup terpilih")
-            tunggu("siap pak")
+            compose.onAllNodesWithText("DT 911 perdana RNI").assertCountEquals(0)
+            compose.onNodeWithTag("bd_tab_GREASING").performScrollTo().performClick()
+            gulirBd("EX 950 greasing selesai 10.20")
+            compose.onAllNodesWithText("DT 901 BD rem blong").assertCountEquals(0)
+            compose.onNodeWithTag("bd_tab_RFU").performScrollTo().performClick()
+            gulirBd("DT 905 RFU 10.40 ganti lampu")
+            compose.onAllNodesWithText("EX 950 greasing selesai 10.20").assertCountEquals(0)
+
+            // Hapus laporan yang salah → pindah ke Disaring, lalu dikembalikan.
+            gulirBd("Hapus")
+            compose.onAllNodesWithText("Hapus").onFirst().performClick()
+            tunggu("Hapus laporan ini?")
+            compose.onNodeWithTag("bd_delete_wrong").performClick()
+            tungguSebagian("1 laporan dihapus.")
+            tungguSebagian("Belum ada laporan RFU")
+            compose.onNodeWithTag("bd_tab_SEMUA").performScrollTo().performClick()
+            tungguSebagian("Semua · 2")
+            gulirBd("Disaring")
+            compose.onAllNodesWithText("Disaring").onFirst().performClick()
+            tungguSebagian("Bukan laporan · 3 hari terakhir")
+            compose.onNodeWithTag("bd_kind_INFO").performClick()
+            tunggu("DT 911 perdana RNI")
+            compose.onAllNodesWithText("siap pak").assertCountEquals(0)
+            compose.onNodeWithTag("bd_kind_DIHAPUS").performScrollTo().performClick()
+            tunggu("DT 905 RFU 10.40 ganti lampu")
+            compose.onNodeWithText("Kembalikan").performClick()
             compose.onNodeWithContentDescription("Kembali").performClick()
+            tungguSebagian("Semua · 3")
+
+            compose.onNodeWithTag("bd_copy_all").performClick()
+            tungguSebagian("3 laporan disalin")
             compose.onNodeWithTag("bd_open_units").performClick()
             tunggu("DT-901")
             compose.onNodeWithContentDescription("Kembali").performClick()
             compose.onNodeWithContentDescription("Pengaturan Penyaring BD").performClick()
             tunggu("Grup BD Uji UI")
+            compose.onNodeWithTag("bd_all_groups").assertExists()
+            gulirKe("Nilai pesan ini")
+            compose.onNodeWithTag("bd_try_text").performTextInput("DT 912 perdana RNI")
+            gulirKe("Nilai pesan ini")
+            compose.onNodeWithTag("bd_try_run").performClick()
+            gulirKe("Disaring: bukan laporan")
+            tunggu("Disaring: bukan laporan")
             gulirKe("PRIVASI")
             compose.onNodeWithContentDescription("Kembali").performClick()
 

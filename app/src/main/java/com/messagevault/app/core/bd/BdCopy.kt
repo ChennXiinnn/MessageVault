@@ -2,13 +2,12 @@ package com.messagevault.app.core.bd
 
 import java.time.Instant
 import java.time.ZoneId
-import java.util.Locale
 
 /**
  * Teks salinan untuk ditempel ke alat Base Control (bagian 7.1 & 9.7):
  * `[JJ.MM, H/B/TTTT] Nama: teks asli`, satu pesan per blok, urut waktu kirim, tanpa baris tambahan.
- * Penyesuaian kecil dilakukan supaya alat versi sekarang tidak membuang laporan (7.10); setiap penyesuaian
- * dicatat dan ditampilkan. Teks asli di arsip tidak pernah diubah.
+ * Teks aslinya disalin apa adanya; sebutan @nama, judul satu baris, dan tanda tanya dibaca sendiri oleh alat
+ * (versi 23 Desember 2026 atau lebih baru). Satu-satunya tambahan: kode unit dari saran yang dipilih pengguna.
  */
 object BdCopy {
 
@@ -16,51 +15,9 @@ object BdCopy {
 
     data class Block(val sentAt: Long, val sender: String?, val text: String)
 
-    fun adjust(
-        original: String,
-        confirmedReport: Boolean,
-        prefixUnit: String? = null,
-        extraUnitPrefixes: Collection<String> = emptyList()
-    ): Adjusted {
-        var text = original.replace("\r\n", "\n").replace('\r', '\n').trim('\n')
-        val notes = ArrayList<String>()
-
-        if (prefixUnit != null) {
-            text = "$prefixUnit $text"
-            notes += "kode unit $prefixUnit (saran yang Anda pilih) ditambahkan di depan"
-        }
-        if (text.contains('@')) {
-            text = text.replace("@", "")
-            notes += "tanda @ dihapus, namanya tetap"
-        }
-
-        // Judul + kode unit di baris pertama ("Laporan BD DT 901 rem blong"): teks mulai kode unit pindah ke baris baru.
-        val lines = text.split('\n').toMutableList()
-        val firstIdx = lines.indexOfFirst { it.isNotBlank() }
-        if (firstIdx >= 0 && BdFilter.isTitleLine(lines[firstIdx])) {
-            val line = lines[firstIdx]
-            val m = BdFilter.unitPatternFor(extraUnitPrefixes).find(line.lowercase(Locale.ROOT))
-            if (m != null && m.range.first > 0 && line.length == line.lowercase(Locale.ROOT).length) {
-                val head = line.substring(0, m.range.first).trimEnd()
-                val tail = line.substring(m.range.first).trimStart()
-                if (head.isNotBlank()) {
-                    lines[firstIdx] = head
-                    lines.add(firstIdx + 1, tail)
-                    text = lines.joinToString("\n")
-                    notes += "judul & kode unit di baris pertama dipisah: \"${tail.take(30)}\" pindah ke baris baru"
-                }
-            }
-        }
-
-        if (confirmedReport) {
-            val trimmed = text.trimEnd()
-            if (trimmed.endsWith("?")) {
-                text = trimmed.trimEnd('?', ' ')
-                notes += "tanda tanya di akhir dihapus (sudah Anda konfirmasi sebagai laporan)"
-            }
-        }
-        return Adjusted(text, notes)
-    }
+    fun adjust(original: String, prefixUnit: String? = null): Adjusted =
+        if (prefixUnit == null) Adjusted(original, emptyList())
+        else Adjusted("$prefixUnit $original", listOf("kode unit $prefixUnit (saran yang Anda pilih) ditambahkan di depan"))
 
     /** Nama pengirim: tanpa titik dua & @, maksimal 40 karakter, kosong menjadi "Tanpa Nama". */
     fun cleanName(name: String?): String =

@@ -1,0 +1,435 @@
+# Soal uji AI Penyaring BD. Ditulis tangan TERPISAH dari generator data latih (jangan disalin ke generator).
+# Semua nomor unit, nama, dan nomor telepon fiktif. Kolom: kelompok <TAB> jawaban <TAB> pesan (\n = baris baru)
+# Jawaban: BD CONT RFU RUN SERV GREAS (laporan) | INFO HSE TUGAS OBROLAN (bukan laporan). "A/B" = keduanya diterima.
+# kelompok: pengguna = contoh dari pengguna; dev = dipakai saat menyetel; tes = hanya dinilai di akhir.
+pengguna	HSE	Pak pengawas @+6281200000001 Tolong di coaching DT 941 terkait overspeed malam ini dengan keadaan sedang ada muatan. terimakasih...
+pengguna	INFO	Dt 965 RNI per jam sekarang @~mus
+pengguna	INFO	Info muatan 920
+pengguna	INFO	DT 911 perdana RNI
+dev	INFO	DT 911 perdana RNI jam 07.25
+dev	INFO	dt 902 lanjut RNI
+dev	INFO	DT 920 lepas timbangan 08.15
+dev	INFO	DT 920 ready muat di CE 3
+dev	INFO	dt 908 selesai muat jam 14.20
+dev	INFO	EX 963 stop loading hujan deras
+dev	INFO	DT 917 isi solar dulu pak
+dev	INFO	Dt 955 ganti operator, pak Andi pulang duluan
+dev	HSE	DT 941 terpantau 48 km/jam di km 14 arah turun
+dev	TUGAS/INFO	WT 912 tolong siram jalan KM 14 debunya tebal
+dev	INFO	DT 921 pindah ke ce 3 ambil sapro
+dev	INFO	DT 943 masih antri di WB
+dev	INFO	yang muatan ONI merapat ke timbangan 31
+dev	INFO	dt 914, dt 917, dt 921 tujuan HNC semua ya
+dev	INFO	Update rit jam 13.00-14.00\nDT 908 = 2\nDT 914 = 1\nDT 917 = 2
+dev	INFO	EX 917 pindah front ke sebelah utara, dt ngikut
+dev	INFO	dt 925 rit ke 4 sudah dumping
+dev	INFO	adt 930 kosongan turun ke pit
+dev	INFO	DT 946 baru keluar kawasan
+dev	INFO	Unit ready malam ini DT 34 EX 11 ADT 9
+dev	INFO	St-906 sudah refill grease pak
+dev	INFO	fuel truck merapat ke parkiran atas
+dev	INFO	EX 962 dan EX 974 standby operator belum datang
+dev	INFO	antrian di crusher panjang, dt 918 paling belakang
+dev	INFO	dt 933 tonase 41 kelebihan
+dev	INFO	DT 919 dialihkan ke ONI karena RNI penuh
+dev	HSE	operator DT 917 kedapatan main hp waktu jalan
+dev	HSE	DT 922 parkir sembarangan di tikungan km 9 tolong ditegur
+dev	HSE	dt 931 nyalip di tanjakan bahaya sekali
+dev	HSE	ingatkan driver pakai sabuk pengaman, tadi DT 926 tidak pakai
+dev	HSE	hati2 jalan licin km 17 sampai km 21
+dev	HSE	dt 915 muatannya tumpah di jembatan, tolong terpalnya dirapikan
+dev	TUGAS	DT 901 posisi dimana sekarang?
+dev	TUGAS	tolong cek dt 905 di parkiran bawah
+dev	TUGAS	kapan EX 950 bisa dipakai pak?
+dev	TUGAS	mekanik wheel tolong merapat ke CE 2
+dev	TUGAS	minta foto hm dt 907
+dev	TUGAS	besok DT 901 sama DT 905 masuk jadwal service, tolong diarahkan ke workshop pagi
+dev	TUGAS	laporan greasing shift malam mana? belum masuk
+dev	TUGAS	siapa yang bawa LV 945?
+dev	OBROLAN	Oke lanjut pak
+dev	OBROLAN	siap laksanakan
+dev	OBROLAN	alhamdulillah lancar
+dev	OBROLAN	wkwkwk bisa aja om
+dev	OBROLAN	Selamat pagi rekan-rekan, tetap semangat dan utamakan keselamatan
+dev	OBROLAN	hp saya lowbat nanti saya kabari
+dev	OBROLAN	timbangan 31 error antrian panjang
+dev	OBROLAN	air di mess mati dari tadi subuh
+dev	OBROLAN	P5M jam 06.30 di parkiran atas ya
+dev	OBROLAN	saya izin tidak masuk hari ini, anak sakit
+dev	BD	dt 920 ban bocor di km 14
+dev	BD	DT 901 ngempos di tanjakan
+dev	BD	DT 901 ban kempes pos 4
+dev	BD	dt 933 rem kurang pakem
+dev	BD	ex 962 hose arm bocor, posisi CE 3
+dev	BD	lampu kerja EX 950 mati satu sebelah kiri
+dev	BD	adt 930 tidak bisa mundur
+dev	BD	izin pak dt 917 indikator engine nyala merah, unit saya parkir di km 11
+dev	BD	DT 912 asap hitam pekat tidak ada tenaga
+dev	BD	d 955 track kendor
+dev	BD	LV 945 aki tekor
+dev	BD	DT 908 mogok di depan crusher
+dev	BD	dt 926 gigi susah masuk
+dev	BD	pak DT 944 setir berat sebelah minta mekanik
+dev	BD	dt 915 terguling di disposal operator selamat
+dev	BD	EX 974 monitor tidak menyala, mesin hidup
+dev	CONT	DT 901 belum ready masih pasang transmisi
+dev	CONT	dt 933 nunggu part kampas rem dari gudang
+dev	CONT	ex 962 lanjut shift malam pasang hose
+dev	CONT	DT 912 sementara dikerja, turunkan turbo dulu
+dev	CONT	adt 930 pending, baut tidak ada stok
+dev	RFU	DT 901 sudah bisa jalan lagi, ganti hose rem
+dev	RFU	dt 920 selesai ganti ban 15.40
+dev	RFU	ex 962 rfu jam 11.05 ganti hose arm
+dev	RFU	Done pak dt 926 stel kopling
+dev	RFU	DT 908 normal kembali setelah bleeding solar
+dev	RFU	lampu EX 950 sudah nyala, ganti bohlam 1 pcs
+dev	RUN	dt 933 masih jalan tapi rem bunyi
+dev	RUN	EX 974 tetap operasi, ada rembesan oli di swing
+dev	SERV	dt 905 masuk service ps 2 di workshop
+dev	SERV	DT 905 service 500 selesai 13.20
+dev	SERV	ex 950 pm 250 jam done mp bayu
+dev	GREAS	greasing EX 962 beres jam 06.40
+dev	GREAS	dz 953 general greasing selesai
+dev	GREAS	dt 907 greasing inspeksi aman tidak ada temuan 09.15
+dev	BD	DT-901 BD
+dev	RFU	Rfu dt 901
+dev	BD	*Jumat 20.11.2026*\n*Shift : day\nCode Unit : DT 933\nHM/KM : 6430\nSTART : 09.10\nFINISH :\nLocation : km 17\nProblem : angin tekor\nAction :\nStatus : BD\nMP : Dedi
+dev	GREAS	Jum'at 20,11,2026*\n *Shift: day\n *Code  Unit.  :dz953\n *HM/KM       :1744.9\n   *START        : \n   *FINISH       : 06:35\n\n*Location       :c2\n*Kode ST        : ST 907\n*Action          :  general greasing + add oli hyd 3L\n\n *Status         : rfu\n *MP             : Tono,pak Rudi\n\n*NOTE           :
+dev	INFO	LAPORAN RITASE HARIAN\nTanggal : 20/11/2026\nShift : malam\nUnit : DT 933\nOperator : Tono\nRit : 6\nTonase : 192 ton
+dev	HSE	Laporan pelanggaran\nUnit : DT 941\nOperator : Budi\nPelanggaran : overspeed 52 km/jam\nLokasi : KM 14\nJam : 20.15
+tes	INFO	DT 912 otw RNI muatan sapro
+tes	INFO	dt 909 dt 910 dt 911 sudah merapat di EX 917
+tes	INFO	perdana ONI DT 928 jam 07.40
+tes	INFO	Info DT 936 sudah dumping belum
+tes	INFO	dt 942 balik kanan ke CE 2, EX 963 kosong tidak ada dt
+tes	INFO	hauling RNI per jam 21.00 total 43 rit
+tes	INFO	DT 927 terakhir ya, setelah itu istirahat
+tes	INFO	EX 964 sudah mulai loading jam 13.10
+tes	INFO	dt 918 lanjut ambil batu di quarry
+tes	INFO	tambahan unit hauling malam: DT 940, DT 941, DT 945
+tes	INFO	DT 903 sudah lewat pos 3
+tes	INFO	muatan DT 929 ditolak basah, balik ke ETO
+tes	INFO	dt 924 driver baru, tolong dipandu jalurnya
+tes	INFO	EX 911 selesai loading lanjut general cleaning front
+tes	INFO	hujan di CE 3, semua dt stop dulu di KM 19
+tes	INFO	DT 938 sudah naik timbangan 08.45 netto 31,2
+tes	INFO	dt 947 titip muatan ke HNC satu rit saja
+tes	INFO	stock RNI cukup, sisa dt geser ke ONI semua
+tes	INFO	DT 916 kosong operator, siapa yang bisa bawa
+tes	INFO	Rit DT 905 malam ini 5, DT 906 4, DT 907 6
+tes	INFO	adt 931 masuk ke pit ganti adt 928
+tes	INFO	hm awal dt 902 6412 hm akhir 6421
+tes	INFO	dt 934 pengisian fuel 180 liter
+tes	INFO	DT 919 RNI 2 rit ONI 1 rit
+tes	INFO	EX 951 geser ke CE 1, DT 5 unit ikut
+tes	INFO	LV 951 antar makan ke CE 2
+tes	INFO	dt 923 nunggu giliran muat di belakang dt 921
+tes	INFO	perjam 09.00 RNI 12 ONI 9 HNC 4
+tes	INFO	DT 948 salah jalur, harusnya ke RNI
+tes	INFO	dt 939 timbang ulang, selisih 2 ton
+tes	INFO	Plan unit shift malam\nDT RNI : 20 unit\nDT ONI : 12 unit\nEX loading : 962, 974\nADT : 6 unit
+tes	INFO	Populasi unit\nDT ready 88 BD 21\nEX ready 40 BD 12
+tes	INFO	dt 921 sudah p2h aman siap muat
+tes	INFO	LV 946 dipakai pak Surya ke kantor
+tes	INFO	dozer 955 lanjut dorong disposal
+tes	HSE	DT 937 ngebut di turunan km 12 mohon ditegur drivernya
+tes	HSE	tolong dibina operator dt 944 tidak mau antri
+tes	HSE	dt 929 melawan arah di simpang tiga
+tes	HSE	jaga jarak aman minimal 50 meter, tadi DT 911 mepet sekali
+tes	HSE	Dt 902 terdeteksi mengantuk oleh kamera jam 03.20
+tes	HSE	debu tebal km 7 jarak pandang pendek hati hati semua
+tes	HSE	Coaching operator DT 915 sudah dilakukan
+tes	HSE	DT 928 bawa penumpang di kabin melanggar aturan
+tes	HSE	pelanggaran kecepatan dt 906 55 km jam lokasi km 21
+tes	TUGAS	dt 912 bawa ke workshop ya habis dumping
+tes	TUGAS	siapa mekanik yang standby di CE 1?
+tes	TUGAS	pak tolong update status EX 950
+tes	TUGAS	DT 933 sudah ready belum bang
+tes	TUGAS	operator ex 962 mohon ke office sebentar
+tes	TUGAS	jadwal greasing hari ini EX 962 EX 974 EX 964 DZ 953
+tes	TUGAS	hm dt 921 berapa bos
+tes	TUGAS	tolong bantu tarik kabel di workshop
+tes	TUGAS	nanti kalau dt 908 lewat suruh singgah di pit stop
+tes	TUGAS	minta tolong buka portal pos 3
+tes	TUGAS	kirim nomor whatsapp mekanik tyre dong
+tes	OBROLAN	noted pak
+tes	OBROLAN	Terima kasih atas kerja samanya malam ini
+tes	OBROLAN	sinyal jelek sekali di sini
+tes	OBROLAN	listrik padam di kantor utama
+tes	OBROLAN	printer rusak tidak bisa print laporan
+tes	OBROLAN	siapa yang mau kopi
+tes	OBROLAN	Ok siap menunggu
+tes	OBROLAN	mantap ndan gaskeun
+tes	OBROLAN	hari ini gajian bos
+tes	OBROLAN	saya lagi di jalan sebentar lagi sampai
+tes	OBROLAN	sudah saya kirim di grup sebelah
+tes	OBROLAN	aplikasinya tidak bisa dibuka dari tadi
+tes	OBROLAN	ht saya habis baterai
+tes	OBROLAN	cuaca panas sekali hari ini
+tes	OBROLAN	lanjut besok lagi ya, selamat istirahat
+tes	BD	dt 937 oli netes dari bawah mesin
+tes	BD	EX 911 kuku bucket lepas dua
+tes	BD	Dt 924 angin tidak mau naik
+tes	BD	dt 940 klakson tidak bunyi
+tes	BD	ijin info dt 941 per belakang patah posisi km 23
+tes	BD	DT 945 tail gate tidak bisa dikunci
+tes	BD	adt 928 bunyi kasar di bagian belakang
+tes	BD	ex 964 swing lambat sekali
+tes	BD	dt 902 suhu naik terus, saya matikan dulu di km 8
+tes	BD	unit dt 913 tidak mau hidup, sudah dicoba berkali kali
+tes	BD	DT 906 kaca depan retak kena batu
+tes	BD	dt 947 ac tidak dingin
+tes	BD	mohon bantuannya mekanik, DT 918 kopling habis di tanjakan CE 2
+tes	BD	DZ 953 blade tidak bisa diangkat
+tes	BD	dt 922 ban belakang meletus
+tes	BD	dt 935 spion kanan hilang
+tes	BD	LP 930 genset tidak keluar arus
+tes	BD	dt 949 kabel lampu terbakar
+tes	BD	DT 938 tabrak tanggul bumper penyok
+tes	BD	dt 919 ada bocoran angin di chamber pos 6
+tes	BD	EX 950 travel sebelah kanan lemah
+tes	BD	dt 916 retarder tidak nahan
+tes	BD	dt 925 baut roda pos 3 patah 2
+tes	BD	WT 912 pompa air tidak menyedot
+tes	BD	dt 904 wiper tidak jalan padahal hujan
+tes	BD	ex 917 minta tambah oli hidrolik, level kurang
+tes	BD	dt 931 persneling nyangkut di gigi 3
+tes	BD	MG 913 bocor oli di silinder blade
+tes	BD	kendala dt 943 speedometer mati
+tes	BD	dt 910 stel rem pak
+tes	CONT	dt 937 masih dibongkar pak
+tes	CONT	EX 911 menunggu tooth dari gudang
+tes	CONT	dt 941 belum selesai, per baru datang besok
+tes	CONT	DT 922 continue ke shift 2
+tes	CONT	dt 902 proses ganti radiator
+tes	CONT	adt 928 part belum datang
+tes	CONT	dt 918 lanjut besok pagi, kopling sudah turun
+tes	CONT	ex 964 tunggu crane buat angkat motor swing
+tes	RFU	dt 937 sudah aman oli, ganti seal, unit jalan
+tes	RFU	dt 922 ban sudah terpasang siap jalan
+tes	RFU	EX 911 ready 16.05 pasang tooth 2 pcs
+tes	RFU	dt 940 klakson sudah bunyi
+tes	RFU	DT 941 finish pasang per jam 14.10 mp dedi yoga
+tes	RFU	dt 902 rfu
+tes	RFU	perbaikan dt 918 selesai unit sudah diserahkan ke operator
+tes	RFU	dt 916 retarder normal setelah tambah oli 2 liter
+tes	RFU	Unit DT 925 sudah beres silahkan dipakai
+tes	RFU	kelar pak DT 910 rem sudah distel
+tes	RUN	dt 947 ac mati tapi unit masih jalan
+tes	RUN	dt 935 masih bisa operasi, spion hilang satu
+tes	RUN	EX 950 masih loading walau travel lemah
+tes	SERV	DT 908 PS 3 mulai 08.00
+tes	SERV	service dt 914 sudah selesai semua filter diganti
+tes	SERV	EX 962 periodic service 250
+tes	SERV	adt 930 servis 1000 jam lanjut besok
+tes	GREAS	EX 917 sudah digreasing 07.10
+tes	GREAS	greasing dan inspeksi DT 921 DT 922 DT 923 selesai
+tes	GREAS	inspeksi harian DT 940 selesai temuan lampu sein kiri mati
+tes	GREAS	adt 931 greasing all nipple mp wawan
+tes	BD	920 ban pecah di CE 3
+tes	BD	unit 933 rem blong
+tes	RFU	933 sudah ready ganti kampas
+tes	BD	🚨 LAPORAN KERUSAKAN UNIT / BREAKDOWN REPORT 🚨\n\n📅 Hari / Tanggal: Jumat, 04-12-2026\n👷‍♂️ DRIVER/OPERATOR:  Budi\n🚜 Unit No.: ADT 930\n⏱️ Hour Meter (HM): 14023.8\n📍 Lokasi / Posisi: CE3 depan tower\n👨‍💼 Pengawas Lapangan : Pak Surya\n❌ PROBLEM / KENDALA: ada rembesan di karter oli engine
+tes	SERV	✅ LAPORAN UNIT ✅\n  Code Number : EX 969\n  Hm : 7788\n  Location : Workshop\n  Date : 02-12-26\n  Start : 08.00\n  Finish : 14.30\n  Status : Rfu\n\n😵 Keluhan operator : -\n☣️ Trouble : PS 250\n⚒️ Action:\n- Replace oil engine\n- Replace oil filter\n👷🏻‍♂️Mekanik :\n- Dedi
+tes	INFO	TIMESHEET OPERATOR\nNama : Tono\nUnit : DT 933\nJam mulai : 07.00\nJam selesai : 19.00\nHM awal : 6430\nHM akhir : 6441
+tes	INFO	LAPORAN HARIAN PRODUKSI\nTanggal : 20/11/2026\nShift : 1\nEX 962 : 34 rit\nEX 974 : 28 rit\nTotal : 62 rit
+tes	INFO	Pengisian solar\nUnit : DT 933\nHM : 6430\nLiter : 200\nJam : 08.15
+tes	TUGAS/OBROLAN	Assalamualaikum pak, mohon izin besok saya terlambat karena antar motor ke bengkel
+tes	OBROLAN/TUGAS	Mohon hadir semua GL dan mekanik jam 16.00 di pondok P5M untuk safety talk
+# Kalimat liar: logat lokal, salah ketik, dan jebakan kata (dipakai saat menyetel).
+dev	INFO	Dt 965 sudah 4 ret pak
+dev	INFO	Ex 996 pindahmi ke atas
+dev	TUGAS	Tabe pak dt 920 sudah dimana
+dev	TUGAS/INFO	DT 941 jangan dulu muat, tunggu arahan
+dev	INFO	920 naik mi RNI
+dev	TUGAS	Siapa bawa dt 911 malam ini
+dev	INFO	Dt 917 dibelakang saya pak
+dev	INFO	DT 933 ganti jalur lewat bawah
+dev	INFO	EX 950 istirahat makan
+dev	HSE/TUGAS	Kasih tau dt 946 pelan pelan turun
+dev	INFO	dt 908 dt 914 dt 917 arah ETO, sisanya RNI
+dev	TUGAS	mohon infonya dt 965 kenapa berhenti di km 10
+dev	INFO	Pak, unit DT 911 sama DT 918 operatornya tidak ada
+dev	INFO	DT 911 P2H aman, siap jalan
+dev	INFO	Yang belum timbang DT 911 DT 914
+dev	HSE/INFO	DT 911 muatannya miring tolong dirapikan
+dev	INFO	Antrian di ETO macet karena timbangan rusak
+dev	INFO	DT 911 tertahan di ETO, timbangan rusak
+dev	INFO	Hujan deras di CE 3 unit parkir semua
+dev	INFO/HSE	DT 911 ban nya dicuci dulu sebelum masuk jalan umum
+dev	INFO	Semua DT RNI stop dulu ada perbaikan jalan di km 7
+dev	INFO	EX 950 bikin parit di front 2
+dev	INFO/OBROLAN	driver DT 911 sakit perut minta diganti
+dev	HSE/INFO	DT 911 drivernya pingsan di pos 2
+dev	INFO	Grader minta siram dulu baru dikerja jalannya
+dev	HSE	DT 911 pintu vessel tutup rapat muatannya tumpah2
+dev	TUGAS	Foto muatan DT 911 tolong
+dev	INFO	BD 5 unit ready 40 unit
+dev	OBROLAN/INFO	Mekanik yang jaga malam Tono sama Dedi
+dev	TUGAS	kapan datang ban nya pak?
+dev	INFO/OBROLAN	oke 911 siap merapat
+dev	OBROLAN/TUGAS	DT 911 sudah saya WA operatornya
+dev	INFO/HSE	Lampu jalan km 3 mati
+dev	INFO/OBROLAN	jembatan timbang 2 error pindah ke 3
+dev	OBROLAN	Genset mess mati
+dev	OBROLAN	Pompa air mess rusak
+dev	OBROLAN	AC kantor bocor
+dev	INFO	DT 911 driver baru belum hafal jalur
+dev	INFO	dt 911 kosong pak, mau diarahkan kemana
+dev	INFO	sisa 3 unit belum balik dt 911 dt 912 dt 914
+dev	INFO	DT 911 salah buang material ke disposal utara
+dev	INFO	Ex 950 gali terlalu dalam tolong diratakan
+dev	HSE	Dt 911 jangan ugal ugalan pak banyak orang kerja jalan
+dev	HSE	yang bawa dt 911 tolong ditegur pak kencang sekali turun
+dev	TUGAS	Pak hm dt 911 berapa sekarang
+dev	TUGAS	besok pagi dt 911 naik workshop ya untuk ps 2
+dev	OBROLAN	saya sudah lapor ke pak Budi
+dev	INFO	unit saya sudah di parkiran pak, pulang dulu
+dev	INFO	lanjut muat RNI pak dt 911
+dev	INFO	DT 911 ban luar pinjam ke DT 912? tidak jadi
+dev	BD	Pak dt 911 nda bisa masuk gigi 3
+dev	BD	Dt 911 anginnya tidak mau naik2
+dev	BD	ex 950 patah kuku bucketnya 1
+dev	BD	dt 911 per nya patahmi pak, di km 9
+dev	BD	Adt 930 berasap mesinnya
+dev	BD	dt 911 dibawa ke bengkel pak, kopling habis
+dev	RFU	Sudah jadi dt 911 pak, ganti selang rem
+dev	RFU	dt 911 sudah dikasih normal remnya
+dev	RFU	DT 911 sdh bs dipakai, bautnya sdh dikencangkan
+dev	CONT	Ex 950 belum bisa jalan pak, hosenya belum datang
+dev	CONT	dt 911 di las dulu chasisnya, besok baru selesai
+dev	CONT	dt 911 masih ditunggui partnya
+dev	CONT	dt 911 mesinnya dibongkar, lama ini pak
+dev	SERV/RFU/BD	Dt 911 ganti oli sama filter
+dev	SERV	dt 911 jadwal ps 3 hari ini sementara dikerjakan
+dev	GREAS	ex 950 sdh di gemuk
+dev	GREAS	Selesai greasing 5 unit: dt 911, dt 912, dt 913, dt 914, dt 915
+dev	GREAS	dt 911 insp + greasing ok
+dev	RUN/BD	DT 911 remnya dalam sekali tapi masih saya bawa
+dev	RUN/BD	dt 911 lampu sein mati sebelah masih hauling pak
+dev	BD	dt 911 spion copot
+dev	BD	dt 911 jebol radiatornya
+dev	BD	dt 911 mati mesin di tanjakan tidak mau hidup
+dev	BD	DT 911 minta tolong dongkrak, ban dalam kempes
+dev	BD	dt 911 ac nya panas sekali
+dev	BD	dt 911 air radiator cepat habis
+dev	BD	WT 912 pompa airnya tidak keluar
+dev	BD	LV 945 mogok akinya soak
+dev	BD	dt 911 oleng kiri waktu direm
+dev	BD	dt 911 sering mati sendiri kalau nanjak
+dev	BD	tire pos 3 dt 911 gundul minta ganti
+dev	RFU	DT 911 RFU ✅
+dev	RFU	Dt 911 ✅ ready
+dev	RFU/INFO	DT 911 sudah keluar dari workshop, aman
+dev	BD	DT 911 menepi pak, bunyi di roda belakang
+dev	CONT/RFU	DT 911 sdh ditangani mekanik
+dev	RFU	dt 911 finish ganti ban, lanjut kerja
+dev	BD	dt 911 rem blong!!!! tolong cepat
+dev	BD	dt 911 setirnya berat pak saya takut bawa
+dev	BD	izin pak saya parkir di pos 3, dt 911 bunyi terus indikator remnya
+dev	BD	DT 911 tdk bs naik vesselnya sdh 3x dicoba
+dev	BD	tolong di bantu dt 911 ban meletus di pos 2
+dev	BD	EX 950 lari oli hidroliknya
+dev	CONT	EX 950 track putus sementara disambung
+dev	CONT	Dt 911 lanjut malam pak, transmisi blm terpasang
+dev	BD	dt 933 minta tolong rem saya bunyi terus
+dev	BD	tolong bantu dt 933 ban pecah di turunan
+dev	BD	ex 962 kaca depannya retak kena batu
+dev	TUGAS	list greasing malam ini ex 962 ex 974
+dev	TUGAS	schedule service minggu ini dt 901 dt 905
+dev	INFO	dt 933 sudah di crusher menunggu giliran dumping
+dev	INFO	Dt 933 masuk antrian ke 5
+dev	INFO	EX 962 loading point pindah ke blok C
+dev	INFO	dt 933 dt 921 ambil OB buang ke disposal
+dev	INFO/HSE	dt 933 air minumnya habis tolong diantarkan
+dev	INFO	DT 933 muatan habis di front, nunggu ex gali
+dev	INFO	EX 962 nunggu material dari dozer
+dev	HSE	DT 933 dan DT 921 balapan di km 15
+dev	INFO	helper DT 933 ketinggalan di pos 2
+dev	OBROLAN	pak saya terlambat ban motor bocor
+dev	INFO	DT 933 lepas dari portal jam 9.10
+dev	INFO	Dt 933 sementara bongkar di ETO
+dev	INFO	dt 933 naik tanjakan pelan sekali muatannya berat
+dev	INFO	DT 933 ready di front menunggu ex
+dev	INFO	EX 962 sudah siap, DT merapat
+dev	CONT	dt 933 dongkrak dulu baru ganti ban, masih proses
+dev	RFU	ex 962 las bucket beres silahkan dipakai
+dev	SERV	service 500 dt 933 finish 14.30
+dev	GREAS	greasing ex 962, ex 974, dz 953 selesai semua
+# tes2: ditulis sesudah model selesai dan dinilai sekali: 29/29 laporan masuk, 45/47 bukan laporan disaring.
+tes2	INFO	Dt 921 sama 927 sudah lewat pos 5 pak menuju ONI
+tes2	INFO	malam ini EX 960 loading di blok B, DT nya 8 unit
+tes2	INFO	DT 934 balik kosong karena stockpile penuh
+tes2	INFO	Jam 11 baru 14 ret pak, kurang DT
+tes2	INFO	DT 921 pakai jalur atas ya jalur bawah ditutup
+tes2	INFO	operator dt 934 minta ijin sholat dulu
+tes2	INFO	ADT 930 timbun lubang di km 6
+tes2	INFO	EX 960 tunggu dozer dorong dulu baru muat
+tes2	INFO	Unit WT 912 ambil air di sungai
+tes2	INFO	dt 934 baru keluar mess operatornya
+tes2	INFO	RNI minta tambah 5 dt lagi
+tes2	INFO	Dt 921 muat batu untuk perbaikan jalan
+tes2	INFO	hm ex 960 8812 pagi ini
+tes2	INFO	DT 934 dpt giliran timbang nomor 7
+tes2	INFO	LV 945 antar pak Budi ke bandara
+tes2	INFO	EX 960 selesai rapikan front, siap loading
+tes2	INFO	posisi hujan di atas, dt 921 dt 934 turun kosong
+tes2	INFO	DT 921 terakhir muat jam 5.30
+tes2	INFO	sudah 3 jam antri dt 934 di ETO
+tes2	INFO	unit yang standby di parkiran : 921, 927, 934
+tes2	INFO	Fuel DT 921 180 liter, DT 934 210 liter
+tes2	INFO	DT 934 tidak masuk hitungan ritase tadi malam
+tes2	HSE	DT 921 nyalip di jembatan pak tolong ditegur
+tes2	HSE	Mohon yang bawa DT 934 jaga jarak dengan unit di depan
+tes2	HSE	dt 921 tercatat 58 km/jam di km 9 semalam
+tes2	HSE	operator dt 934 tidak pakai helm waktu turun dari unit
+tes2	HSE	jalan km 8 berlubang besar, semua dt pelan pelan
+tes2	HSE	DT 921 parkir di turunan tanpa ganjal
+tes2	HSE	pak dt 934 lampu jauhnya silau sekali tolong diingatkan
+tes2	TUGAS	Pak Dedi, dt 921 dicek ya kalau sudah sampai workshop
+tes2	TUGAS	siapa mekanik yang ke dt 934 tadi
+tes2	TUGAS	Mohon list unit BD tadi malam pak
+tes2	TUGAS	bagaimana perkembangan ex 960 pak
+tes2	TUGAS	dt 921 sudah bisa dipakai belum pak?
+tes2	TUGAS	tolong siapkan ban serep 2 biji untuk besok
+tes2	TUGAS	Besok jam 8 ex 960 mau digreasing, tolong unit diparkir dekat workshop
+tes2	TUGAS	minta tolong foto name plate dt 934
+tes2	TUGAS	kalau dt 921 lewat tolong distop dulu
+tes2	OBROLAN	pak ini nomor saya yang baru
+tes2	OBROLAN	Mantap kerja bagus tim malam
+tes2	OBROLAN	siapa yang ambil charger saya di pos
+tes2	OBROLAN	Kunci gudang hilang, ada yang lihat?
+tes2	OBROLAN	Laporan shift malam sudah saya kirim ke email
+tes2	OBROLAN	izin pak saya telat, motor mogok di jalan
+tes2	OBROLAN	air di mess mati dari tadi pagi
+tes2	OBROLAN	wifi kantor rusak lagi
+tes2	OBROLAN	sampai ketemu besok semua
+tes2	BD	Lapor pak dt 921 kopling tidak bisa diinjak
+tes2	BD	DT 934 ban dalam pos 4 bocor alus
+tes2	BD	Ex 960 tidak mau naik boomnya
+tes2	BD	pak dt 921 suara mesin kasar sekali, saya parkir di km 11
+tes2	BD	dt 934 keluar asap dari kap mesin
+tes2	BD	ADT 930 baut propeler putus 3 biji
+tes2	BD	Dt 921 indikator angin merah tidak naik naik
+tes2	BD	mohon mekanik ke km 14, dt 934 per depan patah
+tes2	BD	EX 960 hose grease lepas
+tes2	BD	dt 921 klakson mati sama wiper tidak jalan
+tes2	BD	Dt 934 bd dari jam 2 tadi, transmisi
+tes2	BD	WT 912 pompanya tidak menyedot
+tes2	BD	DZ 953 pisau blade lepas
+tes2	BD	dt 921 rembes oli gardan belakang
+tes2	RFU	dt 934 sudah selesai diganti per nya, sudah jalan
+tes2	RFU	Ex 960 rfu 14.20 ganti seal boom
+tes2	RFU	DT 921 ok sudah, rem sudah distel
+tes2	RFU	unit dt 934 siap dipakai kembali pak
+tes2	RFU	adt 930 baut propeler terpasang semua, ready
+tes2	CONT	dt 934 per nya belum ada di gudang, tunggu kiriman
+tes2	CONT	Ex 960 masih dicari sumber bocornya
+tes2	CONT	DT 921 transmisi sudah turun, besok pasang
+tes2	CONT	adt 930 sambung shift malam ganti bearing
+tes2	SERV	dt 921 ps 2 mulai jam 9
+tes2	SERV	DT 934 ganti oli mesin filter oli filter solar selesai 11.15
+tes2	SERV	Ex 960 service 1000 jam lagi dikerjakan
+tes2	GREAS	Greasing dt 921 dt 934 selesai jam 10
+tes2	GREAS	ex 960 sudah digris semua nipple
+tes2	RUN	dt 934 lampu kanan mati tapi masih jalan hauling

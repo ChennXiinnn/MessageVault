@@ -17,7 +17,8 @@ import com.messagevault.app.core.Fingerprints
 import com.messagevault.app.core.MessageType
 import com.messagevault.app.core.MonitoredApps
 import com.messagevault.app.core.NotificationInterpreter
-import com.messagevault.app.core.bd.BdStatus
+import com.messagevault.app.core.bd.BdBrain
+import com.messagevault.app.core.bd.BdCategory
 import com.messagevault.app.core.bd.BdVerdict
 import com.messagevault.app.data.repo.ArchiveRepository
 import com.messagevault.app.data.repo.BdRepository
@@ -53,7 +54,7 @@ class SelfTestRunner(
         MEDIA("Pesan foto", "\"📷 Foto\" tercatat sebagai jenis Foto (file media tidak tersedia)."),
         BD_FILTER(
             "Penyaring laporan BD",
-            "Di grup simulasi yang dipilih, laporan BD & RFU masuk Kotak dan chat biasa disaring; grup yang tidak dipilih tidak pernah disaring."
+            "Di grup simulasi yang dipilih, laporan BD, RFU, dan greasing masuk ke tabnya, sedangkan info ritase dan sapaan disaring AI; grup yang tidak dipilih tidak pernah disaring."
         )
     }
 
@@ -252,28 +253,33 @@ class SelfTestRunner(
                         Msg("Tono", "Selamat pagi semua", base),
                         Msg("Tono", "DT 901 BD rem blong jam 08.15", base + 1_000),
                         Msg("Dedi", "siap pak", base + 2_000),
-                        Msg("Dedi", "DT 901 ready jam 10.40, ganti relay retarder", base + 3_000)
+                        Msg("Dedi", "DT 901 ready jam 10.40, ganti relay retarder", base + 3_000),
+                        Msg("Rudi", "DT 911 perdana RNI", base + 3_200),
+                        Msg("Rudi", "EX 960 greasing selesai 11.10", base + 3_400)
                     )
                 )
             )
             post(otherTag, id + 50, messaging(other, other, true, listOf(Msg("Rudi", "EX 950 BD hose bocor jam 09.30", base + 4_000))))
-            awaitMessages(title, expected = 4)
+            awaitMessages(title, expected = 6)
             awaitMessages(other, expected = 1)
             var reports = emptyList<com.messagevault.app.data.repo.BdItem>()
             val ok = waitUntil {
                 reports = bd.loadBox().filter { it.conversationId == conversationId }
-                reports.count { it.verdict == BdVerdict.LAPORAN } >= 2
+                reports.count { it.verdict == BdVerdict.LAPORAN } >= 3
             }
             val otherId = archive.findConversationIdByKeySource(keySource(other))
             val leaked = bd.loadBox().any { it.conversationId == otherId } || (otherId != null && bd.isGroupSelected(otherId))
-            val statuses = reports.filter { it.verdict == BdVerdict.LAPORAN }.map { it.status }.toSet()
-            val passed = ok && !leaked && statuses == setOf(BdStatus.BD, BdStatus.RFU) && reports.none { it.text == "siap pak" }
+            val tabs = reports.filter { it.verdict == BdVerdict.LAPORAN }.flatMap { it.categories }.toSet()
+            val chat = setOf("siap pak", "Selamat pagi semua", "DT 911 perdana RNI")
+            val passed = ok && !leaked && BdBrain.available && tabs == setOf(BdCategory.BD, BdCategory.RFU, BdCategory.GREASING) &&
+                reports.none { it.text in chat }
             return ScenarioResult(
                 scenario, passed,
                 when {
                     leaked -> "GAGAL: pesan dari grup yang tidak dipilih masuk Kotak."
-                    passed -> "2 laporan (BD & RFU) masuk Kotak, sapaan disaring, grup lain tidak disaring."
-                    else -> "Laporan di Kotak: ${reports.size} (status: ${statuses.joinToString { it.label }})."
+                    !BdBrain.available -> "GAGAL: model AI tidak terbaca di HP ini; penyaring memakai aturan saja."
+                    passed -> "3 laporan masuk tab BD, RFU, dan Greasing; info ritase dan sapaan disaring; grup lain tidak disaring."
+                    else -> "Laporan di Kotak: ${reports.size} (tab: ${tabs.joinToString { it.label }})."
                 }
             )
         } finally {

@@ -50,7 +50,11 @@ data class AppSettings(
     /** Pengingat 06.30 & 18.30 berisi jumlah saja (tanpa isi pesan). Bawaan mati. */
     val bdRemindersEnabled: Boolean = false,
     /** Laporan yang sudah disalin dihapus dari Kotak Laporan BD setelah N hari. */
-    val bdCopiedRetentionDays: Int = 14
+    val bdCopiedRetentionDays: Int = 14,
+    /** Semua grup disaring otomatis, termasuk grup baru (pilihan pengguna). Chat pribadi tidak pernah ikut. */
+    val bdAllGroups: Boolean = false,
+    /** Versi AI yang terakhir dipakai menilai laporan (lihat BdBrain.VERSION). */
+    val bdEngineVersion: Int = 0
 ) {
     fun bdProblemWords(): List<String> = splitList(bdExtraProblemWords)
     fun bdUnitPrefixes(): List<String> = splitList(bdExtraUnitPrefixes)

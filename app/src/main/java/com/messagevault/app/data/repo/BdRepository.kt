@@ -6,10 +6,17 @@ import com.messagevault.app.core.MessageType
 import com.messagevault.app.core.MonitoredApps
 import com.messagevault.app.core.SourceType
 import com.messagevault.app.core.TextTools
+import com.messagevault.app.core.bd.BdBrain
+import com.messagevault.app.core.bd.BdCategory
 import com.messagevault.app.core.bd.BdCopy
+import com.messagevault.app.core.bd.BdFeatures
 import com.messagevault.app.core.bd.BdFilter
 import com.messagevault.app.core.bd.BdInput
+import com.messagevault.app.core.bd.BdIntent
 import com.messagevault.app.core.bd.BdJob
+import com.messagevault.app.core.bd.BdLesson
+import com.messagevault.app.core.bd.BdLessonBook
+import com.messagevault.app.core.bd.BdLikeness
 import com.messagevault.app.core.bd.BdMerge
 import com.messagevault.app.core.bd.BdResult
 import com.messagevault.app.core.bd.BdShift
@@ -21,6 +28,7 @@ import com.messagevault.app.data.db.ArchivedMessageEntity
 import com.messagevault.app.data.db.BdGroupEntity
 import com.messagevault.app.data.db.BdItemEntity
 import com.messagevault.app.data.db.BdItemRow
+import com.messagevault.app.data.db.BdLessonEntity
 import com.messagevault.app.data.db.BdMergedRow
 import com.messagevault.app.data.db.BdRuleEntity
 import com.messagevault.app.data.settings.AppSettings
@@ -30,7 +38,6 @@ import com.messagevault.app.security.CryptoManager.Field
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.sync.Mutex
@@ -67,7 +74,7 @@ data class BdItem(
     val shiftDate: LocalDate,
     val shift: BdShift,
     val verdict: BdVerdict,
-    /** LAPORAN / BUKAN / null — keputusan pengguna selalu menang. */
+    /** LAPORAN / BUKAN / HAPUS / null — keputusan pengguna selalu menang. */
     val userVerdict: String?,
     val status: BdStatus,
     val job: BdJob,
@@ -97,16 +104,27 @@ data class BdItem(
     val absorbedPhotos: Int,
     val suggestedUnit: String?,
     val suggestedAt: Long?,
+    /** Asal saran unit: SUGGEST_TEXT, SUGGEST_NUMBER, atau SUGGEST_HISTORY. */
+    val suggestedFrom: String?,
     val chosenUnit: String?,
+    /** Maksud pesan menurut AI dan keyakinannya (50–99); null untuk laporan lama atau yang tidak dinilai AI. */
+    val intent: BdIntent?,
+    val confidence: Int?,
     val copyPreview: BdCopy.Adjusted,
     val decryptFailed: Boolean
 ) {
     val effective: BdVerdict
         get() = when (userVerdict) {
             USER_LAPORAN -> BdVerdict.LAPORAN
-            USER_BUKAN -> BdVerdict.OBROLAN
+            USER_BUKAN, USER_HAPUS -> BdVerdict.OBROLAN
             else -> verdict
         }
+
+    /** Dihapus pengguna dari Laporan BD (bukan laporan, atau laporannya salah). */
+    val deletedByUser: Boolean get() = userVerdict == USER_BUKAN || userVerdict == USER_HAPUS
+
+    /** Tab tempat laporan ini tampil; pesan berisi beberapa unit bisa tampil di beberapa tab. */
+    val categories: Set<BdCategory> get() = BdCategory.of(effectiveUnits, job, status)
 
     /** Ditarik dan pengguna belum memutuskan tetap disalin. */
     val revokedUnconfirmed: Boolean get() = revoked && !keepRevoked
@@ -122,12 +140,21 @@ data class BdItem(
     /** Unit yang dipakai untuk "BD terbuka": unit tertulis, atau unit saran yang dipilih pengguna. */
     val effectiveUnits: List<BdUnit>
         get() = units.ifEmpty {
-            chosenUnit?.let { listOf(BdUnit(it, it, status, start, finish)) } ?: emptyList()
+            chosenUnit?.let { listOf(BdUnit(it, it, status, start, finish, job)) } ?: emptyList()
         }
 
     companion object {
         const val USER_LAPORAN = "LAPORAN"
+
+        /** Bukan laporan: AI belajar dari pesan ini. */
         const val USER_BUKAN = "BUKAN"
+
+        /** Memang laporan, tetapi salah: hanya disingkirkan, AI tidak belajar apa-apa. */
+        const val USER_HAPUS = "HAPUS"
+
+        const val SUGGEST_TEXT = "TEKS"
+        const val SUGGEST_NUMBER = "NOMOR"
+        const val SUGGEST_HISTORY = "RIWAYAT"
     }
 }
 
@@ -151,6 +178,17 @@ data class BdRuleView(
     val corrections: Int
 )
 
+/** Satu koreksi pengguna yang dipakai AI untuk menilai pesan serupa. */
+data class BdLessonView(val id: Long, val isReport: Boolean, val text: String, val createdAt: Long)
+
+/** Yang perlu dikembalikan bila pengguna menekan "Urungkan". */
+data class BdUndo(
+    /** id laporan → keputusan sebelum dihapus. */
+    val previous: Map<Long, String?>,
+    /** Pesan serupa yang ikut keluar dari daftar karena AI belajar dari penghapusan ini. */
+    val alsoHidden: Int
+)
+
 data class BdOpenUnit(
     val unit: String,
     val status: BdStatus,
@@ -167,6 +205,8 @@ data class BdBox(
     val groups: List<BdShiftGroup> = emptyList(),
     val pendingCount: Int = 0,
     val checkCount: Int = 0,
+    /** Laporan yang belum disalin per tab (pesan berisi beberapa unit dihitung di tiap tabnya). */
+    val counts: Map<BdCategory, Int> = emptyMap(),
     val selectedGroups: Int = 0,
     val openUnits: List<BdOpenUnit> = emptyList(),
     val suggestions: List<BdRuleView> = emptyList(),
@@ -189,7 +229,9 @@ data class BdReminderCounts(val pending: Int, val check: Int, val openUnits: Int
 /**
  * Penyaring laporan BD (Tahap 1, sepenuhnya di HP, tanpa internet).
  *
- * Hanya pesan dari grup yang DIPILIH pengguna yang disaring; pesan lain tidak pernah dibaca oleh kelas ini.
+ * Hanya pesan dari grup yang DIPILIH pengguna yang disaring (satu per satu, atau lewat "Semua grup");
+ * chat pribadi tidak pernah dibaca oleh kelas ini. Maksud pesan dinilai AI kecil di HP (BdBrain), dan AI belajar
+ * dari koreksi pengguna lewat tabel bd_lessons.
  * Isi, nama, unit, alasan, dan tanda disimpan terenkripsi (CryptoManager, AES-GCM) di tabel bd_items.
  * Teks asli di arsip tidak pernah diubah; penyesuaian salinan dihitung saat ditampilkan dan selalu terlihat.
  */
@@ -236,20 +278,48 @@ class BdRepository(
         withContext(Dispatchers.IO) {
             crypto.ensureReady()
             mutex.withLock {
+                val conversation = conversations.getById(conversationId) ?: return@withLock 0
                 if (selected) {
-                    val conversation = conversations.getById(conversationId) ?: return@withLock 0
                     require(conversation.isGroup) { "Hanya grup yang bisa dipilih untuk Penyaring BD." }
-                    dao.insertGroup(BdGroupEntity(conversationId, now))
-                    backfillLocked(conversationId, now - BACKFILL_MS, now, prefsOf(settings.current()))
+                    dao.putGroup(BdGroupEntity(conversationId, now))
+                    backfillLocked(conversationId, now - BACKFILL_MS, now, prefs())
                 } else {
                     db.withTransaction {
-                        dao.deleteGroup(conversationId)
+                        // Barisnya disimpan sebagai "dilepas", supaya "Semua grup" tidak memasukkannya lagi.
+                        dao.putGroup(BdGroupEntity(conversationId, now, excluded = true))
                         dao.deleteForConversation(conversationId)
                     }
                     0
                 }
             }
         }
+
+    /**
+     * "Semua grup": seluruh grup yang ada dipilih sekaligus dan grup baru ikut otomatis. Chat pribadi tidak pernah ikut.
+     * Saat dimatikan, grup yang sudah terpilih tetap disaring; hanya grup baru yang tidak lagi ikut otomatis.
+     */
+    suspend fun setAllGroups(enabled: Boolean, now: Long = System.currentTimeMillis()): Int = withContext(Dispatchers.IO) {
+        settings.setBdAllGroups(enabled)
+        if (!enabled) return@withContext 0
+        crypto.ensureReady()
+        val ids = dao.unselectedGroupIds(MonitoredApps.SIMULATION)
+        for (id in ids) mutex.withLock {
+            dao.putGroup(BdGroupEntity(id, now))
+            backfillLocked(id, now - BACKFILL_MS, now, prefs())
+        }
+        ids.size
+    }
+
+    /** Grup baru saat "Semua grup" menyala; grup yang pernah dilepas pengguna tetap tidak disaring. */
+    private suspend fun selectedOrAuto(conversationId: Long, now: Long): Boolean {
+        val row = dao.group(conversationId)
+        if (row != null) return !row.excluded
+        if (!settings.current().bdAllGroups) return false
+        val conversation = conversations.getById(conversationId) ?: return false
+        if (!conversation.isGroup || conversation.sourcePackage == MonitoredApps.SIMULATION) return false
+        dao.putGroup(BdGroupEntity(conversationId, now))
+        return true
+    }
 
     // =====================================================================
     // Menyaring pesan baru
@@ -258,10 +328,10 @@ class BdRepository(
     /** Dipanggil setelah notifikasi diarsipkan. Grup yang tidak dipilih langsung dilewati tanpa membaca isinya. */
     suspend fun onMessagesCaptured(conversationId: Long, messageIds: List<Long>, now: Long = System.currentTimeMillis()): Int =
         withContext(Dispatchers.IO) {
-            if (messageIds.isEmpty() || !dao.isGroupSelected(conversationId)) return@withContext 0
+            if (messageIds.isEmpty() || !selectedOrAuto(conversationId, now)) return@withContext 0
             crypto.ensureReady()
             mutex.withLock {
-                val prefs = prefsOf(settings.current())
+                val prefs = prefs()
                 val title = groupTitle(conversationId)
                 var made = 0
                 for (m in dao.messages(messageIds)) {
@@ -277,7 +347,7 @@ class BdRepository(
     suspend fun backfill(conversationId: Long, from: Long, now: Long = System.currentTimeMillis()): Int = withContext(Dispatchers.IO) {
         if (!dao.isGroupSelected(conversationId)) return@withContext 0
         crypto.ensureReady()
-        mutex.withLock { backfillLocked(conversationId, from, now, prefsOf(settings.current())) }
+        mutex.withLock { backfillLocked(conversationId, from, now, prefs()) }
     }
 
     private suspend fun backfillLocked(conversationId: Long, from: Long, now: Long, prefs: Prefs): Int {
@@ -298,10 +368,10 @@ class BdRepository(
      */
     suspend fun reconcileImport(conversationId: Long, importedChatId: Long, now: Long = System.currentTimeMillis()): BdReconcileResult? =
         withContext(Dispatchers.IO) {
-            if (!dao.isGroupSelected(conversationId)) return@withContext null
+            if (!selectedOrAuto(conversationId, now)) return@withContext null
             crypto.ensureReady()
             mutex.withLock {
-                val prefs = prefsOf(settings.current())
+                val prefs = prefs()
                 val from = now - IMPORT_WINDOW_MS
                 // Pastikan semua pesan notifikasi di rentang ini sudah disaring dulu.
                 backfillLocked(conversationId, from - MATCH_TOLERANCE_MS, now, prefs)
@@ -360,30 +430,39 @@ class BdRepository(
     }
 
     private suspend fun completeFromImport(item: BdItemEntity, payload: BdPayload, src: Source, prefs: Prefs, now: Long) {
-        val result = classify(src.text, item.messageTime, src.isMedia, prefs)
-        val decided = decide(result, item.senderKey, src.text, payload.sender, prefs)
-        val flags = (result.flags + "teks lengkap dari impor (notifikasi terpotong)" +
+        val judged = judge(src.text, item.messageTime, src.isMedia, item.senderKey, payload.sender, prefs)
+        val flags = (judged.result.flags + "teks lengkap dari impor (notifikasi terpotong)" +
             listOfNotNull("teks dilengkapi sesudah disalin — salin lagi".takeIf { item.copiedAt != null })).distinct()
-        val updated = payload.copy(
-            text = src.text.orEmpty(),
-            units = result.units, start = result.start, finish = result.finish,
-            reasons = decided.reasons, flags = flags, rule = decided.rule, writtenDate = result.writtenDate?.toString(),
-            detailFollows = result.detailFollows, titleUnit = result.titleUnit, titleKind = result.titleKind,
-            textFromImport = true, previousText = payload.text
-        )
+        val updated = payload.updatedBy(judged, suggestFor(judged, item.conversationId, item.senderKey, item.messageTime))
+            .copy(text = src.text.orEmpty(), flags = flags, textFromImport = true, previousText = payload.text)
         updateItem(
-            item.copy(
-                verdict = decided.verdict.name, status = result.status.name, job = result.job.name,
-                shiftDate = result.shiftDate.toString(), shift = result.shift.name,
-                payloadEncrypted = encryptPayload(updated), textHash = textHashOf(src.text),
-                copiedAt = null, updatedAt = now
+            item.updatedBy(judged).copy(
+                payloadEncrypted = encryptPayload(updated), textHash = textHashOf(src.text), copiedAt = null, updatedAt = now
             )
         )
     }
 
-    private data class Prefs(val words: List<String>, val prefixes: List<String>)
+    private class Prefs(val words: List<String>, val prefixes: List<String>, val lessons: BdLessonBook)
 
-    private fun prefsOf(s: AppSettings) = Prefs(s.bdProblemWords(), s.bdUnitPrefixes())
+    private suspend fun prefs(): Prefs {
+        val s: AppSettings = settings.current()
+        val prefixes = s.bdUnitPrefixes()
+        return Prefs(s.bdProblemWords(), prefixes, lessonBook(prefixes))
+    }
+
+    @Volatile
+    private var lessonCache: Pair<List<String>, BdLessonBook>? = null
+
+    private suspend fun lessonBook(prefixes: List<String>): BdLessonBook {
+        lessonCache?.let { (forPrefixes, book) -> if (forPrefixes == prefixes) return book }
+        val book = BdLessonBook(
+            dao.lessons().mapNotNull { e ->
+                crypto.decryptOrNull(e.textEncrypted, Field.BD_LESSON)?.let { BdLesson(e.id, e.isReport, it, e.createdAt, prefixes) }
+            }
+        )
+        lessonCache = prefixes to book
+        return book
+    }
 
     private class Source(val entity: ArchivedMessageEntity, val sender: String, val text: String?, val isMedia: Boolean)
 
@@ -398,20 +477,62 @@ class BdRepository(
         return Source(m, sender, text, type.isMedia)
     }
 
-    private fun classify(text: String?, sentAt: Long, isMedia: Boolean, prefs: Prefs): BdResult =
-        BdFilter.classify(BdInput(text, sentAt, zone, isMedia = isMedia, extraProblemWords = prefs.words, extraUnitPrefixes = prefs.prefixes))
+    private fun classify(text: String?, sentAt: Long, isMedia: Boolean, prefs: Prefs): BdResult = BdFilter.classify(
+        BdInput(text, sentAt, zone, isMedia = isMedia, extraProblemWords = prefs.words, extraUnitPrefixes = prefs.prefixes, lessons = prefs.lessons)
+    )
 
-    private data class Decision(val verdict: BdVerdict, val reasons: List<String>, val rule: Int)
+    /** Hasil penyaring (aturan + AI) sesudah aturan hasil belajar yang disetujui pengguna diterapkan. */
+    private class Judged(val result: BdResult, val verdict: BdVerdict, val reasons: List<String>, val rule: Int)
 
-    /** Hasil penyaring + aturan hasil belajar yang sudah disetujui pengguna (alasannya selalu ditulis). */
-    private suspend fun decide(result: BdResult, senderKey: String, text: String?, sender: String, prefs: Prefs): Decision {
+    /** Menilai satu pesan; alasan aturan pengguna selalu ditulis. */
+    private suspend fun judge(text: String?, sentAt: Long, isMedia: Boolean, senderKey: String, sender: String, prefs: Prefs): Judged {
+        val result = classify(text, sentAt, isMedia, prefs)
         val shapeHash = shapeHashOf(BdFilter.shape(text, prefs.prefixes))
-        val rule = dao.activeRule(senderKey, shapeHash) ?: return Decision(result.verdict, result.reasons, result.rule)
-        return if (rule.action == BdItem.USER_BUKAN) {
-            Decision(BdVerdict.OBROLAN, listOf("aturan Anda: pesan seperti ini dari $sender diabaikan") + result.reasons.map { "penyaring: $it" }, 0)
-        } else {
-            Decision(BdVerdict.LAPORAN, listOf("aturan Anda: pesan seperti ini dari $sender selalu laporan") + result.reasons.map { "penyaring: $it" }, 0)
+        val rule = dao.activeRule(senderKey, shapeHash) ?: return Judged(result, result.verdict, result.reasons, result.rule)
+        val ignored = rule.action == BdItem.USER_BUKAN
+        val why = if (ignored) "aturan Anda: pesan seperti ini dari $sender diabaikan" else "aturan Anda: pesan seperti ini dari $sender selalu laporan"
+        return Judged(result, if (ignored) BdVerdict.OBROLAN else BdVerdict.LAPORAN, listOf(why) + result.reasons.map { "penyaring: $it" }, 0)
+    }
+
+    private class Suggestion(val unit: String, val at: Long?, val from: String)
+
+    /**
+     * Laporan tanpa kode unit yang bisa dibaca alat: kode ditawarkan, tidak pernah diisi otomatis. Sumbernya berurutan:
+     * tulisannya sendiri ("DT.901"), nomor yang sama di grup ini 7 hari terakhir ("920 ban bocor" → DT-920 bila hanya ada
+     * satu unit bernomor itu), lalu unit terakhir dari pengirim yang sama (12 jam).
+     */
+    private suspend fun suggestFor(judged: Judged, conversationId: Long, senderKey: String, t: Long): Suggestion? {
+        val result = judged.result
+        if (judged.verdict == BdVerdict.OBROLAN || result.units.isNotEmpty()) return null
+        result.looseUnit?.let { return Suggestion(it, null, BdItem.SUGGEST_TEXT) }
+        result.numberOnly?.let { number ->
+            val hits = dao.itemsInRange(conversationId, t - NUMBER_WINDOW_MS, t)
+                .flatMap { item -> payloadOf(item).units.filter { it.code.substringAfterLast('-') == number }.map { it.code to item.messageTime } }
+            return if (hits.map { it.first }.distinct().size == 1) Suggestion(hits.first().first, hits.maxOf { it.second }, BdItem.SUGGEST_NUMBER) else null
         }
+        for (cand in dao.senderItems(conversationId, senderKey, t - SUGGEST_WINDOW_MS, t, -1)) {
+            val unit = payloadOf(cand).units.firstOrNull() ?: continue
+            return Suggestion(unit.code, cand.messageTime, BdItem.SUGGEST_HISTORY)
+        }
+        return null
+    }
+
+    /** Hasil penilaian baru di atas isi lama (teks, pengirim, dan catatannya dipertahankan). */
+    private fun BdPayload.updatedBy(judged: Judged, suggestion: Suggestion?): BdPayload {
+        val r = judged.result
+        return copy(
+            units = r.units, start = r.start, finish = r.finish, reasons = judged.reasons, flags = r.flags, rule = judged.rule,
+            writtenDate = r.writtenDate?.toString(), detailFollows = r.detailFollows, titleUnit = r.titleUnit, titleKind = r.titleKind,
+            intent = r.intent?.name, confidence = r.confidence,
+            suggestedUnit = suggestion?.unit, suggestedAt = suggestion?.at, suggestedFrom = suggestion?.from
+        )
+    }
+
+    private fun BdItemEntity.updatedBy(judged: Judged): BdItemEntity {
+        val r = judged.result
+        return copy(
+            verdict = judged.verdict.name, status = r.status.name, job = r.job.name, shiftDate = r.shiftDate.toString(), shift = r.shift.name
+        )
     }
 
     /** Menyaring satu pesan; null bila sudah pernah disaring atau hanya memperbarui laporan lama (pesan diedit). */
@@ -431,9 +552,9 @@ class BdRepository(
             }
         }
 
-        val result = classify(src.text, t, src.isMedia, prefs)
         val senderKey = senderKeyOf(src.sender)
-        val decided = decide(result, senderKey, src.text, src.sender, prefs)
+        val decided = judge(src.text, t, src.isMedia, senderKey, src.sender, prefs)
+        val result = decided.result
         val key = BdFilter.matchKey(src.text)
         val notes = ArrayList<String>()
         val flags = ArrayList(result.flags)
@@ -459,17 +580,7 @@ class BdRepository(
             }
         }
 
-        // Tanpa kode unit: saran unit terakhir dari pengirim yang sama di grup ini (12 jam), tidak diisi otomatis.
-        var suggested: String? = null
-        var suggestedAt: Long? = null
-        if (decided.verdict == BdVerdict.CEK && result.units.isEmpty()) {
-            for (cand in dao.senderItems(conversationId, senderKey, t - SUGGEST_WINDOW_MS, t, -1)) {
-                val unit = payloadOf(cand).units.firstOrNull() ?: continue
-                suggested = unit.code
-                suggestedAt = cand.messageTime
-                break
-            }
-        }
+        val suggestion = suggestFor(decided, conversationId, senderKey, t)
 
         val payload = BdPayload(
             text = src.text.orEmpty(),
@@ -487,9 +598,12 @@ class BdRepository(
             titleUnit = result.titleUnit,
             titleKind = result.titleKind,
             isMedia = src.isMedia,
-            suggestedUnit = suggested,
-            suggestedAt = suggestedAt,
-            fromImport = fromImport
+            suggestedUnit = suggestion?.unit,
+            suggestedAt = suggestion?.at,
+            suggestedFrom = suggestion?.from,
+            fromImport = fromImport,
+            intent = result.intent?.name,
+            confidence = result.confidence
         )
         val entity = BdItemEntity(
             conversationId = conversationId,
@@ -524,23 +638,18 @@ class BdRepository(
             updateItem(existing.copy(messageId = src.entity.id, edited = true, updatedAt = now))
             return
         }
-        val result = classify(newText, existing.messageTime, src.isMedia, prefs)
-        val decided = decide(result, existing.senderKey, newText, old.sender, prefs)
-        val flags = (result.flags + listOfNotNull(
+        val judged = judge(newText, existing.messageTime, src.isMedia, existing.senderKey, old.sender, prefs)
+        val flags = (judged.result.flags + listOfNotNull(
             "dari impor (tidak tertangkap notifikasi)".takeIf { old.fromImport },
             "diedit sesudah disalin — salin lagi versi baru".takeIf { existing.copiedAt != null }
         )).distinct()
-        val updated = old.copy(
-            text = newText, units = result.units, start = result.start, finish = result.finish,
-            reasons = decided.reasons, flags = flags, rule = decided.rule, writtenDate = result.writtenDate?.toString(),
-            detailFollows = result.detailFollows, titleUnit = result.titleUnit, titleKind = result.titleKind,
-            previousText = old.text, isMedia = src.isMedia
-        )
+        val updated = old.updatedBy(judged, suggestFor(judged, existing.conversationId, existing.senderKey, existing.messageTime))
+            .copy(text = newText, flags = flags, previousText = old.text, isMedia = src.isMedia)
+        // Laporan yang tadinya dihapus pengguna, lalu isinya diperbaiki pengirim, dinilai lagi dari awal.
+        val keepVerdict = existing.userVerdict.takeUnless { it == BdItem.USER_HAPUS || it == BdItem.USER_BUKAN }
         updateItem(
-            existing.copy(
-                messageId = src.entity.id,
-                verdict = decided.verdict.name, status = result.status.name, job = result.job.name,
-                shiftDate = result.shiftDate.toString(), shift = result.shift.name,
+            existing.updatedBy(judged).copy(
+                messageId = src.entity.id, userVerdict = keepVerdict,
                 payloadEncrypted = encryptPayload(updated), textHash = textHashOf(newText),
                 edited = true, copiedAt = null, updatedAt = now
             )
@@ -550,32 +659,55 @@ class BdRepository(
     /** Menyaring ulang laporan yang belum diputuskan & belum disalin (setelah kata/awalan/aturan berubah). */
     suspend fun reclassifyRecent(now: Long = System.currentTimeMillis()): Int = withContext(Dispatchers.IO) {
         crypto.ensureReady()
-        mutex.withLock {
-            val prefs = prefsOf(settings.current())
-            var changed = 0
-            for (item in dao.reclassifiable(now - RECLASSIFY_MS)) {
-                val old = payloadOf(item)
-                if (old.decryptFailed) continue
-                val result = classify(old.text, item.messageTime, old.isMedia, prefs)
-                val decided = decide(result, item.senderKey, old.text, old.sender, prefs)
-                val keep = old.flags.filter { it.startsWith("dari impor") || it.startsWith("teks lengkap") }
-                val updated = old.copy(
-                    units = result.units, start = result.start, finish = result.finish, reasons = decided.reasons,
-                    flags = (result.flags + keep).distinct(), rule = decided.rule, writtenDate = result.writtenDate?.toString(),
-                    detailFollows = result.detailFollows, titleUnit = result.titleUnit, titleKind = result.titleKind
-                )
-                if (updated == old && decided.verdict.name == item.verdict) continue
-                updateItem(
-                    item.copy(
-                        verdict = decided.verdict.name, status = result.status.name, job = result.job.name,
-                        shiftDate = result.shiftDate.toString(), shift = result.shift.name,
-                        payloadEncrypted = encryptPayload(updated), updatedAt = now
-                    )
-                )
-                changed++
+        mutex.withLock { rejudgeLocked(now, RECLASSIFY_MS).size }
+    }
+
+    /**
+     * Sesudah aplikasi diperbarui dengan AI yang lebih baru, laporan 3 hari terakhir yang belum diputuskan dan belum
+     * disalin dinilai ulang sekali. Yang berubah tetap terlihat (di Laporan BD atau di Disaring) beserta alasannya.
+     */
+    suspend fun upgradeEngine(now: Long = System.currentTimeMillis()): Int = withContext(Dispatchers.IO) {
+        if (settings.current().bdEngineVersion >= BdBrain.VERSION) return@withContext 0
+        crypto.ensureReady()
+        val changed = mutex.withLock { rejudgeLocked(now, CHAT_KEEP_MS).size }
+        settings.setBdEngineVersion(BdBrain.VERSION)
+        changed
+    }
+
+    private class Rejudged(val id: Long, val before: String, val after: String)
+
+    /** Bila [like] diisi (setelah satu koreksi), hanya pesan yang mirip atau yang ada di [ids] yang dinilai ulang, supaya cepat. */
+    private suspend fun rejudgeLocked(now: Long, window: Long, like: BdLesson? = null, ids: Set<Long> = emptySet()): List<Rejudged> {
+        val prefs = prefs()
+        val likeBag = like?.let { BdLikeness.bag(BdFeatures.prepare(it.text, prefs.prefixes)) }
+        val changed = ArrayList<Rejudged>()
+        for (item in dao.reclassifiable(now - window)) {
+            val old = payloadOf(item)
+            if (old.decryptFailed) continue
+            if (likeBag != null && item.id !in ids &&
+                BdLikeness.similarity(BdLikeness.bag(BdFeatures.prepare(old.text, prefs.prefixes)), likeBag) < BdLikeness.SIMILAR
+            ) continue
+            val judged = judge(old.text, item.messageTime, old.isMedia, item.senderKey, old.sender, prefs)
+            val keep = old.flags.filter { it.startsWith("dari impor") || it.startsWith("teks lengkap") }
+            val updated = old.updatedBy(judged, suggestFor(judged, item.conversationId, item.senderKey, item.messageTime))
+                .let { it.copy(flags = (it.flags + keep).distinct()) }
+            if (updated == old && judged.verdict.name == item.verdict) continue
+            // Pesan yang tadinya disaring lalu masuk sebagai laporan: gabungkan dengan laporan berteks sama bila sudah ada.
+            val twin = if (item.verdict != BdVerdict.OBROLAN.name || judged.verdict == BdVerdict.OBROLAN) null
+            else BdFilter.matchKey(old.text).takeIf { it.isNotEmpty() }?.let { key ->
+                val w = BdMerge.windowFor(key)
+                dao.sameTextItem(textHashOf(old.text), item.messageTime - w, item.messageTime + w)?.id?.takeIf { it != item.id }
             }
-            changed
+            updateItem(item.updatedBy(judged).copy(payloadEncrypted = encryptPayload(updated), mergedInto = twin ?: item.mergedInto, updatedAt = now))
+            if (judged.verdict.name != item.verdict) changed += Rejudged(item.id, item.verdict, judged.verdict.name)
         }
+        return changed
+    }
+
+    /** "Coba AI": menilai satu teks dengan aturan, AI, dan pelajaran yang sama seperti pesan sungguhan; tidak disimpan. */
+    suspend fun tryText(text: String, now: Long = System.currentTimeMillis()): BdResult = withContext(Dispatchers.Default) {
+        crypto.ensureReady()
+        classify(text, now, isMedia = false, prefs = prefs())
     }
 
     // =====================================================================
@@ -583,45 +715,115 @@ class BdRepository(
     // =====================================================================
 
     /**
-     * "Ini laporan" (LAPORAN), "Bukan laporan" (BUKAN), atau null (kembalikan ke hasil penyaring).
-     * Setiap koreksi dicatat; setelah 3 koreksi serupa dari pengirim yang sama, aturan DITAWARKAN (tidak langsung berlaku).
+     * "Ini laporan" (LAPORAN), "Bukan laporan" (BUKAN), "Laporannya salah" (HAPUS), atau null (kembalikan ke hasil penyaring).
+     * LAPORAN dan BUKAN menjadi pelajaran bagi AI, dan pesan serupa yang belum diputuskan langsung dinilai ulang.
+     * Setelah 3 koreksi serupa dari pengirim yang sama, aturan per pengirim DITAWARKAN (tidak langsung berlaku).
+     * Hasil: jumlah pesan serupa yang ikut berubah.
      */
-    suspend fun setUserVerdict(itemId: Long, verdict: String?, now: Long = System.currentTimeMillis()): Unit = withContext(Dispatchers.IO) {
-        require(verdict == null || verdict == BdItem.USER_LAPORAN || verdict == BdItem.USER_BUKAN)
+    suspend fun setUserVerdict(itemId: Long, verdict: String?, now: Long = System.currentTimeMillis()): Int = withContext(Dispatchers.IO) {
+        require(verdict == null || verdict in USER_VERDICTS)
+        crypto.ensureReady()
+        mutex.withLock { setVerdictLocked(itemId, verdict, now).size }
+    }
+
+    /** Hasil: id pesan lain yang ikut berubah. */
+    private suspend fun setVerdictLocked(itemId: Long, verdict: String?, now: Long): List<Long> {
+        val item = dao.item(itemId) ?: return emptyList()
+        if (item.userVerdict == verdict) return emptyList()
+        val payload = payloadOf(item)
+        dao.setUserVerdict(itemId, verdict, now)
+        if (payload.decryptFailed) return emptyList()
+        // Koreksi lama ditarik dulu, supaya hitungan dan pelajarannya tidak tertinggal.
+        val undone = isCorrection(item.verdict, item.userVerdict)
+        if (undone) countCorrection(item, payload, item.userVerdict!!, -1, now)
+        val corrected = isCorrection(item.verdict, verdict)
+        if (corrected) countCorrection(item, payload, verdict!!, +1, now)
+        if (!undone && !corrected) return emptyList()
+
+        val hash = textHashOf(payload.text)
+        val lesson = BdLesson(0, verdict == BdItem.USER_LAPORAN, payload.text.take(LESSON_CHARS), now)
+        if (corrected) {
+            dao.putLesson(BdLessonEntity(textHash = hash, isReport = lesson.isReport, textEncrypted = crypto.encrypt(lesson.text, Field.BD_LESSON), createdAt = now))
+            dao.trimLessons(MAX_LESSONS)
+        } else {
+            dao.deleteLessonByText(hash)
+        }
+        lessonCache = null
+        return rejudgeLocked(now, RECLASSIFY_MS, like = lesson).map { it.id }.filter { it != itemId }
+    }
+
+    private fun isCorrection(engine: String, user: String?): Boolean =
+        (user == BdItem.USER_LAPORAN && engine != BdVerdict.LAPORAN.name) || (user == BdItem.USER_BUKAN && engine != BdVerdict.OBROLAN.name)
+
+    /** Hitungan untuk tawaran aturan per pengirim (9.9). */
+    private suspend fun countCorrection(item: BdItemEntity, payload: BdPayload, action: String, delta: Int, now: Long) {
+        val shape = BdFilter.shape(payload.text, prefs().prefixes)
+        if (shape.isBlank()) return
+        val shapeHash = shapeHashOf(shape)
+        val existing = dao.rule(item.senderKey, shapeHash, action)
+        if (existing == null) {
+            if (delta <= 0) return
+            dao.insertRule(
+                BdRuleEntity(
+                    senderKey = item.senderKey, shapeHash = shapeHash, action = action, state = RULE_COUNTING, corrections = 1,
+                    senderEncrypted = crypto.encrypt(payload.sender, Field.BD_RULE),
+                    shapeEncrypted = crypto.encrypt(shape, Field.BD_RULE),
+                    exampleEncrypted = crypto.encrypt(payload.text.take(300), Field.BD_RULE),
+                    createdAt = now, updatedAt = now
+                )
+            )
+            return
+        }
+        val count = (existing.corrections + delta).coerceAtLeast(0)
+        val state = when {
+            existing.state == RULE_COUNTING && count >= RULE_THRESHOLD -> RULE_SUGGESTED
+            existing.state == RULE_SUGGESTED && count < RULE_THRESHOLD -> RULE_COUNTING
+            else -> existing.state
+        }
+        dao.updateRule(
+            existing.copy(
+                corrections = count, state = state,
+                exampleEncrypted = if (delta > 0) crypto.encrypt(payload.text.take(300), Field.BD_RULE) else existing.exampleEncrypted, updatedAt = now
+            )
+        )
+    }
+
+    /** Menghapus laporan dari Laporan BD ([wrongReport] = laporannya salah; selain itu "bukan laporan" dan AI belajar). */
+    suspend fun delete(itemIds: Collection<Long>, wrongReport: Boolean, now: Long = System.currentTimeMillis()): BdUndo = withContext(Dispatchers.IO) {
         crypto.ensureReady()
         mutex.withLock {
-            val item = dao.item(itemId) ?: return@withLock
-            dao.setUserVerdict(itemId, verdict, now)
-            if (verdict == null) return@withLock
-            val isCorrection = (verdict == BdItem.USER_LAPORAN && item.verdict != BdVerdict.LAPORAN.name) ||
-                (verdict == BdItem.USER_BUKAN && item.verdict != BdVerdict.OBROLAN.name)
-            if (!isCorrection) return@withLock
-            val payload = payloadOf(item)
-            if (payload.decryptFailed) return@withLock
-            val shape = BdFilter.shape(payload.text, prefsOf(settings.current()).prefixes)
-            if (shape.isBlank()) return@withLock
-            val shapeHash = shapeHashOf(shape)
-            val existing = dao.rule(item.senderKey, shapeHash, verdict)
-            if (existing == null) {
-                dao.insertRule(
-                    BdRuleEntity(
-                        senderKey = item.senderKey, shapeHash = shapeHash, action = verdict, state = RULE_COUNTING, corrections = 1,
-                        senderEncrypted = crypto.encrypt(payload.sender, Field.BD_RULE),
-                        shapeEncrypted = crypto.encrypt(shape, Field.BD_RULE),
-                        exampleEncrypted = crypto.encrypt(payload.text.take(300), Field.BD_RULE),
-                        createdAt = now, updatedAt = now
-                    )
-                )
-            } else {
-                val count = existing.corrections + 1
-                val state = if (existing.state == RULE_COUNTING && count >= RULE_THRESHOLD) RULE_SUGGESTED else existing.state
-                dao.updateRule(
-                    existing.copy(
-                        corrections = count, state = state,
-                        exampleEncrypted = crypto.encrypt(payload.text.take(300), Field.BD_RULE), updatedAt = now
-                    )
-                )
-            }
+            val previous = LinkedHashMap<Long, String?>()
+            for (id in itemIds) dao.item(id)?.let { previous[id] = it.userVerdict }
+            val hidden = HashSet<Long>()
+            for (id in previous.keys) hidden += setVerdictLocked(id, if (wrongReport) BdItem.USER_HAPUS else BdItem.USER_BUKAN, now)
+            BdUndo(previous, (hidden - previous.keys).size)
+        }
+    }
+
+    /** "Urungkan": keputusan sebelumnya dan pelajaran AI dikembalikan. */
+    suspend fun undo(undo: BdUndo, now: Long = System.currentTimeMillis()): Unit = withContext(Dispatchers.IO) {
+        crypto.ensureReady()
+        mutex.withLock {
+            for ((id, verdict) in undo.previous) setVerdictLocked(id, verdict, now)
+            // Saat menghapus beberapa pesan serupa, yang belakangan sudah ikut disaring lebih dulu; nilai ulang semuanya.
+            rejudgeLocked(now, RECLASSIFY_MS, like = BdLesson(0, false, "", now), ids = undo.previous.keys)
+        }
+    }
+
+    // ------------------------------------------------------------------ pelajaran AI
+
+    fun observeLessons(): Flow<List<BdLessonView>> = dao.observeLessons().map { rows ->
+        crypto.ensureReady()
+        rows.map { BdLessonView(it.id, it.isReport, crypto.decryptOrNull(it.textEncrypted, Field.BD_LESSON) ?: ArchiveRepository.UNREADABLE, it.createdAt) }
+    }.flowOn(Dispatchers.Default)
+
+    /** Melupakan satu pelajaran, atau semuanya bila [id] null; pesan yang belum diputuskan dinilai ulang. */
+    suspend fun forgetLesson(id: Long?, now: Long = System.currentTimeMillis()): Int = withContext(Dispatchers.IO) {
+        crypto.ensureReady()
+        mutex.withLock {
+            if (id == null) dao.deleteAllLessons() else dao.deleteLesson(id)
+            lessonCache = null
+            rejudgeLocked(now, RECLASSIFY_MS).size
         }
     }
 
@@ -705,27 +907,25 @@ class BdRepository(
         dao.observeBox(now - BOX_COPIED_WINDOW_MS),
         dao.observeMerged(now - MERGED_WINDOW_MS),
         dao.observeRules(),
-        dao.observeGroupCount(),
-        settings.settings.map { it.bdUnitPrefixes() }.distinctUntilChanged()
-    ) { rows, merged, rules, groups, prefixes ->
+        dao.observeGroupCount()
+    ) { rows, merged, rules, groups ->
         crypto.ensureReady()
-        val items = toItems(rows, merged, prefixes)
+        val items = toItems(rows, merged)
         buildBox(items, rules.filter { it.state == RULE_SUGGESTED }.map { it.toView() }, groups, System.currentTimeMillis())
     }.flowOn(Dispatchers.Default)
 
     fun observeFiltered(now: Long = System.currentTimeMillis()): Flow<List<BdItem>> = combine(
         dao.observeFiltered(now - CHAT_KEEP_MS, FILTERED_LIMIT),
-        dao.observeMerged(now - MERGED_WINDOW_MS),
-        settings.settings.map { it.bdUnitPrefixes() }.distinctUntilChanged()
-    ) { rows, merged, prefixes ->
+        dao.observeMerged(now - MERGED_WINDOW_MS)
+    ) { rows, merged ->
         crypto.ensureReady()
-        toItems(rows, merged, prefixes)
+        toItems(rows, merged)
     }.flowOn(Dispatchers.Default)
 
     /** Isi Kotak saat ini (untuk salin & pengingat). */
     suspend fun loadBox(now: Long = System.currentTimeMillis()): List<BdItem> = withContext(Dispatchers.IO) {
         crypto.ensureReady()
-        toItems(dao.box(now - BOX_COPIED_WINDOW_MS), dao.merged(now - MERGED_WINDOW_MS), settings.current().bdUnitPrefixes())
+        toItems(dao.box(now - BOX_COPIED_WINDOW_MS), dao.merged(now - MERGED_WINDOW_MS))
     }
 
     suspend fun reminderCounts(now: Long = System.currentTimeMillis()): BdReminderCounts {
@@ -737,12 +937,12 @@ class BdRepository(
         )
     }
 
-    private fun toItems(rows: List<BdItemRow>, merged: List<BdMergedRow>, prefixes: List<String>): List<BdItem> {
+    private fun toItems(rows: List<BdItemRow>, merged: List<BdMergedRow>): List<BdItem> {
         val children = merged.groupBy { it.mergedInto }
-        return rows.map { row -> toItem(row, children[row.item.id].orEmpty(), prefixes) }
+        return rows.map { row -> toItem(row, children[row.item.id].orEmpty()) }
     }
 
-    private fun toItem(row: BdItemRow, children: List<BdMergedRow>, prefixes: List<String>): BdItem {
+    private fun toItem(row: BdItemRow, children: List<BdMergedRow>): BdItem {
         val e = row.item
         val p = payloadOf(e)
         val groupTitle = crypto.decryptOrNull(row.groupTitleEncrypted, Field.CONVERSATION_TITLE) ?: p.group
@@ -759,12 +959,8 @@ class BdRepository(
         val resent = sameText.filter { it.conversationId == e.conversationId }.map { it.messageTime }
         val photos = children.count { it.textHash != e.textHash }
         val userVerdict = e.userVerdict
-        val copy = if (p.decryptFailed) BdCopy.Adjusted("", emptyList()) else BdCopy.adjust(
-            p.text,
-            confirmedReport = userVerdict == BdItem.USER_LAPORAN,
-            prefixUnit = p.chosenUnit.takeIf { p.units.isEmpty() },
-            extraUnitPrefixes = prefixes
-        )
+        val copy = if (p.decryptFailed) BdCopy.Adjusted("", emptyList())
+        else BdCopy.adjust(p.text, prefixUnit = p.chosenUnit.takeIf { p.units.isEmpty() })
         return BdItem(
             id = e.id,
             conversationId = e.conversationId,
@@ -800,7 +996,10 @@ class BdRepository(
             absorbedPhotos = photos,
             suggestedUnit = p.suggestedUnit,
             suggestedAt = p.suggestedAt,
+            suggestedFrom = p.suggestedFrom,
             chosenUnit = p.chosenUnit,
+            intent = BdIntent.fromName(p.intent),
+            confidence = p.confidence,
             copyPreview = copy,
             decryptFailed = p.decryptFailed
         )
@@ -820,9 +1019,11 @@ class BdRepository(
                 )
             }
             .filter { it.check.isNotEmpty() || it.pending.isNotEmpty() || it.copied.isNotEmpty() }
+        val pending = items.filter { it.copiedAt == null && it.readyToCopy }
         return BdBox(
             groups = shiftGroups,
-            pendingCount = items.count { it.copiedAt == null && it.readyToCopy },
+            pendingCount = pending.size,
+            counts = BdCategory.entries.associateWith { c -> pending.count { c in it.categories } },
             checkCount = items.count { it.needsCheck },
             selectedGroups = groups,
             openUnits = openUnits(items, now),
@@ -905,7 +1106,7 @@ class BdRepository(
     private fun payloadOf(entity: BdItemEntity): BdPayload {
         payloadCache[entity.id]?.let { (stamp, p) -> if (stamp == entity.updatedAt) return p }
         val json = crypto.decryptOrNull(entity.payloadEncrypted, Field.BD_PAYLOAD)
-        val payload = json?.let { runCatching { BdPayloadCodec.decode(it) }.getOrNull() } ?: BdPayload.unreadable()
+        val payload = json?.let { runCatching { BdPayloadCodec.decode(it, BdJob.fromName(entity.job)) }.getOrNull() } ?: BdPayload.unreadable()
         if (entity.id != 0L && !payload.decryptFailed) payloadCache[entity.id] = entity.updatedAt to payload
         return payload
     }
@@ -916,12 +1117,16 @@ class BdRepository(
         const val IMPORT_WINDOW_MS = 2 * DAY_MS
         const val MATCH_TOLERANCE_MS = 2 * 60_000L
         const val SUGGEST_WINDOW_MS = 12 * 60 * 60_000L
+        const val NUMBER_WINDOW_MS = 7 * DAY_MS
         const val RECLASSIFY_MS = 2 * DAY_MS
         const val BOX_COPIED_WINDOW_MS = 2 * DAY_MS
         const val MERGED_WINDOW_MS = 32 * DAY_MS
         const val CHAT_KEEP_MS = 3 * DAY_MS
         const val UNCOPIED_KEEP_MS = 30 * DAY_MS
         const val FILTERED_LIMIT = 400
+        const val MAX_LESSONS = 300
+        const val LESSON_CHARS = 600
+        private val USER_VERDICTS = setOf(BdItem.USER_LAPORAN, BdItem.USER_BUKAN, BdItem.USER_HAPUS)
         const val RULE_THRESHOLD = 3
         const val RULE_COUNTING = "COUNTING"
         const val RULE_SUGGESTED = "SUGGESTED"
@@ -953,7 +1158,11 @@ data class BdPayload(
     val fromImport: Boolean = false,
     val textFromImport: Boolean = false,
     val previousText: String? = null,
-    val decryptFailed: Boolean = false
+    val decryptFailed: Boolean = false,
+    val suggestedFrom: String? = null,
+    /** Nama BdIntent dan keyakinan AI. */
+    val intent: String? = null,
+    val confidence: Int? = null
 ) {
     companion object {
         fun unreadable() = BdPayload(
@@ -978,6 +1187,7 @@ object BdPayloadCodec {
                     put("status", u.status.name)
                     putOpt("start", u.start)
                     putOpt("finish", u.finish)
+                    put("job", u.job.name)
                 })
             }
         })
@@ -998,9 +1208,13 @@ object BdPayloadCodec {
         put("fromImport", p.fromImport)
         put("textFromImport", p.textFromImport)
         putOpt("previousText", p.previousText)
+        putOpt("suggestedFrom", p.suggestedFrom)
+        putOpt("intent", p.intent)
+        putOpt("confidence", p.confidence)
     }.toString()
 
-    fun decode(json: String): BdPayload {
+    /** [fallbackJob]: laporan dari versi 1.2.0 belum menyimpan jenis pekerjaan per unit; dipakai jenis laporannya. */
+    fun decode(json: String, fallbackJob: BdJob = BdJob.BREAKDOWN): BdPayload {
         val o = JSONObject(json)
         fun str(name: String): String? = if (o.has(name) && !o.isNull(name)) o.getString(name) else null
         fun list(name: String): List<String> {
@@ -1015,7 +1229,8 @@ object BdPayloadCodec {
                 raw = u.optString("raw", u.getString("code")),
                 status = BdStatus.fromName(u.optString("status")) ?: BdStatus.BELUM_TERTULIS,
                 start = if (u.has("start") && !u.isNull("start")) u.getString("start") else null,
-                finish = if (u.has("finish") && !u.isNull("finish")) u.getString("finish") else null
+                finish = if (u.has("finish") && !u.isNull("finish")) u.getString("finish") else null,
+                job = if (u.has("job")) BdJob.fromName(u.getString("job")) else fallbackJob
             )
         }
         return BdPayload(
@@ -1039,7 +1254,10 @@ object BdPayloadCodec {
             chosenUnit = str("chosenUnit"),
             fromImport = o.optBoolean("fromImport"),
             textFromImport = o.optBoolean("textFromImport"),
-            previousText = str("previousText")
+            previousText = str("previousText"),
+            suggestedFrom = str("suggestedFrom"),
+            intent = str("intent"),
+            confidence = if (o.has("confidence") && !o.isNull("confidence")) o.getInt("confidence") else null
         )
     }
 }

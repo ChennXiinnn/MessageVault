@@ -21,14 +21,16 @@ import androidx.room.RoomDatabase
         ActivityEventEntity::class,
         BdGroupEntity::class,
         BdItemEntity::class,
-        BdRuleEntity::class
+        BdRuleEntity::class,
+        BdLessonEntity::class
     ],
     version = AppDatabase.VERSION,
     exportSchema = true,
     // v1 -> v2: kolom is_view_once + tabel Status, Media, aktivitas.
     // v2 -> v3: tabel Penyaring BD (bd_groups, bd_items, bd_rules) — hanya tabel baru, data lama tidak disentuh.
+    // v3 -> v4: kolom bd_groups.excluded (bawaan 0) + tabel bd_lessons — hanya penambahan.
     // Dibangkitkan Room dari app/schemas/.../N.json; diuji di AnalyticsInstrumentedTest & BdInstrumentedTest.
-    autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3)]
+    autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3), AutoMigration(from = 3, to = 4)]
 )
 abstract class AppDatabase : RoomDatabase() {
     abstract fun conversationDao(): ConversationDao
@@ -43,7 +45,7 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun bdDao(): BdDao
 
     companion object {
-        const val VERSION = 3
+        const val VERSION = 4
         const val NAME = "messagevault.db"
 
         fun build(context: Context): AppDatabase {

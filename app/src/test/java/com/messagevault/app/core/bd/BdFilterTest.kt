@@ -11,7 +11,7 @@ import java.time.ZonedDateTime
 
 /**
  * 26 contoh uji dari "Panduan Integrasi Aplikasi Base Control" bagian 9.10 (jam kirim WITA, tahun 2026),
- * ditambah format 6.1–6.5 persis seperti di dokumen.
+ * ditambah format 6.1–6.5 persis seperti di dokumen. Teks salinan selalu sama dengan pesan aslinya (9.7, 23/12).
  */
 class BdFilterTest {
     private val zone: ZoneId = ZoneId.of("Asia/Makassar")
@@ -145,9 +145,8 @@ class BdFilterTest {
         val r = c(text, at(3, 12, 9, 0))
         assertEquals(BdVerdict.LAPORAN, r.verdict)
         assertEquals(BdStatus.BD, r.status)
-        val adj = BdCopy.adjust(text, confirmedReport = false)
-        assertEquals("DT 901 Dedi BD rem blong jam 08.15", adj.text)
-        assertTrue(adj.adjustments.any { it.contains("@") })
+        assertEquals("08.15", r.start)
+        assertEquals(BdCopy.Adjusted(text, emptyList()), BdCopy.adjust(text))
     }
 
     // ---------------------------------------------------------------- contoh 17–22 (format)
@@ -219,14 +218,13 @@ class BdFilterTest {
         assertEquals(BdStatus.BD, r.status)
         assertEquals("DT-901", r.units.single().code)
         assertEquals("08.15", r.start)
-        assertEquals("Laporan BD\nDT 901 rem blong jam 08.15", BdCopy.adjust(text, confirmedReport = false).text)
+        assertEquals(text, BdCopy.adjust(text).text)
     }
 
     @Test fun contoh24_pertanyaanBerisiMasalah() {
         val text = "DT 901 BD rem blong, bisa ditangani?"
         assertEquals(BdVerdict.CEK, c(text, at(3, 12, 8, 20)).verdict)
-        assertEquals("DT 901 BD rem blong, bisa ditangani", BdCopy.adjust(text, confirmedReport = true).text)
-        assertEquals(text, BdCopy.adjust(text, confirmedReport = false).text)
+        assertEquals(text, BdCopy.adjust(text).text)
     }
 
     @Test fun contoh25_atDiAkhir() {
@@ -235,7 +233,7 @@ class BdFilterTest {
         assertEquals(BdVerdict.LAPORAN, r.verdict)
         assertEquals(BdStatus.BD, r.status)
         assertEquals("DT-901", r.units.single().code)
-        assertEquals("DT 901 rem blong Dedi tolong dicek", BdCopy.adjust(text, confirmedReport = false).text)
+        assertEquals(text, BdCopy.adjust(text).text)
     }
 
     @Test fun contoh26_siapOperasiTanpaUnit() {
@@ -282,7 +280,7 @@ class BdCopyTest {
     }
 
     @Test fun kodeUnitDariSaranDitambahkanDiDepan() {
-        val adj = BdCopy.adjust("Unit sudah ready ya pak", confirmedReport = true, prefixUnit = "DT-901")
+        val adj = BdCopy.adjust("Unit sudah ready ya pak", prefixUnit = "DT-901")
         assertEquals("DT-901 Unit sudah ready ya pak", adj.text)
         assertEquals(1, adj.adjustments.size)
     }
@@ -313,11 +311,10 @@ class BdExtraTest {
     }
 
     @Test fun kataMasalahTambahanPengguna() {
-        assertEquals(BdVerdict.CEK, BdFilter.classify(BdInput("DT 901 ngadat di tanjakan", at(3, 9, 0), zone)).verdict)
-        assertEquals(
-            BdVerdict.LAPORAN,
-            BdFilter.classify(BdInput("DT 901 ngadat di tanjakan", at(3, 9, 0), zone, extraProblemWords = listOf("ngadat"))).verdict
-        )
+        val text = "DT 901 ngadat di tanjakan"
+        assertEquals(BdVerdict.CEK, BdFilter.classify(BdInput(text, at(3, 9, 0), zone, useAi = false)).verdict)
+        assertEquals(BdVerdict.LAPORAN, BdFilter.classify(BdInput(text, at(3, 9, 0), zone, extraProblemWords = listOf("ngadat"), useAi = false)).verdict)
+        assertEquals(BdVerdict.LAPORAN, BdFilter.classify(BdInput(text, at(3, 9, 0), zone, extraProblemWords = listOf("ngadat"))).verdict)
     }
 
     @Test fun serviceTruckBukanPekerjaanService() {

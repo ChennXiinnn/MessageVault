@@ -49,6 +49,8 @@ class SettingsRepository(context: Context) {
         val BD_PREFIXES = stringPreferencesKey("bd_extra_unit_prefixes")
         val BD_REMINDERS = booleanPreferencesKey("bd_reminders_enabled")
         val BD_COPIED_DAYS = intPreferencesKey("bd_copied_retention_days")
+        val BD_ALL_GROUPS = booleanPreferencesKey("bd_all_groups")
+        val BD_ENGINE = intPreferencesKey("bd_engine_version")
     }
 
     val settings: Flow<AppSettings> = store.data
@@ -81,7 +83,9 @@ class SettingsRepository(context: Context) {
                 bdExtraProblemWords = p[Keys.BD_WORDS] ?: defaults.bdExtraProblemWords,
                 bdExtraUnitPrefixes = p[Keys.BD_PREFIXES] ?: defaults.bdExtraUnitPrefixes,
                 bdRemindersEnabled = p[Keys.BD_REMINDERS] ?: defaults.bdRemindersEnabled,
-                bdCopiedRetentionDays = p[Keys.BD_COPIED_DAYS] ?: defaults.bdCopiedRetentionDays
+                bdCopiedRetentionDays = p[Keys.BD_COPIED_DAYS] ?: defaults.bdCopiedRetentionDays,
+                bdAllGroups = p[Keys.BD_ALL_GROUPS] ?: defaults.bdAllGroups,
+                bdEngineVersion = p[Keys.BD_ENGINE] ?: defaults.bdEngineVersion
             )
         }
 
@@ -114,6 +118,8 @@ class SettingsRepository(context: Context) {
     suspend fun setBdExtraUnitPrefixes(value: String) = edit { it[Keys.BD_PREFIXES] = splitList(value).joinToString(", ") }
     suspend fun setBdReminders(value: Boolean) = edit { it[Keys.BD_REMINDERS] = value }
     suspend fun setBdCopiedRetentionDays(value: Int) = edit { it[Keys.BD_COPIED_DAYS] = value }
+    suspend fun setBdAllGroups(value: Boolean) = edit { it[Keys.BD_ALL_GROUPS] = value }
+    suspend fun setBdEngineVersion(value: Int) = edit { it[Keys.BD_ENGINE] = value }
 
     suspend fun setAppLockEnabled(value: Boolean) = edit {
         it[Keys.LOCK] = value

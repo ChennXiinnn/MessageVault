@@ -41,24 +41,30 @@ data class BdMergedRow(
 interface BdDao {
     // ------------------------------------------------------------------ grup terpilih
 
-    @Insert(onConflict = OnConflictStrategy.IGNORE)
-    suspend fun insertGroup(entity: BdGroupEntity): Long
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun putGroup(entity: BdGroupEntity)
 
-    @Query("DELETE FROM bd_groups WHERE conversation_id = :conversationId")
-    suspend fun deleteGroup(conversationId: Long): Int
+    /** Baris pilihan grup ini: null = belum pernah dipilih; excluded = dilepas pengguna. */
+    @Query("SELECT * FROM bd_groups WHERE conversation_id = :conversationId")
+    suspend fun group(conversationId: Long): BdGroupEntity?
 
-    @Query("SELECT EXISTS(SELECT 1 FROM bd_groups WHERE conversation_id = :conversationId)")
+    @Query("SELECT EXISTS(SELECT 1 FROM bd_groups WHERE conversation_id = :conversationId AND excluded = 0)")
     suspend fun isGroupSelected(conversationId: Long): Boolean
 
-    @Query("SELECT conversation_id FROM bd_groups")
-    suspend fun groupIds(): List<Long>
-
-    @Query("SELECT COUNT(*) FROM bd_groups")
+    @Query("SELECT COUNT(*) FROM bd_groups WHERE excluded = 0")
     fun observeGroupCount(): Flow<Int>
+
+    /** Semua percakapan grup yang belum disaring (untuk "Semua grup"). */
+    @Query(
+        """SELECT c.id FROM conversations c WHERE c.is_group = 1 AND c.source_package != :except
+        AND NOT EXISTS(SELECT 1 FROM bd_groups g WHERE g.conversation_id = c.id AND g.excluded = 0)
+        ORDER BY c.last_message_at DESC"""
+    )
+    suspend fun unselectedGroupIds(except: String): List<Long>
 
     @Query(
         """SELECT c.id, c.title_encrypted, c.source_package, c.last_message_at,
-        EXISTS(SELECT 1 FROM bd_groups g WHERE g.conversation_id = c.id) AS selected
+        EXISTS(SELECT 1 FROM bd_groups g WHERE g.conversation_id = c.id AND g.excluded = 0) AS selected
         FROM conversations c WHERE c.is_group = 1 ORDER BY selected DESC, c.last_message_at DESC"""
     )
     fun observeGroupChoices(): Flow<List<BdGroupChoiceRow>>
@@ -111,7 +117,7 @@ interface BdDao {
     @Query(
         """SELECT i.*, m.deleted_status AS msg_deleted, r.deleted_status AS root_deleted, c.title_encrypted AS group_title
         FROM bd_items i
-        JOIN bd_groups g ON g.conversation_id = i.conversation_id
+        JOIN bd_groups g ON g.conversation_id = i.conversation_id AND g.excluded = 0
         LEFT JOIN archived_messages m ON m.id = i.message_id
         LEFT JOIN archived_messages r ON r.id = i.root_message_id
         LEFT JOIN conversations c ON c.id = i.conversation_id
@@ -125,7 +131,7 @@ interface BdDao {
     @Query(
         """SELECT i.*, m.deleted_status AS msg_deleted, r.deleted_status AS root_deleted, c.title_encrypted AS group_title
         FROM bd_items i
-        JOIN bd_groups g ON g.conversation_id = i.conversation_id
+        JOIN bd_groups g ON g.conversation_id = i.conversation_id AND g.excluded = 0
         LEFT JOIN archived_messages m ON m.id = i.message_id
         LEFT JOIN archived_messages r ON r.id = i.root_message_id
         LEFT JOIN conversations c ON c.id = i.conversation_id
@@ -139,12 +145,12 @@ interface BdDao {
     @Query(
         """SELECT i.*, m.deleted_status AS msg_deleted, r.deleted_status AS root_deleted, c.title_encrypted AS group_title
         FROM bd_items i
-        JOIN bd_groups g ON g.conversation_id = i.conversation_id
+        JOIN bd_groups g ON g.conversation_id = i.conversation_id AND g.excluded = 0
         LEFT JOIN archived_messages m ON m.id = i.message_id
         LEFT JOIN archived_messages r ON r.id = i.root_message_id
         LEFT JOIN conversations c ON c.id = i.conversation_id
         WHERE i.merged_into IS NULL AND i.message_time >= :since
-          AND (i.user_verdict = 'BUKAN' OR (i.user_verdict IS NULL AND i.verdict = 'OBROLAN'))
+          AND (i.user_verdict IN ('BUKAN', 'HAPUS') OR (i.user_verdict IS NULL AND i.verdict = 'OBROLAN'))
         ORDER BY i.message_time DESC, i.id DESC LIMIT :limit"""
     )
     fun observeFiltered(since: Long, limit: Int): Flow<List<BdItemRow>>
@@ -164,7 +170,7 @@ interface BdDao {
     suspend fun merged(since: Long): List<BdMergedRow>
 
     @Query(
-        """SELECT COUNT(*) FROM bd_items i JOIN bd_groups g ON g.conversation_id = i.conversation_id
+        """SELECT COUNT(*) FROM bd_items i JOIN bd_groups g ON g.conversation_id = i.conversation_id AND g.excluded = 0
         WHERE i.merged_into IS NULL AND i.copied_at IS NULL AND i.user_verdict IS NULL AND i.verdict = 'CEK'"""
     )
     fun observeCheckCount(): Flow<Int>
@@ -195,13 +201,13 @@ interface BdDao {
 
     @Query(
         """DELETE FROM bd_items WHERE merged_into IN (SELECT id FROM bd_items WHERE merged_into IS NULL AND copied_at IS NULL
-        AND (user_verdict = 'BUKAN' OR (user_verdict IS NULL AND verdict = 'OBROLAN')) AND message_time < :cutoff)"""
+        AND (user_verdict IN ('BUKAN', 'HAPUS') OR (user_verdict IS NULL AND verdict = 'OBROLAN')) AND message_time < :cutoff)"""
     )
     suspend fun deleteChatChildrenBefore(cutoff: Long): Int
 
     @Query(
         """DELETE FROM bd_items WHERE merged_into IS NULL AND copied_at IS NULL
-        AND (user_verdict = 'BUKAN' OR (user_verdict IS NULL AND verdict = 'OBROLAN')) AND message_time < :cutoff"""
+        AND (user_verdict IN ('BUKAN', 'HAPUS') OR (user_verdict IS NULL AND verdict = 'OBROLAN')) AND message_time < :cutoff"""
     )
     suspend fun deleteChatBefore(cutoff: Long): Int
 
@@ -265,4 +271,28 @@ interface BdDao {
 
     @Query("SELECT * FROM bd_rules WHERE state IN ('SUGGESTED', 'ACTIVE') ORDER BY state DESC, updated_at DESC")
     fun observeRules(): Flow<List<BdRuleEntity>>
+
+    // ------------------------------------------------------------------ pelajaran AI
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun putLesson(entity: BdLessonEntity): Long
+
+    @Query("SELECT * FROM bd_lessons ORDER BY created_at DESC, id DESC")
+    suspend fun lessons(): List<BdLessonEntity>
+
+    @Query("SELECT * FROM bd_lessons ORDER BY created_at DESC, id DESC")
+    fun observeLessons(): Flow<List<BdLessonEntity>>
+
+    @Query("DELETE FROM bd_lessons WHERE id = :id")
+    suspend fun deleteLesson(id: Long): Int
+
+    @Query("DELETE FROM bd_lessons WHERE text_hash = :textHash")
+    suspend fun deleteLessonByText(textHash: String): Int
+
+    @Query("DELETE FROM bd_lessons")
+    suspend fun deleteAllLessons(): Int
+
+    /** Hanya [keep] pelajaran terbaru yang disimpan. */
+    @Query("DELETE FROM bd_lessons WHERE id NOT IN (SELECT id FROM bd_lessons ORDER BY created_at DESC, id DESC LIMIT :keep)")
+    suspend fun trimLessons(keep: Int): Int
 }

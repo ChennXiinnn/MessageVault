@@ -54,6 +54,8 @@ class MessageVaultApp : Application() {
         container.appScope.launch {
             try {
                 container.crypto.ensureReady()
+                // AI Penyaring BD yang baru menilai ulang laporan terakhir yang belum diputuskan (sekali per pembaruan).
+                container.bd.upgradeEngine()
             } catch (_: Exception) {
                 // Status kegagalan ditampilkan oleh UI lewat CryptoManager.status.
             }

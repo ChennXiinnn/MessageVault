@@ -336,7 +336,10 @@ data class ActivityEventEntity(
 // v3: Penyaring laporan BD (Base Control) — lihat docs/PENYARING_BD.md
 // =====================================================================
 
-/** Grup WhatsApp yang dipilih pengguna untuk disaring. Pesan dari chat lain tidak pernah disaring. */
+/**
+ * Grup WhatsApp yang dipilih pengguna untuk disaring. Pesan dari chat lain tidak pernah disaring.
+ * Baris dengan [excluded] = grup yang dilepas pengguna; saat "Semua grup" menyala, grup itu tetap tidak disaring.
+ */
 @Entity(
     tableName = "bd_groups",
     foreignKeys = [
@@ -350,7 +353,8 @@ data class ActivityEventEntity(
 )
 data class BdGroupEntity(
     @PrimaryKey @ColumnInfo(name = "conversation_id") val conversationId: Long,
-    @ColumnInfo(name = "added_at") val addedAt: Long
+    @ColumnInfo(name = "added_at") val addedAt: Long,
+    @ColumnInfo(name = "excluded", defaultValue = "0") val excluded: Boolean = false
 )
 
 /**
@@ -415,7 +419,7 @@ data class BdItemEntity(
     @ColumnInfo(name = "shift") val shift: String,
     /** Hasil penyaring: LAPORAN / CEK / OBROLAN. */
     @ColumnInfo(name = "verdict") val verdict: String,
-    /** Keputusan pengguna (selalu menang): LAPORAN / BUKAN / NULL. */
+    /** Keputusan pengguna (selalu menang): LAPORAN / BUKAN (bukan laporan) / HAPUS (laporannya salah) / NULL. */
     @ColumnInfo(name = "user_verdict") val userVerdict: String?,
     /** BD / CONTINUE / RFU / RUNNING / BELUM_TERTULIS (unit pertama). */
     @ColumnInfo(name = "status") val status: String,
@@ -459,4 +463,22 @@ data class BdRuleEntity(
     @ColumnInfo(name = "example_encrypted") val exampleEncrypted: ByteArray,
     @ColumnInfo(name = "created_at") val createdAt: Long,
     @ColumnInfo(name = "updated_at") val updatedAt: Long
+)
+
+/**
+ * Pelajaran AI: satu pesan yang pernah dikoreksi pengguna. Teksnya terenkripsi; dipakai untuk menilai pesan
+ * yang mirip, bisa dilihat dan dihapus di Pengaturan BD.
+ */
+@Entity(
+    tableName = "bd_lessons",
+    indices = [Index(value = ["text_hash"], unique = true), Index(value = ["created_at"])]
+)
+data class BdLessonEntity(
+    @PrimaryKey(autoGenerate = true) @ColumnInfo(name = "id") val id: Long = 0,
+    /** HMAC huruf & angka teks: koreksi baru atas teks yang sama menggantikan yang lama. */
+    @ColumnInfo(name = "text_hash") val textHash: String,
+    /** true = "ini laporan"; false = "bukan laporan". */
+    @ColumnInfo(name = "is_report") val isReport: Boolean,
+    @ColumnInfo(name = "text_encrypted") val textEncrypted: ByteArray,
+    @ColumnInfo(name = "created_at") val createdAt: Long
 )

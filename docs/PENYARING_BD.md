@@ -1,9 +1,12 @@
-# Penyaring BD (Kotak Laporan BD) — MessageVault 1.2.0
+# Penyaring BD (Kotak Laporan BD) — MessageVault 1.3.0
 
-Fitur ini adalah **Tahap 1** dari dokumen *Panduan Integrasi Aplikasi Base Control (Laporan BD)* (bagian 9 dan 12):
-laporan breakdown dari grup WhatsApp yang Anda pilih dikumpulkan di satu layar, lalu disalin sekaligus ke
-alat Base Control. Semua penyaringan berjalan di HP memakai aturan tetap, **tanpa internet dan tanpa AI**.
-MessageVault tetap tidak memiliki izin INTERNET.
+Laporan breakdown, continue, RFU, service, dan greasing dari grup WhatsApp yang Anda pilih dikumpulkan dan **dipisah
+otomatis ke tabnya masing-masing**, lalu disalin sekaligus ke alat Base Control. Info ritase, hauling, keselamatan,
+pertanyaan, dan obrolan disisihkan, walaupun menyebut kode unit. Dasarnya dokumen *Panduan Integrasi Aplikasi Base
+Control (Laporan BD)*, Tahap 1 (bagian 9 dan 12).
+
+Sejak 1.3.0 penyaringan memakai **AI kecil yang berjalan di HP**, digabung dengan aturan panduan. Tidak ada layanan AI
+di internet, dan MessageVault tetap **tidak memiliki izin INTERNET**.
 
 > Google Spreadsheet Base Control tetap data resmi. MessageVault tidak mengisi Major Component, Sub Component,
 > Reason, atau CODE, dan tidak menulis ke spreadsheet. Ia hanya menyiapkan teks untuk ditempel di alat Base Control.
@@ -11,48 +14,75 @@ MessageVault tetap tidak memiliki izin INTERNET.
 ## Cara memakai
 
 1. Pastikan pengarsipan aktif (Dashboard → *Pengarsipan aktif*) dan notifikasi grup laporan **tidak dibisukan** di WhatsApp.
-2. Buka tab **Laporan BD** → ikon pengaturan (*Pengaturan Penyaring BD*) → nyalakan grup laporan BD.
-   Pesan notifikasi 24 jam terakhir dari grup itu langsung ikut disaring.
-3. Di akhir shift buka **Laporan BD** → **Salin semua (n)** → tempel di alat Base Control.
-   Setelah disalin, laporan pindah ke *Sudah disalin* dengan jam salinnya. Tombol **Urungkan** di bawah layar
-   membatalkan tanda "disalin" (isi papan klip tidak dihapus).
-4. Bila ada pesan di bagian **Perlu cek**, putuskan dengan **Ini laporan** atau **Bukan laporan**.
+2. Buka tab **Laporan BD** → ikon pengaturan → nyalakan grup laporan, atau nyalakan **Semua grup**.
+   Pesan notifikasi 24 jam terakhir dari grup itu langsung ikut dipilah.
+3. Laporan masuk sendiri ke tab **BD · Continue · RFU · Service · Greasing · Running**. Tab **Semua** menampilkan semuanya.
+4. Di akhir shift: **Salin semua** (di tab *Semua*, atau per jenis) → tempel di alat Base Control. Setelah disalin,
+   laporan pindah ke *Sudah disalin*. Tombol **Urungkan** membatalkan tanda "disalin".
+5. Ada yang salah masuk? Ketuk **Hapus** di kartunya (lihat di bawah).
 
-Pengaturan aplikasi kini dibuka dari ikon roda gigi di kanan atas Dashboard (menu bawah: Dashboard · Pesan ·
-Laporan BD · Status · Media).
+Yang benar-benar meragukan, atau yang kode unitnya tidak terbaca, ada di tab **Perlu cek**.
+
+## Bagaimana AI membedakan laporan
+
+Kode unit saja tidak pernah cukup. AI membaca maksud kalimatnya dan memilih satu dari sepuluh:
+
+| Dianggap laporan | Bukan laporan (masuk *Disaring*) |
+|---|---|
+| kerusakan (BD) · masih dikerjakan (Continue) · selesai/siap (RFU) · masih running · service · greasing/inspeksi | info operasional (ritase, tujuan, muatan, antrian, cuaca) · keselamatan & disiplin (overspeed, coaching) · permintaan, jadwal, pertanyaan · obrolan |
+
+Contoh yang kini disaring: "DT 911 perdana RNI", "Dt 965 RNI per jam sekarang", "Info muatan 920", "Tolong di coaching
+DT 941 terkait overspeed…". Kata yang sama dibedakan dari konteksnya: *lepas timbangan* dan *baut roda lepas*, *selesai
+muat* dan *selesai ganti ban*, *ready muat* dan *ready ganti kampas*, *ganti operator* dan *ganti ban*.
+
+Keputusan akhirnya gabungan:
+
+- **Yang tertulis jelas tidak pernah dibuang diam-diam.** Format aplikasi (6.4), formulir dengan isian Problem/Action/Status,
+  dan pesan berkode unit dengan kata *BD*, *breakdown*, *RFU*, atau *rusak* tetap masuk; bila AI sangat tidak setuju, masuk
+  *Perlu cek*. Perkecualian: pertanyaan seperti "Laporan BD DT 901 mana?".
+- Pesan lain mengikuti AI: yakin laporan → tabnya; ragu → *Perlu cek*; yakin bukan → *Disaring*.
+- Formulir produksi (timesheet, ritase, pengisian solar, pelanggaran) bukan laporan, walaupun berlabel "Unit" dan "Jam".
+- Satu pesan berisi beberapa unit dibaca per unit: unit yang hanya info tidak dihitung, dan pesannya tampil di tiap tab yang cocok.
+
+Setiap kartu menulis **alasannya**, mis. *unit DT-901 · kata masalah "blong" · AI: laporan kerusakan (BD), yakin 99% (kata
+penentu: rem, blong)*. Aturan panduan (bagian 9.3) tetap dipakai untuk membaca format, unit, status, jam, dan tanggal shift.
+**Coba AI** di pengaturan menilai teks apa pun yang Anda ketik, tanpa menyimpannya.
+
+### Status yang dibaca AI
+
+Bila kata statusnya tidak tertulis ("DT 901 sudah bisa jalan lagi, ganti hose rem"), AI membacanya dari maksud kalimat dan
+kartunya diberi tanda, karena alat Base Control bisa membacanya sebagai BD. "Belum ready/RFU/selesai" dibaca CONTINUE.
+
+### Kode unit yang tidak dibaca alat
+
+"DT.901", "dt no 901", "exca 950", atau hanya "920 ban bocor" masuk *Perlu cek* dengan **saran unit**: dari tulisannya sendiri,
+dari satu-satunya unit bernomor itu di grup yang sama (7 hari terakhir), atau unit terakhir dari pengirim yang sama (12 jam).
+Tombol **Pakai DT-…** menambahkan kodenya di depan teks salinan; tidak pernah diisi otomatis.
+
+## Menghapus laporan, dan AI belajar
+
+**Hapus** memberi dua pilihan:
+
+| Pilihan | Akibat |
+|---|---|
+| **Bukan laporan** | Dihapus, dan AI belajar: pesan serupa (nomor unit, jam, dan sapaan boleh beda) langsung disaring, termasuk yang sudah ada di daftar |
+| **Laporannya salah** | Hanya laporan itu yang dihapus; cara AI membaca tidak berubah. Bila pengirim memperbaiki (mengedit) pesannya, versi barunya dinilai lagi |
+
+Setelah menghapus ada tombol **Urungkan**. Yang dihapus ada di *Disaring → Anda hapus* selama 3 hari dan bisa dikembalikan;
+pesan aslinya tetap di arsip. Beberapa laporan bisa dihapus sekaligus lewat **Pilih**.
+
+Pelajaran ("Bukan laporan" dan "Ini laporan") tersimpan terenkripsi, paling banyak 300, dan bisa dilihat serta dilupakan satu per
+satu di pengaturan. Batas pengamannya: laporan yang jelas tertulis BD/RFU atau berformat **tidak pernah hilang** karena
+pelajaran, dan pesan kerusakan yang jelas ("ban bocor") baru disaring setelah dua koreksi yang sama.
+
+Bila Anda tiga kali menghapus pesan berbentuk sama dari pengirim yang sama padahal tertulis BD/RFU, Kotak **menawarkan** aturan
+per pengirim (bagian 9.9). Aturan baru berlaku setelah Anda setujui dan bisa dihapus kapan saja.
 
 ## Yang disaring
 
-- Hanya pesan dari **grup yang dipilih**. Chat pribadi dan grup lain tidak pernah dibaca oleh penyaring,
-  tidak tampil di Kotak, dan tidak dikirim ke mana pun. Hanya percakapan grup yang bisa dipilih.
-- Pesan teks dan media yang punya keterangan. Foto tanpa keterangan dianggap obrolan.
-- Pesan hasil impor Ekspor chat ke grup terpilih (lihat *Cek kelengkapan*).
-
-## Aturan penyaringan (bagian 9.3)
-
-Teks dirapikan dulu (NFKC, karakter tak terlihat & spasi khusus, emoji, `*`, `_`, `~` dibuang) **hanya untuk
-dicocokkan**; teks aslinya tetap disimpan. Aturan dicoba berurutan, berhenti di aturan pertama yang cocok:
-
-| No | Syarat | Hasil |
-|---|---|---|
-| 1 | kosong, pesan sistem WhatsApp, media tanpa keterangan, satu baris "Laporan … sudah/diterima" tanpa kode unit | obrolan |
-| 2 | baris pertama berupa judul laporan (JUDUL atau JUDUL APLIKASI) | laporan |
-| 3 | minimal dua label dikenali, termasuk unit, dan salah satu problem/tindakan/status/jam mulai/jam selesai | laporan |
-| 4 | diakhiri `?` dan kurang dari 80 karakter | obrolan; tetapi **perlu cek** bila ada unit + kata masalah atau jam |
-| 5 | tanpa unit & tanpa kata status, diawali sapaan (siap, ok, noted, …), kurang dari 40 karakter | obrolan |
-| 6 | unit + kata status (termasuk RUNNING), atau unit + pekerjaan terjadwal + kata selesai/jam | laporan |
-| 7 | unit + kata masalah | laporan |
-| 8 | memuat `@`, atau diawali tolong/mohon/minta | obrolan |
-| 9 | kata status tanpa kode unit | perlu cek, "unit tidak tertulis" |
-| 10 | kode unit saja, atau kata masalah + jam tanpa kode unit | perlu cek |
-| 11 | selain itu | obrolan |
-
-Setiap kartu menampilkan **alasan** (mis. *unit DT-901 · kata status "ready"*). Kata masalah dan awalan kode unit
-tambahan bisa diisi di pengaturan; setelah disimpan, laporan 48 jam terakhir yang belum diputuskan disaring ulang.
-
-Yang ditampilkan per laporan: unit (TIPE-NOMOR), jenis pekerjaan, status, jam mulai/selesai bila tertulis,
-pengirim, grup, jam kirim, tanggal shift, dan shift (DAY 07.00–18.59, NIGHT 19.00–06.59; sebelum 07.00 masuk
-shift malam tanggal sebelumnya). Pesan berisi beberapa unit dihitung per unit, memakai jam kirim untuk tanggal shift.
+- Hanya pesan dari **grup yang menyala**. Chat pribadi tidak pernah dibaca penyaring.
+- **Semua grup** (bawaan mati) menyalakan semua grup sekaligus dan setiap grup baru. Grup yang Anda matikan sendiri tetap mati.
+- Pesan teks dan media yang punya keterangan, serta hasil impor Ekspor chat ke grup terpilih.
 
 ## Teks salinan (bagian 7.1 & 9.7)
 
@@ -60,18 +90,10 @@ shift malam tanggal sebelumnya). Pesan berisi beberapa unit dihitung per unit, m
 [JJ.MM, H/B/TTTT] Nama: teks asli
 ```
 
-Satu pesan per blok, urut jam kirim, tanpa baris tambahan. Nama: titik dua dihapus, maksimal 40 karakter,
-kosong menjadi "Tanpa Nama". *Perlu cek* dan pesan yang ditarik tidak ikut, kecuali sudah Anda konfirmasi.
-
-Penyesuaian otomatis agar terbaca alat Base Control versi sekarang (selalu tertulis di kartu sebagai
-*Saat disalin: …*, dan hasilnya bisa dilihat dengan mengetuk kartu):
-
-- tanda `@` dihapus, namanya tetap;
-- judul + kode unit di baris pertama ("Laporan BD DT 901 rem blong") → teks mulai kode unit pindah ke baris baru;
-- tanda tanya di akhir dihapus bila Anda sudah mengonfirmasi pesan itu laporan;
-- kode unit dari saran yang Anda pilih ditambahkan di depan teks.
-
-Teks asli di arsip pesan tidak pernah diubah.
+Teks asli disalin **apa adanya**, termasuk sebutan `@nama`, judul satu baris, dan tanda tanya; alat Base Control versi
+23 Desember 2026 atau lebih baru membacanya sendiri. Satu-satunya tambahan adalah kode unit dari saran yang Anda pilih, dan itu
+tertulis di kartunya. Satu pesan per blok, urut jam kirim, tanpa baris tambahan. *Perlu cek* dan pesan yang ditarik tidak ikut,
+kecuali sudah Anda konfirmasi.
 
 ## Kasus khusus (bagian 9.5)
 
@@ -82,7 +104,6 @@ Teks asli di arsip pesan tidak pernah diubah.
 | Pesan diedit | memakai versi terakhir, tanda "Diedit", versi sebelumnya terlihat saat kartu dibuka. Bila sudah disalin, kembali ke *Belum disalin* |
 | Pesan ditarik pengirim (bukti kuat) | tampil dengan tanda "Ditarik pengirim" di *Perlu cek*, tidak ikut Salin semua sampai Anda pilih **Tetap salin** |
 | Hilang dari notifikasi (bukti lemah) | hanya catatan "Mungkin ditarik"; tetap ikut disalin |
-| Tanpa kode unit | saran unit terakhir dari pengirim yang sama di grup itu (12 jam). Tidak diisi otomatis; tombol **Pakai DT-…** menambah kode di depan teks salinan dan menandainya laporan |
 | Pesan tidak tertangkap | **Cek kelengkapan** (di bawah) |
 
 ## Cek kelengkapan
@@ -99,57 +120,58 @@ dipakai. Untuk menutup celah itu:
 
 ## Disaring & BD terbuka
 
-- **Disaring**: obrolan dari grup terpilih (3 hari terakhir) beserta alasannya; tombol **Ini laporan** bila salah.
+- **Disaring**: pesan bukan laporan (3 hari terakhir), dipilah menurut jenisnya, beserta alasannya. **Ini laporan** memindahkannya ke
+  Laporan BD dan mengajari AI.
 - **BD terbuka**: unit dengan laporan BD/CONTINUE tanpa RFU sesudahnya, dalam shift berjalan dan shift sebelumnya.
-
-## Belajar dari koreksi (bagian 9.9)
-
-Setiap "Ini laporan"/"Bukan laporan" yang berbeda dari hasil penyaring dicatat per pengirim dan **bentuk pesan**
-(4 kata pertama, kode unit/jam/angka disamakan; mis. "DT 905 aman pak" dan "DT 906 aman pak" berbentuk sama).
-Setelah 3 koreksi serupa, Kotak **menawarkan** aturan ("Abaikan pesan seperti ini dari Tono?"). Aturan baru berlaku
-setelah Anda setujui, alasannya tertulis di setiap kartu ("aturan Anda: …"), dan bisa dihapus kapan saja di pengaturan.
 
 ## Pengingat
 
 Opsional (bawaan mati): pukul 06.30 dan 18.30, mis. *"5 laporan belum disalin, 2 unit BD belum ada RFU"*.
 Notifikasi hanya berisi jumlah — tanpa isi pesan, nama, atau unit — dan membuka Kotak di balik kunci aplikasi.
-Dijadwalkan dengan WorkManager, jadi bisa terlambat beberapa menit saat HP hemat daya (alarm tepat waktu butuh izin
-tambahan yang sengaja tidak diminta, karena daftar izin harus sama dengan versi 1.1.0).
+Dijadwalkan dengan WorkManager, jadi bisa terlambat beberapa menit saat HP hemat daya.
 
 ## Penyimpanan & keamanan
 
-- Tabel baru (migrasi Room resmi 2 → 3, data 1.1.0 tidak disentuh): `bd_groups` (grup terpilih), `bd_items`
-  (hasil saring), `bd_rules` (koreksi & aturan). Teks, nama, unit, alasan, dan tanda disimpan dalam JSON terenkripsi
-  AES-256-GCM (kunci Android Keystore) seperti arsip pesan; kolom polos hanya waktu, kategori, dan sidik jari HMAC.
+- Tabel: `bd_groups` (grup terpilih/dilepas), `bd_items` (hasil saring), `bd_rules` (aturan per pengirim), dan sejak 1.3.0 `bd_lessons`
+  (pelajaran AI). Migrasi resmi Room 3 → 4 hanya menambah satu tabel dan satu kolom. Teks, nama, unit, alasan, penilaian AI, dan
+  pelajaran terenkripsi AES-256-GCM (kunci Android Keystore); kolom polos hanya waktu, kategori, dan sidik jari HMAC.
 - Kotak ikut terkunci oleh kunci aplikasi, dan ikut terlindungi *Blokir screenshot* bila setelan itu aktif (bawaan aktif).
-- Obrolan disimpan 3 hari, laporan yang sudah disalin 14 hari (bisa 7/14/30), laporan yang belum pernah disalin 30
-  hari. Penghapusan otomatis pesan arsip tidak mengosongkan Kotak.
-- Melepas grup menghapus isi Kotak dari grup itu (arsip pesannya tetap ada).
-- Pilihan grup dan isi Kotak **tidak ikut file backup** `.mvbak`; setelah restore di HP lain, pilih ulang grupnya.
-- Tidak ada data yang dikirim ke server. `data.json`, `bc-core.js`, dan berkas rahasia server tidak dibutuhkan.
+- Yang disaring disimpan 3 hari, laporan yang sudah disalin 14 hari (bisa 7/14/30), laporan yang belum pernah disalin 30 hari.
+- Mematikan grup menghapus isi Kotak dari grup itu (arsip pesannya tetap ada). *Hapus seluruh arsip* juga menghapus pelajaran AI.
+- Pilihan grup, isi Kotak, dan pelajaran **tidak ikut file backup** `.mvbak`.
+- Setelah aplikasi diperbarui dengan AI yang lebih baru, laporan 3 hari terakhir yang belum diputuskan dan belum disalin dinilai ulang sekali.
+
+## Tentang AI-nya
+
+- Jaringan saraf kecil (vektor ciri → 32 neuron → 10 maksud), ±0,8 MB, ditulis sendiri dalam Kotlin tanpa pustaka tambahan. Satu
+  pesan dinilai dalam hitungan milidetik, termasuk saat layar mati.
+- Dilatih dengan 800 ribu kalimat **buatan** (`tools/bd-ai/buat_data.py`): kosakata bengkel dan hauling, singkatan, salah ketik, dan
+  logat lapangan. Tidak ada pesan, nama, atau nomor unit asli di dalamnya. Cara melatih ulang: `tools/bd-ai/README.md`.
+- Gemini Nano di HP tidak dipakai: Android menolaknya saat aplikasi berjalan di latar belakang, dan Galaxy S25 FE belum termasuk HP yang
+  didukung menurut daftar ML Kit GenAI saat versi ini dibuat. AI di internet tidak dipakai karena isi pesan tidak boleh keluar dari HP.
+
+HASIL_UJI
 
 ## Uji mandiri
 
-Diagnostik → *Uji mandiri* kini punya skenario **Penyaring laporan BD**: grup simulasi dipilih sementara, laporan
-BD & RFU harus masuk Kotak, sapaan harus disaring, dan grup simulasi kedua (tidak dipilih) tidak boleh masuk.
-Di akhir uji, grup simulasi dilepas lagi sehingga tidak ada laporan simulasi yang tertinggal di Kotak.
+Diagnostik → *Uji mandiri* → **Penyaring laporan BD**: di grup simulasi, laporan BD, RFU, dan greasing harus masuk ke tabnya, info
+ritase dan sapaan harus disaring AI, dan grup simulasi kedua (tidak dipilih) tidak boleh masuk. Grup simulasi dilepas lagi di akhir uji.
 
 ## Batasan jujur
 
 - Hanya pesan yang muncul sebagai notifikasi (atau diimpor) yang bisa disaring.
-- Penyaring memakai aturan tetap; pesan berbentuk tidak biasa bisa masuk *Perlu cek* atau *Disaring*. Periksa
-  *Disaring* sesekali, terutama di minggu-minggu pertama.
+- AI-nya kecil dan dilatih dari kalimat buatan, jadi ketepatannya di grup Anda yang sebenarnya **belum diketahui**. Periksa *Disaring*
+  sesekali di minggu-minggu pertama; setiap koreksi membuatnya lebih cocok dengan grup Anda.
+- Kalimat yang memang bisa berarti dua hal ("DT 901 stop di km 5") bisa masuk *Perlu cek* atau *Disaring*.
 - Nama pengirim mengikuti nama kontak di HP (atau nomor/nama profil untuk non-kontak), sama seperti di WhatsApp.
 - Belum diuji di HP sungguhan dengan grup WhatsApp sungguhan; tes otomatis memakai notifikasi simulasi & emulator.
 - Tahap 2 (kirim ke kotak masuk server) dan Tahap 3 (mesin `bc-core.js` di HP) belum dikerjakan.
 
 ## Permintaan untuk alat Base Control (terpisah dari MessageVault)
 
-Keterbatasan alat versi sekarang (dokumen bagian 7.10) tidak diubah dari MessageVault:
+Diuji dengan alat versi 23 Desember 2026; MessageVault tidak mengubah alat:
 
-1. "EX 950 masih running, bunyi di swing" dibaca BD. Penyaring memberi status RUNNING dan tanda di kartu; perbaikan
-   pembacaan RUNNING/OPERASI perlu dilakukan di `bc-core.js`.
-2. "ST 90 greasing selesai 16.15" dibaca BD mulai 16.15. Penyaring memberi status RFU dan jam selesai; alat perlu
-   membaca jam sesudah "selesai" sebagai jam selesai untuk pekerjaan terjadwal.
-3. Bila alat nanti tidak lagi membuang pesan ber-`@`, judul+unit satu baris, dan pesan pendek bertanda tanya,
-   penyesuaian salinan di MessageVault bisa dimatikan pada versi berikutnya.
+1. "DT 901 selesai ganti ban pos 3 10.40" dan "DT 901 sudah bisa jalan lagi ganti hose rem" dibaca **BD**. Usulan: *selesai + pekerjaan*
+   dan *sudah bisa jalan/operasi lagi* dibaca RFU, dengan jam di belakangnya sebagai jam selesai.
+2. "DT.901", "DT: 901", "dt no 901", dan nomor lanjutan "DT 901, 905, 911" (selain yang pertama) tidak terbaca unitnya. Usulan: dibaca
+   sebagai DT-901, DT-905, dan DT-911.

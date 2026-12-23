@@ -14,6 +14,7 @@ import java.io.RandomAccessFile
  *  - v2 (1.1.0): kolom archived_messages.is_view_once + tabel status_posts, status_viewers, media_trees,
  *    media_files, activity_events. Memakai AutoMigration(1, 2) yang dibangkitkan Room (lihat AppDatabase).
  *  - v3 (1.2.0): tabel Penyaring BD bd_groups, bd_items, bd_rules. AutoMigration(2, 3), hanya tabel baru.
+ *  - v4 (1.3.0): kolom bd_groups.excluded (bawaan 0) dan tabel bd_lessons. AutoMigration(3, 4), hanya penambahan.
  *
  * Aturan untuk perubahan berikutnya:
  *  1. Naikkan AppDatabase.VERSION (mis. ke 2) dan ubah entity.
