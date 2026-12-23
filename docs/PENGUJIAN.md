@@ -11,11 +11,12 @@ Sesuai permintaan proyek, tidak ada fitur yang dinyatakan "berhasil di HP" sebel
 | Kompilasi asli seluruh aplikasi + APK uji (`assembleDebug`, `assembleDebugAndroidTest`) | 1 build | ✅ **Lulus** di workflow *Periksa kode*. |
 | Validasi SQL Room: setiap `@Query` dijalankan ke SQLite dengan skema identik | 147 query | ✅ **Semua valid**, kolom hasil cocok dengan kelas tujuan. |
 | Instrumented test di **emulator Android 14 (API 34)**: Room + Keystore asli, migrasi 1→2 sampai 3→4, Story Analytics, pembaca pohon Aksesibilitas, sekali lihat, kueri media, Penyaring BD (alur lengkap, kasus khusus, Cek kelengkapan, BD terbuka, aturan per pengirim, AI, hapus & belajar, semua grup, saran unit), uji UI semua layar baru | 24 test | ✅ **24/24 lulus** di workflow *Periksa kode* (emulator x86_64, Google APIs, profil Pixel 6; 24 Des 2026), termasuk tangkapan layar tiap layar Laporan BD yang diperiksa satu per satu. |
-| Uji mandiri di aplikasi (notifikasi simulasi lewat `NotificationListenerService` sungguhan) | 7 skenario + uji layar mati | ⏳ **Belum dijalankan.** Butuh HP. |
+| **Uji pembaruan APK rilis** (`.github/scripts/uji_rilis.py`): v1.2.0 berisi data contoh, v1.3.0 dipasang di atasnya, semuanya diperiksa lewat layar; lalu pemasangan baru | HASIL_RILIS |
+| Uji mandiri di aplikasi (notifikasi simulasi lewat `NotificationListenerService` sungguhan) | 7 skenario + uji layar mati | ✅ **7/7 lulus di emulator** Android 14 dan 16 dengan APK rilis. ⏳ Di HP dan uji layar mati belum dijalankan. |
 | Uji manual dengan WhatsApp sungguhan: arsip pesan | 12 skenario | ⏳ **Belum dijalankan.** Butuh HP + pengirim kedua. |
 | Uji manual Penyaring BD & AI dengan grup WhatsApp sungguhan | 14 skenario (bagian 6) | ⏳ **Belum dijalankan.** Butuh HP + grup laporan. |
 | Uji manual dengan WhatsApp sungguhan: Story Analytics & Media Manager | 14 skenario | ⏳ **Belum dijalankan.** Butuh HP + penonton Status + pengirim media. |
-| Build APK release (`assembleRelease`, R8, tanda tangan) | 1 build per rilis | ✅ Lihat halaman Releases (v1.0.0, v1.1.0). |
+| Build APK release (`assembleRelease`, R8, tanda tangan) | 1 build per rilis | ✅ Lihat halaman Releases (v1.0.0 sampai v1.3.0). |
 
 Emulator membuktikan bahwa database, enkripsi, migrasi dari 1.0.0, dan semua layar berjalan di Android
 sungguhan. Emulator **tidak** membuktikan bahwa pembaca layar mengenali tampilan WhatsApp yang asli, karena
@@ -106,6 +107,21 @@ terpisah dari arsip asli dan bisa dihapus dengan **Hapus data simulasi**.
 | Pesan foto | "📷 Foto" tercatat sebagai jenis Foto (file media tidak tersedia) |
 | Penyaring laporan BD (1.3.0) | grup simulasi dipilih sementara: laporan BD, RFU, dan greasing masuk ke tabnya; "DT 911 perdana RNI" dan "siap pak" disaring AI; pesan di grup simulasi yang **tidak** dipilih tidak masuk; grup simulasi dilepas lagi di akhir |
 | *Uji pesan masuk saat layar mati* | notifikasi dijadwalkan WorkManager ±20 detik kemudian. Setelah layar dikunci, *Periksa hasil* menemukannya tersimpan |
+
+### Uji pembaruan APK rilis (otomatis, di emulator)
+
+Tes instrumentasi memakai APK debug. Workflow *Uji APK rilis* memakai **APK yang sama dengan yang dipasang pengguna** (diperkecil R8,
+ditandatangani) di Android 14 dan Android 16, tanpa kode uji di dalamnya: skripnya mengetuk layar seperti pemilik HP.
+
+1. v1.2.0 dipasang, contoh Ekspor chat berisi 11 pesan fiktif diimpor, dan grupnya dipilih.
+2. APK baru dipasang di atasnya: tanda tangan sama, nomor versi naik, tidak ada crash, arsip dan pengaturan tetap ada.
+3. Isi tiap tab Laporan BD dan Disaring, Hapus → Urungkan, serta **Salin semua** yang ditempel lagi untuk dibandingkan dengan teks aslinya.
+4. Coba AI, lalu Diagnostik → uji mandiri 7 skenario dengan akses notifikasi sungguhan.
+5. Aplikasi dihapus, versi baru dipasang dari awal: layar selamat datang, impor dulu, baru pilih grup.
+
+Uji ini menemukan empat hal yang sudah diperbaiki sebelum rilis: riwayat yang diimpor sebelum grupnya dipilih tidak ikut dipilah,
+pengingat membuka halaman pengaturan yang terakhir dibuka, pengingat diabaikan pada sesi pertama setelah pemasangan, dan menu Dashboard
+yang kembali ke Laporan BD setelah pengingat diketuk (cacat yang sempat muncul di perbaikan sebelumnya).
 
 Jika ada yang gagal, lihat kartu **Kesehatan layanan pengarsipan** di halaman yang sama. Isinya: izin, status
 terhubung, waktu notifikasi/tangkapan terakhir, jumlah notifikasi dilihat/disimpan/duplikat/dilewati,

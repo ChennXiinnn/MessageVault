@@ -524,6 +524,7 @@ def periksa_pemasangan_baru(apk):
     adb("install", apk)
     lewati_layar_awal()
     impor([(nama, isi) for nama, isi, _ in CONTOH], len(CONTOH) + 3)
+    kembali()  # halaman impor ditutup; tanpa ini menu Dashboard mengingatnya (perilaku wajar menu bawah)
     ke_kotak()  # juga pada sesi pertama, rute pengingat harus tiba di Kotak Laporan BD
     cek("Pasang baru: grup dipilih setelah riwayatnya diimpor", pilih_grup())
     laporan, bukan = yang_tampil()
