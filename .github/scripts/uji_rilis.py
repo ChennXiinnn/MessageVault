@@ -548,7 +548,9 @@ def main():
     ukuran = re.findall(r"(\d+)x(\d+)", sh("wm size"))[-1]
     LEBAR, TINGGI = int(ukuran[0]), int(ukuran[1])
     catat(f"Android {sh('getprop ro.build.version.release').strip()} (API {sh('getprop ro.build.version.sdk').strip()}), layar {LEBAR}x{TINGGI}")
-    sh("settings put global hide_error_dialogs 1", ok=False)
+    # Dialog sistem ("Pixel Launcher isn't responding") disembunyikan; setelannya dibaca saat konfigurasi berubah.
+    for perintah in ("settings put global hide_error_dialogs 1", "cmd uimode night yes", "cmd uimode night no"):
+        sh(perintah, ok=False)
     adb("logcat", "-b", "crash", "-c", ok=False)
 
     siapkan_versi_lama(a.lama)

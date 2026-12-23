@@ -107,7 +107,13 @@ jobs:
           profile: pixel_6
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
-          script: ./gradlew --no-daemon connectedDebugAndroidTest > "$RUNNER_TEMP/connected.log" 2>&1 || (tail -n 200 "$RUNNER_TEMP/connected.log"; exit 1)
+          # Dialog sistem seperti "Pixel Launcher isn't responding" disembunyikan supaya tidak menutupi layar yang diuji.
+          # Setelan itu baru dibaca saat konfigurasi berubah, karena itu mode malam dinyalakan lalu dimatikan.
+          script: |
+            adb shell settings put global hide_error_dialogs 1
+            adb shell cmd uimode night yes
+            adb shell cmd uimode night no
+            ./gradlew --no-daemon connectedDebugAndroidTest > "$RUNNER_TEMP/connected.log" 2>&1 || (tail -n 200 "$RUNNER_TEMP/connected.log"; exit 1)
       - name: Kumpulkan hasil
         if: always()
         run: |
