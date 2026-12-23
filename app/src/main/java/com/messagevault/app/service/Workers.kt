@@ -140,17 +140,17 @@ object WorkScheduler {
         WorkManager.getInstance(context).cancelUniqueWork(MEDIA_BACKUP)
     }
 
-    /** Pengingat Kotak Laporan BD berikutnya (06.30 atau 18.30, waktu HP). */
-    fun scheduleBdReminder(context: Context, replace: Boolean) {
+    /**
+     * Pengingat Kotak Laporan BD berikutnya (06.30 atau 18.30, waktu HP).
+     * KEEP saat aplikasi dibuka (jadwal yang ada dipertahankan), REPLACE saat pengguna menyalakan pengingat,
+     * APPEND_OR_REPLACE dari dalam pekerja itu sendiri (tidak membatalkan pekerja yang sedang berjalan).
+     */
+    fun scheduleBdReminder(context: Context, policy: ExistingWorkPolicy) {
         val delay = BdSchedule.delayUntilNext(ZonedDateTime.now())
         val request = OneTimeWorkRequestBuilder<BdReminderWorker>()
             .setInitialDelay(delay.toMillis(), TimeUnit.MILLISECONDS)
             .build()
-        WorkManager.getInstance(context).enqueueUniqueWork(
-            BD_REMINDER,
-            if (replace) ExistingWorkPolicy.REPLACE else ExistingWorkPolicy.KEEP,
-            request
-        )
+        WorkManager.getInstance(context).enqueueUniqueWork(BD_REMINDER, policy, request)
     }
 
     fun cancelBdReminder(context: Context) {

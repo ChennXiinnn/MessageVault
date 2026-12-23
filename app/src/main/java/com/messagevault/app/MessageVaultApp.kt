@@ -2,6 +2,7 @@ package com.messagevault.app
 
 import android.app.Application
 import android.net.Uri
+import androidx.work.ExistingWorkPolicy
 import coil3.ImageLoader
 import coil3.video.VideoFrameDecoder
 import com.messagevault.app.data.db.AppDatabase
@@ -45,7 +46,7 @@ class MessageVaultApp : Application() {
         // Pengingat Kotak Laporan BD (hanya bila diaktifkan pengguna); dijadwalkan ulang setelah pembaruan aplikasi.
         container.appScope.launch {
             try {
-                if (container.settings.current().bdRemindersEnabled) WorkScheduler.scheduleBdReminder(this@MessageVaultApp, replace = false)
+                if (container.settings.current().bdRemindersEnabled) WorkScheduler.scheduleBdReminder(this@MessageVaultApp, ExistingWorkPolicy.KEEP)
             } catch (_: Exception) {
             }
         }

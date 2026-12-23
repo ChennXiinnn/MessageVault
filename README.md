@@ -8,12 +8,14 @@ Sejak versi 1.1.0 ada juga **Story Analytics** (siapa saja yang melihat Status A
 **Penyaring BD**: laporan breakdown dari grup WhatsApp pilihan Anda dikumpulkan di **Kotak Laporan BD**, siap disalin
 ke alat Base Control (Tahap 1 dokumen *Panduan Integrasi Aplikasi Base Control*, sepenuhnya di HP).
 
-> **Status jujur (versi 1.1.0)**
-> - **Build & tes otomatis lolos di GitHub Actions**: kompilasi asli, 74 unit test (JVM), dan 13 uji instrumentasi di
->   **emulator Android 14** (Room + Keystore sungguhan, migrasi database 1→2, pencatatan penonton Status, pembacaan
->   pohon Aksesibilitas dari tampilan sungguhan, media sekali lihat, kueri media, dan uji UI yang membuka semua layar baru).
-> - APK release ditandatangani dengan kunci yang sama seperti 1.0.0, sehingga bisa dipasang sebagai update.
->   Manifest tetap tanpa izin INTERNET.
+> **Status jujur (versi 1.2.0)**
+> - **Build & tes otomatis lolos di GitHub Actions**: kompilasi asli, 121 unit test (JVM, termasuk 26 contoh uji
+>   Penyaring BD dari dokumen Base Control), dan 18 uji instrumentasi di **emulator Android 14** (Room + Keystore
+>   sungguhan, migrasi database 1→2 dan 2→3, pencatatan penonton Status, pembacaan pohon Aksesibilitas dari tampilan
+>   sungguhan, media sekali lihat, kueri media, alur lengkap Penyaring BD, dan uji UI yang membuka semua layar baru).
+> - APK release ditandatangani dengan kunci yang sama seperti 1.0.0 dan 1.1.0, sehingga bisa dipasang sebagai update.
+>   Manifest tetap tanpa izin INTERNET (workflow rilis menolak APK yang memuat izin INTERNET).
+> - **Penyaring BD belum diuji dengan grup WhatsApp sungguhan**; lembar uji B1–B10 ada di [docs/PENGUJIAN.md](docs/PENGUJIAN.md).
 > - **Belum diuji di HP sungguhan dengan WhatsApp sungguhan.** Khususnya pembaca layar "Dilihat oleh" (Story
 >   Analytics) dibuat dari pola umum karena susunan layar WhatsApp tidak didokumentasikan; bila penonton tidak
 >   tercatat, gunakan mode kalibrasi ([docs/STORY_ANALYTICS_DAN_MEDIA.md](docs/STORY_ANALYTICS_DAN_MEDIA.md)).

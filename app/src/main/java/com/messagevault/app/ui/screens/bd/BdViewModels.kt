@@ -4,6 +4,7 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import androidx.work.ExistingWorkPolicy
 import com.messagevault.app.AppContainer
 import com.messagevault.app.data.repo.BdBox
 import com.messagevault.app.data.repo.BdGroupChoice
@@ -170,7 +171,7 @@ class BdSettingsViewModel(private val container: AppContainer) : ViewModel() {
     fun setReminders(enabled: Boolean, permissionGranted: Boolean = true) {
         viewModelScope.launch {
             container.settings.setBdReminders(enabled)
-            if (enabled) WorkScheduler.scheduleBdReminder(container.app, replace = true)
+            if (enabled) WorkScheduler.scheduleBdReminder(container.app, ExistingWorkPolicy.REPLACE)
             else WorkScheduler.cancelBdReminder(container.app)
             _events.emit(
                 when {

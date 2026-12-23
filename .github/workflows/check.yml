@@ -53,6 +53,11 @@ jobs:
           grep -E '^e: ' "$RUNNER_TEMP/build.log" | head -n 10 | while IFS= read -r line; do
             echo "::error title=Kotlin::${line#e: }"
           done
+      - name: Daftar izin APK
+        if: success()
+        run: |
+          BT="$(ls -d "${ANDROID_HOME:-$ANDROID_SDK_ROOT}"/build-tools/* | sort -V | tail -1)"
+          { echo "== Izin di manifest APK debug =="; "$BT/aapt2" dump permissions app/build/outputs/apk/debug/app-debug.apk; } 2>&1 | tee -a "$RUNNER_TEMP/build.log" || true
       - name: Simpan log ke draft release ci-log
         if: always()
         run: bash .github/scripts/upload-ci-log.sh "compile-${GITHUB_SHA::7}" "$RUNNER_TEMP/build.log" "$RUNNER_TEMP/errors.txt"

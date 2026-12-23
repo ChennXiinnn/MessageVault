@@ -12,6 +12,7 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import androidx.work.CoroutineWorker
+import androidx.work.ExistingWorkPolicy
 import androidx.work.WorkerParameters
 import com.messagevault.app.MainActivity
 import com.messagevault.app.MessageVaultApp
@@ -34,7 +35,7 @@ class BdReminderWorker(appContext: Context, params: WorkerParameters) : Coroutin
         } catch (e: Exception) {
             container.diagnostics.recordError(System.currentTimeMillis(), "Pengingat BD gagal: ${e.javaClass.simpleName}")
         } finally {
-            WorkScheduler.scheduleBdReminder(applicationContext, replace = true)
+            WorkScheduler.scheduleBdReminder(applicationContext, ExistingWorkPolicy.APPEND_OR_REPLACE)
         }
         return Result.success()
     }

@@ -171,6 +171,13 @@ jobs:
           fi
           BT="$(ls -d "${ANDROID_HOME:-$ANDROID_SDK_ROOT}"/build-tools/* | sort -V | tail -1)"
           "$BT/apksigner" verify --print-certs "$OUT" | tee "$RUNNER_TEMP/cert.txt"
+          # Daftar izin dicatat di Release; APK dengan izin INTERNET ditolak (semua fitur berjalan offline).
+          "$BT/aapt2" dump permissions "$OUT" > "$RUNNER_TEMP/perms.txt" 2>&1 || true
+          cat "$RUNNER_TEMP/perms.txt"
+          if grep -qw "android.permission.INTERNET" "$RUNNER_TEMP/perms.txt"; then
+            echo "::error::APK memuat izin INTERNET. Rilis dibatalkan."
+            exit 1
+          fi
           echo "APK_FILE=$OUT" >> "$GITHUB_ENV"
           grep -m1 "SHA-256" "$RUNNER_TEMP/cert.txt" | sed 's/.*: //' > "$RUNNER_TEMP/sha256.txt" || true
 
@@ -198,9 +205,12 @@ jobs:
             echo "- Sertifikat SHA-256: \`$CERT\`"
             echo "- Setelah dipasang: Dashboard → **Aktifkan Pengarsipan** → beri izin akses notifikasi."
             echo "  Jika sakelar abu-abu: Info aplikasi → ⋮ → *Izinkan setelan terbatas*."
-            echo "- Uji: Pengaturan → **Diagnostik layanan** → *Jalankan 6 skenario uji*."
+            echo "- Uji: Dashboard → ikon ⚙ **Pengaturan** → **Diagnostik layanan** → *Jalankan 7 skenario uji*."
+            echo "- Laporan BD: tab **Laporan BD** → ikon pengaturan → pilih grup laporan BD → **Salin semua** → tempel di alat Base Control."
             echo "- Story Analytics: tab **Status** → ikon ⚙ → aktifkan izin Aksesibilitas, lalu buka \"Dilihat oleh\" di WhatsApp."
             echo "- Media Manager: tab **Media** → pilih folder Android/media/com.whatsapp/WhatsApp/Media."
+            PERMS="$(grep -oE "(android|com\.[a-z.]+)\.permission\.[A-Z_]+" "$RUNNER_TEMP/perms.txt" 2>/dev/null | sort -u | sed 's/.*permission\.//' | tr '\n' ' ' || true)"
+            echo "- Izin di manifest: ${PERMS:-tidak terbaca}"
           } > "$RUNNER_TEMP/notes.md"
           if gh release view "$RELEASE_TAG" > /dev/null 2>&1; then
             # Job dijalankan ulang: ganti APK pada Release yang sudah ada.
