@@ -181,6 +181,8 @@ class BdAiTest {
         val r = nilai("920 ban bocor di km 14")
         assertEquals(BdVerdict.CEK, r.verdict)
         assertEquals("920", r.numberOnly)
+        assertTrue("alasannya tidak boleh bertentangan: ${r.reasons}", r.reasons.single().startsWith("AI: laporan"))
+        assertEquals("unit DT-911", laporan("DT 911 mogok di tanjakan").reasons.first())
         assertNull(nilai("DT 901 rem blong").numberOnly)
     }
 

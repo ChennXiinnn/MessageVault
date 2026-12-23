@@ -63,6 +63,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -302,11 +303,15 @@ private fun DeleteDialog(targets: List<BdItem>, onDelete: (wrongReport: Boolean)
                 VaultCard(
                     modifier = Modifier.testTag("bd_delete_wrong"),
                     onClick = { onDelete(true) },
-                    containerColor = MaterialTheme.colorScheme.surfaceVariant,
+                    containerColor = MaterialTheme.colorScheme.secondaryContainer,
                     contentPadding = PaddingValues(14.dp)
                 ) {
-                    Text("Laporannya salah", style = MaterialTheme.typography.titleSmall, color = muted)
-                    Text("Hanya laporan ini yang dihapus. Cara AI membaca tidak berubah.", style = MaterialTheme.typography.bodySmall, color = muted)
+                    Text("Laporannya salah", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSecondaryContainer)
+                    Text(
+                        "Hanya laporan ini yang dihapus. Cara AI membaca tidak berubah.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSecondaryContainer
+                    )
                 }
                 Text(
                     "Yang dihapus pindah ke \"Disaring\" dan bisa dikembalikan selama 3 hari. Pesan aslinya tetap ada di arsip.",
@@ -1068,6 +1073,7 @@ fun BdSettingsScreen(navigator: Navigator) {
 @Composable
 private fun TryCard(result: BdResult?, onTry: (String) -> Unit, onClear: () -> Unit) {
     var text by rememberSaveable { mutableStateOf("") }
+    val focus = LocalFocusManager.current
     val status = LocalStatusColors.current
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
     VaultCard {
@@ -1091,7 +1097,14 @@ private fun TryCard(result: BdResult?, onTry: (String) -> Unit, onClear: () -> U
             modifier = Modifier.fillMaxWidth().testTag("bd_try_text")
         )
         Spacer(Modifier.height(8.dp))
-        Button(onClick = { onTry(text) }, enabled = text.isNotBlank(), modifier = Modifier.fillMaxWidth().testTag("bd_try_run")) { Text("Nilai pesan ini") }
+        Button(
+            onClick = {
+                focus.clearFocus() // menutup papan ketik supaya hasilnya terlihat
+                onTry(text)
+            },
+            enabled = text.isNotBlank(),
+            modifier = Modifier.fillMaxWidth().testTag("bd_try_run")
+        ) { Text("Nilai pesan ini") }
         if (result == null) return@VaultCard
         Spacer(Modifier.height(12.dp))
         FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {

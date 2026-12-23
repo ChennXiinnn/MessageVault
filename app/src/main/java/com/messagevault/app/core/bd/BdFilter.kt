@@ -520,8 +520,13 @@ object BdFilter {
             val said = if (lesson.lesson.isReport) "Anda tandai laporan" else "Anda hapus (bukan laporan)"
             reasons += "mirip pesan yang pernah $said: \"${lesson.lesson.text.replace('\n', ' ').take(60)}\""
         }
-        if (learned != BdVerdict.OBROLAN || rule.verdict == BdVerdict.OBROLAN) reasons += rule.reasons
-        else if (hasUnit) reasons += "$unitText disebut, tetapi isinya bukan laporan mekanik"
+        when {
+            // Aturan tidak menemukan apa-apa, tetapi AI membacanya sebagai laporan: alasannya cukup unit dan pendapat AI.
+            learned != BdVerdict.OBROLAN && (rule.verdict == BdVerdict.OBROLAN && rule.number != 4 || learned == BdVerdict.LAPORAN && rule.number == 10) ->
+                if (hasUnit) reasons += "unit $unitText"
+            learned != BdVerdict.OBROLAN || rule.verdict == BdVerdict.OBROLAN -> reasons += rule.reasons
+            hasUnit -> reasons += "$unitText disebut, tetapi isinya bukan laporan mekanik"
+        }
         val doubt = decided == BdVerdict.CEK && p in 0.1f..0.9f
         // Pertanyaan pendek ditentukan aturan 7.3; pendapat AI yang sebaliknya hanya membingungkan.
         if (rule.number != 4 || learned != BdVerdict.OBROLAN || !view.second.intent.isReport) {

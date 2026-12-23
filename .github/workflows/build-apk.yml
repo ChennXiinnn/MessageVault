@@ -178,6 +178,12 @@ jobs:
             echo "::error::APK memuat izin INTERNET. Rilis dibatalkan."
             exit 1
           fi
+          # AI Penyaring BD berjalan dari berkas model di dalam APK: pastikan ikut dan utuh.
+          unzip -p "$OUT" bd_ai/model.bin | cmp - app/src/main/resources/bd_ai/model.bin || {
+            echo "::error::Model AI tidak ada atau berubah di dalam APK. Rilis dibatalkan."
+            exit 1
+          }
+          echo "Model AI ikut di APK dan sama dengan sumbernya."
           echo "APK_FILE=$OUT" >> "$GITHUB_ENV"
           grep -m1 "SHA-256" "$RUNNER_TEMP/cert.txt" | sed 's/.*: //' > "$RUNNER_TEMP/sha256.txt" || true
 
@@ -206,7 +212,7 @@ jobs:
             echo "- Setelah dipasang: Dashboard → **Aktifkan Pengarsipan** → beri izin akses notifikasi."
             echo "  Jika sakelar abu-abu: Info aplikasi → ⋮ → *Izinkan setelan terbatas*."
             echo "- Uji: Dashboard → ikon ⚙ **Pengaturan** → **Diagnostik layanan** → *Jalankan 7 skenario uji*."
-            echo "- Laporan BD: tab **Laporan BD** → ikon pengaturan → pilih grup laporan BD → **Salin semua** → tempel di alat Base Control."
+            echo "- Laporan BD: tab **Laporan BD** → ikon pengaturan → pilih grup (atau *Semua grup*). AI di HP memasukkan laporan ke tab BD, Continue, RFU, Service, dan Greasing; info ritase dan obrolan disaring. **Salin semua** → tempel di alat Base Control (versi 23 Desember 2026 atau lebih baru)."
             echo "- Story Analytics: tab **Status** → ikon ⚙ → aktifkan izin Aksesibilitas, lalu buka \"Dilihat oleh\" di WhatsApp."
             echo "- Media Manager: tab **Media** → pilih folder Android/media/com.whatsapp/WhatsApp/Media."
             PERMS="$(grep -oE "(android|com\.[a-z.]+)\.permission\.[A-Z_]+" "$RUNNER_TEMP/perms.txt" 2>/dev/null | sort -u | sed 's/.*permission\.//' | tr '\n' ' ' || true)"
