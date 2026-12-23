@@ -6,6 +6,7 @@ import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -253,10 +254,14 @@ class LayarBaruUiTest {
             foto("bd-7-coba-ai")
             tunggu("Disaring: bukan laporan")
             gulirKe("PRIVASI")
-            compose.onNodeWithContentDescription("Kembali").performClick()
+
+            // Pengingat diketuk saat pengaturan masih terbuka: yang tampil daftar laporannya, dan menu Dashboard tetap berfungsi.
+            app.container.pendingRoute.value = "bd"
+            compose.waitUntil(15_000) { compose.onAllNodesWithTag("bd_list").fetchSemanticsNodes().isNotEmpty() }
+            compose.onNodeWithTag("nav_dashboard").performClick()
+            compose.waitUntil(15_000) { compose.onAllNodesWithTag("open_settings").fetchSemanticsNodes().isNotEmpty() }
 
             // Pengaturan kini dibuka dari ikon roda gigi di Dashboard; Recovery lewat ikon di layar Pesan.
-            compose.onNodeWithTag("nav_dashboard").performClick()
             compose.onNodeWithTag("open_settings").performClick()
             tunggu("PENGARSIPAN")
             gulirKe("STORY ANALYTICS & MEDIA")

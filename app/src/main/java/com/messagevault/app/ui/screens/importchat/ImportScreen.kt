@@ -168,7 +168,7 @@ class ImportViewModel(private val container: AppContainer) : ViewModel() {
                 }
                 // Cek kelengkapan Kotak Laporan BD bila percakapan tujuan adalah grup BD yang dipilih.
                 val bdResult = try {
-                    container.bd.reconcileImport(result.conversationId, result.importedChatId)
+                    container.bd.reconcileImport(result.conversationId)
                 } catch (_: Exception) {
                     null
                 }

@@ -270,7 +270,7 @@ class BdRepository(
     suspend fun isGroupSelected(conversationId: Long): Boolean = withContext(Dispatchers.IO) { dao.isGroupSelected(conversationId) }
 
     /**
-     * Memilih/melepas grup. Saat dipilih, pesan notifikasi 24 jam terakhir grup itu ikut disaring.
+     * Memilih/melepas grup. Saat dipilih, pesan terakhir grup itu ikut disaring (lihat [fillLocked]).
      * Saat dilepas, seluruh isi Kotak dari grup itu dihapus (arsip pesannya tetap utuh).
      * Hanya percakapan grup yang bisa dipilih.
      */
@@ -282,7 +282,7 @@ class BdRepository(
                 if (selected) {
                     require(conversation.isGroup) { "Hanya grup yang bisa dipilih untuk Penyaring BD." }
                     dao.putGroup(BdGroupEntity(conversationId, now))
-                    backfillLocked(conversationId, now - BACKFILL_MS, now, prefs())
+                    fillLocked(conversationId, now, prefs())
                 } else {
                     db.withTransaction {
                         // Barisnya disimpan sebagai "dilepas", supaya "Semua grup" tidak memasukkannya lagi.
@@ -305,7 +305,7 @@ class BdRepository(
         val ids = dao.unselectedGroupIds(MonitoredApps.SIMULATION)
         for (id in ids) mutex.withLock {
             dao.putGroup(BdGroupEntity(id, now))
-            backfillLocked(id, now - BACKFILL_MS, now, prefs())
+            fillLocked(id, now, prefs())
         }
         ids.size
     }
@@ -350,6 +350,17 @@ class BdRepository(
         mutex.withLock { backfillLocked(conversationId, from, now, prefs()) }
     }
 
+    /**
+     * Isi awal grup yang baru dipilih: notifikasi 24 jam terakhir. Bila riwayat Ekspor chat-nya sudah diimpor sebelum grupnya
+     * dipilih, pesan impor dan notifikasi 48 jam terakhir dipilah bersama, supaya laporannya tidak tertinggal.
+     */
+    private suspend fun fillLocked(conversationId: Long, now: Long, prefs: Prefs): Int {
+        if (importedSince(conversationId, now - IMPORT_WINDOW_MS).isEmpty()) return backfillLocked(conversationId, now - BACKFILL_MS, now, prefs)
+        val captured = backfillLocked(conversationId, now - IMPORT_WINDOW_MS - MATCH_TOLERANCE_MS, now, prefs)
+        val imported = reconcileLocked(conversationId, now, prefs)
+        return captured + imported.addedReports + imported.addedOther
+    }
+
     private suspend fun backfillLocked(conversationId: Long, from: Long, now: Long, prefs: Prefs): Int {
         val title = groupTitle(conversationId)
         var made = 0
@@ -366,61 +377,65 @@ class BdRepository(
      * Pesan yang belum pernah tertangkap notifikasi ditambahkan dengan tanda "dari impor"; teks yang terpotong
      * di notifikasi dilengkapi dari ekspor bila lebih panjang. Null bila grupnya tidak dipilih.
      */
-    suspend fun reconcileImport(conversationId: Long, importedChatId: Long, now: Long = System.currentTimeMillis()): BdReconcileResult? =
+    suspend fun reconcileImport(conversationId: Long, now: Long = System.currentTimeMillis()): BdReconcileResult? =
         withContext(Dispatchers.IO) {
             if (!selectedOrAuto(conversationId, now)) return@withContext null
             crypto.ensureReady()
-            mutex.withLock {
-                val prefs = prefs()
-                val from = now - IMPORT_WINDOW_MS
-                // Pastikan semua pesan notifikasi di rentang ini sudah disaring dulu.
-                backfillLocked(conversationId, from - MATCH_TOLERANCE_MS, now, prefs)
-                val title = groupTitle(conversationId)
-                val existing = dao.itemsInRange(conversationId, from - 2 * MATCH_TOLERANCE_MS, now + MATCH_TOLERANCE_MS)
-                    .map { it to payloadOf(it) }
-                    .toMutableList()
-                var checked = 0
-                var already = 0
-                var addedReports = 0
-                var addedOther = 0
-                var completed = 0
-                for (m in dao.importedSince(importedChatId, from)) {
-                    if (m.conversationId != conversationId) continue
-                    val src = sourceOf(m) ?: continue
-                    checked++
-                    if (dao.itemForMessage(m.id) != null) {
-                        already++
-                        continue
-                    }
-                    val key = BdFilter.matchKey(src.text)
-                    val senderKey = senderKeyOf(src.sender)
-                    val match = existing.firstOrNull { (item, payload) ->
-                        item.senderKey == senderKey && kotlin.math.abs(item.messageTime - m.originalTimestamp) <= MATCH_TOLERANCE_MS &&
-                            (sameOrPrefix(BdFilter.matchKey(payload.text), key) ||
-                                // Ekspor "tanpa media" membuang keterangan foto: cocokkan dengan media dari notifikasi.
-                                (key.isEmpty() && src.isMedia && payload.isMedia))
-                    }
-                    if (match != null) {
-                        already++
-                        val (item, payload) = match
-                        val oldKey = BdFilter.matchKey(payload.text)
-                        if (key.length > oldKey.length && !src.text.isNullOrBlank()) {
-                            completeFromImport(item, payload, src, prefs, now)
-                            completed++
-                        }
-                        continue
-                    }
-                    val made = processLocked(src, title, prefs, now, fromImport = true) ?: continue
-                    existing += made to payloadOf(made)
-                    when {
-                        made.mergedInto != null -> already++
-                        made.verdict == BdVerdict.OBROLAN.name -> addedOther++
-                        else -> addedReports++
-                    }
+            mutex.withLock { reconcileLocked(conversationId, now, prefs()) }
+        }
+
+    /** Pesan impor grup ini sejak [from], dari impor mana pun: berkas yang diimpor ulang tidak menambah baris baru di arsip. */
+    private suspend fun importedSince(conversationId: Long, from: Long): List<ArchivedMessageEntity> =
+        dao.messagesSince(conversationId, from).filter { it.importedChatId != null }
+
+    private suspend fun reconcileLocked(conversationId: Long, now: Long, prefs: Prefs): BdReconcileResult {
+        val from = now - IMPORT_WINDOW_MS
+        // Pastikan semua pesan notifikasi di rentang ini sudah disaring dulu.
+        backfillLocked(conversationId, from - MATCH_TOLERANCE_MS, now, prefs)
+        val title = groupTitle(conversationId)
+        val existing = dao.itemsInRange(conversationId, from - 2 * MATCH_TOLERANCE_MS, now + MATCH_TOLERANCE_MS)
+            .map { it to payloadOf(it) }
+            .toMutableList()
+        var checked = 0
+        var already = 0
+        var addedReports = 0
+        var addedOther = 0
+        var completed = 0
+        for (m in importedSince(conversationId, from)) {
+            val src = sourceOf(m) ?: continue
+            checked++
+            if (dao.itemForMessage(m.id) != null) {
+                already++
+                continue
+            }
+            val key = BdFilter.matchKey(src.text)
+            val senderKey = senderKeyOf(src.sender)
+            val match = existing.firstOrNull { (item, payload) ->
+                item.senderKey == senderKey && kotlin.math.abs(item.messageTime - m.originalTimestamp) <= MATCH_TOLERANCE_MS &&
+                    (sameOrPrefix(BdFilter.matchKey(payload.text), key) ||
+                        // Ekspor "tanpa media" membuang keterangan foto: cocokkan dengan media dari notifikasi.
+                        (key.isEmpty() && src.isMedia && payload.isMedia))
+            }
+            if (match != null) {
+                already++
+                val (item, payload) = match
+                val oldKey = BdFilter.matchKey(payload.text)
+                if (key.length > oldKey.length && !src.text.isNullOrBlank()) {
+                    completeFromImport(item, payload, src, prefs, now)
+                    completed++
                 }
-                BdReconcileResult(checked, already, addedReports, addedOther, completed, (IMPORT_WINDOW_MS / 3_600_000L).toInt())
+                continue
+            }
+            val made = processLocked(src, title, prefs, now, fromImport = true) ?: continue
+            existing += made to payloadOf(made)
+            when {
+                made.mergedInto != null -> already++
+                made.verdict == BdVerdict.OBROLAN.name -> addedOther++
+                else -> addedReports++
             }
         }
+        return BdReconcileResult(checked, already, addedReports, addedOther, completed, (IMPORT_WINDOW_MS / 3_600_000L).toInt())
+    }
 
     private fun sameOrPrefix(a: String, b: String): Boolean {
         if (a.isEmpty() || b.isEmpty()) return a == b

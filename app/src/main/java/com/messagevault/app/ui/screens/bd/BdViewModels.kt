@@ -247,7 +247,7 @@ class BdSettingsViewModel(private val container: AppContainer) : ViewModel() {
             try {
                 val n = bd.setGroupSelected(group.conversationId, selected)
                 _events.emit(
-                    if (selected) "\"${group.title}\" dipilih. Pesan 24 jam terakhir disaring ($n pesan)."
+                    if (selected) "\"${group.title}\" dipilih. $n pesan terakhir langsung dipilah."
                     else "\"${group.title}\" dilepas. Isi Kotak dari grup ini dihapus; arsip pesannya tetap ada."
                 )
             } catch (e: Exception) {

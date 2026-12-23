@@ -237,12 +237,6 @@ interface BdDao {
     )
     suspend fun messagesSince(conversationId: Long, from: Long): List<ArchivedMessageEntity>
 
-    @Query(
-        """SELECT * FROM archived_messages WHERE imported_chat_id = :importedChatId AND original_timestamp >= :from
-        ORDER BY original_timestamp ASC, sequence_index ASC, id ASC"""
-    )
-    suspend fun importedSince(importedChatId: Long, from: Long): List<ArchivedMessageEntity>
-
     @Query("SELECT * FROM archived_messages WHERE id IN (:ids) ORDER BY original_timestamp ASC, id ASC")
     suspend fun messages(ids: List<Long>): List<ArchivedMessageEntity>
 

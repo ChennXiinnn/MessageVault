@@ -33,7 +33,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
@@ -128,16 +127,21 @@ class Navigator(private val nav: NavHostController) {
 
     fun open(route: String) = nav.navigate(route) { launchSingleTop = true }
 
+    // Dashboard selalu menjadi dasar tumpukan setelah layar selamat datang, juga pada sesi pertama saat titik awal
+    // grafiknya masih layar selamat datang (yang sudah ditutup).
     fun openTopLevel(route: String) = nav.navigate(route) {
-        popUpTo(nav.graph.findStartDestination().id) { saveState = true }
+        popUpTo(Routes.DASHBOARD) { saveState = true }
         launchSingleTop = true
         restoreState = true
     }
 
-    /** Dari notifikasi: selalu ke halaman utamanya, bukan ke sub-halaman yang terakhir dibuka di sana. */
-    fun openRoot(route: String) = nav.navigate(route) {
-        popUpTo(nav.graph.findStartDestination().id)
-        launchSingleTop = true
+    /**
+     * Dari notifikasi: selalu ke halaman utamanya; sub-halaman yang masih tersimpan di menu itu ditutup. Tetap lewat
+     * [openTopLevel], karena popUpTo tanpa saveState membuat ketukan pada Dashboard memulihkan halaman ini lagi.
+     */
+    fun openRoot(route: String) {
+        openTopLevel(route)
+        nav.popBackStack(route, inclusive = false)
     }
 
     fun finishWelcome() = nav.navigate(Routes.DASHBOARD) {

@@ -218,6 +218,39 @@ class BdInstrumentedTest {
         }
     }
 
+    /** Riwayat chat diimpor lebih dulu, grupnya baru dipilih belakangan; berkas yang sama diimpor lagi tidak menggandakan laporan. */
+    @Test
+    fun riwayatImporIkutDipilahSaatGrupnyaDipilih() = runBlocking<Unit> {
+        val export = """
+            01/12/26 09.00 - Tono: DT 999 BD laporan lama di luar 48 jam
+            03/12/26 09.00 - Tono: DT 901 BD rem blong
+            03/12/26 09.10 - Rudi: DT 912 perdana RNI
+            03/12/26 09.20 - Budi: EX 950 greasing selesai 09.15
+        """.trimIndent()
+        val parsed = WhatsAppExportParser.parse(export, "Chat WhatsApp dengan Grup Impor Uji.txt", DateOrder.DAY_FIRST, wita)
+        suspend fun impor(target: Long?, now: Long) = archive.importChat(
+            ArchiveRepository.ImportRequest(
+                parsed = parsed, conversationTitle = "Grup Impor Uji", targetConversationId = target, selfName = null,
+                includeSystemMessages = false, isGroup = true, fileName = "ekspor.txt", fileFormat = ImportSources.EXPORT_TXT,
+                fileFingerprint = "uji-impor"
+            ),
+            now
+        ) { _, _ -> }
+
+        val id = impor(null, at(3, 10, 0)).conversationId
+        assertNull("grup belum dipilih", bd.reconcileImport(id, now = at(3, 10, 0)))
+        assertEquals(3, bd.setGroupSelected(id, true, now = at(3, 10, 5)))
+        val items = box()
+        assertEquals(setOf("DT 901 BD rem blong", "EX 950 greasing selesai 09.15"), items.map { it.text }.toSet())
+        assertTrue(items.all { it.fromImport })
+        assertEquals(setOf(BdCategory.GREASING), items.single { it.text.startsWith("EX") }.categories)
+
+        impor(id, at(3, 10, 30))
+        val again = bd.reconcileImport(id, now = at(3, 10, 30))!!
+        assertEquals(listOf(3, 3, 0, 0), listOf(again.checked, again.alreadyThere, again.addedReports, again.addedOther))
+        assertEquals(2, box().size)
+    }
+
     @Test
     fun pengaturanKunciAplikasiTidakTersentuhDatabase() = runBlocking<Unit> {
         // Kunci aplikasi (PIN) ada di DataStore, bukan di database; membangun ulang database tidak menyentuhnya.
@@ -352,7 +385,7 @@ class BdInstrumentedTest {
             03/12/26 12.30 - Tono: oke
         """.trimIndent()
         val parsed = WhatsAppExportParser.parse(export, "Chat WhatsApp dengan Grup Produksi Uji.txt", DateOrder.DAY_FIRST, wita)
-        val imported = archive.importChat(
+        archive.importChat(
             ArchiveRepository.ImportRequest(
                 parsed = parsed, conversationTitle = "Grup Produksi Uji", targetConversationId = a, selfName = null,
                 includeSystemMessages = false, isGroup = true, fileName = "ekspor.txt", fileFormat = ImportSources.EXPORT_TXT,
@@ -360,7 +393,7 @@ class BdInstrumentedTest {
             ),
             at(3, 14, 0)
         ) { _, _ -> }
-        val result = bd.reconcileImport(a, imported.importedChatId, now = at(3, 14, 0))
+        val result = bd.reconcileImport(a, now = at(3, 14, 0))
         assertNotNull(result)
         assertEquals(1, result!!.addedReports)
         assertEquals(1, result.completedTexts)
@@ -373,7 +406,7 @@ class BdInstrumentedTest {
         assertTrue(completed.textFromImport)
 
         // Grup yang tidak dipilih tidak dicek.
-        assertNull(bd.reconcileImport(kirim(lain, "X", "Pagi", at(3, 7, 0)).conversationId, imported.importedChatId, now = at(3, 14, 0)))
+        assertNull(bd.reconcileImport(kirim(lain, "X", "Pagi", at(3, 7, 0)).conversationId, now = at(3, 14, 0)))
 
         // Melepas grup menghapus isinya dari Kotak; laporan yang digabung di grup lain tetap muncul sendiri.
         bd.setGroupSelected(a, false)

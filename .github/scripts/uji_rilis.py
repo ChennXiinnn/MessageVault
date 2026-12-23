@@ -267,12 +267,12 @@ def nyalakan(label, nilai=True):
     return saklar(label).checked == nilai
 
 
-def berkas_contoh():
-    """File "Ekspor chat" WhatsApp dengan jam emulator, beberapa menit yang lalu."""
+def impor(pesan, menit_lalu, gabung=False):
+    """Membagikan file "Ekspor chat" WhatsApp (jam emulator, satu pesan per menit) ke MessageVault, lalu mengimpornya."""
     kini = int(sh("date +%s").strip())
     baris = []
-    for i, (nama, isi, _) in enumerate(CONTOH):
-        stempel = sh(f"date -d @{kini - 60 * (len(CONTOH) + 3 - i)} '+%d/%m/%y %H.%M'").strip()
+    for i, (nama, isi) in enumerate(pesan):
+        stempel = sh(f"date -d @{kini - 60 * (menit_lalu - i)} '+%d/%m/%y %H.%M'").strip()
         baris.append(f"{stempel} - {nama}: {isi}")
     lokal = os.path.join(KELUARAN, "contoh.txt")
     with open(lokal, "w", encoding="utf-8") as f:
@@ -280,7 +280,36 @@ def berkas_contoh():
     tujuan = f"/data/local/tmp/Chat WhatsApp dengan {GRUP}.txt"
     adb("push", lokal, tujuan)
     sh(f"chmod 644 '{tujuan}'")
-    return "file://" + tujuan.replace(" ", "%20")
+    uri = "file://" + tujuan.replace(" ", "%20")
+    sh(f"am start -W -n {MAIN} -a android.intent.action.SEND -t text/plain --eu android.intent.extra.STREAM '{uri}'")
+    tunggu("Pesan terbaca", 60)
+    if gabung:
+        gulir_ke("Gabungkan ke percakapan yang sudah ada…")
+        ketuk("Gabungkan ke percakapan yang sudah ada…")
+        ketuk(GRUP)
+        tunggu(f"Gabungkan ke: {GRUP}")
+    gulir_ke(f"Impor {len(pesan)} pesan")
+    ketuk(f"Impor {len(pesan)} pesan")
+    tunggu("Impor selesai", 60)
+
+
+def pilih_grup():
+    ketuk("Pilih grup", detik=60)
+    tunggu("Penyaring BD")
+    gulir_ke(GRUP)
+    ok = nyalakan(GRUP)
+    time.sleep(3)
+    kembali()
+    tunggu("Kotak Laporan BD")
+    time.sleep(2)
+    return ok
+
+
+def yang_tampil():
+    """Contoh pesan yang tampil di daftar yang sedang terbuka: (laporan, bukan laporan)."""
+    teks = kumpulkan()
+    ada = [(isi, tab) for _, isi, tab in CONTOH if any(isi in t for t in teks)]
+    return [i for i, tab in ada if tab], [i for i, tab in ada if tab is None]
 
 
 def versi_terpasang():
@@ -310,28 +339,19 @@ def siapkan_versi_lama(apk):
     nyalakan("Lindungi layar", False)
     kembali()
 
-    uri = berkas_contoh()
-    sh(f"am start -W -n {MAIN} -a android.intent.action.SEND -t text/plain --eu android.intent.extra.STREAM '{uri}'")
-    tunggu("Pesan terbaca", 60)
-    cek("Versi lama membaca file Ekspor chat", cari(GRUP, False))
-    gulir_ke(f"Impor {len(CONTOH)} pesan")
-    ketuk(f"Impor {len(CONTOH)} pesan")
-    tunggu("Impor selesai", 60)
-
+    # 1.2.0 hanya memilah pesan impor bila grupnya sudah dipilih: buat dulu percakapannya, pilih, baru impor contohnya.
+    impor([("Tono Uji", "Selamat pagi"), ("Rudi Uji", "Pagi pak"), ("Budi Uji", "Pagi semua"), ("Sari Uji", "Pagi")], 200)
     sh(f"am force-stop {PKG}")  # 1.2.0 mengabaikan rute notifikasi pada sesi yang sama dengan layar selamat datang
     buka("bd")
-    ketuk("Pilih grup", detik=60)
-    tunggu("Penyaring BD")
-    gulir_ke(GRUP)
-    cek("Grup laporan dipilih di versi lama", nyalakan(GRUP))
-    time.sleep(3)
-    kembali()
+    cek("Grup laporan dipilih di versi lama", pilih_grup())
+    impor([(nama, isi) for nama, isi, _ in CONTOH], len(CONTOH) + 3, gabung=True)
+    buka("bd")
     tunggu("Kotak Laporan BD")
     time.sleep(2)
     foto("1-versi-lama")
-    lama = kumpulkan()
-    muncul = [isi for _, isi, tab in CONTOH if tab is None and any(isi in t for t in lama)]
-    catat(f"Bukan laporan yang masih tampil di versi lama: {muncul}")
+    laporan, bukan = yang_tampil()
+    cek("Versi lama berisi laporan sebelum diperbarui", laporan, f"{len(laporan)} laporan")
+    catat(f"Bukan laporan yang masih tampil di versi lama: {bukan}")
 
 
 def perbarui(apk):
@@ -503,9 +523,16 @@ def periksa_pemasangan_baru(apk):
     adb("uninstall", PKG)
     adb("install", apk)
     lewati_layar_awal()
+    impor([(nama, isi) for nama, isi, _ in CONTOH], len(CONTOH) + 3)
     ke_kotak()  # juga pada sesi pertama, rute pengingat harus tiba di Kotak Laporan BD
-    cek("Pasang baru: layar awal selesai, Laporan BD meminta pilihan grup", cari("Pilih grup laporan BD"))
+    cek("Pasang baru: grup dipilih setelah riwayatnya diimpor", pilih_grup())
+    laporan, bukan = yang_tampil()
+    harap = [isi for _, isi, tab in CONTOH if tab]
+    cek("Pasang baru: laporan dari riwayat impor langsung terpilah", sorted(laporan) == sorted(harap) and not bukan,
+        f"{len(laporan)} dari {len(harap)} laporan; tersasar {bukan}")
     foto("9-pasang-baru")
+    ketuk("Dashboard", bawah=True)
+    cek("Pasang baru: menu Dashboard berfungsi pada sesi pertama", tunggu("Arsip pesan WhatsApp pribadi", 20))
 
 
 def main():

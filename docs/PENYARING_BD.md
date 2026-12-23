@@ -15,7 +15,7 @@ di internet, dan MessageVault tetap **tidak memiliki izin INTERNET**.
 
 1. Pastikan pengarsipan aktif (Dashboard → *Pengarsipan aktif*) dan notifikasi grup laporan **tidak dibisukan** di WhatsApp.
 2. Buka tab **Laporan BD** → ikon pengaturan → nyalakan grup laporan, atau nyalakan **Semua grup**.
-   Pesan notifikasi 24 jam terakhir dari grup itu langsung ikut dipilah.
+   Pesan notifikasi 24 jam terakhir dari grup itu langsung ikut dipilah; bila riwayat chatnya sudah pernah diimpor, 48 jam terakhir.
 3. Laporan masuk sendiri ke tab **BD · Continue · RFU · Service · Greasing · Running**. Tab **Semua** menampilkan semuanya.
 4. Di akhir shift: **Salin semua** (di tab *Semua*, atau per jenis) → tempel di alat Base Control. Setelah disalin,
    laporan pindah ke *Sudah disalin*. Tombol **Urungkan** membatalkan tanda "disalin".
@@ -117,6 +117,8 @@ dipakai. Untuk menutup celah itu:
 3. Pesan 48 jam terakhir dibandingkan dengan isi Kotak (pengirim sama, selisih jam ≤ 2 menit, teks sama).
    Laporan yang belum ada ditambahkan dengan tanda **Dari impor**. Bila teks ekspor lebih panjang dari teks
    notifikasi, teks ekspor yang dipakai (tanda *teks lengkap dari impor*). Ringkasannya tampil setelah impor.
+
+Urutannya boleh dibalik: impor dulu, baru pilih grupnya. Sejak 1.3.0 laporan dari riwayat itu tetap masuk saat grupnya dipilih.
 
 ## Disaring & BD terbuka
 

@@ -830,7 +830,7 @@ fun BdSettingsScreen(navigator: Navigator) {
             item {
                 Text(
                     "Pesan dari grup yang menyala dipilah AI ke Laporan BD. Chat pribadi tidak pernah disaring, dan tidak ada yang " +
-                        "dikirim ke mana pun. Grup muncul di sini setelah notifikasinya pernah diarsipkan.",
+                        "dikirim ke mana pun. Grup muncul di sini setelah notifikasinya diarsipkan atau riwayat chatnya diimpor.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(horizontal = 4.dp, vertical = 4.dp)
