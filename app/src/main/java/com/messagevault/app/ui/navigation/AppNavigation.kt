@@ -171,9 +171,10 @@ fun AppNavHost(container: AppContainer, startWithWelcome: Boolean) {
 
     // Halaman yang diminta notifikasi (pengingat Kotak Laporan BD). Tetap berada di balik layar kunci.
     val pendingRoute by container.pendingRoute.collectAsStateWithLifecycle()
-    LaunchedEffect(pendingRoute, startDestination) {
+    LaunchedEffect(pendingRoute, currentRoute) {
         val route = pendingRoute ?: return@LaunchedEffect
-        if (startDestination == Routes.WELCOME) return@LaunchedEffect
+        // Selama layar selamat datang belum dilewati, permintaannya ditahan dulu.
+        if (currentRoute == null || currentRoute == Routes.WELCOME) return@LaunchedEffect
         container.pendingRoute.value = null
         if (route == Routes.BD) navigator.openRoot(Routes.BD)
     }

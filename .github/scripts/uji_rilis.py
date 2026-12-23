@@ -5,7 +5,8 @@ Uji pembaruan APK RILIS lewat layar emulator, seperti yang dilakukan pemilik HP:
  1. pasang versi lama, lewati layar awal, impor contoh chat, pilih grup laporan;
  2. pasang versi baru di atasnya (tanda tangan harus sama, arsip harus tetap ada);
  3. periksa tab Laporan BD, Disaring, Hapus + Urungkan, Salin semua, dan Coba AI;
- 4. jalankan uji mandiri di Diagnostik (notifikasi simulasi -> listener -> database -> penyaring).
+ 4. jalankan uji mandiri di Diagnostik (notifikasi simulasi -> listener -> database -> penyaring);
+ 5. hapus aplikasinya, lalu pasang versi baru dari awal.
 
 Tes instrumentasi memakai APK debug. Uji ini memakai APK yang sama dengan yang dipasang pengguna (diperkecil R8),
 jadi masalah yang hanya muncul di versi rilis ikut ketahuan. Semua data di sini fiktif.
@@ -289,16 +290,20 @@ def versi_terpasang():
     return (nama.group(1) if nama else "-"), int(kode.group(1)) if kode else 0
 
 
-def siapkan_versi_lama(apk):
-    catat("== Versi lama ==")
-    adb("install", "-r", apk)
-    catat(f"terpasang: {versi_terpasang()}")
-    sh(f"pm grant {PKG} android.permission.POST_NOTIFICATIONS", ok=False)
+def lewati_layar_awal():
     buka()
     tunggu("Selamat datang di MessageVault", 90)
     gulir_ke("Nanti saja")
     ketuk("Nanti saja")
     tunggu("Arsip pesan WhatsApp pribadi")
+
+
+def siapkan_versi_lama(apk):
+    catat("== Versi lama ==")
+    adb("install", "-r", apk)
+    catat(f"terpasang: {versi_terpasang()}")
+    sh(f"pm grant {PKG} android.permission.POST_NOTIFICATIONS", ok=False)
+    lewati_layar_awal()
     # Screenshot diblokir secara bawaan; dibuka di emulator supaya tampilannya bisa diperiksa.
     ketuk("Pengaturan")
     gulir_ke("Lindungi layar")
@@ -313,6 +318,7 @@ def siapkan_versi_lama(apk):
     ketuk(f"Impor {len(CONTOH)} pesan")
     tunggu("Impor selesai", 60)
 
+    sh(f"am force-stop {PKG}")  # 1.2.0 mengabaikan rute notifikasi pada sesi yang sama dengan layar selamat datang
     buka("bd")
     ketuk("Pilih grup", detik=60)
     tunggu("Penyaring BD")
@@ -492,6 +498,16 @@ def periksa_uji_mandiri():
         catat("\n".join(rinci))
 
 
+def periksa_pemasangan_baru(apk):
+    catat("== Pemasangan baru ==")
+    adb("uninstall", PKG)
+    adb("install", apk)
+    lewati_layar_awal()
+    ke_kotak()  # juga pada sesi pertama, rute pengingat harus tiba di Kotak Laporan BD
+    cek("Pasang baru: layar awal selesai, Laporan BD meminta pilihan grup", cari("Pilih grup laporan BD"))
+    foto("9-pasang-baru")
+
+
 def main():
     global KELUARAN, LEBAR, TINGGI
     p = argparse.ArgumentParser()
@@ -510,12 +526,21 @@ def main():
 
     siapkan_versi_lama(a.lama)
     perbarui(a.baru)
-    for bagian in (periksa_tab, periksa_disaring, periksa_hapus, periksa_salin, periksa_coba_ai, periksa_uji_mandiri):
+    bagian = {
+        "tab": periksa_tab,
+        "disaring": periksa_disaring,
+        "hapus": periksa_hapus,
+        "salin": periksa_salin,
+        "Coba AI": periksa_coba_ai,
+        "uji mandiri": periksa_uji_mandiri,
+        "pasang baru": lambda: periksa_pemasangan_baru(a.baru),
+    }
+    for nama, jalankan in bagian.items():
         try:
-            bagian()
+            jalankan()
         except Exception as e:
-            cek(f"Bagian {bagian.__name__}", False, f"{type(e).__name__}: {e}"[:900])
-            foto(f"gagal-{len(hasil)}")
+            cek(f"Bagian {nama}", False, f"{type(e).__name__}: {e}"[:900])
+            foto(f"gagal-{nama.lower().replace(' ', '-')}")
     c = crash()
     cek("Tidak ada crash sampai akhir", not c, c[:1500])
 
