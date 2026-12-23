@@ -345,7 +345,7 @@ def siapkan_versi_lama(apk):
     buka("bd")
     cek("Grup laporan dipilih di versi lama", pilih_grup())
     impor([(nama, isi) for nama, isi, _ in CONTOH], len(CONTOH) + 3, gabung=True)
-    buka("bd")
+    kembali()  # rute notifikasi 1.2.0 memulihkan sub-halaman terakhir, jadi kembali lewat tombol Kembali
     tunggu("Kotak Laporan BD")
     time.sleep(2)
     foto("1-versi-lama")
