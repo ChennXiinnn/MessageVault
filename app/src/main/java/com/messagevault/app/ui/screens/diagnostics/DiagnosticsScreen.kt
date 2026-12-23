@@ -275,7 +275,7 @@ fun DiagnosticsScreen(navigator: Navigator) {
                     )
                     Spacer(Modifier.height(12.dp))
                     when (val t = test) {
-                        DiagnosticsViewModel.TestState.Idle -> Button(onClick = startSelfTest, modifier = Modifier.fillMaxWidth()) { Text("Jalankan 6 skenario uji") }
+                        DiagnosticsViewModel.TestState.Idle -> Button(onClick = startSelfTest, modifier = Modifier.fillMaxWidth()) { Text("Jalankan ${SelfTestRunner.Scenario.entries.size} skenario uji") }
                         is DiagnosticsViewModel.TestState.Running -> {
                             Text("Menguji: ${t.current.title}…", style = MaterialTheme.typography.titleSmall)
                             Spacer(Modifier.height(8.dp))

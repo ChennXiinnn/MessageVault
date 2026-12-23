@@ -13,6 +13,7 @@ import java.io.RandomAccessFile
  *  - v1 (MessageVault 1.0.0): skema awal.
  *  - v2 (1.1.0): kolom archived_messages.is_view_once + tabel status_posts, status_viewers, media_trees,
  *    media_files, activity_events. Memakai AutoMigration(1, 2) yang dibangkitkan Room (lihat AppDatabase).
+ *  - v3 (1.2.0): tabel Penyaring BD bd_groups, bd_items, bd_rules. AutoMigration(2, 3), hanya tabel baru.
  *
  * Aturan untuk perubahan berikutnya:
  *  1. Naikkan AppDatabase.VERSION (mis. ke 2) dan ubah entity.

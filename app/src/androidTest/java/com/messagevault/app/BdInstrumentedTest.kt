@@ -164,7 +164,7 @@ class BdInstrumentedTest {
             assertEquals(DeletedStatus.REVOKED_DETECTED, message.deletedStatus)
             assertTrue(message.isFavorite)
             assertEquals("90", runBlocking { reopened.appSettingDao().get("retention_days") }?.value)
-            assertEquals(1, runBlocking { reopened.statusDao().observePosts().first() }.size)
+            assertEquals(1, runBlocking { reopened.statusDao().getAllPosts() }.size)
         } finally {
             reopened.close()
         }

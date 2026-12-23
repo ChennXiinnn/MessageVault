@@ -4,7 +4,9 @@ Aplikasi Android untuk **mengarsipkan riwayat pesan WhatsApp milik Anda sendiri*
 pesan masuk disimpan dari notifikasi sebelum sempat ditarik pengirim atau terhapus, riwayat chat bisa
 diimpor dari fitur *Ekspor chat* WhatsApp, dan seluruh arsip terenkripsi serta tidak pernah keluar dari perangkat.
 Sejak versi 1.1.0 ada juga **Story Analytics** (siapa saja yang melihat Status Anda) dan **Media Manager**
-(galeri, riwayat, dan cadangan media WhatsApp dari folder yang Anda izinkan).
+(galeri, riwayat, dan cadangan media WhatsApp dari folder yang Anda izinkan). Versi 1.2.0 menambah
+**Penyaring BD**: laporan breakdown dari grup WhatsApp pilihan Anda dikumpulkan di **Kotak Laporan BD**, siap disalin
+ke alat Base Control (Tahap 1 dokumen *Panduan Integrasi Aplikasi Base Control*, sepenuhnya di HP).
 
 > **Status jujur (versi 1.1.0)**
 > - **Build & tes otomatis lolos di GitHub Actions**: kompilasi asli, 74 unit test (JVM), dan 13 uji instrumentasi di
@@ -31,11 +33,12 @@ Sejak versi 1.1.0 ada juga **Story Analytics** (siapa saja yang melihat Status A
 | **Backup & Restore** | Ekspor arsip ke file `.mvbak` terenkripsi password (AES-256-GCM + PBKDF2) lewat Storage Access Framework, lalu impor (gabung) atau restore (ganti). Restore berjalan dalam satu transaksi database. Restore mode ganti juga membawa pengaturan tema, pengarsipan, dan retensi, tetapi tidak membawa PIN. |
 | **Asisten Chat Privat** | Panduan resmi untuk chat diarsipkan, chat terkunci, kode rahasia, autentikasi chat, ekspor chat, serta cek & restore backup WhatsApp, lengkap dengan peringatan risiko. |
 | **Keamanan** | Isi pesan, nama pengirim, judul chat, dan nama file dienkripsi AES-256-GCM. Kuncinya dibungkus Android Keystore. Tersedia kunci aplikasi (PIN + sidik jari), blokir screenshot, dan tombol hapus permanen (kunci enkripsi ikut diganti). |
-| **Diagnostik** | Status layanan, statistik penangkapan, uji mandiri 6 skenario lewat notifikasi simulasi, uji saat layar mati, sambung ulang layanan, panduan baterai. |
+| **Diagnostik** | Status layanan, statistik penangkapan, uji mandiri 7 skenario lewat notifikasi simulasi (termasuk Penyaring BD), uji saat layar mati, sambung ulang layanan, panduan baterai. |
 | **Story Analytics** (1.1.0) | Daftar penonton Status milik Anda dari layar "Dilihat oleh" (layanan Aksesibilitas, hanya membaca, hanya WhatsApp): nama, foto profil (opsional), waktu melihat, tanda suka bila terlihat, jumlah penonton unik vs angka di judul, riwayat Status, grafik kumulatif & per jam, peringkat penonton, profil tiap penonton. **Jumlah pemutaran ulang: Tidak tersedia** (tidak ditampilkan WhatsApp, tidak ada angka perkiraan). |
 | **Media Manager** (1.1.0) | Folder media WhatsApp dipilih sendiri lewat Storage Access Framework. Galeri foto/video, dokumen, audio, pesan suara, stiker; filter jenis & arah, pencarian, per bulan; riwayat notifikasi media; pengirim file hanya bila pasti cocok dengan notifikasi; cadangan lokal ke folder pilihan Anda. **Sekali lihat**: hanya bukti penerimaan + tombol *Minta kirim ulang*, tanpa melewati pembatasan. |
+| **Penyaring BD** (1.2.0) | Hanya grup yang Anda pilih. Aturan tetap di HP (bukan AI, tanpa internet) memisahkan **laporan**, **perlu cek**, dan **obrolan**, lengkap dengan alasannya. Kotak per tanggal shift & shift (DAY/NIGHT), **Salin semua** dalam format `[JJ.MM, H/B/TTTT] Nama: teks` (penyesuaian salinan selalu terlihat), Disaring, BD terbuka, foto + rincian digabung, pesan sama di 2 grup, diedit, ditarik, saran unit, **Cek kelengkapan** dari Ekspor chat, aturan hasil belajar (ditawarkan, tidak diam-diam), pengingat 06.30 & 18.30 (opsional). Detail: [docs/PENYARING_BD.md](docs/PENYARING_BD.md). |
 | **Riwayat & izin** (1.1.0) | Riwayat aktivitas (90 hari, terenkripsi) dan halaman *Izin aplikasi* untuk melihat/mencabut semua izin. |
-| **Tampilan** | Jetpack Compose + Material 3, tema gelap (bawaan) & terang, navy + cyan, navigasi bawah: Dashboard · Pesan · Status · Media · Pengaturan (Recovery lewat Dashboard & Pesan). |
+| **Tampilan** | Jetpack Compose + Material 3, tema gelap (bawaan) & terang, navy + cyan, navigasi bawah: Dashboard · Pesan · Laporan BD · Status · Media (Pengaturan lewat ikon roda gigi di Dashboard; Recovery lewat Dashboard & Pesan). |
 
 ## Yang **tidak** dilakukan (dan alasannya)
 
@@ -61,7 +64,7 @@ Sejak versi 1.1.0 ada juga **Story Analytics** (siapa saja yang melihat Status A
 3. **Aktifkan pengarsipan**: Dashboard → *Aktifkan Pengarsipan* → baca penjelasannya → beri izin
    *Notification Access*. Di Android 13+ untuk APK di luar Play Store, mungkin perlu *Izinkan setelan terbatas*
    lebih dulu. Detail: [docs/IZIN_NOTIFICATION_ACCESS.md](docs/IZIN_NOTIFICATION_ACCESS.md).
-4. **Uji di HP**: Pengaturan → *Diagnostik layanan* → *Jalankan 6 skenario uji*, lalu *Uji pesan masuk saat
+4. **Uji di HP**: Pengaturan → *Diagnostik layanan* → *Jalankan 7 skenario uji*, lalu *Uji pesan masuk saat
    layar mati*. Setelah itu lakukan uji nyata dengan WhatsApp ([docs/PENGUJIAN.md](docs/PENGUJIAN.md)).
 
 ## Izin aplikasi
@@ -97,14 +100,15 @@ MessageVault/
 │       │   │   │   ├── Fingerprints.kt, BackupCrypto.kt, TextTools.kt, ...
 │       │   │   │   ├── status/ (StatusScreenParser, TimeExpressionParser, StatusIdentity, CalibrationDump)
 │       │   │   │   ├── media/ (MediaPathClassifier, SenderMatcher) · stats/ (StatsMath)
+│       │   │   │   ├── bd/ (BdFilter, BdCopy, BdSchedule — Penyaring BD tanpa Android)
 │       │   │   ├── service/                    # NotificationListenerService & pendukung
 │       │   │   │   ├── WhatsAppNotificationListener.kt, CaptureProcessor.kt
 │       │   │   │   ├── NotificationSnapshotFactory.kt, ListenerControl.kt
-│       │   │   │   ├── SelfTestRunner.kt, Workers.kt (pemeliharaan, pindai & cadangan media)
+│       │   │   │   ├── SelfTestRunner.kt, Workers.kt (pemeliharaan, pindai & cadangan media), BdReminder.kt
 │       │   │   │   └── StatusAccessibilityService.kt, StatusReaderState.kt, ReplyRegistry.kt
 │       │   │   ├── security/                   # CryptoManager (Keystore + AES-GCM), PIN, kunci app
 │       │   │   ├── data/db/                    # Room: Entities, Daos, AppDatabase, migrasi
-│       │   │   ├── data/repo/                  # Arsip, impor, backup, avatar, Status, media, aktivitas
+│       │   │   ├── data/repo/                  # Arsip, impor, backup, avatar, Status, media, aktivitas, Penyaring BD
 │       │   │   ├── data/settings/              # DataStore: pengaturan & diagnostik
 │       │   │   └── ui/                         # Compose: tema, komponen, grafik, navigasi, 25+ layar
 │       │   └── res/
@@ -130,6 +134,7 @@ Alasan memakai target 36, bukan Android 17 (API 37), ada di [docs/ARSITEKTUR.md]
 - [docs/PENGUJIAN.md](docs/PENGUJIAN.md): 12 skenario uji, test otomatis, uji mandiri, dan hasil yang sudah/belum dijalankan
 - [docs/ARSITEKTUR.md](docs/ARSITEKTUR.md): arsitektur, skema database & migrasi, enkripsi, format backup, dan batasan
 - [docs/STORY_ANALYTICS_DAN_MEDIA.md](docs/STORY_ANALYTICS_DAN_MEDIA.md): data yang tersedia/tidak tersedia, cara mengaktifkan, kalibrasi, media sekali lihat, cadangan
+- [docs/PENYARING_BD.md](docs/PENYARING_BD.md): Kotak Laporan BD — cara memakai, aturan saring, format salinan, kasus khusus, Cek kelengkapan, keamanan, batasan
 
 ## Penggunaan yang bertanggung jawab
 

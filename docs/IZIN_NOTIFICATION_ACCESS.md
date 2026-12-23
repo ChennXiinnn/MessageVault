@@ -96,7 +96,7 @@ Tips: di WhatsApp → Setelan → Notifikasi, aktifkan **Gunakan notifikasi prio
 ## Memastikan izin bekerja
 
 1. **Pengaturan → Diagnostik layanan.** Pastikan izin **diberikan** dan layanan **terhubung**.
-2. Ketuk **Jalankan 6 skenario uji**. MessageVault mengirim notifikasi *simulasi* bergaya WhatsApp dari dirinya
+2. Ketuk **Jalankan 7 skenario uji**. MessageVault mengirim notifikasi *simulasi* bergaya WhatsApp dari dirinya
    sendiri, lalu memeriksa hasilnya: pesan pribadi, grup, duplikat, pesan ditarik, notifikasi tanpa isi, dan foto.
    Android 13+ akan meminta izin notifikasi untuk MessageVault. Izin itu hanya dipakai fitur ini.
 3. Ketuk **Uji pesan masuk saat layar mati → Kirim dalam 20 detik**, **kunci layar HP**, tunggu ±1 menit,
