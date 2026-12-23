@@ -132,8 +132,8 @@ def tunggu(label, detik=40, sama=True):
         time.sleep(1)
 
 
-def ringkas():
-    return " | ".join(n.text or n.desc for n in layar() if n.text or n.desc)[:700]
+def ringkas(maks=700):
+    return " | ".join(n.text or n.desc for n in layar() if n.text or n.desc)[:maks]
 
 
 def ketuk(label, sama=True, bawah=False, detik=30):
@@ -222,6 +222,12 @@ def kembali():
     time.sleep(1.2)
 
 
+def tutup_keyboard():
+    if "mInputShown=true" in sh("dumpsys input_method", ok=False):
+        sh("input keyevent 4")
+        time.sleep(1)
+
+
 def saklar(label):
     """Saklar pada baris yang memuat [label]."""
     simpul = layar()
@@ -243,7 +249,8 @@ def pilih_tab(label):
             a, b = (0.2, 0.9) if arah == "awal" else (0.9, 0.2)
             sh(f"input swipe {int(LEBAR * a)} {y} {int(LEBAR * b)} {y} 400")
             time.sleep(1)
-        n = [k for k in layar() if pola.fullmatch(k.text) and k.cy < TINGGI * 0.25 and k.x2 - k.x1 > 30]
+        # Hanya deretan tab di atas; label jenis yang sama juga ada di kartu laporan.
+        n = [k for k in layar() if pola.fullmatch(k.text) and TINGGI * 0.12 < k.cy < TINGGI * 0.19 and k.x2 - k.x1 > 30]
         if n:
             sh(f"input tap {n[0].cx} {n[0].cy}")
             time.sleep(1.5)
@@ -434,11 +441,12 @@ def periksa_coba_ai():
         sh("input keyevent 67")
         sh(f"input text '{teks.replace(' ', '%s')}'")
         time.sleep(1)
+        tutup_keyboard()
         gulir_ke("Nilai pesan ini")
         ketuk("Nilai pesan ini")
         time.sleep(2)
         usap(True, 0.15)
-        isi = ringkas()
+        isi = ringkas(6000)
         cek(f'Coba AI: "{teks}" -> {harap}', harap in isi and "AI:" in isi, "" if harap in isi and "AI:" in isi else isi)
         foto(f"7-coba-ai-{'bukan' if 'bukan' in harap else 'laporan'}")
 
@@ -447,7 +455,8 @@ def periksa_uji_mandiri():
     catat("== Uji mandiri (listener) ==")
     sh(f"cmd notification allow_listener {LISTENER}")
     time.sleep(3)
-    buka()
+    ke_kotak()
+    ketuk("Dashboard", bawah=True)
     tunggu("Arsip pesan WhatsApp pribadi", 60)
     ketuk("Pengaturan")
     gulir_ke("Diagnostik layanan")
