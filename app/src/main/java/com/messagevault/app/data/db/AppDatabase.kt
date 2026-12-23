@@ -18,13 +18,17 @@ import androidx.room.RoomDatabase
         StatusViewerEntity::class,
         MediaTreeEntity::class,
         MediaFileEntity::class,
-        ActivityEventEntity::class
+        ActivityEventEntity::class,
+        BdGroupEntity::class,
+        BdItemEntity::class,
+        BdRuleEntity::class
     ],
     version = AppDatabase.VERSION,
     exportSchema = true,
-    // v1 -> v2: kolom is_view_once + tabel Status, Media, aktivitas. Dibangkitkan Room dari
-    // app/schemas/.../1.json dan 2.json; diuji oleh MigrationTest (instrumented).
-    autoMigrations = [AutoMigration(from = 1, to = 2)]
+    // v1 -> v2: kolom is_view_once + tabel Status, Media, aktivitas.
+    // v2 -> v3: tabel Penyaring BD (bd_groups, bd_items, bd_rules) — hanya tabel baru, data lama tidak disentuh.
+    // Dibangkitkan Room dari app/schemas/.../N.json; diuji di AnalyticsInstrumentedTest & BdInstrumentedTest.
+    autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3)]
 )
 abstract class AppDatabase : RoomDatabase() {
     abstract fun conversationDao(): ConversationDao
@@ -36,9 +40,10 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun statusDao(): StatusDao
     abstract fun mediaDao(): MediaDao
     abstract fun activityDao(): ActivityDao
+    abstract fun bdDao(): BdDao
 
     companion object {
-        const val VERSION = 2
+        const val VERSION = 3
         const val NAME = "messagevault.db"
 
         fun build(context: Context): AppDatabase {

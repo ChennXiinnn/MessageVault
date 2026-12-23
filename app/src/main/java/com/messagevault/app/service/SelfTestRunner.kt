@@ -17,7 +17,10 @@ import com.messagevault.app.core.Fingerprints
 import com.messagevault.app.core.MessageType
 import com.messagevault.app.core.MonitoredApps
 import com.messagevault.app.core.NotificationInterpreter
+import com.messagevault.app.core.bd.BdStatus
+import com.messagevault.app.core.bd.BdVerdict
 import com.messagevault.app.data.repo.ArchiveRepository
+import com.messagevault.app.data.repo.BdRepository
 import com.messagevault.app.data.repo.MessageItem
 import com.messagevault.app.data.settings.SettingsRepository
 import kotlinx.coroutines.delay
@@ -35,7 +38,8 @@ import java.util.UUID
 class SelfTestRunner(
     context: Context,
     private val archive: ArchiveRepository,
-    private val settings: SettingsRepository
+    private val settings: SettingsRepository,
+    private val bd: BdRepository
 ) {
     private val appContext = context.applicationContext
     private val manager = NotificationManagerCompat.from(appContext)
@@ -46,7 +50,11 @@ class SelfTestRunner(
         DUPLICATE("Notifikasi berulang", "Notifikasi identik dikirim 3 kali tetap tersimpan 1 kali."),
         REVOKE("Pesan ditarik pengirim", "Pesan yang sudah tersimpan berstatus \"Ditarik pengirim\" setelah notifikasi berganti tanda penghapusan."),
         HIDDEN("Notifikasi tanpa isi", "Dicatat sebagai \"isi tidak tersedia\" tanpa mengarang isi."),
-        MEDIA("Pesan foto", "\"📷 Foto\" tercatat sebagai jenis Foto (file media tidak tersedia).")
+        MEDIA("Pesan foto", "\"📷 Foto\" tercatat sebagai jenis Foto (file media tidak tersedia)."),
+        BD_FILTER(
+            "Penyaring laporan BD",
+            "Di grup simulasi yang dipilih, laporan BD & RFU masuk Kotak dan chat biasa disaring; grup yang tidak dipilih tidak pernah disaring."
+        )
     }
 
     data class ScenarioResult(val scenario: Scenario, val passed: Boolean, val detail: String)
@@ -206,6 +214,8 @@ class SelfTestRunner(
                     result(scenario, ok, items, if (ok) "Dicatat tanpa isi, dengan label isi tidak tersedia." else "Tidak tercatat.")
                 }
 
+                Scenario.BD_FILTER -> runBdScenario(scenario, tag, id, runId, base)
+
                 Scenario.MEDIA -> {
                     val title = "Simulasi Foto $runId"
                     post(tag, id, messaging(title, null, false, listOf(Msg(title, "📷 Foto", base))))
@@ -216,6 +226,64 @@ class SelfTestRunner(
             }
         } finally {
             manager.cancel(tag, id)
+        }
+    }
+
+    /**
+     * Grup simulasi dipilih sementara untuk Penyaring BD, lalu dilepas lagi di akhir uji sehingga laporan
+     * simulasi tidak tertinggal di Kotak Laporan BD. Grup simulasi kedua tidak pernah dipilih.
+     */
+    private suspend fun runBdScenario(scenario: Scenario, tag: String, id: Int, runId: String, base: Long): ScenarioResult {
+        val title = "Simulasi Grup BD $runId"
+        val other = "Simulasi Grup Lain $runId"
+        val otherTag = "$tag-lain"
+        var conversationId: Long? = null
+        try {
+            post(tag, id, messaging(title, title, true, listOf(Msg("Tono", "Selamat pagi semua", base))))
+            awaitMessages(title, expected = 1)
+            conversationId = archive.findConversationIdByKeySource(keySource(title))
+                ?: return ScenarioResult(scenario, false, "Grup simulasi tidak tertangkap.")
+            bd.setGroupSelected(conversationId, true)
+            post(
+                tag, id,
+                messaging(
+                    title, title, true,
+                    listOf(
+                        Msg("Tono", "Selamat pagi semua", base),
+                        Msg("Tono", "DT 901 BD rem blong jam 08.15", base + 1_000),
+                        Msg("Dedi", "siap pak", base + 2_000),
+                        Msg("Dedi", "DT 901 ready jam 10.40, ganti relay retarder", base + 3_000)
+                    )
+                )
+            )
+            post(otherTag, id + 50, messaging(other, other, true, listOf(Msg("Rudi", "EX 950 BD hose bocor jam 09.30", base + 4_000))))
+            awaitMessages(title, expected = 4)
+            awaitMessages(other, expected = 1)
+            var reports = emptyList<com.messagevault.app.data.repo.BdItem>()
+            val ok = waitUntil {
+                reports = bd.loadBox().filter { it.conversationId == conversationId }
+                reports.count { it.verdict == BdVerdict.LAPORAN } >= 2
+            }
+            val otherId = archive.findConversationIdByKeySource(keySource(other))
+            val leaked = bd.loadBox().any { it.conversationId == otherId } || (otherId != null && bd.isGroupSelected(otherId))
+            val statuses = reports.filter { it.verdict == BdVerdict.LAPORAN }.map { it.status }.toSet()
+            val passed = ok && !leaked && statuses == setOf(BdStatus.BD, BdStatus.RFU) && reports.none { it.text == "siap pak" }
+            return ScenarioResult(
+                scenario, passed,
+                when {
+                    leaked -> "GAGAL: pesan dari grup yang tidak dipilih masuk Kotak."
+                    passed -> "2 laporan (BD & RFU) masuk Kotak, sapaan disaring, grup lain tidak disaring."
+                    else -> "Laporan di Kotak: ${reports.size} (status: ${statuses.joinToString { it.label }})."
+                }
+            )
+        } finally {
+            manager.cancel(otherTag, id + 50)
+            conversationId?.let {
+                try {
+                    bd.setGroupSelected(it, false)
+                } catch (_: Exception) {
+                }
+            }
         }
     }
 

@@ -12,6 +12,7 @@ import com.messagevault.app.data.repo.ActivityRepository
 import com.messagevault.app.data.repo.ActivityType
 import com.messagevault.app.data.repo.ArchiveRepository
 import com.messagevault.app.data.repo.AvatarStore
+import com.messagevault.app.data.repo.BdRepository
 import com.messagevault.app.data.settings.DiagnosticsRepository
 import com.messagevault.app.data.settings.SettingsRepository
 
@@ -28,7 +29,8 @@ class CaptureProcessor(
     private val archive: ArchiveRepository,
     private val diagnostics: DiagnosticsRepository,
     private val avatars: AvatarStore,
-    private val activity: ActivityRepository
+    private val activity: ActivityRepository,
+    private val bd: BdRepository
 ) {
     private val detector = RevocationDetector()
 
@@ -65,6 +67,16 @@ class CaptureProcessor(
                 if (!isSimulation) {
                     // Tombol "Balas" notifikasi ini (di memori saja) untuk fitur "Minta kirim ulang".
                     ReplyRegistry.register(outcome.conversationKey, sbn)
+                }
+                // Penyaring BD: hanya grup yang dipilih pengguna (diperiksa di BdRepository); grup lain & chat pribadi
+                // tidak pernah dibaca di sini.
+                if (outcome.insertedIds.isNotEmpty()) {
+                    try {
+                        bd.onMessagesCaptured(outcome.conversationId, outcome.insertedIds, now)
+                    } catch (e: Exception) {
+                        // Penyaring tidak boleh mengganggu pengarsipan; pesan tetap tersimpan dan bisa disaring ulang.
+                        diagnostics.recordError(now, "Penyaring BD gagal: ${e.javaClass.simpleName}")
+                    }
                 }
                 if (outcome.viewOnceReceived > 0) {
                     val senders = capture.messages.filter { it.isViewOnce }.map { it.senderName }.distinct()

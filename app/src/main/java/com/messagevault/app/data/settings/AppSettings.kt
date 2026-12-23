@@ -11,6 +11,11 @@ enum class ThemeMode(val label: String) {
 /** Pilihan kebijakan penyimpanan arsip (0 = simpan selamanya). */
 val RETENTION_OPTIONS = listOf(0, 30, 90, 180, 365)
 val AUTO_LOCK_OPTIONS = listOf(0, 30, 60, 300)
+val BD_COPIED_RETENTION_OPTIONS = listOf(7, 14, 30)
+
+/** "blong, ngadat , Overheat" → [blong, ngadat, overheat] (huruf kecil, tanpa duplikat). */
+fun splitList(value: String): List<String> =
+    value.split(',', ';', '\n').map { it.trim().lowercase() }.filter { it.isNotEmpty() }.distinct()
 
 data class AppSettings(
     val archivingEnabled: Boolean = true,
@@ -37,8 +42,19 @@ data class AppSettings(
     /** Media Manager: cocokkan file dengan notifikasi media berdasarkan waktu (hanya jika pasti). */
     val mediaSenderMatching: Boolean = true,
     /** Folder tujuan cadangan media (URI SAF); khusus perangkat ini, tidak ikut backup. */
-    val mediaBackupTreeUri: String? = null
+    val mediaBackupTreeUri: String? = null,
+    /** Penyaring BD: kata masalah tambahan dari pengguna (dipisah koma). Khusus perangkat ini. */
+    val bdExtraProblemWords: String = "",
+    /** Penyaring BD: awalan kode unit tambahan (mis. "hjp"), dipisah koma. */
+    val bdExtraUnitPrefixes: String = "",
+    /** Pengingat 06.30 & 18.30 berisi jumlah saja (tanpa isi pesan). Bawaan mati. */
+    val bdRemindersEnabled: Boolean = false,
+    /** Laporan yang sudah disalin dihapus dari Kotak Laporan BD setelah N hari. */
+    val bdCopiedRetentionDays: Int = 14
 ) {
+    fun bdProblemWords(): List<String> = splitList(bdExtraProblemWords)
+    fun bdUnitPrefixes(): List<String> = splitList(bdExtraUnitPrefixes)
+
     val pinConfigured: Boolean get() = !pinHash.isNullOrBlank() && !pinSalt.isNullOrBlank()
 
     /** Paket yang boleh diarsipkan. Simulasi selalu diizinkan agar Uji Mandiri bisa berjalan. */

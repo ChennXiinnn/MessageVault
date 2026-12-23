@@ -361,3 +361,51 @@ class BdExtraTest {
         assertEquals(BdVerdict.OBROLAN, BdFilter.classify(BdInput("👍", at(3, 9, 0), zone)).verdict)
     }
 }
+
+class BdScheduleAndMediaTest {
+    private val zone: ZoneId = ZoneId.of("Asia/Makassar")
+
+    @Test fun pengingatBerikutnya() {
+        fun next(h: Int, m: Int) = BdSchedule.nextReminder(ZonedDateTime.of(2026, 12, 3, h, m, 0, 0, zone))
+        assertEquals(ZonedDateTime.of(2026, 12, 3, 6, 30, 0, 0, zone), next(1, 0))
+        assertEquals(ZonedDateTime.of(2026, 12, 3, 18, 30, 0, 0, zone), next(6, 30))
+        assertEquals(ZonedDateTime.of(2026, 12, 3, 18, 30, 0, 0, zone), next(12, 0))
+        assertEquals(ZonedDateTime.of(2026, 12, 4, 6, 30, 0, 0, zone), next(18, 30))
+        assertEquals(ZonedDateTime.of(2026, 12, 4, 6, 30, 0, 0, zone), next(23, 59))
+    }
+
+    @Test fun teksPengingatHanyaJumlah() {
+        assertEquals("5 laporan belum disalin, 2 unit BD belum ada RFU", BdSchedule.message(5, 0, 2))
+        assertEquals("1 perlu cek", BdSchedule.message(0, 1, 0))
+        assertNull(BdSchedule.message(0, 0, 0))
+    }
+
+    @Test fun keteranganFotoDipertahankanApaAdanya() {
+        val caption = BdFilter.mediaCaption("📷 " + BdFilterTest.F65)
+        assertEquals(BdFilterTest.F65, caption)
+        assertEquals("DT 901 *BD* rem blong", BdFilter.mediaCaption("📷 DT 901 *BD* rem blong"))
+        assertNull(BdFilter.mediaCaption("🎥 Video"))
+        assertNull(BdFilter.mediaCaption("📄 Laporan harian.pdf"))
+    }
+
+    @Test fun barisMediaTidakDisertakanDibuang() {
+        assertEquals("DT 901 BD rem blong", BdFilter.stripMediaPlaceholder("<Media tidak disertakan>\nDT 901 BD rem blong"))
+        assertEquals("", BdFilter.stripMediaPlaceholder("<Media omitted>"))
+        assertEquals("<DT 901> BD", BdFilter.stripMediaPlaceholder("<DT 901> BD"))
+    }
+
+    @Test fun jendelaPesanSama() {
+        val shortKey = BdFilter.matchKey("DT 901 ready")
+        val t = ZonedDateTime.of(2026, 12, 3, 10, 0, 0, 0, zone).toInstant().toEpochMilli()
+        assertTrue(BdMerge.sameText(shortKey, t, shortKey, t + 90 * 60_000L))
+        // Teks pendek yang sama 12 jam kemudian bisa kejadian lain: tidak digabung.
+        assertFalse(BdMerge.sameText(shortKey, t, shortKey, t + 12 * 60 * 60_000L))
+        val longKey = BdFilter.matchKey(BdFilterTest.F64)
+        assertTrue(BdMerge.sameText(longKey, t, longKey, t + 12 * 60 * 60_000L))
+    }
+
+    @Test fun shiftSebelumnya() {
+        assertEquals(LocalDate.of(2026, 12, 2) to BdShift.NIGHT, BdFilter.previousShift(LocalDate.of(2026, 12, 3), BdShift.DAY))
+        assertEquals(LocalDate.of(2026, 12, 3) to BdShift.DAY, BdFilter.previousShift(LocalDate.of(2026, 12, 3), BdShift.NIGHT))
+    }
+}

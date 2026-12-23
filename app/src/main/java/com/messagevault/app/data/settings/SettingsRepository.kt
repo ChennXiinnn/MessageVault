@@ -45,6 +45,10 @@ class SettingsRepository(context: Context) {
         val STATUS_AVATAR = booleanPreferencesKey("status_avatar_capture")
         val MEDIA_MATCHING = booleanPreferencesKey("media_sender_matching")
         val MEDIA_BACKUP_TREE = stringPreferencesKey("media_backup_tree_uri")
+        val BD_WORDS = stringPreferencesKey("bd_extra_problem_words")
+        val BD_PREFIXES = stringPreferencesKey("bd_extra_unit_prefixes")
+        val BD_REMINDERS = booleanPreferencesKey("bd_reminders_enabled")
+        val BD_COPIED_DAYS = intPreferencesKey("bd_copied_retention_days")
     }
 
     val settings: Flow<AppSettings> = store.data
@@ -73,7 +77,11 @@ class SettingsRepository(context: Context) {
                 statusRecordingEnabled = p[Keys.STATUS_RECORDING] ?: defaults.statusRecordingEnabled,
                 statusAvatarCapture = p[Keys.STATUS_AVATAR] ?: defaults.statusAvatarCapture,
                 mediaSenderMatching = p[Keys.MEDIA_MATCHING] ?: defaults.mediaSenderMatching,
-                mediaBackupTreeUri = p[Keys.MEDIA_BACKUP_TREE]
+                mediaBackupTreeUri = p[Keys.MEDIA_BACKUP_TREE],
+                bdExtraProblemWords = p[Keys.BD_WORDS] ?: defaults.bdExtraProblemWords,
+                bdExtraUnitPrefixes = p[Keys.BD_PREFIXES] ?: defaults.bdExtraUnitPrefixes,
+                bdRemindersEnabled = p[Keys.BD_REMINDERS] ?: defaults.bdRemindersEnabled,
+                bdCopiedRetentionDays = p[Keys.BD_COPIED_DAYS] ?: defaults.bdCopiedRetentionDays
             )
         }
 
@@ -102,6 +110,10 @@ class SettingsRepository(context: Context) {
         if (uri == null) it.remove(Keys.MEDIA_BACKUP_TREE) else it[Keys.MEDIA_BACKUP_TREE] = uri
     }
     suspend fun setBiometricEnabled(value: Boolean) = edit { it[Keys.BIOMETRIC] = value }
+    suspend fun setBdExtraProblemWords(value: String) = edit { it[Keys.BD_WORDS] = splitList(value).joinToString(", ") }
+    suspend fun setBdExtraUnitPrefixes(value: String) = edit { it[Keys.BD_PREFIXES] = splitList(value).joinToString(", ") }
+    suspend fun setBdReminders(value: Boolean) = edit { it[Keys.BD_REMINDERS] = value }
+    suspend fun setBdCopiedRetentionDays(value: Int) = edit { it[Keys.BD_COPIED_DAYS] = value }
 
     suspend fun setAppLockEnabled(value: Boolean) = edit {
         it[Keys.LOCK] = value

@@ -1,0 +1,188 @@
+package com.messagevault.app.ui.screens.bd
+
+import android.content.ClipData
+import android.content.ClipboardManager
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.messagevault.app.AppContainer
+import com.messagevault.app.data.repo.BdBox
+import com.messagevault.app.data.repo.BdGroupChoice
+import com.messagevault.app.data.repo.BdItem
+import com.messagevault.app.data.repo.BdRuleView
+import com.messagevault.app.data.settings.AppSettings
+import com.messagevault.app.service.WorkScheduler
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+
+sealed interface BdEvent {
+    data class Copied(val count: Int, val ids: List<Long>, val adjusted: Int) : BdEvent
+    data class Message(val text: String) : BdEvent
+}
+
+/** Kotak Laporan BD: daftar, pilihan, salin, dan keputusan pengguna. */
+class BdBoxViewModel(private val container: AppContainer) : ViewModel() {
+    private val bd = container.bd
+
+    val box: StateFlow<BdBox> = bd.observeBox().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), BdBox())
+    val selectionMode = MutableStateFlow(false)
+    val selected = MutableStateFlow<Set<Long>>(emptySet())
+    val expandedCopied = MutableStateFlow<Set<String>>(emptySet())
+
+    private val _events = MutableSharedFlow<BdEvent>(extraBufferCapacity = 8)
+    val events: SharedFlow<BdEvent> = _events.asSharedFlow()
+
+    fun toggleSelectionMode() {
+        selectionMode.value = !selectionMode.value
+        if (!selectionMode.value) selected.value = emptySet()
+    }
+
+    fun toggle(id: Long) {
+        selected.value = if (id in selected.value) selected.value - id else selected.value + id
+    }
+
+    fun toggleCopied(key: String) {
+        expandedCopied.value = if (key in expandedCopied.value) expandedCopied.value - key else expandedCopied.value + key
+    }
+
+    fun copyAll() = copy(null)
+    fun copySelected() = copy(selected.value)
+    fun copyOne(id: Long) = copy(setOf(id))
+
+    private fun copy(ids: Set<Long>?) {
+        viewModelScope.launch {
+            try {
+                val batch = bd.buildCopy(ids)
+                if (batch.count == 0) {
+                    _events.emit(BdEvent.Message("Tidak ada laporan yang siap disalin."))
+                    return@launch
+                }
+                val clipboard = container.app.getSystemService(ClipboardManager::class.java)
+                clipboard.setPrimaryClip(ClipData.newPlainText("Laporan BD", batch.text))
+                bd.markCopied(batch.ids)
+                selected.value = emptySet()
+                selectionMode.value = false
+                _events.emit(BdEvent.Copied(batch.count, batch.ids, batch.adjusted))
+            } catch (e: Exception) {
+                _events.emit(BdEvent.Message("Gagal menyalin: ${e.message ?: e.javaClass.simpleName}"))
+            }
+        }
+    }
+
+    fun undoCopy(ids: List<Long>) {
+        viewModelScope.launch { bd.unmarkCopied(ids) }
+    }
+
+    fun setVerdict(item: BdItem, verdict: String?) {
+        viewModelScope.launch { bd.setUserVerdict(item.id, verdict) }
+    }
+
+    fun chooseSuggestedUnit(item: BdItem) {
+        viewModelScope.launch { bd.chooseSuggestedUnit(item.id) }
+    }
+
+    fun keepRevoked(item: BdItem) {
+        viewModelScope.launch { bd.setKeepRevoked(item.id, true) }
+    }
+
+    fun unmerge(item: BdItem) {
+        viewModelScope.launch {
+            val n = bd.unmerge(item.id)
+            _events.emit(BdEvent.Message(if (n > 0) "$n pesan dipisah menjadi laporan sendiri." else "Tidak ada pesan gabungan."))
+        }
+    }
+
+    fun acceptRule(rule: BdRuleView) {
+        viewModelScope.launch {
+            bd.acceptRule(rule.id)
+            _events.emit(BdEvent.Message("Aturan dibuat. Bisa dihapus kapan saja di Pengaturan Penyaring BD."))
+        }
+    }
+
+    fun dismissRule(rule: BdRuleView) {
+        viewModelScope.launch { bd.dismissRule(rule.id) }
+    }
+}
+
+/** Layar "Disaring": obrolan dari grup terpilih (3 hari terakhir). */
+class BdFilteredViewModel(container: AppContainer) : ViewModel() {
+    private val bd = container.bd
+    val items: StateFlow<List<BdItem>?> = bd.observeFiltered().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    fun setVerdict(item: BdItem, verdict: String?) {
+        viewModelScope.launch { bd.setUserVerdict(item.id, verdict) }
+    }
+}
+
+/** Pengaturan Penyaring BD. */
+class BdSettingsViewModel(private val container: AppContainer) : ViewModel() {
+    private val bd = container.bd
+    val groups: StateFlow<List<BdGroupChoice>?> = bd.observeGroupChoices().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+    val rules: StateFlow<List<BdRuleView>> = bd.observeRules().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+    val settings: StateFlow<AppSettings?> = container.settings.settings.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+    val busy = MutableStateFlow(false)
+
+    private val _events = MutableSharedFlow<String>(extraBufferCapacity = 8)
+    val events: SharedFlow<String> = _events.asSharedFlow()
+
+    fun setGroup(group: BdGroupChoice, selected: Boolean) {
+        viewModelScope.launch {
+            busy.value = true
+            try {
+                val n = bd.setGroupSelected(group.conversationId, selected)
+                _events.emit(
+                    if (selected) "\"${group.title}\" dipilih. Pesan 24 jam terakhir disaring ($n pesan)."
+                    else "\"${group.title}\" dilepas. Isi Kotak dari grup ini dihapus; arsip pesannya tetap ada."
+                )
+            } catch (e: Exception) {
+                _events.emit(e.message ?: "Gagal mengubah pilihan grup.")
+            } finally {
+                busy.value = false
+            }
+        }
+    }
+
+    fun saveWords(words: String, prefixes: String) {
+        viewModelScope.launch {
+            container.settings.setBdExtraProblemWords(words)
+            container.settings.setBdExtraUnitPrefixes(prefixes)
+            val n = bd.reclassifyRecent()
+            _events.emit("Disimpan. $n laporan 48 jam terakhir disaring ulang.")
+        }
+    }
+
+    fun deleteRule(rule: BdRuleView) {
+        viewModelScope.launch {
+            bd.deleteRule(rule.id)
+            _events.emit("Aturan dihapus.")
+        }
+    }
+
+    fun acceptRule(rule: BdRuleView) {
+        viewModelScope.launch { bd.acceptRule(rule.id) }
+    }
+
+    fun setReminders(enabled: Boolean, permissionGranted: Boolean = true) {
+        viewModelScope.launch {
+            container.settings.setBdReminders(enabled)
+            if (enabled) WorkScheduler.scheduleBdReminder(container.app, replace = true)
+            else WorkScheduler.cancelBdReminder(container.app)
+            _events.emit(
+                when {
+                    !enabled -> "Pengingat dimatikan."
+                    !permissionGranted -> "Pengingat aktif, tetapi izin notifikasi ditolak. Izinkan notifikasi MessageVault di Pengaturan Android agar pengingat muncul."
+                    else -> "Pengingat aktif: 06.30 & 18.30."
+                }
+            )
+        }
+    }
+
+    fun setCopiedRetention(days: Int) {
+        viewModelScope.launch { container.settings.setBdCopiedRetentionDays(days) }
+    }
+}

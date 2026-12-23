@@ -331,3 +331,132 @@ data class ActivityEventEntity(
     /** Id terkait (pesan, Status, atau file) untuk membuka detailnya; boleh null. */
     @ColumnInfo(name = "ref_id") val refId: Long?
 )
+
+// =====================================================================
+// v3: Penyaring laporan BD (Base Control) — lihat docs/PENYARING_BD.md
+// =====================================================================
+
+/** Grup WhatsApp yang dipilih pengguna untuk disaring. Pesan dari chat lain tidak pernah disaring. */
+@Entity(
+    tableName = "bd_groups",
+    foreignKeys = [
+        ForeignKey(
+            entity = ConversationEntity::class,
+            parentColumns = ["id"],
+            childColumns = ["conversation_id"],
+            onDelete = ForeignKey.CASCADE
+        )
+    ]
+)
+data class BdGroupEntity(
+    @PrimaryKey @ColumnInfo(name = "conversation_id") val conversationId: Long,
+    @ColumnInfo(name = "added_at") val addedAt: Long
+)
+
+/**
+ * Hasil saring satu pesan dari grup terpilih. Teks, nama, unit, alasan, dan tanda disimpan terenkripsi di
+ * [payloadEncrypted] (JSON); kolom polos hanya berisi waktu, kategori, dan sidik jari HMAC.
+ * Baris tetap ada walau pesan aslinya terhapus dari arsip ([messageId] menjadi NULL).
+ */
+@Entity(
+    tableName = "bd_items",
+    foreignKeys = [
+        ForeignKey(
+            entity = ConversationEntity::class,
+            parentColumns = ["id"],
+            childColumns = ["conversation_id"],
+            onDelete = ForeignKey.CASCADE
+        ),
+        ForeignKey(
+            entity = ArchivedMessageEntity::class,
+            parentColumns = ["id"],
+            childColumns = ["message_id"],
+            onDelete = ForeignKey.SET_NULL
+        ),
+        ForeignKey(
+            entity = ArchivedMessageEntity::class,
+            parentColumns = ["id"],
+            childColumns = ["root_message_id"],
+            onDelete = ForeignKey.SET_NULL
+        ),
+        ForeignKey(
+            entity = BdItemEntity::class,
+            parentColumns = ["id"],
+            childColumns = ["merged_into"],
+            onDelete = ForeignKey.SET_NULL
+        )
+    ],
+    indices = [
+        Index(value = ["conversation_id", "message_time"]),
+        Index(value = ["message_id"]),
+        Index(value = ["root_message_id"]),
+        Index(value = ["text_hash", "message_time"]),
+        Index(value = ["merged_into"]),
+        Index(value = ["shift_date", "shift"]),
+        Index(value = ["copied_at"]),
+        Index(value = ["sender_key", "message_time"]),
+        Index(value = ["verdict", "message_time"])
+    ]
+)
+data class BdItemEntity(
+    @PrimaryKey(autoGenerate = true) @ColumnInfo(name = "id") val id: Long = 0,
+    @ColumnInfo(name = "conversation_id") val conversationId: Long,
+    /** Pesan arsip yang teksnya dipakai (versi terbaru bila diedit); NULL bila pesan aslinya sudah terhapus. */
+    @ColumnInfo(name = "message_id") val messageId: Long?,
+    /** Pesan pertama (sebelum diedit), untuk menemukan laporan ini saat versi suntingannya datang. */
+    @ColumnInfo(name = "root_message_id") val rootMessageId: Long?,
+    /** HMAC nama pengirim (untuk saran unit & aturan hasil belajar). */
+    @ColumnInfo(name = "sender_key") val senderKey: String,
+    /** Waktu kirim WhatsApp. */
+    @ColumnInfo(name = "message_time") val messageTime: Long,
+    /** Tanggal shift yyyy-MM-dd (bagian 9.4). */
+    @ColumnInfo(name = "shift_date") val shiftDate: String,
+    /** DAY / NIGHT */
+    @ColumnInfo(name = "shift") val shift: String,
+    /** Hasil penyaring: LAPORAN / CEK / OBROLAN. */
+    @ColumnInfo(name = "verdict") val verdict: String,
+    /** Keputusan pengguna (selalu menang): LAPORAN / BUKAN / NULL. */
+    @ColumnInfo(name = "user_verdict") val userVerdict: String?,
+    /** BD / CONTINUE / RFU / RUNNING / BELUM_TERTULIS (unit pertama). */
+    @ColumnInfo(name = "status") val status: String,
+    /** BREAKDOWN / GREASING / INSPEKSI / SERVICE / MIDLIFE / ROLLING_TYRE / SCHEDULE */
+    @ColumnInfo(name = "job") val job: String,
+    @ColumnInfo(name = "payload_encrypted") val payloadEncrypted: ByteArray,
+    /** HMAC huruf & angka teks (pengenal "pesan sama" lintas grup, 9.5). */
+    @ColumnInfo(name = "text_hash") val textHash: String,
+    /** NOTIFICATION / IMPORT (pesan yang baru diketahui dari Cek kelengkapan). */
+    @ColumnInfo(name = "source") val source: String,
+    @ColumnInfo(name = "edited") val edited: Boolean = false,
+    /** Pengguna tetap ingin menyalin laporan yang ditarik pengirim. */
+    @ColumnInfo(name = "keep_revoked") val keepRevoked: Boolean = false,
+    /** Digabung ke laporan lain (pesan sama di grup lain, atau foto + rincian di pesan berikutnya). */
+    @ColumnInfo(name = "merged_into") val mergedInto: Long? = null,
+    @ColumnInfo(name = "copied_at") val copiedAt: Long? = null,
+    @ColumnInfo(name = "created_at") val createdAt: Long,
+    @ColumnInfo(name = "updated_at") val updatedAt: Long
+)
+
+/**
+ * Koreksi pengguna yang dikelompokkan per pengirim + bentuk pesan (9.9). Setelah 3 koreksi serupa,
+ * aplikasi MENAWARKAN aturan; aturan baru berlaku setelah pengguna menyetujuinya (state ACTIVE).
+ */
+@Entity(
+    tableName = "bd_rules",
+    indices = [Index(value = ["sender_key", "shape_hash", "action"], unique = true), Index(value = ["state"])]
+)
+data class BdRuleEntity(
+    @PrimaryKey(autoGenerate = true) @ColumnInfo(name = "id") val id: Long = 0,
+    @ColumnInfo(name = "sender_key") val senderKey: String,
+    @ColumnInfo(name = "shape_hash") val shapeHash: String,
+    /** LAPORAN (selalu laporan) / BUKAN (abaikan). */
+    @ColumnInfo(name = "action") val action: String,
+    /** COUNTING / SUGGESTED / ACTIVE / DISMISSED */
+    @ColumnInfo(name = "state") val state: String,
+    @ColumnInfo(name = "corrections") val corrections: Int,
+    @ColumnInfo(name = "sender_encrypted") val senderEncrypted: ByteArray,
+    @ColumnInfo(name = "shape_encrypted") val shapeEncrypted: ByteArray,
+    /** Contoh pesan terakhir yang dikoreksi (ditampilkan saat aturan ditawarkan). */
+    @ColumnInfo(name = "example_encrypted") val exampleEncrypted: ByteArray,
+    @ColumnInfo(name = "created_at") val createdAt: Long,
+    @ColumnInfo(name = "updated_at") val updatedAt: Long
+)

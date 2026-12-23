@@ -16,6 +16,7 @@ import androidx.core.content.IntentCompat
 import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.messagevault.app.data.settings.ThemeMode
+import com.messagevault.app.service.BdReminder
 import com.messagevault.app.ui.AppRoot
 import com.messagevault.app.ui.common.LocalAppContainer
 import com.messagevault.app.ui.theme.MessageVaultTheme
@@ -31,7 +32,10 @@ class MainActivity : FragmentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        if (savedInstanceState == null) handleShareIntent(intent)
+        if (savedInstanceState == null) {
+            handleShareIntent(intent)
+            handleRouteIntent(intent)
+        }
 
         setContent {
             val settings by container.settings.settings.collectAsStateWithLifecycle(initialValue = null)
@@ -68,6 +72,15 @@ class MainActivity : FragmentActivity() {
         super.onNewIntent(intent)
         setIntent(intent)
         handleShareIntent(intent)
+        handleRouteIntent(intent)
+    }
+
+    /** Notifikasi pengingat Kotak Laporan BD membuka halamannya (tetap di balik kunci aplikasi). */
+    private fun handleRouteIntent(intent: Intent?) {
+        if (intent == null) return
+        val route = intent.getStringExtra(BdReminder.EXTRA_OPEN_ROUTE) ?: return
+        if (route == "bd") container.pendingRoute.value = route
+        intent.removeExtra(BdReminder.EXTRA_OPEN_ROUTE)
     }
 
     /** File "Ekspor chat" atau teks yang dibagikan dari aplikasi lain. */

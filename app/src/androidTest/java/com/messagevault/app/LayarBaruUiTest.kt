@@ -28,8 +28,8 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * Uji asap UI di emulator: semua layar baru 1.1.0 bisa dibuka (tanpa crash) dengan data contoh,
- * termasuk grafik, daftar penonton, media sekali lihat, riwayat aktivitas, dan halaman izin.
+ * Uji asap UI di emulator: semua layar baru 1.1.0 & 1.2.0 bisa dibuka (tanpa crash) dengan data contoh,
+ * termasuk grafik, daftar penonton, media sekali lihat, riwayat aktivitas, halaman izin, dan Kotak Laporan BD.
  */
 @RunWith(AndroidJUnit4::class)
 class LayarBaruUiTest {
@@ -65,6 +65,22 @@ class LayarBaruUiTest {
         )
         val capture = NotificationInterpreter.interpret(snapshot, setOf(MonitoredApps.WHATSAPP)) as Interpretation.Capture
         c.archive.saveCapture(capture, RevocationDetector().update(capture), now)
+
+        // Grup laporan BD (1.2.0): satu laporan BD dan satu obrolan, lalu grupnya dipilih untuk disaring.
+        val sent = now - 5 * 60_000L
+        val group = NotificationSnapshot(
+            packageName = MonitoredApps.WHATSAPP, notificationKey = "0|com.whatsapp|1|bd|1", postTime = sent, whenTime = sent,
+            title = "Grup BD Uji UI", text = "siap pak", bigText = null, subText = null, conversationTitle = "Grup BD Uji UI",
+            shortcutId = "120363999999999999@g.us", isGroupConversation = true, isGroupSummary = false, isOngoing = false,
+            category = "msg", selfDisplayName = "Anda",
+            messages = listOf(
+                SnapshotMessage("Tono Uji", "DT 901 BD rem blong", sent - 60_000L, false),
+                SnapshotMessage("Dedi Uji", "siap pak", sent, false)
+            )
+        )
+        val groupCapture = NotificationInterpreter.interpret(group, setOf(MonitoredApps.WHATSAPP)) as Interpretation.Capture
+        val outcome = c.archive.saveCapture(groupCapture, RevocationDetector().update(groupCapture), sent)
+        c.bd.setGroupSelected(outcome.conversationId, true)
     }
 
     private fun tunggu(text: String) {
@@ -144,10 +160,31 @@ class LayarBaruUiTest {
             tunggu("Tambah folder WhatsApp")
             compose.onNodeWithContentDescription("Kembali").performClick()
 
-            // Pengaturan & Pesan; Recovery kini lewat ikon di layar Pesan.
-            compose.onNodeWithTag("nav_settings").performClick()
-            tunggu("Pengaturan")
+            // Kotak Laporan BD (1.2.0): laporan dari grup terpilih, salin, Disaring, BD terbuka, pengaturan.
+            compose.onNodeWithTag("nav_bd").performClick()
+            tunggu("Kotak Laporan BD")
+            tungguSebagian("DT 901 BD rem blong")
+            tungguSebagian("1 unit BD belum ada RFU")
+            compose.onNodeWithTag("bd_copy_all").performClick()
+            tungguSebagian("laporan disalin")
+            compose.onNodeWithText("Disaring").performClick()
+            tungguSebagian("Obrolan dari grup terpilih")
+            tunggu("siap pak")
+            compose.onNodeWithContentDescription("Kembali").performClick()
+            compose.onNodeWithTag("bd_open_units").performClick()
+            tunggu("DT-901")
+            compose.onNodeWithContentDescription("Kembali").performClick()
+            compose.onNodeWithContentDescription("Pengaturan Penyaring BD").performClick()
+            tunggu("Grup BD Uji UI")
+            gulirKe("PRIVASI")
+            compose.onNodeWithContentDescription("Kembali").performClick()
+
+            // Pengaturan kini dibuka dari ikon roda gigi di Dashboard; Recovery lewat ikon di layar Pesan.
+            compose.onNodeWithTag("nav_dashboard").performClick()
+            compose.onNodeWithTag("open_settings").performClick()
+            tunggu("PENGARSIPAN")
             gulirKe("STORY ANALYTICS & MEDIA")
+            compose.onNodeWithContentDescription("Kembali").performClick()
             compose.onNodeWithTag("nav_messages").performClick()
             tungguDeskripsi("Recovery: pesan ditarik & dihapus")
             compose.onNodeWithContentDescription("Recovery: pesan ditarik & dihapus").performClick()

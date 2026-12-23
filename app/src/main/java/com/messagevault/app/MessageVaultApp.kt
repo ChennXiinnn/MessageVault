@@ -8,6 +8,7 @@ import com.messagevault.app.data.db.AppDatabase
 import com.messagevault.app.data.repo.ActivityRepository
 import com.messagevault.app.data.repo.ArchiveRepository
 import com.messagevault.app.data.repo.AvatarStore
+import com.messagevault.app.data.repo.BdRepository
 import com.messagevault.app.data.repo.BackupRepository
 import com.messagevault.app.data.repo.ChatImportManager
 import com.messagevault.app.data.repo.MediaRepository
@@ -41,6 +42,13 @@ class MessageVaultApp : Application() {
         container = AppContainer(this)
         container.appLock.attachToProcessLifecycle()
         WorkScheduler.schedulePeriodic(this)
+        // Pengingat Kotak Laporan BD (hanya bila diaktifkan pengguna); dijadwalkan ulang setelah pembaruan aplikasi.
+        container.appScope.launch {
+            try {
+                if (container.settings.current().bdRemindersEnabled) WorkScheduler.scheduleBdReminder(this@MessageVaultApp, replace = false)
+            } catch (_: Exception) {
+            }
+        }
         // Siapkan kunci enkripsi lebih awal (di latar belakang) agar status kunci cepat diketahui.
         container.appScope.launch {
             try {
@@ -86,7 +94,8 @@ class AppContainer(val app: MessageVaultApp) {
     val activityLog: ActivityRepository by lazy { ActivityRepository(database, crypto) }
     val status: StatusRepository by lazy { StatusRepository(database, crypto, avatars, activityLog) }
     val media: MediaRepository by lazy { MediaRepository(app, database, crypto, settings, activityLog) }
-    val capture: CaptureProcessor by lazy { CaptureProcessor(settings, archive, diagnostics, avatars, activityLog) }
+    val bd: BdRepository by lazy { BdRepository(database, crypto, settings) }
+    val capture: CaptureProcessor by lazy { CaptureProcessor(settings, archive, diagnostics, avatars, activityLog, bd) }
 
     /** Pemuat gambar galeri media: hanya cache memori (tidak ada salinan gambar di disk), plus bingkai video. */
     val imageLoader: ImageLoader by lazy {
@@ -98,11 +107,14 @@ class AppContainer(val app: MessageVaultApp) {
     val importer: ChatImportManager by lazy { ChatImportManager(app, archive, crypto) }
     val settingsMirror: SettingsTableMirror by lazy { SettingsTableMirror(database) }
     val backup: BackupRepository by lazy { BackupRepository(app, database, crypto, archive, settings, settingsMirror) }
-    val selfTest: SelfTestRunner by lazy { SelfTestRunner(app, archive, settings) }
+    val selfTest: SelfTestRunner by lazy { SelfTestRunner(app, archive, settings, bd) }
 
     val appLock = AppLockManager(settings, appScope) { archive.clearSearchCache() }
 
     val pendingShare = MutableStateFlow<IncomingShare?>(null)
+
+    /** Halaman yang diminta dibuka dari notifikasi (mis. pengingat Kotak Laporan BD). */
+    val pendingRoute = MutableStateFlow<String?>(null)
 
     /** Hapus seluruh arsip secara permanen + ganti kunci enkripsi. */
     suspend fun wipeEverything() = withContext(Dispatchers.IO) {

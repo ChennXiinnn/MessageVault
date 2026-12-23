@@ -8,15 +8,15 @@ import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Build
 import androidx.compose.material.icons.outlined.Chat
 import androidx.compose.material.icons.outlined.Dashboard
 import androidx.compose.material.icons.outlined.PhotoLibrary
-import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.Visibility
+import androidx.compose.material.icons.rounded.Build
 import androidx.compose.material.icons.rounded.Chat
 import androidx.compose.material.icons.rounded.Dashboard
 import androidx.compose.material.icons.rounded.PhotoLibrary
-import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Visibility
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -45,6 +45,10 @@ import com.messagevault.app.AppContainer
 import com.messagevault.app.IncomingShare
 import com.messagevault.app.ui.screens.activity.ActivityScreen
 import com.messagevault.app.ui.screens.backup.BackupScreen
+import com.messagevault.app.ui.screens.bd.BdBoxScreen
+import com.messagevault.app.ui.screens.bd.BdFilteredScreen
+import com.messagevault.app.ui.screens.bd.BdOpenScreen
+import com.messagevault.app.ui.screens.bd.BdSettingsScreen
 import com.messagevault.app.ui.screens.conversation.ConversationScreen
 import com.messagevault.app.ui.screens.dashboard.DashboardScreen
 import com.messagevault.app.ui.screens.diagnostics.DiagnosticsScreen
@@ -91,6 +95,10 @@ object Routes {
     const val MEDIA_FOLDERS = "media_folders"
     const val ACTIVITY = "activity"
     const val PERMISSIONS = "permissions"
+    const val BD = "bd"
+    const val BD_FILTERED = "bd_filtered"
+    const val BD_OPEN = "bd_open"
+    const val BD_SETTINGS = "bd_settings"
 
     fun conversation(id: Long, highlightMessageId: Long? = null) = "conversation/$id?highlight=${highlightMessageId ?: -1L}"
     fun guide(id: String) = "guide/$id"
@@ -101,12 +109,13 @@ object Routes {
 
 private data class TopLevelItem(val route: String, val label: String, val icon: ImageVector, val selectedIcon: ImageVector)
 
+// 1.2.0: "Laporan BD" masuk menu bawah; Pengaturan dibuka dari ikon roda gigi di Dashboard.
 private val topLevelItems = listOf(
     TopLevelItem(Routes.DASHBOARD, "Dashboard", Icons.Outlined.Dashboard, Icons.Rounded.Dashboard),
     TopLevelItem(Routes.MESSAGES, "Pesan", Icons.Outlined.Chat, Icons.Rounded.Chat),
+    TopLevelItem(Routes.BD, "Laporan BD", Icons.Outlined.Build, Icons.Rounded.Build),
     TopLevelItem(Routes.STATUS, "Status", Icons.Outlined.Visibility, Icons.Rounded.Visibility),
-    TopLevelItem(Routes.MEDIA, "Media", Icons.Outlined.PhotoLibrary, Icons.Rounded.PhotoLibrary),
-    TopLevelItem(Routes.SETTINGS, "Pengaturan", Icons.Outlined.Settings, Icons.Rounded.Settings)
+    TopLevelItem(Routes.MEDIA, "Media", Icons.Outlined.PhotoLibrary, Icons.Rounded.PhotoLibrary)
 )
 
 private val topLevelRoutes = topLevelItems.map { it.route }.toSet()
@@ -152,6 +161,15 @@ fun AppNavHost(container: AppContainer, startWithWelcome: Boolean) {
             is IncomingShare.Text -> navigator.open(Routes.MANUAL)
             null -> Unit
         }
+    }
+
+    // Halaman yang diminta notifikasi (pengingat Kotak Laporan BD). Tetap berada di balik layar kunci.
+    val pendingRoute by container.pendingRoute.collectAsStateWithLifecycle()
+    LaunchedEffect(pendingRoute, startDestination) {
+        val route = pendingRoute ?: return@LaunchedEffect
+        if (startDestination == Routes.WELCOME) return@LaunchedEffect
+        container.pendingRoute.value = null
+        if (route == Routes.BD) navigator.openTopLevel(Routes.BD)
     }
 
     Scaffold(
@@ -232,6 +250,10 @@ fun AppNavHost(container: AppContainer, startWithWelcome: Boolean) {
             composable(Routes.MEDIA_FOLDERS) { MediaFoldersScreen(navigator) }
             composable(Routes.ACTIVITY) { ActivityScreen(navigator) }
             composable(Routes.PERMISSIONS) { PermissionsHubScreen(navigator) }
+            composable(Routes.BD) { BdBoxScreen(navigator) }
+            composable(Routes.BD_FILTERED) { BdFilteredScreen(navigator) }
+            composable(Routes.BD_OPEN) { BdOpenScreen(navigator) }
+            composable(Routes.BD_SETTINGS) { BdSettingsScreen(navigator) }
         }
     }
 }

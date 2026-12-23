@@ -10,6 +10,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -54,6 +56,7 @@ import com.messagevault.app.core.DateOrder
 import com.messagevault.app.core.ExportParseException
 import com.messagevault.app.core.ParsedChat
 import com.messagevault.app.data.repo.ArchiveRepository
+import com.messagevault.app.data.repo.BdReconcileResult
 import com.messagevault.app.data.repo.ChatImportManager
 import com.messagevault.app.ui.common.Format
 import com.messagevault.app.ui.common.LocalAppContainer
@@ -76,7 +79,7 @@ class ImportViewModel(private val container: AppContainer) : ViewModel() {
         data object Loading : Step
         data class Preview(val file: ChatImportManager.LoadedFile, val parsed: ParsedChat, val previousImportAt: Long?) : Step
         data class Importing(val done: Int, val total: Int) : Step
-        data class Done(val result: ArchiveRepository.ImportResult, val title: String) : Step
+        data class Done(val result: ArchiveRepository.ImportResult, val title: String, val bd: BdReconcileResult? = null) : Step
         data class Error(val message: String) : Step
     }
 
@@ -163,7 +166,13 @@ class ImportViewModel(private val container: AppContainer) : ViewModel() {
                 val result = container.archive.importChat(request, System.currentTimeMillis()) { done, total ->
                     step.value = Step.Importing(done, total)
                 }
-                step.value = Step.Done(result, chosenTitle)
+                // Cek kelengkapan Kotak Laporan BD bila percakapan tujuan adalah grup BD yang dipilih.
+                val bdResult = try {
+                    container.bd.reconcileImport(result.conversationId, result.importedChatId)
+                } catch (_: Exception) {
+                    null
+                }
+                step.value = Step.Done(result, chosenTitle, bdResult)
                 conversationChoices.value = container.archive.conversationChoices()
             } catch (e: Exception) {
                 step.value = Step.Error(friendly(e))
@@ -455,6 +464,7 @@ private fun ResultContent(done: ImportViewModel.Step.Done, onOpen: () -> Unit, o
     Column(
         Modifier
             .fillMaxSize()
+            .verticalScroll(rememberScrollState())
             .padding(24.dp),
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally
@@ -467,6 +477,23 @@ private fun ResultContent(done: ImportViewModel.Step.Done, onOpen: () -> Unit, o
             PreviewLine("Pesan baru tersimpan", Format.number(done.result.inserted))
             PreviewLine("Duplikat dilewati", Format.number(done.result.duplicates))
             if (done.result.skippedSystem > 0) PreviewLine("Pesan sistem tidak diimpor", Format.number(done.result.skippedSystem))
+        }
+        done.bd?.let { bd ->
+            Spacer(Modifier.height(12.dp))
+            VaultCard {
+                Text("Cek kelengkapan Kotak Laporan BD", style = MaterialTheme.typography.titleSmall)
+                Text(
+                    "Pesan ${bd.windowHours} jam terakhir dibandingkan dengan yang tertangkap notifikasi.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Spacer(Modifier.height(6.dp))
+                PreviewLine("Pesan diperiksa", Format.number(bd.checked))
+                PreviewLine("Sudah ada di Kotak/disaring", Format.number(bd.alreadyThere))
+                PreviewLine("Laporan baru (tanda \"dari impor\")", Format.number(bd.addedReports))
+                PreviewLine("Obrolan baru disaring", Format.number(bd.addedOther))
+                if (bd.completedTexts > 0) PreviewLine("Teks dilengkapi dari ekspor", Format.number(bd.completedTexts))
+            }
         }
         Spacer(Modifier.height(16.dp))
         Button(onClick = onOpen, modifier = Modifier.fillMaxWidth()) { Text("Buka percakapan") }

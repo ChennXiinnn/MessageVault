@@ -49,7 +49,9 @@ class CryptoManager(context: Context) {
         AVATAR("mv:avatar"),
         VIEWER_NAME("mv:viewer_name"),
         STATUS_LABEL("mv:status_label"),
-        ACTIVITY_TEXT("mv:activity_text");
+        ACTIVITY_TEXT("mv:activity_text"),
+        BD_PAYLOAD("mv:bd_payload"),
+        BD_RULE("mv:bd_rule");
 
         val aad: ByteArray = aadText.toByteArray(Charsets.UTF_8)
     }

@@ -760,6 +760,26 @@ object BdFilter {
     // Media: keterangan foto/dokumen
     // =====================================================================
 
+    private val MEDIA_PLACEHOLDER_LINE = Regex("^<\\s*[^<>]{2,60}>$")
+    private val MEDIA_PLACEHOLDER_WORD = Regex(
+        "(media|gambar|foto|image|video|audio|stiker|sticker|dokumen|document|gif|omitted|disertakan|dilampirkan|dihilangkan)",
+        RegexOption.IGNORE_CASE
+    )
+
+    /** Baris pertama "<Media tidak disertakan>" pada hasil Ekspor chat dibuang; keterangan di bawahnya dipertahankan. */
+    fun stripMediaPlaceholder(text: String?): String {
+        if (text.isNullOrEmpty()) return ""
+        val lines = text.split('\n')
+        val first = lines.first().trim()
+        return if (MEDIA_PLACEHOLDER_LINE.matches(first) && MEDIA_PLACEHOLDER_WORD.containsMatchIn(first)) {
+            lines.drop(1).joinToString("\n").trim()
+        } else text
+    }
+
+    /** Shift sebelum [date]/[shift]: DAY tanggal D ← NIGHT tanggal D-1; NIGHT tanggal D ← DAY tanggal D. */
+    fun previousShift(date: LocalDate, shift: BdShift): Pair<LocalDate, BdShift> =
+        if (shift == BdShift.DAY) date.minusDays(1) to BdShift.NIGHT else date to BdShift.DAY
+
     private val MEDIA_LABELS = setOf(
         "foto", "photo", "gambar", "image", "video", "dokumen", "document", "audio", "pesan suara", "voice message",
         "stiker", "sticker", "gif", "kontak", "contact", "lokasi", "location", "lokasi terkini", "live location", "polling", "poll",
@@ -767,17 +787,35 @@ object BdFilter {
     )
     private val FILE_NAME = Regex("^[\\p{L}\\p{N} _.,()'&+\\-]{1,120}\\.(pdf|docx?|xlsx?|pptx?|csv|txt|zip|rar|7z|apk|jpe?g|png|webp|heic|mp4|3gp|mov|opus|ogg|mp3|m4a|aac|wav)$")
 
+    /** Penanda media yang ditambahkan WhatsApp di depan teks notifikasi ("📷 Foto", "📄 file.pdf", "🎥 Video"). */
+    private val MEDIA_MARKERS = setOf(
+        0x1F4F7, 0x1F4F8, 0x1F4F9, 0x1F3A5, 0x1F4C4, 0x1F4CE, 0x1F3B5, 0x1F3A4, 0x1F399, 0x1F5BC, 0x1F47E, 0x1F4CD, 0x1F464, 0x1F4CA
+    )
+
+    private fun stripMediaMarker(text: String): String {
+        val t = text.trimStart()
+        if (t.isEmpty()) return t
+        val cp = t.codePointAt(0)
+        if (cp !in MEDIA_MARKERS) return t
+        var i = Character.charCount(cp)
+        while (i < t.length && (t[i] == '\uFE0F' || t[i] == ' ' || t[i] == '\u00A0')) i++
+        return t.substring(i)
+    }
+
     /**
      * Keterangan media dari teks notifikasi ("📷 DT 901 BD rem blong" → "DT 901 BD rem blong").
+     * Hanya penanda media dari WhatsApp yang dibuang; isi keterangan dipertahankan apa adanya (termasuk emoji & tanda * pengirim).
      * Null bila hanya label media ("📷 Foto") atau nama file ("📄 15 NOVEMBER 7.00.pdf").
      */
     fun mediaCaption(text: String?): String? {
-        val n = normalize(text)
+        if (text.isNullOrBlank()) return null
+        val caption = stripMediaMarker(text.trim())
+        val n = normalize(caption)
         if (n.isBlank()) return null
         val firstLine = n.lineSequence().first().trim()
         val low = firstLine.lowercase(Locale.ROOT)
         if (!n.contains('\n') && (low in MEDIA_LABELS || FILE_NAME.matches(low))) return null
         if (!n.contains('\n') && Regex("^(\\d+\\s+)?(foto|photo|video|dokumen|document|stiker|sticker|gif|file)$").matches(low)) return null
-        return n
+        return caption.trim()
     }
 }

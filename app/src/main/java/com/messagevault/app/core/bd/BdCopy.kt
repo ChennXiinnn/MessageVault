@@ -83,8 +83,18 @@ object BdMerge {
     /** Jarak maksimal teks lanjutan sesudah foto berketerangan judul (6.5). */
     const val FOLLOW_UP_WINDOW_MS = 10 * 60_000L
 
-    /** "Pesan sama" bila huruf & angkanya sama dalam 24 jam. */
+    /** "Pesan sama" bila huruf & angkanya sama dalam 24 jam (teks panjang, mis. laporan berformat). */
     const val SAME_TEXT_WINDOW_MS = 24 * 60 * 60_000L
+
+    /**
+     * Teks pendek ("DT 901 ready") bisa benar-benar terulang untuk kejadian berbeda di hari yang sama,
+     * jadi hanya digabung bila jaraknya paling lama 2 jam. Akurasi lebih penting: lebih baik tampil dua kali
+     * daripada satu laporan hilang.
+     */
+    const val SHORT_TEXT_WINDOW_MS = 2 * 60 * 60_000L
+    const val LONG_TEXT_KEY = 40
+
+    fun windowFor(key: String): Long = if (key.length >= LONG_TEXT_KEY) SAME_TEXT_WINDOW_MS else SHORT_TEXT_WINDOW_MS
 
     /** Pesan lanjutan 6.4 untuk foto 6.5: pengirim & grup sama, judul (unit + jenis) sama, dalam 10 menit sesudahnya. */
     fun isFollowUp(
@@ -97,5 +107,5 @@ object BdMerge {
             photo.titleUnit != null && photo.titleUnit == next.titleUnit && photo.titleKind == next.titleKind
 
     fun sameText(keyA: String, atA: Long, keyB: String, atB: Long): Boolean =
-        keyA.isNotEmpty() && keyA == keyB && kotlin.math.abs(atA - atB) <= SAME_TEXT_WINDOW_MS
+        keyA.isNotEmpty() && keyA == keyB && kotlin.math.abs(atA - atB) <= windowFor(keyA)
 }

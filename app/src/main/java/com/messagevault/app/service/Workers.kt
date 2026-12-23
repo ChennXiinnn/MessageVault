@@ -10,8 +10,10 @@ import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import androidx.work.workDataOf
 import com.messagevault.app.MessageVaultApp
+import com.messagevault.app.core.bd.BdSchedule
 import com.messagevault.app.core.media.MediaCategory
 import com.messagevault.app.data.repo.MediaRepository
+import java.time.ZonedDateTime
 import java.util.concurrent.TimeUnit
 
 /**
@@ -39,6 +41,11 @@ class MaintenanceWorker(appContext: Context, params: WorkerParameters) : Corouti
         try {
             container.activityLog.prune(now)
         } catch (_: Exception) {
+        }
+        try {
+            container.bd.prune(now)
+        } catch (e: Exception) {
+            container.diagnostics.recordError(now, "Pembersihan Kotak BD gagal: ${e.javaClass.simpleName}")
         }
         try {
             if (container.database.mediaDao().getTrees().isNotEmpty()) container.media.scanAll(budgetMillis = 3 * 60_000L)
@@ -111,6 +118,7 @@ object WorkScheduler {
     private const val PROBE = "messagevault-selftest-probe"
     private const val MEDIA_SCAN = "messagevault-media-scan"
     private const val MEDIA_BACKUP = "messagevault-media-backup"
+    private const val BD_REMINDER = "messagevault-bd-reminder"
 
     fun scanMediaNow(context: Context) {
         WorkManager.getInstance(context)
@@ -130,6 +138,23 @@ object WorkScheduler {
 
     fun cancelMediaBackup(context: Context) {
         WorkManager.getInstance(context).cancelUniqueWork(MEDIA_BACKUP)
+    }
+
+    /** Pengingat Kotak Laporan BD berikutnya (06.30 atau 18.30, waktu HP). */
+    fun scheduleBdReminder(context: Context, replace: Boolean) {
+        val delay = BdSchedule.delayUntilNext(ZonedDateTime.now())
+        val request = OneTimeWorkRequestBuilder<BdReminderWorker>()
+            .setInitialDelay(delay.toMillis(), TimeUnit.MILLISECONDS)
+            .build()
+        WorkManager.getInstance(context).enqueueUniqueWork(
+            BD_REMINDER,
+            if (replace) ExistingWorkPolicy.REPLACE else ExistingWorkPolicy.KEEP,
+            request
+        )
+    }
+
+    fun cancelBdReminder(context: Context) {
+        WorkManager.getInstance(context).cancelUniqueWork(BD_REMINDER)
     }
 
     fun schedulePeriodic(context: Context) {

@@ -165,7 +165,7 @@ fun SettingsScreen(navigator: Navigator) {
 
     val s = settings ?: return
 
-    VaultScaffold(title = "Pengaturan", topLevel = true, snackbarHostState = snackbar) { padding ->
+    VaultScaffold(title = "Pengaturan", onBack = navigator::back, snackbarHostState = snackbar) { padding ->
         LazyColumn(
             modifier = Modifier.padding(padding),
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 32.dp)

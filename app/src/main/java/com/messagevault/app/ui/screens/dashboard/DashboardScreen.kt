@@ -18,6 +18,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.BatteryAlert
 import androidx.compose.material.icons.outlined.Lock
+import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.rounded.Archive
 import androidx.compose.material.icons.rounded.Backup
 import androidx.compose.material.icons.rounded.DeleteSweep
@@ -30,6 +31,7 @@ import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.PhotoLibrary
 import androidx.compose.material.icons.rounded.PrivacyTip
 import androidx.compose.material.icons.rounded.Restore
+import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Shield
 import androidx.compose.material.icons.rounded.Timer
 import androidx.compose.material.icons.rounded.Verified
@@ -45,6 +47,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ViewModel
@@ -54,6 +57,7 @@ import androidx.lifecycle.viewModelScope
 import com.messagevault.app.AppContainer
 import com.messagevault.app.core.MonitoredApps
 import com.messagevault.app.data.db.ArchiveStats
+import com.messagevault.app.data.repo.BdBox
 import com.messagevault.app.data.repo.StatusPostItem
 import com.messagevault.app.data.repo.StatusSummary
 import com.messagevault.app.data.settings.AppSettings
@@ -75,6 +79,7 @@ import com.messagevault.app.ui.common.VaultScaffold
 import com.messagevault.app.ui.common.vaultViewModel
 import com.messagevault.app.ui.navigation.Navigator
 import com.messagevault.app.ui.navigation.Routes
+import com.messagevault.app.ui.screens.bd.BdDashboardCard
 import com.messagevault.app.ui.theme.LocalStatusColors
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -160,6 +165,9 @@ class DashboardViewModel(private val container: AppContainer) : ViewModel() {
     }
 
     fun lockNow() = container.appLock.lockNow()
+
+    /** Ringkasan Kotak Laporan BD (jumlah saja). */
+    val bdBox: StateFlow<BdBox> = container.bd.observeBox().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), BdBox())
 }
 
 @Composable
@@ -167,6 +175,7 @@ fun DashboardScreen(navigator: Navigator) {
     val vm = vaultViewModel { DashboardViewModel(it) }
     val state by vm.state.collectAsStateWithLifecycle()
     val extras by vm.extras.collectAsStateWithLifecycle()
+    val bdBox by vm.bdBox.collectAsStateWithLifecycle()
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { vm.refreshEnvironment() }
     val status = LocalStatusColors.current
 
@@ -178,6 +187,9 @@ fun DashboardScreen(navigator: Navigator) {
         actions = {
             if (state.settings.appLockEnabled) {
                 IconButton(onClick = vm::lockNow) { Icon(Icons.Outlined.Lock, contentDescription = "Kunci sekarang") }
+            }
+            IconButton(onClick = { navigator.open(Routes.SETTINGS) }, modifier = Modifier.testTag("open_settings")) {
+                Icon(Icons.Outlined.Settings, contentDescription = "Pengaturan")
             }
         }
     ) { padding ->
@@ -192,6 +204,9 @@ fun DashboardScreen(navigator: Navigator) {
                     onDiagnostics = { navigator.open(Routes.DIAGNOSTICS) }
                 )
             }
+
+            item { SectionHeader("Kotak Laporan BD") }
+            item { BdDashboardCard(bdBox) { navigator.openTopLevel(Routes.BD) } }
 
             item { SectionHeader("Ringkasan arsip") }
             item {
@@ -322,6 +337,7 @@ fun DashboardScreen(navigator: Navigator) {
                     SettingRow(Icons.Rounded.Restore, "Recovery", "Pesan ditarik, dihapus, & riwayat impor", onClick = { navigator.open(Routes.RECOVERY) })
                     SettingRow(Icons.Rounded.History, "Riwayat aktivitas", "Penonton, sekali lihat, pemindaian, cadangan", onClick = { navigator.open(Routes.ACTIVITY) })
                     SettingRow(Icons.Rounded.Verified, "Izin aplikasi", "Status semua izin & cara mencabutnya", onClick = { navigator.open(Routes.PERMISSIONS) })
+                    SettingRow(Icons.Rounded.Settings, "Pengaturan", "Pengarsipan, keamanan, tampilan, data", onClick = { navigator.open(Routes.SETTINGS) })
                 }
             }
 
