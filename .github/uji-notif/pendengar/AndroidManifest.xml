@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- APLIKASI UJI, HANYA UNTUK EMULATOR CI: mencatat ke logcat apa yang diterima sebuah pendengar notifikasi biasa. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.messagevault.ujipendengar" android:versionCode="1" android:versionName="uji">
+    <application android:label="Pendengar Uji" android:hasCode="true">
+        <service android:name=".Dengar" android:exported="true" android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+            <intent-filter><action android:name="android.service.notification.NotificationListenerService" /></intent-filter>
+        </service>
+    </application>
+</manifest>

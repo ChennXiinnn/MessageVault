@@ -1,0 +1,55 @@
+# Percobaan di emulator: apa yang diterima pendengar notifikasi biasa bila pesannya berformat laporan BD (lihat .github/uji-notif).
+name: Uji notifikasi
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - "uji/notif**"
+
+permissions:
+  contents: write # menyimpan log di draft release "ci-log"
+
+env:
+  GH_TOKEN: ${{ github.token }}
+
+jobs:
+  percobaan:
+    name: API ${{ matrix.api }} ${{ matrix.target }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { api: 34, target: google_apis }
+          - { api: 35, target: google_apis }
+          - { api: 36, target: google_apis }
+          - { api: 36, target: google_apis_playstore }
+    steps:
+      - uses: actions/checkout@v4
+      - name: Aktifkan KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - name: Bangun aplikasi uji
+        run: bash .github/uji-notif/bangun.sh "$RUNNER_TEMP/apk"
+      - name: Percobaan di emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api }}
+          target: ${{ matrix.target }}
+          arch: x86_64
+          profile: pixel_6
+          ram-size: 4096M
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: python3 .github/uji-notif/uji_otp.py "$RUNNER_TEMP/apk" > "$RUNNER_TEMP/uji-notif.log" 2>&1 || (cat "$RUNNER_TEMP/uji-notif.log"; exit 1)
+      - name: Simpan hasil
+        if: always()
+        run: |
+          cat "$RUNNER_TEMP/uji-notif.log" || true
+          bash .github/scripts/upload-ci-log.sh "notif${{ matrix.api }}${{ matrix.target == 'google_apis_playstore' && 'ps' || '' }}-${GITHUB_SHA::7}" "$RUNNER_TEMP/uji-notif.log"

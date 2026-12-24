@@ -1,7 +1,7 @@
 # Uji pembaruan APK RILIS di emulator: versi rilis sebelumnya dipasang dan diisi data contoh, lalu APK terbaru dari
 # workflow "Build APK" dipasang di atasnya dan diperiksa lewat layar (lihat .github/scripts/uji_rilis.py).
 #
-# Pemicu: tombol "Run workflow" di tab Actions, atau push ke branch uji/**.
+# Pemicu: tombol "Run workflow" di tab Actions, atau push ke branch uji/rilis**.
 # Hasil dan tangkapan layar (data fiktif) disimpan di Release DRAFT "ci-log" (hanya terlihat oleh pemilik repo).
 name: Uji APK rilis
 
@@ -9,7 +9,7 @@ on:
   workflow_dispatch:
   push:
     branches:
-      - "uji/**"
+      - "uji/rilis**"
 
 permissions:
   contents: write # menyimpan log di draft release "ci-log"
