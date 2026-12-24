@@ -70,7 +70,7 @@ object Fingerprints {
         val senderKey = senderKey(senderName, isOutgoing)
         return when (sourceType) {
             SourceType.NOTIFICATION -> when (type) {
-                MessageType.HIDDEN -> hidden(conversationKeySource, timestamp)
+                MessageType.HIDDEN, MessageType.REDACTED -> hidden(conversationKeySource, timestamp)
                 MessageType.DELETED_PLACEHOLDER -> placeholder(conversationKeySource, timestamp, senderKey)
                 else -> notification(
                     conversationKeySource, timestamp, senderKey,

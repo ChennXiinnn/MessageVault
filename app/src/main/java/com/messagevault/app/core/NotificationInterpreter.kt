@@ -149,6 +149,24 @@ object NotificationInterpreter {
         val messages = ArrayList<CapturedMessage>()
         val placeholders = ArrayList<RevokePlaceholder>()
 
+        // Android 15+: isi notifikasi diganti satu pesan tanpa nama pengirim dan tanpa nama pemilik HP. WhatsApp sendiri selalu
+        // mengisi keduanya, jadi bentuk ini dikenali walaupun kalimat penggantinya memakai bahasa lain.
+        val hiddenShape = snapshot.messages.singleOrNull()?.let { m ->
+            m.sender != null && m.sender.isBlank() && snapshot.selfDisplayName.isNullOrBlank() && m.dataMimeType == null
+        } == true
+        val hidden = if (hasStyleMessages) {
+            hiddenShape || snapshot.messages.any { MessageClassifier.isHiddenBySystem(it.text, snapshot.systemHiddenText) }
+        } else MessageClassifier.isHiddenBySystem(rawText, snapshot.systemHiddenText)
+        if (hidden) {
+            val ts = snapshot.messages.maxOfOrNull { it.timestamp }?.takeIf { it > 0 } ?: fallbackTime(snapshot)
+            messages += CapturedMessage(
+                senderName = UNKNOWN_SENDER, senderKey = Fingerprints.senderKey(UNKNOWN_SENDER, false), body = "",
+                type = MessageType.REDACTED, originalTimestamp = ts, isOutgoing = false, contentAvailable = false,
+                fingerprintSource = Fingerprints.hidden(keySource, ts)
+            )
+            return Interpretation.Capture(snapshot.notificationKey, conversation, messages, placeholders, fromMessagingStyle = false)
+        }
+
         fun addMessage(senderRaw: String?, bodyRaw: String?, timestamp: Long, outgoing: Boolean, mime: String?) {
             val sender = if (outgoing) selfName else TextTools.cleanLabel(senderRaw).ifBlank {
                 if (isGroup) UNKNOWN_SENDER else conversationTitle

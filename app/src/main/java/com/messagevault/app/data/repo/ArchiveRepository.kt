@@ -82,7 +82,7 @@ class ArchiveRepository(
             val insertedIds = ArrayList<Long>()
             for (m in capture.messages) {
                 val contactId = when {
-                    m.type == MessageType.HIDDEN -> null
+                    m.type.isUnreadable -> null
                     else -> upsertContact(m.senderName, m.originalTimestamp, m.isOutgoing)
                 }
                 val rowId = messages.insert(
@@ -116,7 +116,7 @@ class ArchiveRepository(
                     inserted++
                     insertedIds += rowId
                     if (m.isViewOnce) viewOnceReceived++
-                    if (m.type != MessageType.HIDDEN) linkRevision(conversation.id, rowId, m.originalTimestamp, m.senderKey)
+                    if (!m.type.isUnreadable) linkRevision(conversation.id, rowId, m.originalTimestamp, m.senderKey)
                 }
             }
 

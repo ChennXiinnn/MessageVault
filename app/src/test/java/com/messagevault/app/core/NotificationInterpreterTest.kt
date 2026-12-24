@@ -209,4 +209,39 @@ class NotificationInterpreterTest {
         )
         assertEquals(a.conversation.keySource, capture(renamed).conversation.keySource)
     }
+
+    // ---------------------------------------------------------------- isi disembunyikan Android 15+
+
+    /** Bentuk persis yang diterima pendengar biasa di Android 15 saat laporan dikira kode OTP (lihat .github/uji-notif). */
+    private fun redacted(text: String, conversation: String? = "Grup BD (3 pesan)", shortcut: String? = "120363000000000001@g.us", system: String? = null) = NotificationSnapshot(
+        packageName = MonitoredApps.WHATSAPP, notificationKey = "k", postTime = 5_000, whenTime = 4_000, title = "", text = text, bigText = null, subText = null,
+        conversationTitle = conversation, shortcutId = shortcut, isGroupConversation = false, isGroupSummary = false, isOngoing = false, category = "msg", selfDisplayName = "",
+        messages = listOf(SnapshotMessage("", text, 4_500, false)), systemHiddenText = system
+    )
+
+    @Test fun disembunyikanAndroid_dicatatTanpaIsi() {
+        val r = NotificationInterpreter.interpret(redacted("Sensitive notification content hidden"), setOf(MonitoredApps.WHATSAPP)) as Interpretation.Capture
+        assertEquals("Grup BD", r.conversation.title)
+        assertTrue("grup tetap dikenali walaupun tanda grupnya hilang", r.conversation.isGroup)
+        val m = r.messages.single()
+        assertEquals(MessageType.REDACTED, m.type)
+        assertEquals("", m.body)
+        assertFalse(m.contentAvailable)
+        assertEquals(4_500, m.originalTimestamp)
+    }
+
+    @Test fun disembunyikanAndroid_bahasaLain() {
+        // Kalimat HP sendiri dikenali persis; bila kalimatnya tidak dikenal, bentuknya (tanpa nama sama sekali) yang dikenali.
+        for (s in listOf(redacted("Konten notifikasi sensitif disembunyikan"), redacted("Kalimat bahasa apa pun"), redacted("Isi rahasia", system = "Isi rahasia"))) {
+            val r = NotificationInterpreter.interpret(s, setOf(MonitoredApps.WHATSAPP)) as Interpretation.Capture
+            assertEquals(MessageType.REDACTED, r.messages.single().type)
+        }
+    }
+
+    @Test fun pesanBiasaTidakDianggapDisembunyikan() {
+        val s = redacted("DT 901 BD rem blong").copy(selfDisplayName = "Anda", messages = listOf(SnapshotMessage("Tono", "DT 901 BD rem blong", 4_500, false)))
+        val r = NotificationInterpreter.interpret(s, setOf(MonitoredApps.WHATSAPP)) as Interpretation.Capture
+        assertEquals("DT 901 BD rem blong", r.messages.single().body)
+        assertFalse(MessageClassifier.isHiddenBySystem("notifikasi sensitif jangan disembunyikan ya pak"))
+    }
 }

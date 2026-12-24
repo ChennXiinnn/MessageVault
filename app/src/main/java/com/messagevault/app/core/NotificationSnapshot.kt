@@ -41,5 +41,7 @@ data class NotificationSnapshot(
     /** Pesan dari EXTRA_MESSAGES / MessagingStyle (urut lama -> baru). */
     val messages: List<SnapshotMessage>,
     /** EXTRA_TEXT_LINES (InboxStyle lama). */
-    val textLines: List<String> = emptyList()
+    val textLines: List<String> = emptyList(),
+    /** Kalimat pengganti milik Android di HP ini (bahasa HP) saat isi notifikasi disembunyikan; null bila tidak diketahui. */
+    val systemHiddenText: String? = null
 )

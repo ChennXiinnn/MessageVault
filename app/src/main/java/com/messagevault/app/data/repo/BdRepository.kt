@@ -483,7 +483,7 @@ class BdRepository(
 
     private fun sourceOf(m: ArchivedMessageEntity): Source? {
         val type = MessageType.fromName(m.messageType)
-        if (type == MessageType.HIDDEN || type == MessageType.DELETED_PLACEHOLDER || type == MessageType.SYSTEM) return null
+        if (type.isUnreadable || type == MessageType.DELETED_PLACEHOLDER || type == MessageType.SYSTEM) return null
         val sender = crypto.decryptOrNull(m.senderNameEncrypted, Field.SENDER_NAME) ?: return null
         val body = crypto.decryptOrNull(m.messageBodyEncrypted, Field.MESSAGE_BODY)
         if (m.messageBodyEncrypted != null && body == null) return null

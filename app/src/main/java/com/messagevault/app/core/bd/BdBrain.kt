@@ -86,12 +86,32 @@ object BdBrain {
         return Model(k, h, c, scale, e, floats(k), floats(k * h), floats(h), floats(h * c), floats(c)).also { check(!b.hasRemaining()) }
     }
 
-    fun read(text: String?, extraUnitPrefixes: Collection<String> = emptyList()): BdOpinion? =
-        read(BdFeatures.prepare(text, extraUnitPrefixes))
+    fun read(text: String?, extraUnitPrefixes: Collection<String> = emptyList(), skill: BdSkill? = null): BdOpinion? =
+        read(BdFeatures.prepare(text, extraUnitPrefixes), skill)
 
-    fun read(prepared: BdFeatures.Prepared): BdOpinion? {
-        val m = model ?: return null
+    fun read(prepared: BdFeatures.Prepared, skill: BdSkill? = null): BdOpinion? {
         val ids = BdFeatures.features(prepared)
+        val p = base(ids) ?: return null
+        return BdOpinion(if (skill == null || skill.intent.isEmpty()) p else adjust(p, ids, skill.intent))
+    }
+
+    /** Pendapat model bawaan digeser oleh hasil belajar di HP ini; ciri yang tidak pernah dilatih tidak mengubah apa-apa. */
+    internal fun adjust(p: FloatArray, ids: IntArray, rows: Map<Int, FloatArray>): FloatArray {
+        val z = DoubleArray(p.size) { kotlin.math.ln(max(p[it], 1e-7f)).toDouble() }
+        val f = 1.0 / sqrt(max(ids.size, 1).toDouble())
+        for (id in ids) rows[id]?.let { row -> for (c in z.indices) z[c] += row[c] * f }
+        val top = z.max()
+        var sum = 0.0
+        for (c in z.indices) {
+            z[c] = exp(z[c] - top)
+            sum += z[c]
+        }
+        return FloatArray(p.size) { (z[it] / sum).toFloat() }
+    }
+
+    /** Peluang tiap maksud menurut model bawaan. */
+    internal fun base(ids: IntArray): FloatArray? {
+        val m = model ?: return null
         val z = FloatArray(m.k)
         for (id in ids) {
             var at = id * m.k
@@ -116,21 +136,21 @@ object BdBrain {
             sum += o[n]
         }
         for (n in o.indices) o[n] /= sum
-        return BdOpinion(o)
+        return o
     }
 
     /**
      * Kata yang paling menentukan: tiap kata dicoba dihilangkan, lalu dilihat seberapa banyak keyakinan AI turun.
      * Dipakai untuk menjelaskan keputusan, bukan untuk memutuskan.
      */
-    fun keywords(prepared: BdFeatures.Prepared, opinion: BdOpinion, limit: Int = 3): List<String> {
+    fun keywords(prepared: BdFeatures.Prepared, opinion: BdOpinion, limit: Int = 3, skill: BdSkill? = null): List<String> {
         val report = opinion.report >= 0.5f
         val base = logit(opinion.report)
         return prepared.tokens.indices
             .filter { i -> prepared.surface[i].length > 1 && !prepared.tokens[i].startsWith("#") && meaningful(prepared.tokens[i]) }
             .take(60)
             .mapNotNull { i ->
-                val without = read(prepared.without(i)) ?: return@mapNotNull null
+                val without = read(prepared.without(i), skill) ?: return@mapNotNull null
                 val drop = if (report) base - logit(without.report) else logit(without.report) - base
                 (prepared.surface[i] to drop).takeIf { drop > 0.15f }
             }

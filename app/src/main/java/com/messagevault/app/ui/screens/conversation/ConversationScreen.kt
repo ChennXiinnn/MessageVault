@@ -593,7 +593,13 @@ private fun BubbleContent(m: MessageItem, query: String, textColor: Color, mark:
     val muted = textColor.copy(alpha = 0.75f)
     when {
         m.decryptFailed -> Text("[Tidak dapat didekripsi di perangkat ini]", color = MaterialTheme.colorScheme.error, fontStyle = FontStyle.Italic)
-        m.type == MessageType.HIDDEN || (!m.contentAvailable && m.type != MessageType.DELETED_PLACEHOLDER) -> Text(
+        m.type == MessageType.REDACTED -> Text(
+            "🔒 Ada pesan masuk, tetapi Android menyembunyikan isinya dari aplikasi ini. Buka WhatsApp untuk membacanya.",
+            color = muted,
+            fontStyle = FontStyle.Italic,
+            style = MaterialTheme.typography.bodyMedium
+        )
+        m.type.isUnreadable || (!m.contentAvailable && m.type != MessageType.DELETED_PLACEHOLDER) -> Text(
             "🔒 Isi pesan tidak tersedia — WhatsApp tidak menampilkan isinya di notifikasi.",
             color = muted,
             fontStyle = FontStyle.Italic,

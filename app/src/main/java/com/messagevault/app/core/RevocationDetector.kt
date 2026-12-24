@@ -36,7 +36,7 @@ class RevocationDetector(private val maxTracked: Int = 300) {
     @Synchronized
     fun update(capture: Interpretation.Capture): Result {
         val current = capture.messages
-            .filter { it.type != MessageType.HIDDEN }
+            .filter { !it.type.isUnreadable }
             .map { Ref(it.fingerprintSource, it.senderKey, it.originalTimestamp) }
         val previous = lastSeen[capture.notificationKey]
         lastSeen[capture.notificationKey] = current

@@ -1,6 +1,7 @@
 package com.messagevault.app.service
 
 import android.app.Notification
+import android.content.res.Resources
 import android.os.Bundle
 import android.os.Parcelable
 import android.service.notification.StatusBarNotification
@@ -40,8 +41,19 @@ object NotificationSnapshotFactory {
             category = notification.category,
             selfDisplayName = selfName ?: extras.getCharSequence(Notification.EXTRA_SELF_DISPLAY_NAME)?.toString(),
             messages = messages,
-            textLines = extras.getCharSequenceArray(Notification.EXTRA_TEXT_LINES)?.map { it.toString() } ?: emptyList()
+            textLines = extras.getCharSequenceArray(Notification.EXTRA_TEXT_LINES)?.map { it.toString() } ?: emptyList(),
+            systemHiddenText = systemHiddenText
         )
+    }
+
+    /** Kalimat "isi notifikasi disembunyikan" milik Android di HP ini, menurut bahasa yang sedang dipakai. */
+    val systemHiddenText: String? get() = try {
+        val res = Resources.getSystem()
+        @Suppress("DiscouragedApi")
+        val id = res.getIdentifier("redacted_notification_message", "string", "android")
+        if (id == 0) null else res.getString(id)
+    } catch (_: Exception) {
+        null
     }
 
     private fun extractMessages(notification: Notification, extras: Bundle): Pair<List<SnapshotMessage>, String?> {

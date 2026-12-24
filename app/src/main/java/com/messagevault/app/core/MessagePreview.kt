@@ -16,7 +16,7 @@ object MessagePreview {
         MessageType.POLL -> "📊"
         MessageType.MEDIA_OMITTED -> "📎"
         MessageType.DELETED_PLACEHOLDER -> "🚫"
-        MessageType.HIDDEN -> "🔒"
+        MessageType.HIDDEN, MessageType.REDACTED -> "🔒"
         MessageType.SYSTEM -> "ℹ️"
         else -> ""
     }
@@ -24,6 +24,7 @@ object MessagePreview {
     fun text(type: MessageType, body: String?, contentAvailable: Boolean, attachmentName: String? = null): String {
         val clean = body?.trim().orEmpty()
         return when {
+            type == MessageType.REDACTED -> "🔒 Isi disembunyikan Android. Buka WhatsApp untuk membacanya"
             type == MessageType.HIDDEN || !contentAvailable && type != MessageType.DELETED_PLACEHOLDER ->
                 "🔒 Isi pesan tidak tersedia (disembunyikan WhatsApp)"
             type == MessageType.DELETED_PLACEHOLDER ->

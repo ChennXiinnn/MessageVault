@@ -98,6 +98,24 @@ object MessageClassifier {
     fun isDeletedPlaceholder(text: String?): Boolean = normalize(text) in DELETED_PLACEHOLDERS
 
     /**
+     * Kalimat pengganti dari Android 15+ saat isi notifikasi dikira kode rahasia (OTP). Asisten notifikasi Android menandai
+     * pesan yang memuat angka 4–8 digit seperti HM, jadi laporan BD berformat sering terkena.
+     */
+    private val SYSTEM_HIDDEN = listOf(
+        Regex("^sensitive notification content (is )?hidden$"),
+        Regex("^(konten|isi) notifikasi (sensitif|rahasia) (di)?sembunyikan$"),
+        Regex("^(konten|isi) (sensitif|rahasia) (di )?notifikasi disembunyikan$"),
+        Regex("^(contenido|conteúdo|conteudo) .*(sensible|confidencial|sensitivo).*ocult.*$")
+    )
+
+    /** [systemText] = kalimat itu persis seperti yang dipakai HP ini (dibaca dari sumber daya Android). */
+    fun isHiddenBySystem(text: String?, systemText: String? = null): Boolean {
+        val t = normalize(text)
+        if (t.isEmpty() || t.length > 120) return false
+        return (systemText != null && t == normalize(systemText)) || SYSTEM_HIDDEN.any { it.matches(t) }
+    }
+
+    /**
      * Media "sekali lihat" (View Once). WhatsApp tidak menampilkan pratinjaunya di notifikasi dan isinya
      * dilindungi; MessageVault hanya mencatat bahwa media itu diterima, tidak pernah isinya.
      */

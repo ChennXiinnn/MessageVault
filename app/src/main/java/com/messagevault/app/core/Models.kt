@@ -21,12 +21,18 @@ enum class MessageType(val label: String) {
     MEDIA_OMITTED("Media tidak disertakan"),
     DELETED_PLACEHOLDER("Pesan ditarik"),
     HIDDEN("Isi tidak tersedia"),
+
+    /** Android (bukan WhatsApp) mengganti isinya, biasanya karena laporan berangka dikira kode rahasia. */
+    REDACTED("Disembunyikan Android"),
     SYSTEM("Info sistem"),
     UNKNOWN("Lainnya");
 
     val isMedia: Boolean
         get() = this == IMAGE || this == VIDEO || this == VOICE || this == AUDIO ||
             this == DOCUMENT || this == STICKER || this == GIF || this == MEDIA_OMITTED
+
+    /** Hanya bukti bahwa ada pesan masuk; isinya tidak pernah diterima aplikasi ini. */
+    val isUnreadable: Boolean get() = this == HIDDEN || this == REDACTED
 
     companion object {
         fun fromName(name: String?): MessageType = entries.firstOrNull { it.name == name } ?: UNKNOWN

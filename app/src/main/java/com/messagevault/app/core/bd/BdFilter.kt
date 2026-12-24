@@ -56,7 +56,11 @@ data class BdInput(
     /** Koreksi pengguna sebelumnya; pesan yang mirip ikut dinilai menurut koreksi itu. */
     val lessons: BdLessonBook = BdLessonBook.EMPTY,
     /** False = aturan saja (untuk pengujian). */
-    val useAi: Boolean = true
+    val useAi: Boolean = true,
+    /** Kemampuan yang dipelajari di HP ini ([BdLearner]); null = model bawaan saja. */
+    val skill: BdSkill? = null,
+    /** False = tanpa kata penentu (lebih cepat, untuk ujian belajar). */
+    val explain: Boolean = true
 )
 
 /** Satu unit di dalam pesan beserta status & jam yang tertulis untuknya. */
@@ -141,14 +145,14 @@ object BdFilter {
 
     private val SPACES = Regex(" {2,}")
 
-    private fun isInvisible(cp: Int): Boolean =
+    internal fun isInvisible(cp: Int): Boolean =
         cp in 0x200B..0x200F || cp in 0x2060..0x2064 || cp == 0xFEFF || cp == 0x00AD || cp in 0xFE00..0xFE0F ||
             cp in 0x202A..0x202E || cp in 0x2066..0x2069 || cp == 0x20E3 || cp in 0xE0020..0xE007F || cp == 0x034F
 
-    private fun isSpecialSpace(cp: Int): Boolean =
+    internal fun isSpecialSpace(cp: Int): Boolean =
         cp == 0x00A0 || cp in 0x2000..0x200A || cp == 0x202F || cp == 0x205F || cp == 0x3000 || cp == 0x1680
 
-    private fun isEmoji(cp: Int): Boolean =
+    internal fun isEmoji(cp: Int): Boolean =
         cp >= 0x1F000 || cp in 0x2600..0x27BF || cp in 0x2300..0x23FF || cp in 0x2B00..0x2BFF ||
             cp in 0x2190..0x21FF || cp in 0x25A0..0x25FF || cp == 0x203C || cp == 0x2049 || cp == 0x2122 ||
             cp == 0x2139 || cp in 0x2934..0x2935 || cp in 0x3030..0x303D || cp == 0x3297 || cp == 0x3299 ||
@@ -385,7 +389,7 @@ object BdFilter {
         val firstLine = lines.firstOrNull().orEmpty()
 
         fun analysis(labeled: Boolean, ai: BdOpinion?) =
-            analyze(lower, unitPattern, sentDate, zone, input.sentAt, labeled, ai, input.extraUnitPrefixes)
+            analyze(lower, unitPattern, sentDate, zone, input.sentAt, labeled, ai, input.extraUnitPrefixes, input.skill)
 
         fun result(
             verdict: BdVerdict, rule: Int, reasons: List<String>, a: Analysis, extraFlags: List<String> = emptyList(),
@@ -424,7 +428,7 @@ object BdFilter {
         if (dismissed != null) return result(BdVerdict.OBROLAN, 1, listOf(dismissed), analysis(false, null))
 
         val prepared = BdFeatures.prepare(input.text, input.extraUnitPrefixes)
-        val ai = if (input.useAi) BdBrain.read(prepared) else null
+        val ai = if (input.useAi) BdBrain.read(prepared, input.skill) else null
 
         // --- Aturan 2 & 3: judul laporan, atau minimal dua label termasuk unit dan salah satu problem/tindakan/status/jam ---
         val appTitle = JUDUL_APLIKASI.find(firstLine)
@@ -513,7 +517,7 @@ object BdFilter {
             else -> BdVerdict.CEK
         }
 
-        val keywords = BdBrain.keywords(view.first, view.second)
+        val keywords = if (input.explain) BdBrain.keywords(view.first, view.second, skill = input.skill) else emptyList()
         val reasons = ArrayList<String>()
         val flags = ArrayList(rule.flags)
         if (learned != decided && lesson != null) {
@@ -634,6 +638,9 @@ object BdFilter {
 
     private fun statusOfText(lower: String): BdStatus? = statusMatch(lower)?.first
 
+    /** Kata statusnya benar-benar tertulis (bukan dugaan AI). */
+    internal fun hasStatusWord(text: String): Boolean = statusMatch(normalize(text).lowercase(Locale.ROOT)) != null
+
     /** Status dari isian label "Status :" (mis. "Rfu", "continue", "Beroperasi"). */
     private fun statusOfLabelValue(value: String): BdStatus? {
         val v = value.lowercase(Locale.ROOT).trim()
@@ -676,7 +683,8 @@ object BdFilter {
         sentAt: Long,
         labeled: Boolean,
         ai: BdOpinion?,
-        prefixes: Collection<String>
+        prefixes: Collection<String>,
+        skill: BdSkill?
     ): Analysis {
         val lines = lower.split('\n').filter { it.isNotBlank() }
         val flags = ArrayList<String>()
@@ -730,7 +738,7 @@ object BdFilter {
             val finish = times.firstOrNull { it.isFinish }?.text?.let { formatTime(it) }
             if (m != null) unitEntries += BdUnit(unitCode(m), m.value, status, start, finish, job)
         } else {
-            val free = unitsFromFreeText(lines, unitPattern, job, ai, prefixes)
+            val free = unitsFromFreeText(lines, unitPattern, job, ai, prefixes, skill)
             unitEntries += free.units
             flags += free.notes
             best = free.best
@@ -790,7 +798,7 @@ object BdFilter {
      * Bila ada beberapa bagian, AI menilai tiap bagian sendiri: di satu pesan bisa ada unit BD dan unit yang hanya info.
      */
     private fun unitsFromFreeText(
-        lines: List<String>, unitPattern: Regex, job: BdJob, ai: BdOpinion?, prefixes: Collection<String>
+        lines: List<String>, unitPattern: Regex, job: BdJob, ai: BdOpinion?, prefixes: Collection<String>, skill: BdSkill?
     ): FreeUnits {
         class Segment(val units: List<UnitHit>, val text: StringBuilder) {
             val codes: String get() = units.joinToString(", ") { it.code }
@@ -819,7 +827,7 @@ object BdFilter {
             val bare = BdFeatures.prepare(own, prefixes).tokens.all { w -> w.startsWith("#") || BdLexicon.Group.SAPA in BdLexicon.groupsOf(w) }
             if (bare) return@map Part(seg, own, true, null, ai)
             val prepared = BdFeatures.prepare(if (head != null) head + "\n" + own else own, prefixes)
-            Part(seg, own, false, prepared, BdBrain.read(prepared))
+            Part(seg, own, false, prepared, BdBrain.read(prepared, skill))
         }
         val strongest = parts.filter { it.prepared != null && it.opinion != null }.maxByOrNull { it.opinion!!.report }
         val best = strongest?.takeIf { ai != null && it.opinion!!.report > ai.report }?.let { it.prepared!! to it.opinion!! }
@@ -903,6 +911,9 @@ object BdFilter {
         val m = TIME.find(raw) ?: return raw
         return "%02d.%s".format(m.groupValues[1].toInt(), m.groupValues[2])
     }
+
+    /** "dt901" → DT-901; null bila bukan kode unit. */
+    internal fun unitCodeOf(raw: String, extra: Collection<String> = emptyList()): String? = unitRegex(extra).find(raw.lowercase(Locale.ROOT))?.let { unitCode(it) }
 
     private fun unitCode(m: MatchResult): String =
         m.groupValues[1].uppercase(Locale.ROOT) + "-" + m.groupValues[2].trimStart('0').ifEmpty { "0" }
