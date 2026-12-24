@@ -1,8 +1,11 @@
 package com.messagevault.app
 
+import android.Manifest
 import android.graphics.Bitmap
+import android.os.Build
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.hasScrollAction
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
@@ -15,6 +18,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
@@ -29,24 +33,36 @@ import com.messagevault.app.core.SnapshotMessage
 import com.messagevault.app.core.status.StatusScreenParser
 import com.messagevault.app.core.status.TimeExpressionParser
 import com.messagevault.app.data.settings.ThemeMode
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import org.junit.Before
+import org.junit.FixMethodOrder
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.junit.runners.MethodSorters
 import java.io.File
 
 /**
- * Uji asap UI di emulator: semua layar baru 1.1.0 & 1.2.0 bisa dibuka (tanpa crash) dengan data contoh,
- * termasuk grafik, daftar penonton, media sekali lihat, riwayat aktivitas, halaman izin, dan Kotak Laporan BD.
+ * Uji asap tampilan 2.0 di emulator dengan data contoh (semuanya fiktif): menu bawah, Beranda, Laporan, lembar laporan, Asisten,
+ * Pembaca dengan tes baca sungguhan lewat notifikasi, ambil dari chat, dan semua fitur lama yang kini ada di Lainnya.
  */
 @RunWith(AndroidJUnit4::class)
+@FixMethodOrder(MethodSorters.NAME_ASCENDING)
 class LayarBaruUiTest {
     @get:Rule
     val compose = createEmptyComposeRule()
 
     private val app: MessageVaultApp get() = ApplicationProvider.getApplicationContext()
 
-    private fun siapkanData() = runBlocking {
+    companion object {
+        private var siap = false
+    }
+
+    @Before
+    fun siapkanData() = runBlocking<Unit> {
+        if (siap) return@runBlocking
+        siap = true
         val c = app.container
         c.settings.setOnboardingDone(true)
         // Hanya di emulator uji: supaya tangkapan layar untuk pemeriksaan tampilan tidak hitam (datanya fiktif).
@@ -76,7 +92,8 @@ class LayarBaruUiTest {
         val capture = NotificationInterpreter.interpret(snapshot, setOf(MonitoredApps.WHATSAPP)) as Interpretation.Capture
         c.archive.saveCapture(capture, RevocationDetector().update(capture), now)
 
-        // Grup laporan BD: enam laporan (satu per tab), satu perlu cek, dua info, dan satu obrolan; grupnya dipilih untuk disaring.
+        // Grup laporan: sepuluh laporan dengan berbagai jenis, satu yang meragukan, dan pesan yang bukan laporan.
+        fun m(minutesAgo: Int, sender: String, text: String) = SnapshotMessage(sender, text, now - minutesAgo * 60_000L, false)
         val sent = now - 5 * 60_000L
         val group = NotificationSnapshot(
             packageName = MonitoredApps.WHATSAPP, notificationKey = "0|com.whatsapp|1|bd|1", postTime = sent, whenTime = sent,
@@ -84,16 +101,19 @@ class LayarBaruUiTest {
             shortcutId = "120363999999999999@g.us", isGroupConversation = true, isGroupSummary = false, isOngoing = false,
             category = "msg", selfDisplayName = "Anda",
             messages = listOf(
-                SnapshotMessage("Tono Uji", "DT 901 BD rem blong", sent - 60_000L, false),
-                SnapshotMessage("Tono Uji", "DT 903 menunggu part kampas kopling", sent - 58_000L, false),
-                SnapshotMessage("Dedi Uji", "DT 904 service PS 3 selesai 09.30", sent - 56_000L, false),
-                SnapshotMessage("Dedi Uji", "EX 960 masih running, bunyi di swing", sent - 54_000L, false),
-                SnapshotMessage("Budi Uji", "920 ban bocor di km 14", sent - 52_000L, false),
-                SnapshotMessage("Budi Uji", "Tolong di coaching DT 941 terkait overspeed malam ini", sent - 51_000L, false),
-                SnapshotMessage("Tono Uji", "DT 905 RFU 10.40 ganti lampu", sent - 50_000L, false),
-                SnapshotMessage("Rudi Uji", "EX 950 greasing selesai 10.20", sent - 40_000L, false),
-                SnapshotMessage("Rudi Uji", "DT 911 perdana RNI", sent - 30_000L, false),
-                SnapshotMessage("Dedi Uji", "siap pak", sent, false)
+                m(200, "Tono Uji", "DT 905 BD retarder tidak berfungsi di km 7"),
+                m(170, "Tono Uji", "DT 901 BD rem blong di km 12, HM 14023, operator Andi"),
+                m(150, "Rudi Uji", "EX 950 BD hose boom bocor di pit selatan"),
+                m(120, "Dedi Uji", "DT 905 RFU ganti relay retarder di workshop. mp dedi, yoga"),
+                m(110, "Rudi Uji", "EX 950 menunggu part seal kit"),
+                m(95, "Dedi Uji", "DT 904 service PS 3 selesai 09.30"),
+                m(80, "Dedi Uji", "EX 960 masih running, bunyi di swing"),
+                m(60, "Budi Uji", "920 ban bocor di km 14"),
+                m(55, "Budi Uji", "Tolong di coaching DT 941 terkait overspeed malam ini"),
+                m(40, "Rudi Uji", "*Shift: 1 (day)*\n\nCode Unit : ST 90\nHM/KM : 12314\nSTART : \nFINISH : 16.15\nLocation : Workshop\nProblem : Schedule greasing\nAction : Greasing, Inspeksi\nStatus : RFU\nMP : Dedi, Yoga"),
+                m(30, "Rudi Uji", "DT 911 perdana RNI"),
+                m(20, "Tono Uji", "DT 903 BD kopling slip, DT 906 BD lampu mati"),
+                m(6, "Dedi Uji", "siap pak")
             )
         )
         val groupCapture = NotificationInterpreter.interpret(group, setOf(MonitoredApps.WHATSAPP)) as Interpretation.Capture
@@ -101,33 +121,68 @@ class LayarBaruUiTest {
         c.bd.setGroupSelected(outcome.conversationId, true)
     }
 
+    private fun shell(command: String) = InstrumentationRegistry.getInstrumentation().uiAutomation.executeShellCommand(command).use { fd ->
+        java.io.FileInputStream(fd.fileDescriptor).use { it.readBytes().decodeToString() }
+    }
+
+    /** Izin yang di HP sungguhan dinyalakan sendiri oleh pemiliknya. */
+    private fun izinkanPembaca() {
+        shell("cmd notification allow_listener ${app.packageName}/com.messagevault.app.service.WhatsAppNotificationListener")
+        if (Build.VERSION.SDK_INT >= 33) InstrumentationRegistry.getInstrumentation().uiAutomation.grantRuntimePermission(app.packageName, Manifest.permission.POST_NOTIFICATIONS)
+        app.container.reader.refresh()
+    }
+
     /** Tangkapan layar untuk pemeriksaan tampilan; diambil CI dari folder keluaran tes. */
     private fun foto(name: String) {
         val dir = InstrumentationRegistry.getArguments().getString("additionalTestOutputDir") ?: return
         compose.waitForIdle()
-        Thread.sleep(600)
+        Thread.sleep(900)
         runCatching {
             val shot = InstrumentationRegistry.getInstrumentation().uiAutomation.takeScreenshot() ?: return
             File(dir, "$name.png").outputStream().use { shot.compress(Bitmap.CompressFormat.PNG, 90, it) }
         }
     }
 
-    private fun tunggu(text: String) {
-        compose.waitUntil(15_000) { compose.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty() }
+    private fun ada(text: String, sebagian: Boolean = false) = compose.onAllNodesWithText(text, substring = sebagian).fetchSemanticsNodes().isNotEmpty()
+
+    private fun tunggu(text: String, sebagian: Boolean = false) {
+        try {
+            compose.waitUntil(15_000) { ada(text, sebagian) }
+        } catch (e: Throwable) {
+            foto("gagal-${text.filter { it.isLetterOrDigit() }.take(24)}")
+            throw AssertionError("Tidak muncul: \"$text\"", e)
+        }
     }
 
-    private fun tungguSebagian(text: String) {
-        compose.waitUntil(15_000) { compose.onAllNodesWithText(text, substring = true).fetchSemanticsNodes().isNotEmpty() }
+    private fun tungguTag(tag: String) {
+        try {
+            compose.waitUntil(15_000) { compose.onAllNodesWithTag(tag).fetchSemanticsNodes().isNotEmpty() }
+        } catch (e: Throwable) {
+            foto("gagal-$tag")
+            throw AssertionError("Tidak muncul: tag $tag", e)
+        }
     }
 
     private fun tungguDeskripsi(description: String) {
         compose.waitUntil(15_000) { compose.onAllNodesWithContentDescription(description).fetchSemanticsNodes().isNotEmpty() }
     }
 
-    /** Menggulir daftar laporan BD (di layar ini baris tab juga bisa digulir, jadi daftarnya dicari lewat tag). */
-    private fun gulirBd(text: String) {
-        compose.waitUntil(15_000) {
-            runCatching { compose.onNodeWithTag("bd_list").performScrollToNode(hasText(text)) }.isSuccess
+    /** Menggulir daftar bertanda [daftar] sampai [text] terlihat. */
+    private fun gulir(daftar: String, text: String, sebagian: Boolean = false) {
+        try {
+            compose.waitUntil(15_000) { runCatching { compose.onNodeWithTag(daftar).performScrollToNode(hasText(text, substring = sebagian)) }.isSuccess }
+        } catch (e: Throwable) {
+            foto("gagal-gulir-${text.filter { it.isLetterOrDigit() }.take(20)}")
+            throw AssertionError("Tidak ada di $daftar: \"$text\"", e)
+        }
+    }
+
+    private fun gulirTag(daftar: String, tag: String) {
+        try {
+            compose.waitUntil(15_000) { runCatching { compose.onNodeWithTag(daftar).performScrollToNode(hasTestTag(tag)) }.isSuccess }
+        } catch (e: Throwable) {
+            foto("gagal-gulir-$tag")
+            throw AssertionError("Tidak ada di $daftar: tag $tag", e)
         }
     }
 
@@ -136,53 +191,268 @@ class LayarBaruUiTest {
         compose.onAllNodes(hasScrollAction()).onFirst().performScrollToNode(hasText(text))
     }
 
-    @Test
-    fun semuaLayarBaruTerbuka() {
-        siapkanData()
-        ActivityScenario.launch(MainActivity::class.java).use {
-            tunggu("MessageVault")
+    private fun kembali() = compose.onNodeWithContentDescription("Kembali").performClick()
+    private fun menu(route: String) = compose.onNodeWithTag("nav_$route").performClick()
 
-            // Dashboard: tautan halaman izin & riwayat aktivitas.
-            gulirKe("Izin aplikasi")
+    private fun jumlahLaporan(): Int = runBlocking { app.container.bd.observeBox().first { it.loaded } }.let { it.pendingCount }
+
+    @Test
+    fun a_selamatDatangDanTigaLangkah() {
+        runBlocking { app.container.settings.setOnboardingDone(false) }
+        ActivityScenario.launch(MainActivity::class.java).use {
+            tunggu("Siapkan, tiga langkah")
+            foto("01-selamat-datang")
+            compose.onNodeWithTag("mulai_siapkan").performClick()
+            tunggu("Izinkan membaca notifikasi")
+            foto("02-tiga-langkah")
+            compose.onNodeWithTag("siapkan_izin").performClick()
+            tunggu("Izin Akses Notifikasi")
+            kembali()
+            tungguTag("siapkan")
+            kembali()
+            // Izinnya belum menyala: Beranda mengajak menyiapkan, bukan diam saja.
+            tungguTag("kartu_siapkan")
+            foto("03-beranda-belum-siap")
+        }
+    }
+
+    @Test
+    fun b_berandaLaporanDanLembar() {
+        izinkanPembaca()
+        ActivityScenario.launch(MainActivity::class.java).use {
+            tungguTag("jam_shift")
+            tunggu("Membaca otomatis")
+            tunggu("Salin ${jumlahLaporan()} laporan")
+            foto("04-beranda")
+            gulir("beranda", "Unit belum RFU")
+            gulirTag("beranda", "belum_rfu_DT-901")
+            compose.onAllNodesWithTag("belum_rfu_DT-905").assertCountEquals(0)
+            foto("05-beranda-bawah")
+
+            // Angka di Beranda membuka Laporan dengan saringannya.
+            gulirTag("beranda", "jumlah_RFU")
+            compose.onNodeWithTag("jumlah_RFU").performClick()
+            tungguTag("daftar_laporan")
+            gulir("daftar_laporan", "Ganti relay retarder")
+            compose.onAllNodesWithText("Rem blong").assertCountEquals(0)
+            compose.onNodeWithTag("saring_SEMUA").performScrollTo().performClick()
+            tunggu("Ini laporan?")
+            tunggu("“920 ban bocor di km 14”")
+            foto("06-laporan")
+            gulir("daftar_laporan", "Rem blong")
+            foto("07-laporan-kartu")
+            compose.onAllNodesWithText("DT 911 perdana RNI", substring = true).assertCountEquals(0)
+
+            // Lembar laporan: susunannya, pesan aslinya, cerita unitnya, dan pembetulan isian.
+            gulir("daftar_laporan", "Ganti relay retarder")
+            compose.onNodeWithText("Ganti relay retarder").performClick()
+            tungguTag("lembar")
+            tunggu("Lembar laporan")
+            foto("08-lembar")
+            gulir("lembar", "Cerita unit")
+            gulir("lembar", "Selesai dalam", sebagian = true)
+            foto("09-lembar-cerita")
+            gulirTag("lembar", "isian_LOKASI")
+            compose.onNodeWithTag("isian_LOKASI").performClick()
+            tungguTag("isi_nilai")
+            foto("10-betulkan-isian")
+            compose.onNodeWithTag("isi_nilai").performTextClearance()
+            compose.onNodeWithTag("isi_nilai").performTextInput("workshop")
+            compose.onNodeWithTag("isi_simpan").performScrollTo().performClick()
+            tunggu("Anda isi")
+            compose.onNodeWithTag("isian_STATUS").performScrollTo().performClick()
+            tunggu("Ini laporan apa?")
+            foto("11-ganti-jenis")
+            compose.onNodeWithTag("jenis_laporan_RFU").performClick()
+            kembali()
+            tungguTag("daftar_laporan")
+
+            // Menjawab pertanyaan, menghapus yang salah, lalu mengurungkannya.
+            val sebelum = jumlahLaporan()
+            compose.waitUntil(15_000) { runCatching { compose.onNodeWithTag("daftar_laporan").performScrollToNode(hasText("Ini laporan?")) }.isSuccess }
+            compose.onNodeWithText("Ya, laporan").performClick()
+            tunggu("Masuk ke Laporan.", sebagian = true)
+            compose.waitUntil(15_000) { jumlahLaporan() == sebelum + 1 }
+            gulir("daftar_laporan", "Rem blong")
+            val hapus = runBlocking { app.container.bd.observeBox().first { it.loaded } }.groups.flatMap { it.pending }.first { it.text.startsWith("DT 901") }.id
+            gulirTag("daftar_laporan", "laporan_$hapus")
+            compose.onNodeWithTag("hapus_$hapus").performClick()
+            tunggu("Hapus laporan ini?")
+            foto("12-hapus")
+            compose.onNodeWithTag("hapus_salah").performClick()
+            tunggu("1 laporan dihapus.", sebagian = true)
+            compose.onNodeWithTag("saring_DISARING").performScrollTo().performClick()
+            tunggu("Bukan laporan, 3 hari terakhir")
+            compose.onNodeWithTag("jenis_INFO").performScrollTo().performClick()
+            tunggu("DT 911 perdana RNI")
+            foto("13-disaring")
+            compose.onNodeWithTag("jenis_DIHAPUS").performScrollTo().performClick()
+            tungguTag("kembalikan_$hapus")
+            compose.onNodeWithTag("kembalikan_$hapus").performClick()
+            compose.waitUntil(15_000) { jumlahLaporan() == sebelum + 1 }
+            kembali()
+
+            // Pencarian dan unit yang belum RFU.
+            compose.onNodeWithContentDescription("Cari laporan").performClick()
+            compose.onNodeWithTag("cari_laporan").performTextInput("901")
+            gulir("daftar_laporan", "Rem blong")
+            compose.onAllNodesWithText("Ganti relay retarder").assertCountEquals(0)
+            compose.onNodeWithContentDescription("Tutup pencarian").performClick()
+            compose.onNodeWithTag("menu_laporan").performClick()
+            compose.onNodeWithText("Unit belum RFU").performClick()
+            tunggu("menurut dua shift terakhir", sebagian = true)
+            foto("14-belum-rfu")
+            kembali()
+
+            // Salin semua: yang disalin pindah ke "Sudah disalin".
+            tungguTag("salin_semua")
+            compose.onNodeWithTag("salin_semua").performClick()
+            tunggu("${sebelum + 1} laporan disalin.", sebagian = true)
+            gulir("daftar_laporan", "Sudah disalin")
+            foto("15-sudah-disalin")
+        }
+    }
+
+    @Test
+    fun c_asistenPembacaDanAmbil() {
+        izinkanPembaca()
+        ActivityScenario.launch(MainActivity::class.java).use {
+            tungguTag("nav_asisten")
+            menu("asisten")
+            tungguTag("ketepatan")
+            gulir("asisten", "Tanya asisten")
+            foto("16-asisten")
+            compose.onNodeWithTag("tanya").performTextInput("unit apa yang masih BD?")
+            compose.onNodeWithTag("tanya_kirim").performClick()
+            tunggu("unit belum ada RFU-nya", sebagian = true)
+            compose.onNodeWithTag("tanya").performTextInput("DT 905 kenapa?")
+            compose.onNodeWithTag("tanya_kirim").performClick()
+            tunggu("DT-905 sudah RFU", sebagian = true)
+            shell("input keyevent KEYCODE_BACK") // menutup papan ketik
+            tungguTag("nav_asisten")
+            foto("17-tanya-asisten")
+            compose.onNodeWithTag("menu_asisten").performClick()
+            compose.onNodeWithText("Yang sudah dipelajari").performClick()
+            tunggu("Belajar tiap malam")
+            gulir("pelajaran", "Lokasi: workshop")
+            foto("18-dipelajari")
+            kembali()
+            compose.onNodeWithTag("menu_asisten").performClick()
+            compose.onNodeWithText("Coba baca pesan").performClick()
+            tungguTag("coba_teks")
+            compose.onNodeWithTag("coba_teks").performTextInput("EX 977 BD hose bucket pecah di pit utara, menunggu part")
+            tunggu("Masuk ke Laporan")
+            tunggu("pit utara", sebagian = true)
+            shell("input keyevent KEYCODE_BACK")
+            foto("19-coba-baca")
+            compose.onNodeWithTag("coba_teks").performTextClearance()
+            compose.onNodeWithTag("coba_teks").performTextInput("DT 912 perdana RNI")
+            tunggu("Disaring, bukan laporan")
+            kembali()
+
+            // Pembaca: tes baca sungguhan, lewat notifikasi dan layanan pembaca di emulator ini.
+            menu("beranda")
+            tungguTag("pembaca")
+            compose.onNodeWithTag("pembaca").performClick()
+            tungguTag("halaman_pembaca")
+            compose.waitUntil(20_000) { app.container.reader.let { com.messagevault.app.service.ListenerStatus.connected.value } }
+            gulirTag("halaman_pembaca", "tes_baca")
+            compose.onNodeWithTag("tes_baca").performClick()
+            compose.waitUntil(30_000) { compose.onAllNodesWithTag("hasil_tes").fetchSemanticsNodes().isNotEmpty() }
+            tunggu("Semua contoh terbaca. Laporan di grup juga akan terbaca.")
+            tunggu("Dibaca: DT-901", sebagian = true)
+            foto("20-pembaca")
+            gulir("halaman_pembaca", "Grup BD Uji UI")
+            foto("21-pembaca-grup")
+
+            // Ambil dari chat: pesan yang ditempel langsung dipilah, yang sudah ada tidak digandakan.
+            gulir("halaman_pembaca", "Ambil dari chat WhatsApp")
+            compose.onNodeWithText("Ambil dari chat WhatsApp").performClick()
+            tungguTag("ambil")
+            foto("22-ambil")
+            gulirTag("ambil", "tempel_teks")
+            val jam = java.time.LocalDateTime.now().minusMinutes(3)
+            val cap = "%02d.%02d, %d/%d/%d".format(jam.hour, jam.minute, jam.dayOfMonth, jam.monthValue, jam.year)
+            compose.onNodeWithTag("tempel_teks").performTextInput("[$cap] Tono Uji: DT 921 BD ban pecah di km 3\n[$cap] Budi Uji: siap pak\n[$cap] Dedi Uji: DT 922 BD wiper mati")
+            compose.onNodeWithTag("tempel_baca").performScrollTo().performClick()
+            tunggu("Masukkan 3 pesan")
+            foto("23-ambil-siap")
+            compose.onNodeWithTag("masukkan").performScrollTo().performClick()
+            tunggu("laporan baru dari Grup BD Uji UI")
+            tunggu("2")
+            foto("24-ambil-selesai")
+            compose.onNodeWithText("Buka Laporan").performClick()
+            tungguTag("daftar_laporan")
+            gulir("daftar_laporan", "Ban pecah")
+
+            // Pengingat diketuk saat halaman lain terbuka: yang tampil daftar laporannya, dan Beranda tetap berfungsi.
+            compose.onNodeWithTag("menu_laporan").performClick()
+            compose.onNodeWithText("Pengaturan laporan").performClick()
+            tunggu("Pengingat 06.30 dan 18.30")
+            foto("25-pengaturan-laporan")
+            app.container.pendingRoute.value = "bd"
+            tungguTag("daftar_laporan")
+            menu("beranda")
+            tungguTag("jam_shift")
+        }
+    }
+
+    @Test
+    fun d_fiturLamaDiLainnya() {
+        ActivityScenario.launch(MainActivity::class.java).use {
+            tungguTag("nav_lainnya")
+            menu("lainnya")
+            tungguTag("lainnya")
+            foto("26-lainnya")
+            gulir("lainnya", "Izin aplikasi")
             compose.onNodeWithText("Izin aplikasi").performClick()
             tunggu("Semua izin diberikan sendiri oleh pemilik HP")
-            gulirKe("TIDAK PERNAH DIMINTA")
-            compose.onNodeWithContentDescription("Kembali").performClick()
-            tunggu("MessageVault")
-            gulirKe("Riwayat aktivitas")
+            gulirKe("Tidak pernah diminta")
+            kembali()
+            gulir("lainnya", "Riwayat aktivitas")
             compose.onNodeWithText("Riwayat aktivitas").performClick()
             tunggu("Disimpan 90 hari, terenkripsi")
-            compose.onNodeWithContentDescription("Kembali").performClick()
+            kembali()
+            gulir("lainnya", "Ringkasan arsip")
+            compose.onNodeWithText("Ringkasan arsip").performClick()
+            tunggu("Semua pesan WhatsApp yang tersimpan")
+            gulirKe("Pesan masuk 7 hari terakhir")
+            foto("27-ringkasan-arsip")
+            kembali()
 
-            // Story Analytics → detail Status (grafik) → detail penonton.
-            compose.onNodeWithTag("nav_status").performClick()
-            tunggu("Story Analytics")
+            // Penonton Status → detail (grafik) → detail penonton.
+            gulirTag("lainnya", "buka_status")
+            compose.onNodeWithTag("buka_status").performClick()
+            tunggu("Status WhatsApp milik Anda sendiri")
             gulirKe("Status uji UI")
             compose.onNodeWithText("Status uji UI").performClick()
             tungguDeskripsi("Beri nama")
             gulirKe("Penonton kumulatif sejak diunggah")
+            foto("28-status")
             gulirKe("Penonton per jam")
             gulirKe("Budi Uji")
             compose.onNodeWithText("Budi Uji").performClick()
             tunggu("Aktivitas melihat Status Anda")
-            gulirKe("RIWAYAT (1 STATUS)")
-            compose.onNodeWithContentDescription("Kembali").performClick()
+            gulirKe("Riwayat (1 Status)")
+            kembali()
             tungguDeskripsi("Beri nama")
-            compose.onNodeWithContentDescription("Kembali").performClick()
-            tunggu("Story Analytics")
+            kembali()
+            tunggu("Status WhatsApp milik Anda sendiri")
             compose.onNodeWithTag("status_tab_1").performClick()
             tunggu("Terakhir aktif")
             gulirKe("Sari Uji")
             compose.onNodeWithContentDescription("Pengaturan pembaca Status").performClick()
             tunggu("Izin Aksesibilitas")
-            gulirKe("KALIBRASI PEMBACA")
-            compose.onNodeWithContentDescription("Kembali").performClick()
+            gulirKe("Kalibrasi pembaca")
+            kembali()
+            kembali()
 
-            // Media Manager: semua tab, termasuk dialog minta kirim ulang.
-            compose.onNodeWithTag("nav_media").performClick()
+            // Media: semua tab, termasuk dialog minta kirim ulang.
+            gulirTag("lainnya", "buka_media")
+            compose.onNodeWithTag("buka_media").performClick()
             tunggu("Pilih folder media WhatsApp")
             compose.onNodeWithTag("media_tab_1").performClick()
-            tungguSebagian("Riwayat notifikasi media yang masuk")
+            tunggu("Riwayat notifikasi media yang masuk", sebagian = true)
             gulirKe("Andi Uji")
             compose.onNodeWithTag("media_tab_2").performClick()
             tunggu("Media sekali lihat tidak disimpan")
@@ -194,92 +464,51 @@ class LayarBaruUiTest {
             tunggu("Cadangan lokal media")
             compose.onNodeWithContentDescription("Folder media").performClick()
             tunggu("Tambah folder WhatsApp")
-            compose.onNodeWithContentDescription("Kembali").performClick()
+            kembali()
+            kembali()
 
-            // Kotak Laporan BD: AI memisahkan laporan ke tabnya; info ritase tidak ikut masuk.
-            compose.onNodeWithTag("nav_bd").performClick()
-            tunggu("Kotak Laporan BD")
-            tungguSebagian("Semua · 7")
-            tungguSebagian("2 unit BD belum ada RFU")
-            compose.onAllNodesWithText("DT 911 perdana RNI").assertCountEquals(0)
-            foto("bd-1-semua")
-            compose.onNodeWithTag("bd_tab_GREASING").performScrollTo().performClick()
-            gulirBd("EX 950 greasing selesai 10.20")
-            compose.onAllNodesWithText("DT 901 BD rem blong").assertCountEquals(0)
-            foto("bd-2-greasing")
-            compose.onNodeWithTag("bd_tab_CEK").performScrollTo().performClick()
-            gulirBd("920 ban bocor di km 14")
-            foto("bd-3-perlu-cek")
-            compose.onNodeWithTag("bd_tab_RFU").performScrollTo().performClick()
-            gulirBd("DT 905 RFU 10.40 ganti lampu")
-            compose.onAllNodesWithText("EX 950 greasing selesai 10.20").assertCountEquals(0)
-
-            // Hapus laporan yang salah → pindah ke Disaring, lalu dikembalikan.
-            gulirBd("Hapus")
-            compose.onAllNodesWithText("Hapus").onFirst().performClick()
-            tunggu("Hapus laporan ini?")
-            foto("bd-4-hapus")
-            compose.onNodeWithTag("bd_delete_wrong").performClick()
-            tungguSebagian("1 laporan dihapus.")
-            tungguSebagian("Belum ada laporan RFU")
-            compose.onNodeWithTag("bd_tab_SEMUA").performScrollTo().performClick()
-            tungguSebagian("Semua · 6")
-            gulirBd("Disaring")
-            compose.onAllNodesWithText("Disaring").onFirst().performClick()
-            tungguSebagian("Bukan laporan · 3 hari terakhir")
-            compose.onNodeWithTag("bd_kind_INFO").performClick()
-            tunggu("DT 911 perdana RNI")
-            compose.onAllNodesWithText("siap pak").assertCountEquals(0)
-            foto("bd-5-disaring")
-            compose.onNodeWithTag("bd_kind_DIHAPUS").performScrollTo().performClick()
-            tunggu("DT 905 RFU 10.40 ganti lampu")
-            compose.onNodeWithText("Kembalikan").performClick()
-            compose.onNodeWithContentDescription("Kembali").performClick()
-            tungguSebagian("Semua · 7")
-
-            compose.onNodeWithTag("bd_copy_all").performClick()
-            tungguSebagian("6 laporan disalin")
-            compose.onNodeWithTag("bd_open_units").performClick()
-            tunggu("DT-901")
-            compose.onNodeWithContentDescription("Kembali").performClick()
-            compose.onNodeWithContentDescription("Pengaturan Penyaring BD").performClick()
-            tunggu("Grup BD Uji UI")
-            compose.onNodeWithTag("bd_all_groups").assertExists()
-            foto("bd-6-pengaturan")
-            gulirKe("Nilai pesan ini")
-            compose.onNodeWithTag("bd_try_text").performTextInput("DT 912 perdana RNI")
-            gulirKe("Nilai pesan ini")
-            compose.onNodeWithTag("bd_try_run").performClick()
-            gulirKe("Disaring: bukan laporan")
-            foto("bd-7-coba-ai")
-            tunggu("Disaring: bukan laporan")
-            gulirKe("PRIVASI")
-
-            // Pengingat diketuk saat pengaturan masih terbuka: yang tampil daftar laporannya, dan menu Dashboard tetap berfungsi.
-            app.container.pendingRoute.value = "bd"
-            compose.waitUntil(15_000) { compose.onAllNodesWithTag("bd_list").fetchSemanticsNodes().isNotEmpty() }
-            compose.onNodeWithTag("nav_dashboard").performClick()
-            compose.waitUntil(15_000) { compose.onAllNodesWithTag("open_settings").fetchSemanticsNodes().isNotEmpty() }
-
-            // Pengaturan kini dibuka dari ikon roda gigi di Dashboard; Recovery lewat ikon di layar Pesan.
+            gulirTag("lainnya", "open_settings")
             compose.onNodeWithTag("open_settings").performClick()
-            tunggu("PENGARSIPAN")
-            gulirKe("STORY ANALYTICS & MEDIA")
-            compose.onNodeWithContentDescription("Kembali").performClick()
-            compose.onNodeWithTag("nav_messages").performClick()
+            tunggu("Pengarsipan otomatis")
+            foto("29-pengaturan")
+            gulirKe("Keamanan")
+            kembali()
+            menu("messages")
             tungguDeskripsi("Recovery: pesan ditarik & dihapus")
+            foto("30-pesan")
+            compose.onNodeWithText("Grup BD Uji UI").performClick()
+            tunggu("siap pak")
+            foto("31-percakapan")
+            kembali()
             compose.onNodeWithContentDescription("Recovery: pesan ditarik & dihapus").performClick()
             tunggu("Pesan ditarik, dihapus, impor, & arsip pribadi")
-            compose.onNodeWithContentDescription("Kembali").performClick()
-
-            // Tema terang: kartu dan tab tetap terbaca.
-            runBlocking { app.container.settings.setThemeMode(ThemeMode.LIGHT) }
-            compose.onNodeWithTag("nav_bd").performClick()
-            tungguSebagian("Sudah disalin (")
-            foto("bd-8-terang")
-            compose.onNodeWithTag("nav_dashboard").performClick()
-            tunggu("MessageVault")
-            foto("bd-9-dashboard")
+            kembali()
         }
+    }
+
+    @Test
+    fun e_temaTerang() {
+        izinkanPembaca()
+        runBlocking { app.container.settings.setThemeMode(ThemeMode.LIGHT) }
+        ActivityScenario.launch(MainActivity::class.java).use {
+            tungguTag("jam_shift")
+            tunggu("Membaca otomatis")
+            foto("40-terang-beranda")
+            menu("bd")
+            tungguTag("daftar_laporan")
+            foto("41-terang-laporan")
+            gulir("daftar_laporan", "Ban pecah")
+            compose.onNodeWithText("Ban pecah").performClick()
+            tungguTag("lembar")
+            foto("42-terang-lembar")
+            kembali()
+            menu("asisten")
+            tungguTag("ketepatan")
+            foto("43-terang-asisten")
+            menu("lainnya")
+            tungguTag("lainnya")
+            foto("44-terang-lainnya")
+        }
+        runBlocking { app.container.settings.setThemeMode(ThemeMode.DARK) }
     }
 }
