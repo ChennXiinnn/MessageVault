@@ -395,6 +395,7 @@ class LayarBaruUiTest {
             val cap = "%02d.%02d, %d/%d/%d".format(jam.hour, jam.minute, jam.dayOfMonth, jam.monthValue, jam.year)
             compose.onNodeWithTag("tempel_teks").performTextInput("[$cap] Tono Uji: DT 921 BD ban pecah di km 3\n[$cap] Budi Uji: siap pak\n[$cap] Dedi Uji: DT 922 BD wiper mati")
             compose.onNodeWithTag("tempel_baca").performScrollTo().performClick()
+            // Grupnya dikenali dari pengirimnya, tanpa dipilih lagi.
             tunggu("Masukkan 3 pesan")
             foto("23-ambil-siap")
             compose.onNodeWithTag("masukkan").performScrollTo().performClick()

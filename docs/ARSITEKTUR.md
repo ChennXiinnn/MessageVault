@@ -4,9 +4,9 @@
 
 ```
 ┌──────────────────────────────── UI (Jetpack Compose + Material 3) ────────────────────────────────┐
-│  Dashboard · Pesan · Status · Media · Pengaturan (menu bawah) · Percakapan · Recovery · Impor ·     │
-│  Arsip manual · Backup · Diagnostik · Story Analytics (detail, penonton, pembaca, kalibrasi) ·      │
-│  Media (galeri, riwayat, sekali lihat, cadangan, folder) · Riwayat aktivitas · Izin aplikasi        │
+│  Beranda · Laporan · Asisten · Pesan · Lainnya (menu bawah) · Lembar laporan · Pembaca · Tiga       │
+│  langkah · Ambil dari chat · Percakapan · Recovery · Impor · Arsip manual · Cadangan · Diagnostik · │
+│  Penonton Status · Media · Riwayat aktivitas · Izin aplikasi                                        │
 └───────────────▲──────────────────────────────────────────────────────────────▲────────────────────┘
                 │ Flow (Room/DataStore)                                         │ aksi pengguna
 ┌───────────────┴──────────────── data/repo ───────────────────────────────────┴────────────────────┐
@@ -16,7 +16,7 @@
        │                       │                               │
 ┌──────┴───────┐  ┌────────────┴─────────────┐  ┌──────────────┴──────────────┐  ┌───────────────────┐
 │ data/db      │  │ security                 │  │ data/settings (DataStore)   │  │ core (Kotlin murni)│
-│ Room 11 tabel│  │ CryptoManager (Keystore) │  │ AppSettings, Diagnostics,   │  │ Interpreter, Parser│
+│ Room 18 tabel│  │ CryptoManager (Keystore) │  │ AppSettings, Diagnostics,   │  │ Interpreter, Parser│
 │ + migrasi    │  │ PIN, AppLockManager      │  │ PortableSettings            │  │ Revocation, Crypto │
 └──────────────┘  └──────────────────────────┘  └─────────────────────────────┘  └─────────▲─────────┘
                                                                                            │
@@ -65,6 +65,21 @@
    (koreksi pengguna yang mirip, tabel `bd_lessons`). Yang tertulis jelas (format, BD/RFU + unit) tidak pernah dibuang oleh dua
    yang terakhir. `BdRepository.upgradeEngine` menilai ulang laporan yang belum diputuskan sekali setiap `BdBrain.VERSION` naik.
    Alat melatih & menguji model: `tools/bd-ai/`.
+10. (2.0.0) `BdReader` membaca isi laporan ke isian (`BdSheet`): format berlabel dari labelnya, kalimat bebas lewat `BdTagger` (rantai CRF, `isian.bin`).
+    `BdStory` merangkai laporan per unit menjadi kejadian BD sampai RFU, `BdRecap` merangkum shift, dan `BdAsk` menjawab pertanyaan. `BdLearner` melatih
+    `BdSkill` (penyesuaian di atas kedua model) dari jawaban pengguna; dijalankan `LearningWorker` tiap malam dan diuji sebelum dipakai. Lihat [ASISTEN.md](ASISTEN.md).
+
+## Pemantau pembaca (2.0.0)
+
+`ReaderMonitor` mengumpulkan fakta (izin, sambungan, grup yang dibaca, notifikasi terakhir, pesan yang disembunyikan, penghemat baterai) dan `ReaderHealth`
+(Kotlin murni) menerjemahkannya menjadi satu masalah paling mendesak dan satu tombol perbaikan, atau "Membaca otomatis".
+
+- **Isi yang disembunyikan Android 15+.** Untuk listener yang tidak dipercaya sistem, notifikasi yang dikira berisi kode OTP isinya diganti kalimat dari
+  sistem. Kalimat itu dikenali dari sumber daya Android HP itu sendiri (bahasa apa pun), dicatat sebagai `REDACTED`, dan tidak disaring seolah-olah teks pesan.
+- **Tes baca** (`ReadingProbe`) memposting tiga contoh laporan bergaya WhatsApp dari aplikasi ini sendiri, lalu membandingkan yang sampai di listener.
+  Contohnya tidak masuk arsip maupun laporan.
+- Dibuktikan di emulator dengan aplikasi pengirim tiruan (`.github/uji-notif`): di Android 15 dengan asisten notifikasi menyala, format operator,
+  greasing, dan Base Control tertutup; "DT 901 BD rem blong di km 12" tetap terbaca.
 
 ## Deteksi pesan ditarik: hanya status yang bisa dibuktikan
 
@@ -136,11 +151,13 @@ ini (penyimpanan privat), dan `allowBackup=false` mencegahnya ikut backup Google
   membuat SQL migrasinya (kolom baru ber-default + tabel baru, tanpa menyentuh data lama). Diuji
   `AnalyticsInstrumentedTest.migrasi1Ke2MempertahankanPesan` dengan `MigrationTestHelper` di emulator.
 - Versi 3 (1.2.0) memakai `AutoMigration(from = 2, to = 3)` (tiga tabel baru, data lama tidak disentuh). Diuji
-  `BdInstrumentedTest.migrasi2Ke4MempertahankanArsipDanPengaturan`: database v2 berisi pesan terenkripsi, status
+  `BdInstrumentedTest.migrasi2Ke5MempertahankanArsipDanPengaturan`: database v2 berisi pesan terenkripsi, status
   ditarik, favorit, pengaturan, dan Status dimigrasikan, divalidasi `MigrationTestHelper`, lalu dibuka lewat Room dan
   didekripsi ulang. Kunci aplikasi (PIN/biometrik) disimpan di DataStore, bukan di database.
 - Versi 4 (1.3.0) memakai `AutoMigration(from = 3, to = 4)` (satu kolom ber-default dan satu tabel baru). Diuji
-  `BdInstrumentedTest.migrasi3Ke4MempertahankanLaporanDanPilihanGrup`: grup terpilih dan laporan 1.2.0 yang terenkripsi tetap terbaca.
+  `BdInstrumentedTest.migrasi3Ke5MempertahankanLaporanDanPilihanGrup`: grup terpilih dan laporan 1.2.0 yang terenkripsi tetap terbaca.
+- Versi 5 (2.0.0) memakai `AutoMigration(from = 4, to = 5)` (tiga tabel baru untuk asisten: `bd_field_lessons`, `bd_trainings`, `bd_daily`; kolom baru
+  ber-default). Data 1.3.0 tidak disentuh.
 - Versi berikutnya: naikkan `version`, tambahkan AutoMigration (perubahan aditif) atau `Migration` manual di
   `DbMigrations.ALL` (templat ada di file tersebut), lalu uji dengan `MigrationTestHelper`.
 

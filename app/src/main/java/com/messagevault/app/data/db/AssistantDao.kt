@@ -34,6 +34,9 @@ data class ReaderGroupRow(
     @ColumnInfo(name = "last_at") val lastAt: Long?
 )
 
+/** Satu grup dan jumlah pengirim yang dikenali di dalamnya. */
+data class SenderGroupRow(@ColumnInfo(name = "id") val id: Long, @ColumnInfo(name = "senders") val senders: Int)
+
 @Dao
 interface AssistantDao {
     // ------------------------------------------------------------------ pembaca
@@ -74,6 +77,14 @@ interface AssistantDao {
 
     @Query("DELETE FROM bd_items WHERE message_id IN (:ids) OR root_message_id IN (:ids)")
     suspend fun deleteItemsOfMessages(ids: List<Long>): Int
+
+    /** Grup tempat para pengirim ini pernah menulis, yang paling banyak dikenali dulu. */
+    @Query(
+        """SELECT m.conversation_id AS id, COUNT(DISTINCT m.contact_id) AS senders FROM archived_messages m
+        JOIN contacts k ON k.id = m.contact_id JOIN conversations c ON c.id = m.conversation_id
+        WHERE c.is_group = 1 AND k.contact_key IN (:contactKeys) GROUP BY m.conversation_id ORDER BY senders DESC LIMIT 2"""
+    )
+    suspend fun groupsOfSenders(contactKeys: List<String>): List<SenderGroupRow>
 
     /** Laporan satu grup yang tersimpan (termasuk "perlu cek"), untuk menghitung yang baru dimasukkan. */
     @Query(

@@ -1,27 +1,44 @@
-# Penyaring BD (Kotak Laporan BD) — MessageVault 1.3.0
+# Penyaring laporan BD (halaman Laporan)
 
 Laporan breakdown, continue, RFU, service, dan greasing dari grup WhatsApp yang Anda pilih dikumpulkan dan **dipisah
-otomatis ke tabnya masing-masing**, lalu disalin sekaligus ke alat Base Control. Info ritase, hauling, keselamatan,
+otomatis menurut jenisnya**, lalu disalin sekaligus ke alat Base Control. Info ritase, hauling, keselamatan,
 pertanyaan, dan obrolan disisihkan, walaupun menyebut kode unit. Dasarnya dokumen *Panduan Integrasi Aplikasi Base
 Control (Laporan BD)*, Tahap 1 (bagian 9 dan 12).
 
 Sejak 1.3.0 penyaringan memakai **AI kecil yang berjalan di HP**, digabung dengan aturan panduan. Tidak ada layanan AI
-di internet, dan MessageVault tetap **tidak memiliki izin INTERNET**.
+di internet, dan MessageVault tetap **tidak memiliki izin INTERNET**. Sejak 2.0.0 isi laporannya juga dibaca ke dalam isian dan asistennya
+belajar tiap malam: lihat [ASISTEN.md](ASISTEN.md).
 
 > Google Spreadsheet Base Control tetap data resmi. MessageVault tidak mengisi Major Component, Sub Component,
 > Reason, atau CODE, dan tidak menulis ke spreadsheet. Ia hanya menyiapkan teks untuk ditempel di alat Base Control.
 
 ## Cara memakai
 
-1. Pastikan pengarsipan aktif (Dashboard → *Pengarsipan aktif*) dan notifikasi grup laporan **tidak dibisukan** di WhatsApp.
-2. Buka tab **Laporan BD** → ikon pengaturan → nyalakan grup laporan, atau nyalakan **Semua grup**.
-   Pesan notifikasi 24 jam terakhir dari grup itu langsung ikut dipilah; bila riwayat chatnya sudah pernah diimpor, 48 jam terakhir.
-3. Laporan masuk sendiri ke tab **BD · Continue · RFU · Service · Greasing · Running**. Tab **Semua** menampilkan semuanya.
-4. Di akhir shift: **Salin semua** (di tab *Semua*, atau per jenis) → tempel di alat Base Control. Setelah disalin,
-   laporan pindah ke *Sudah disalin*. Tombol **Urungkan** membatalkan tanda "disalin".
-5. Ada yang salah masuk? Ketuk **Hapus** di kartunya (lihat di bawah).
+1. **Beranda → Siapkan pembaca, tiga langkah**: izin membaca notifikasi, pilih grup laporannya (atau **Baca semua grup**), lalu **Tes baca**.
+   Notifikasi grup laporannya **jangan dibisukan** di WhatsApp. Pesan 24 jam terakhir dari grup itu langsung ikut dipilah; bila riwayat
+   chatnya sudah pernah diimpor, 48 jam terakhir.
+2. Laporan masuk sendiri. **WhatsApp maupun MessageVault tidak perlu dibuka**, dan layar HP boleh mati. Beranda menunjukkan jam shift, jumlah tiap jenis, dan
+   unit yang belum RFU; halaman **Laporan** menyaringnya: Semua · BD · Continue · RFU · Service · Greasing · Running · Perlu cek · Disaring.
+3. Ketuk satu laporan untuk membuka **lembarnya**: tanggal, shift, unit, HM, mulai, selesai, lokasi, problem, tindakan, status, mekanik, pesan aslinya, dan cerita
+   unitnya. Isian yang salah diketuk untuk dibetulkan.
+4. Di akhir shift: **Salin … laporan** → tempel di alat Base Control. Sesudahnya laporan pindah ke *Sudah disalin*. **Urungkan** membatalkannya.
+5. Ada yang salah masuk? Ketuk ikon hapus di kartunya (lihat di bawah).
 
-Yang benar-benar meragukan, atau yang kode unitnya tidak terbaca, ada di tab **Perlu cek**.
+Yang benar-benar meragukan ditanyakan sebagai kartu **Ini laporan?**, di atas daftar Laporan dan di halaman Asisten.
+
+### Bila tidak ada laporan yang masuk
+
+Beranda menulis penyebabnya, bukan hanya daftar kosong:
+
+| Tulisan di Beranda | Artinya |
+|---|---|
+| Siapkan pembaca, tiga langkah / Izin membaca notifikasi belum menyala | Tanpa izin ini tidak ada pesan yang sampai |
+| Belum ada grup yang dibaca | Pilih grupnya, atau nyalakan *Baca semua grup* |
+| **Android menyembunyikan … pesan** | Sejak Android 15, notifikasi yang dikira berisi kode OTP isinya ditutupi. Laporan ber-HM atau berangka panjang sering kena. *Cara membukanya* menunjukkan satu setelan HP yang perlu dimatikan |
+| Pembaca terputus | Android menghentikan layanannya; ketuk *Sambungkan lagi* |
+| Tidak ada notifikasi WhatsApp / Grup laporan tidak mengirim notifikasi | Biasanya dibisukan, diarsipkan, notifikasinya dimatikan, atau sudah dibaca lebih dulu di WhatsApp Web |
+
+Pesan yang terlanjur dikirim sebelum pembacanya siap tidak punya notifikasi lagi. Ambil lewat **Ambil dari chat WhatsApp** (di bawah).
 
 ## Bagaimana AI membedakan laporan
 
@@ -40,13 +57,13 @@ Keputusan akhirnya gabungan:
 - **Yang tertulis jelas tidak pernah dibuang diam-diam.** Format aplikasi (6.4), formulir dengan isian Problem/Action/Status,
   dan pesan berkode unit dengan kata *BD*, *breakdown*, *RFU*, atau *rusak* tetap masuk; bila AI sangat tidak setuju, masuk
   *Perlu cek*. Perkecualian: pertanyaan seperti "Laporan BD DT 901 mana?".
-- Pesan lain mengikuti AI: yakin laporan → tabnya; ragu → *Perlu cek*; yakin bukan → *Disaring*.
+- Pesan lain mengikuti AI: yakin laporan → masuk; ragu → *Perlu cek*; yakin bukan → *Disaring*.
 - Formulir produksi (timesheet, ritase, pengisian solar, pelanggaran) bukan laporan, walaupun berlabel "Unit" dan "Jam".
-- Satu pesan berisi beberapa unit dibaca per unit: unit yang hanya info tidak dihitung, dan pesannya tampil di tiap tab yang cocok.
+- Satu pesan berisi beberapa unit dibaca per unit, juga bila ditulis dalam satu baris: unit yang hanya info tidak dihitung, dan pesannya tampil di tiap saringan yang cocok.
 
 Setiap kartu menulis **alasannya**, mis. *unit DT-901 · kata masalah "blong" · AI: laporan kerusakan (BD), yakin 99% (kata
 penentu: rem, blong)*. Aturan panduan (bagian 9.3) tetap dipakai untuk membaca format, unit, status, jam, dan tanggal shift.
-**Coba AI** di pengaturan menilai teks apa pun yang Anda ketik, tanpa menyimpannya.
+**Asisten → Coba baca pesan** menilai teks apa pun yang Anda ketik, tanpa menyimpannya.
 
 ### Status yang dibaca AI
 
@@ -57,11 +74,11 @@ kartunya diberi tanda, karena alat Base Control bisa membacanya sebagai BD. "Bel
 
 "DT.901", "dt no 901", "exca 950", atau hanya "920 ban bocor" masuk *Perlu cek* dengan **saran unit**: dari tulisannya sendiri,
 dari satu-satunya unit bernomor itu di grup yang sama (7 hari terakhir), atau unit terakhir dari pengirim yang sama (12 jam).
-Tombol **Pakai DT-…** menambahkan kodenya di depan teks salinan; tidak pernah diisi otomatis.
+Tombol **Pakai DT-…**, atau kode yang Anda ketik di lembarnya, ditambahkan di depan teks salinan; tidak pernah diisi otomatis.
 
 ## Menghapus laporan, dan AI belajar
 
-**Hapus** memberi dua pilihan:
+Ikon hapus memberi dua pilihan:
 
 | Pilihan | Akibat |
 |---|---|
@@ -69,19 +86,19 @@ Tombol **Pakai DT-…** menambahkan kodenya di depan teks salinan; tidak pernah 
 | **Laporannya salah** | Hanya laporan itu yang dihapus; cara AI membaca tidak berubah. Bila pengirim memperbaiki (mengedit) pesannya, versi barunya dinilai lagi |
 
 Setelah menghapus ada tombol **Urungkan**. Yang dihapus ada di *Disaring → Anda hapus* selama 3 hari dan bisa dikembalikan;
-pesan aslinya tetap di arsip. Beberapa laporan bisa dihapus sekaligus lewat **Pilih**.
+pesan aslinya tetap di arsip. Beberapa laporan bisa dihapus sekaligus: tekan lama satu kartu, lalu pilih yang lain.
 
-Pelajaran ("Bukan laporan" dan "Ini laporan") tersimpan terenkripsi, paling banyak 300, dan bisa dilihat serta dilupakan satu per
-satu di pengaturan. Batas pengamannya: laporan yang jelas tertulis BD/RFU atau berformat **tidak pernah hilang** karena
+Pelajaran ("Bukan laporan" dan "Ini laporan") tersimpan terenkripsi, dan bisa dilihat serta dilupakan satu per
+satu di **Asisten → Yang sudah dipelajari**. Batas pengamannya: laporan yang jelas tertulis BD/RFU atau berformat **tidak pernah hilang** karena
 pelajaran, dan pesan kerusakan yang jelas ("ban bocor") baru disaring setelah dua koreksi yang sama.
 
-Bila Anda tiga kali menghapus pesan berbentuk sama dari pengirim yang sama padahal tertulis BD/RFU, Kotak **menawarkan** aturan
+Bila Anda tiga kali menghapus pesan berbentuk sama dari pengirim yang sama padahal tertulis BD/RFU, halaman Laporan **menawarkan** aturan
 per pengirim (bagian 9.9). Aturan baru berlaku setelah Anda setujui dan bisa dihapus kapan saja.
 
 ## Yang disaring
 
 - Hanya pesan dari **grup yang menyala**. Chat pribadi tidak pernah dibaca penyaring.
-- **Semua grup** (bawaan mati) menyalakan semua grup sekaligus dan setiap grup baru. Grup yang Anda matikan sendiri tetap mati.
+- **Baca semua grup** (bawaan mati) menyalakan semua grup sekaligus dan setiap grup baru. Grup yang Anda matikan sendiri tetap mati.
 - Pesan teks dan media yang punya keterangan, serta hasil impor Ekspor chat ke grup terpilih.
 
 ## Teks salinan (bagian 7.1 & 9.7)
@@ -104,32 +121,33 @@ kecuali sudah Anda konfirmasi.
 | Pesan diedit | memakai versi terakhir, tanda "Diedit", versi sebelumnya terlihat saat kartu dibuka. Bila sudah disalin, kembali ke *Belum disalin* |
 | Pesan ditarik pengirim (bukti kuat) | tampil dengan tanda "Ditarik pengirim" di *Perlu cek*, tidak ikut Salin semua sampai Anda pilih **Tetap salin** |
 | Hilang dari notifikasi (bukti lemah) | hanya catatan "Mungkin ditarik"; tetap ikut disalin |
-| Pesan tidak tertangkap | **Cek kelengkapan** (di bawah) |
+| Pesan tidak tertangkap | **Ambil dari chat WhatsApp** (di bawah) |
 
-## Cek kelengkapan
+## Ambil dari chat WhatsApp
 
 Pesan yang tidak pernah muncul sebagai notifikasi tidak bisa disaring: grup dibisukan, chat sedang dibuka di
 HP, notifikasi WhatsApp dimatikan, dan — menurut banyak laporan pengguna — saat WhatsApp Web/Desktop sedang aktif
 dipakai. Untuk menutup celah itu:
 
-1. Di WhatsApp: buka grup → ⋮ → *Lainnya* → *Ekspor chat* → **Tanpa media** → bagikan ke **MessageVault**.
-2. Di layar impor pilih **Gabungkan ke percakapan yang sudah ada…** → grup tersebut → *Impor*.
-3. Pesan 48 jam terakhir dibandingkan dengan isi Kotak (pengirim sama, selisih jam ≤ 2 menit, teks sama).
-   Laporan yang belum ada ditambahkan dengan tanda **Dari impor**. Bila teks ekspor lebih panjang dari teks
-   notifikasi, teks ekspor yang dipakai (tanda *teks lengkap dari impor*). Ringkasannya tampil setelah impor.
+1. Cara cepat: di WhatsApp tekan lama pesan pertamanya, pilih yang lain, **Salin**, lalu di MessageVault **Ambil dari chat → Tempel**.
+   Untuk satu hari penuh: buka grup → ⋮ → *Lainnya* → *Ekspor chat* → **Tanpa media** → bagikan ke **MessageVault**.
+2. Pilih grupnya (biasanya sudah ditebak dari nama filenya), lalu ketuk **Masukkan … pesan**.
+3. Pesan 48 jam terakhir dibandingkan dengan yang sudah ada (pengirim sama, selisih jam ≤ 2 menit, teks sama), jadi tidak ada yang
+   ganda. Bila teksnya lebih panjang dari teks notifikasi, teks yang lebih lengkap yang dipakai. Ringkasannya tampil sesudahnya.
 
-Urutannya boleh dibalik: impor dulu, baru pilih grupnya. Sejak 1.3.0 laporan dari riwayat itu tetap masuk saat grupnya dipilih.
+Mengimpor seluruh riwayat chat ke arsip tetap bisa lewat **Lainnya → Impor seluruh chat**.
 
-## Disaring & BD terbuka
+## Disaring & unit belum RFU
 
 - **Disaring**: pesan bukan laporan (3 hari terakhir), dipilah menurut jenisnya, beserta alasannya. **Ini laporan** memindahkannya ke
   Laporan BD dan mengajari AI.
-- **BD terbuka**: unit dengan laporan BD/CONTINUE tanpa RFU sesudahnya, dalam shift berjalan dan shift sebelumnya.
+- **Unit belum RFU**: unit dengan laporan BD/CONTINUE (atau service yang belum selesai) tanpa RFU sesudahnya, dalam shift berjalan dan shift
+  sebelumnya. Laporan greasing dan inspeksi tidak menutup BD.
 
 ## Pengingat
 
 Opsional (bawaan mati): pukul 06.30 dan 18.30, mis. *"5 laporan belum disalin, 2 unit BD belum ada RFU"*.
-Notifikasi hanya berisi jumlah — tanpa isi pesan, nama, atau unit — dan membuka Kotak di balik kunci aplikasi.
+Notifikasi hanya berisi jumlah — tanpa isi pesan, nama, atau unit — dan membuka halaman Laporan di balik kunci aplikasi.
 Dijadwalkan dengan WorkManager, jadi bisa terlambat beberapa menit saat HP hemat daya.
 
 ## Penyimpanan & keamanan
@@ -137,10 +155,10 @@ Dijadwalkan dengan WorkManager, jadi bisa terlambat beberapa menit saat HP hemat
 - Tabel: `bd_groups` (grup terpilih/dilepas), `bd_items` (hasil saring), `bd_rules` (aturan per pengirim), dan sejak 1.3.0 `bd_lessons`
   (pelajaran AI). Migrasi resmi Room 3 → 4 hanya menambah satu tabel dan satu kolom. Teks, nama, unit, alasan, penilaian AI, dan
   pelajaran terenkripsi AES-256-GCM (kunci Android Keystore); kolom polos hanya waktu, kategori, dan sidik jari HMAC.
-- Kotak ikut terkunci oleh kunci aplikasi, dan ikut terlindungi *Blokir screenshot* bila setelan itu aktif (bawaan aktif).
+- Halaman Laporan ikut terkunci oleh kunci aplikasi, dan ikut terlindungi *Blokir screenshot* bila setelan itu aktif (bawaan aktif).
 - Yang disaring disimpan 3 hari, laporan yang sudah disalin 14 hari (bisa 7/14/30), laporan yang belum pernah disalin 30 hari.
-- Mematikan grup menghapus isi Kotak dari grup itu (arsip pesannya tetap ada). *Hapus seluruh arsip* juga menghapus pelajaran AI.
-- Pilihan grup, isi Kotak, dan pelajaran **tidak ikut file backup** `.mvbak`.
+- Mematikan grup menghapus laporan dari grup itu (arsip pesannya tetap ada). *Hapus seluruh arsip* juga menghapus pelajaran AI.
+- Pilihan grup, laporan, dan pelajaran asisten **belum ikut file cadangan** `.mvbak`.
 - Setelah aplikasi diperbarui dengan AI yang lebih baru, laporan 3 hari terakhir yang belum diputuskan dan belum disalin dinilai ulang sekali.
 
 ## Tentang AI-nya
@@ -165,7 +183,9 @@ data latih ditulis oleh pembuat yang sama, jadi anggap angka ini batas atas, buk
 
 ## Uji mandiri
 
-Diagnostik → *Uji mandiri* → **Penyaring laporan BD**: di grup simulasi, laporan BD, RFU, dan greasing harus masuk ke tabnya, info
+**Pembaca → Tes baca** mengirim tiga contoh laporan lewat notifikasi dan memastikan isinya sampai utuh.
+
+Diagnostik → *Uji mandiri* → **Penyaring laporan BD**: di grup simulasi, laporan BD, RFU, dan greasing harus masuk, info
 ritase dan sapaan harus disaring AI, dan grup simulasi kedua (tidak dipilih) tidak boleh masuk. Grup simulasi dilepas lagi di akhir uji.
 
 ## Batasan jujur

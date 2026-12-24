@@ -2,6 +2,7 @@ package com.messagevault.app.data.repo
 
 import android.net.Uri
 import com.messagevault.app.core.ExportParseException
+import com.messagevault.app.core.Fingerprints
 import com.messagevault.app.core.ParsedChat
 import com.messagevault.app.core.TextTools
 import com.messagevault.app.core.WhatsAppCopyParser
@@ -53,18 +54,27 @@ class ReportIntake(
         return same.firstOrNull { it.selected } ?: same.singleOrNull() ?: same.maxByOrNull { it.lastMessageAt }
     }
 
+    /** Grup tempat para pengirimnya biasa menulis; null bila tidak ada, atau dua grup sama kuatnya. */
+    private suspend fun bySenders(chat: ParsedChat, groups: List<BdGroupChoice>): BdGroupChoice? {
+        val names = chat.messages.mapNotNull { it.sender }.filter { it != WhatsAppCopyParser.UNKNOWN_SENDER }.distinct().take(60)
+        if (names.isEmpty()) return null
+        val found = db.assistantDao().groupsOfSenders(names.map { crypto.fingerprint(Fingerprints.contact(it)) })
+        val best = found.firstOrNull()?.takeIf { it.senders > (found.getOrNull(1)?.senders ?: 0) } ?: return null
+        return groups.firstOrNull { it.conversationId == best.id }
+    }
+
     suspend fun fromExport(uri: Uri): Draft {
         val file = importer.load(uri)
         val chat = importer.parse(file, null)
         val groups = groups()
-        return Draft(chat, chat.suggestedTitle, match(chat.suggestedTitle, groups), groups, file.fileFormat, file.innerFileName ?: file.displayName, importer.fileFingerprint(file))
+        return Draft(chat, chat.suggestedTitle, match(chat.suggestedTitle, groups) ?: bySenders(chat, groups), groups, file.fileFormat, file.innerFileName ?: file.displayName, importer.fileFingerprint(file))
     }
 
     suspend fun fromCopiedText(text: String, now: Long = System.currentTimeMillis()): Draft = withContext(Dispatchers.Default) {
         val chat = WhatsAppCopyParser.parse(text, now, ZoneId.systemDefault()) ?: throw ExportParseException("Belum ada teks yang ditempel.")
         val groups = groups()
         val hash = MessageDigest.getInstance("SHA-256").digest(text.toByteArray()).joinToString("") { "%02x".format(it) }
-        Draft(chat, null, groups.singleOrNull { it.selected }, groups, ImportSources.PASTED, null, crypto.fingerprint("tempel|$hash|$now"))
+        Draft(chat, null, bySenders(chat, groups) ?: groups.singleOrNull { it.selected }, groups, ImportSources.PASTED, null, crypto.fingerprint("tempel|$hash|$now"))
     }
 
     /**

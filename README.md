@@ -4,10 +4,12 @@ Aplikasi Android untuk **mengarsipkan riwayat pesan WhatsApp milik Anda sendiri*
 pesan masuk disimpan dari notifikasi sebelum sempat ditarik pengirim atau terhapus, riwayat chat bisa
 diimpor dari fitur *Ekspor chat* WhatsApp, dan seluruh arsip terenkripsi serta tidak pernah keluar dari perangkat.
 Sejak versi 1.1.0 ada juga **Story Analytics** (siapa saja yang melihat Status Anda) dan **Media Manager**
-(galeri, riwayat, dan cadangan media WhatsApp dari folder yang Anda izinkan), serta sejak 1.2.0 **Penyaring BD**:
-laporan breakdown dari grup WhatsApp pilihan Anda dikumpulkan di **Kotak Laporan BD**, siap disalin ke alat Base Control.
-Versi 1.3.0 menambahkan **AI kecil di HP** yang membedakan laporan (BD, Continue, RFU, service, greasing) dari info
-operasional dan obrolan, lalu memasukkannya sendiri ke tab masing-masing. Tetap tanpa internet.
+(galeri, riwayat, dan cadangan media WhatsApp dari folder yang Anda izinkan), serta sejak 1.2.0 penyaring laporan
+breakdown dari grup WhatsApp pilihan Anda, siap disalin ke alat Base Control.
+
+**Versi 2.0.0** merombak tampilannya dan menjadikan laporan sebagai halaman utama: jam shift dengan unit yang belum RFU, lembar tiap
+laporan, dan **Asisten** yang membaca isi laporan, menjawab pertanyaan, dan belajar tiap malam dari jawaban Anda. Bila laporan tidak masuk,
+aplikasi menulis penyebabnya beserta tombol perbaikannya. Semuanya tetap berjalan di HP, tanpa internet.
 
 > **Status jujur (versi 1.3.0)**
 > - **Build & tes otomatis lolos di GitHub Actions**: kompilasi asli, 139 unit test (JVM, termasuk 26 contoh uji
@@ -37,12 +39,14 @@ operasional dan obrolan, lalu memasukkannya sendiri ke tab masing-masing. Tetap 
 | **Backup & Restore** | Ekspor arsip ke file `.mvbak` terenkripsi password (AES-256-GCM + PBKDF2) lewat Storage Access Framework, lalu impor (gabung) atau restore (ganti). Restore berjalan dalam satu transaksi database. Restore mode ganti juga membawa pengaturan tema, pengarsipan, dan retensi, tetapi tidak membawa PIN. |
 | **Asisten Chat Privat** | Panduan resmi untuk chat diarsipkan, chat terkunci, kode rahasia, autentikasi chat, ekspor chat, serta cek & restore backup WhatsApp, lengkap dengan peringatan risiko. |
 | **Keamanan** | Isi pesan, nama pengirim, judul chat, dan nama file dienkripsi AES-256-GCM. Kuncinya dibungkus Android Keystore. Tersedia kunci aplikasi (PIN + sidik jari), blokir screenshot, dan tombol hapus permanen (kunci enkripsi ikut diganti). |
+| **Pembaca** (2.0.0) | Keadaan pembaca dalam satu kartu: bekerja, atau penyebab laporan tidak masuk dan satu tombol perbaikannya (izin, grup, terputus, dibisukan, baterai, isi yang **disembunyikan Android 15+**). *Tes baca* mengirim tiga contoh laporan lewat notifikasi dan memeriksa apakah isinya sampai. |
+| **Asisten** (2.0.0) | Membaca problem, tindakan, lokasi, dan mekanik dari kalimat bebas; belajar tiap malam dari jawaban Anda dengan ujian sebelum dipakai; menjawab "unit apa yang masih BD?" atau "DT 901 kenapa?" dari laporan yang tersimpan. Detail: [docs/ASISTEN.md](docs/ASISTEN.md). |
 | **Diagnostik** | Status layanan, statistik penangkapan, uji mandiri 7 skenario lewat notifikasi simulasi (termasuk Penyaring BD), uji saat layar mati, sambung ulang layanan, panduan baterai. |
 | **Story Analytics** (1.1.0) | Daftar penonton Status milik Anda dari layar "Dilihat oleh" (layanan Aksesibilitas, hanya membaca, hanya WhatsApp): nama, foto profil (opsional), waktu melihat, tanda suka bila terlihat, jumlah penonton unik vs angka di judul, riwayat Status, grafik kumulatif & per jam, peringkat penonton, profil tiap penonton. **Jumlah pemutaran ulang: Tidak tersedia** (tidak ditampilkan WhatsApp, tidak ada angka perkiraan). |
 | **Media Manager** (1.1.0) | Folder media WhatsApp dipilih sendiri lewat Storage Access Framework. Galeri foto/video, dokumen, audio, pesan suara, stiker; filter jenis & arah, pencarian, per bulan; riwayat notifikasi media; pengirim file hanya bila pasti cocok dengan notifikasi; cadangan lokal ke folder pilihan Anda. **Sekali lihat**: hanya bukti penerimaan + tombol *Minta kirim ulang*, tanpa melewati pembatasan. |
-| **Penyaring BD** (1.2.0, AI 1.3.0) | Hanya grup yang Anda pilih (atau *Semua grup*). AI kecil di HP + aturan panduan memisahkan laporan ke tab **BD · Continue · RFU · Service · Greasing · Running**, yang meragukan ke **Perlu cek**, dan sisanya (info ritase, keselamatan, permintaan, obrolan) ke **Disaring**, lengkap dengan alasannya. **Hapus** dengan dua pilihan (*Bukan laporan* = AI belajar, *Laporannya salah* = hanya dihapus), Urungkan, pelajaran AI yang bisa dilihat & dilupakan, *Coba AI*. **Salin semua** dalam format `[JJ.MM, H/B/TTTT] Nama: teks` dengan teks asli apa adanya. BD terbuka, foto + rincian digabung, pesan sama di 2 grup, diedit, ditarik, saran unit, **Cek kelengkapan** dari Ekspor chat, pengingat (opsional). Detail: [docs/PENYARING_BD.md](docs/PENYARING_BD.md). |
+| **Laporan** (1.2.0, tampilan baru 2.0.0) | Hanya grup yang Anda pilih (atau *Baca semua grup*). AI kecil di HP + aturan panduan memisahkan laporan menurut jenisnya: **BD · Continue · RFU · Service · Greasing · Running**, yang meragukan ke **Perlu cek**, dan sisanya (info ritase, keselamatan, permintaan, obrolan) ke **Disaring**, lengkap dengan alasannya. **Hapus** dengan dua pilihan (*Bukan laporan* = AI belajar, *Laporannya salah* = hanya dihapus), Urungkan, pelajaran yang bisa dilihat & dilupakan. **Salin** semuanya dalam format `[JJ.MM, H/B/TTTT] Nama: teks` dengan teks asli apa adanya. Unit belum RFU, foto + rincian digabung, pesan sama di 2 grup, diedit, ditarik, saran unit, **Ambil dari chat** untuk pesan yang terlewat, pengingat (opsional). Detail: [docs/PENYARING_BD.md](docs/PENYARING_BD.md). |
 | **Riwayat & izin** (1.1.0) | Riwayat aktivitas (90 hari, terenkripsi) dan halaman *Izin aplikasi* untuk melihat/mencabut semua izin. |
-| **Tampilan** | Jetpack Compose + Material 3, tema gelap (bawaan) & terang, navy + cyan, navigasi bawah: Dashboard · Pesan · Laporan BD · Status · Media (Pengaturan lewat ikon roda gigi di Dashboard; Recovery lewat Dashboard & Pesan). |
+| **Tampilan** | Jetpack Compose + Material 3, tema gelap (bawaan) & terang bergaya panel alat berat, huruf Barlow. Menu bawah: Beranda · Laporan · Asisten · Pesan · Lainnya (arsip, Status, media, cadangan, pengaturan). |
 
 ## Yang **tidak** dilakukan (dan alasannya)
 
@@ -65,10 +69,10 @@ operasional dan obrolan, lalu memasukkannya sendiri ke tab masing-masing. Tetap 
 1. **Bangun APK**: lewat GitHub Actions (APK muncul di halaman *Releases*, cukup 1 secret password), atau
    Android Studio → *Build → Generate Signed App Bundle / APK → APK*. Detail: [docs/INSTALASI.md](docs/INSTALASI.md).
 2. **Pasang** APK di HP (Android 10 ke atas).
-3. **Aktifkan pengarsipan**: Dashboard → *Aktifkan Pengarsipan* → baca penjelasannya → beri izin
-   *Notification Access*. Di Android 13+ untuk APK di luar Play Store, mungkin perlu *Izinkan setelan terbatas*
+3. **Siapkan pembaca**: ikuti tiga langkah di layar pertama. Baca penjelasannya, beri izin
+   *Notification Access*, pilih grup, lalu jalankan *Tes baca*. Di Android 13+ untuk APK di luar Play Store, mungkin perlu *Izinkan setelan terbatas*
    lebih dulu. Detail: [docs/IZIN_NOTIFICATION_ACCESS.md](docs/IZIN_NOTIFICATION_ACCESS.md).
-4. **Uji di HP**: Pengaturan → *Diagnostik layanan* → *Jalankan 7 skenario uji*, lalu *Uji pesan masuk saat
+4. **Uji di HP**: Lainnya → *Diagnostik* → *Jalankan 7 skenario uji*, lalu *Uji pesan masuk saat
    layar mati*. Setelah itu lakukan uji nyata dengan WhatsApp ([docs/PENGUJIAN.md](docs/PENGUJIAN.md)).
 
 ## Izin aplikasi
@@ -104,7 +108,7 @@ MessageVault/
 │       │   │   │   ├── Fingerprints.kt, BackupCrypto.kt, TextTools.kt, ...
 │       │   │   │   ├── status/ (StatusScreenParser, TimeExpressionParser, StatusIdentity, CalibrationDump)
 │       │   │   │   ├── media/ (MediaPathClassifier, SenderMatcher) · stats/ (StatsMath)
-│       │   │   │   ├── bd/ (BdFilter, BdBrain, BdLessons, BdCopy — Penyaring BD & AI, tanpa Android)
+│       │   │   │   ├── bd/ (BdFilter, BdBrain, BdLessons, BdCopy — laporan & asisten, tanpa Android)
 │       │   │   ├── service/                    # NotificationListenerService & pendukung
 │       │   │   │   ├── WhatsAppNotificationListener.kt, CaptureProcessor.kt
 │       │   │   │   ├── NotificationSnapshotFactory.kt, ListenerControl.kt
@@ -138,7 +142,8 @@ Alasan memakai target 36, bukan Android 17 (API 37), ada di [docs/ARSITEKTUR.md]
 - [docs/PENGUJIAN.md](docs/PENGUJIAN.md): 12 skenario uji, test otomatis, uji mandiri, dan hasil yang sudah/belum dijalankan
 - [docs/ARSITEKTUR.md](docs/ARSITEKTUR.md): arsitektur, skema database & migrasi, enkripsi, format backup, dan batasan
 - [docs/STORY_ANALYTICS_DAN_MEDIA.md](docs/STORY_ANALYTICS_DAN_MEDIA.md): data yang tersedia/tidak tersedia, cara mengaktifkan, kalibrasi, media sekali lihat, cadangan
-- [docs/PENYARING_BD.md](docs/PENYARING_BD.md): Kotak Laporan BD — cara memakai, aturan saring, format salinan, kasus khusus, Cek kelengkapan, keamanan, batasan
+- [docs/PENYARING_BD.md](docs/PENYARING_BD.md): halaman Laporan — cara memakai, penyebab laporan tidak masuk, aturan saring, format salinan, kasus khusus, Ambil dari chat, batasan
+- [docs/ASISTEN.md](docs/ASISTEN.md): cara asisten membaca isian, belajar tiap malam, menghitung ketepatannya, dan menjawab pertanyaan
 
 ## Penggunaan yang bertanggung jawab
 

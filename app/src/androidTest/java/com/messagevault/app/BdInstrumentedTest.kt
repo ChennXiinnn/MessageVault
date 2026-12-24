@@ -124,7 +124,7 @@ class BdInstrumentedTest {
     // ------------------------------------------------------------------ migrasi
 
     @Test
-    fun migrasi2Ke4MempertahankanArsipDanPengaturan() {
+    fun migrasi2Ke5MempertahankanArsipDanPengaturan() {
         val name = "migrasi-bd-uji.db"
         val sender = crypto.encrypt("Tono", CryptoManager.Field.SENDER_NAME)
         val body = crypto.encrypt("DT 901 BD rem blong jam 08.15", CryptoManager.Field.MESSAGE_BODY)
@@ -149,7 +149,7 @@ class BdInstrumentedTest {
             )
             close()
         }
-        val migrated = migrationHelper.runMigrationsAndValidate(name, 4, true, *DbMigrations.ALL)
+        val migrated = migrationHelper.runMigrationsAndValidate(name, AppDatabase.VERSION, true, *DbMigrations.ALL)
         migrated.query("SELECT COUNT(*) FROM bd_items").use { c ->
             assertTrue(c.moveToFirst())
             assertEquals(0, c.getInt(0))
@@ -174,8 +174,8 @@ class BdInstrumentedTest {
 
     /** Pembaruan dari 1.2.0: grup terpilih dan laporan (termasuk isinya yang terenkripsi) tetap ada. */
     @Test
-    fun migrasi3Ke4MempertahankanLaporanDanPilihanGrup() {
-        val name = "migrasi-bd-v4-uji.db"
+    fun migrasi3Ke5MempertahankanLaporanDanPilihanGrup() {
+        val name = "migrasi-bd-v5-uji.db"
         val title = crypto.encrypt("Grup Produksi", CryptoManager.Field.CONVERSATION_TITLE)
         // Isi laporan persis bentuk 1.2.0: unit belum menyimpan jenis pekerjaannya, belum ada penilaian AI.
         val payload = crypto.encrypt(
@@ -200,7 +200,7 @@ class BdInstrumentedTest {
             )
             close()
         }
-        migrationHelper.runMigrationsAndValidate(name, 4, true, *DbMigrations.ALL).close()
+        migrationHelper.runMigrationsAndValidate(name, AppDatabase.VERSION, true, *DbMigrations.ALL).close()
         val reopened = Room.databaseBuilder(context, AppDatabase::class.java, name).addMigrations(*DbMigrations.ALL).allowMainThreadQueries().build()
         try {
             val repo = BdRepository(reopened, crypto, SettingsRepository(context)) { wita }

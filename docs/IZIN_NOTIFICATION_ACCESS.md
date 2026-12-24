@@ -21,12 +21,12 @@ Yang dilakukan MessageVault dengan izin itu:
 
 ## Langkah memberi izin
 
-1. Buka **MessageVault** → **Dashboard** → **Aktifkan Pengarsipan**. Bisa juga lewat **Pengaturan → Izin Notification Access**.
+1. Buka **MessageVault** → **Beranda** → **Siapkan pembaca, tiga langkah** → *Lihat penjelasan dan nyalakan*. Bisa juga lewat **Lainnya → Izin aplikasi**.
 2. Baca layar **Izin Akses Notifikasi**, lalu ketuk **Buka pengaturan akses notifikasi**.
    - Di Android 11+, halaman yang terbuka langsung berisi sakelar milik MessageVault.
    - Di Android 10 atau ROM tertentu, akan terbuka daftar aplikasi. Cari **MessageVault**.
 3. Nyalakan sakelar **MessageVault**. Pada dialog konfirmasi Android pilih **Izinkan**.
-4. Kembali ke MessageVault. Status di Dashboard berubah menjadi **aktif**. Uji dengan langkah di bagian *Memastikan izin bekerja*.
+4. Kembali ke MessageVault, pilih grupnya, lalu jalankan **Tes baca**. Sesudah itu Beranda menulis **Membaca otomatis** dengan lampu hijau.
 
 Jika tombol tidak membuka halaman yang benar, cari **"akses notifikasi"** (atau *notification access*) di kolom
 pencarian aplikasi **Pengaturan** HP Anda.
@@ -68,8 +68,8 @@ lakukan pengaturan berikut. Di aplikasi: **Pengaturan → Panduan baterai**.
 | Infinix / Tecno / itel (XOS, HiOS) | **Manajemen Autostart** → aktif. *Power Marathon/Penghemat* → kecualikan MessageVault. |
 | Huawei (EMUI) | Peluncuran aplikasi → kelola manual: Mulai otomatis, Mulai sekunder, Jalankan di latar belakang → semua aktif. |
 
-Jika layanan sempat terputus (Diagnostik menampilkan **tidak terhubung**), buka MessageVault. Aplikasi akan
-meminta Android menyambungkan ulang layanan. Bisa juga lewat **Pengaturan → Diagnostik layanan → Sambungkan ulang**.
+Jika layanan sempat terputus, Beranda menulis **Pembaca terputus** dengan tombol *Sambungkan lagi*. Saat dibuka, aplikasi juga
+meminta Android menyambungkannya sendiri.
 WorkManager juga memeriksa dan meminta sambung ulang setiap ±6 jam.
 
 **Setelah HP restart**, Android menyambungkan kembali layanan notifikasi dengan sendirinya. MessageVault tidak
@@ -88,15 +88,27 @@ MessageVault hanya bisa menyimpan apa yang **benar-benar muncul sebagai notifika
 | Chat **dibisukan** (*mute*) atau diarsipkan dengan "Tetap arsipkan" | **Tidak tersimpan** (WhatsApp tidak memunculkan notifikasi) |
 | Chat sedang Anda buka di WhatsApp | **Tidak tersimpan** (WhatsApp tidak memunculkan notifikasi) |
 | WhatsApp Web/Desktop sedang aktif dan HP tidak menampilkan notifikasi | **Tidak tersimpan** |
+| **Android 15 ke atas** mengira isinya kode rahasia (sering terjadi pada laporan ber-HM atau berangka panjang) | Dicatat sebagai *disembunyikan Android*. Beranda menulis berapa pesan yang tertutup, dengan tombol *Cara membukanya* (lihat di bawah) |
 | **Chat terkunci**, atau notifikasi hanya "1 pesan baru" | Dicatat sebagai *"Chat terkunci / tersembunyi — isi pesan tidak tersedia"* (bisa dimatikan: Pengaturan → *Catat notifikasi tanpa isi*) |
 | Foto/video/voice note/dokumen | Jenis dan keterangannya (caption) tersimpan. **File medianya tidak** |
 
 Tips: di WhatsApp → Setelan → Notifikasi, aktifkan **Gunakan notifikasi prioritas tinggi** bila tersedia.
 
+### Android 15 ke atas: isi yang disembunyikan
+
+Sejak Android 15, notifikasi yang dikira berisi kode OTP isinya tidak diberikan ke aplikasi seperti MessageVault. Yang sampai hanya
+kalimat pengganti dari Android. Laporan yang memuat HM, jam, atau nomor unit panjang sering ikut dikira kode, sehingga tampak "tidak ada laporan yang
+masuk". Aplikasi ini tidak mencoba menebus isinya; ia mencatat berapa yang tertutup dan menunjukkan setelan resminya:
+
+**Pengaturan HP → Notifikasi → Pengaturan lanjutan → matikan "Sarankan tindakan dan balasan untuk notifikasi"** (namanya bisa sedikit berbeda).
+
+Akibat sampingannya: kode OTP juga tidak lagi ditutupi dari aplikasi lain yang Anda beri akses notifikasi. Pesan yang sudah terlanjur tertutup tidak bisa
+dibaca ulang; ambil lewat **Lainnya → Pembaca → Ambil dari chat WhatsApp**. **Tes baca** di halaman Pembaca memastikan apakah setelannya sudah benar di HP Anda.
+
 ## Memastikan izin bekerja
 
-1. **Pengaturan → Diagnostik layanan.** Pastikan izin **diberikan** dan layanan **terhubung**.
-2. Ketuk **Jalankan 7 skenario uji**. MessageVault mengirim notifikasi *simulasi* bergaya WhatsApp dari dirinya
+1. **Lainnya → Pembaca → Tes baca.** Tiga contoh laporan dikirim aplikasi ke dirinya sendiri dan harus terbaca semua.
+2. **Lainnya → Diagnostik** → **Jalankan 7 skenario uji**. MessageVault mengirim notifikasi *simulasi* bergaya WhatsApp dari dirinya
    sendiri, lalu memeriksa hasilnya: pesan pribadi, grup, duplikat, pesan ditarik, notifikasi tanpa isi, dan foto.
    Android 13+ akan meminta izin notifikasi untuk MessageVault. Izin itu hanya dipakai fitur ini.
 3. Ketuk **Uji pesan masuk saat layar mati → Kirim dalam 20 detik**, **kunci layar HP**, tunggu ±1 menit,
@@ -108,17 +120,17 @@ Tips: di WhatsApp → Setelan → Notifikasi, aktifkan **Gunakan notifikasi prio
 ## Mencabut izin
 
 Matikan sakelar MessageVault di halaman akses notifikasi yang sama. Pengarsipan berhenti seketika, dan arsip yang
-sudah tersimpan **tetap ada**. Untuk menghapus arsip: **Pengaturan → Hapus seluruh arsip**. Penghapusan ini
+sudah tersimpan **tetap ada**. Untuk menghapus arsip: **Lainnya → Pengaturan → Hapus seluruh arsip**. Penghapusan ini
 permanen, dan kunci enkripsi ikut diganti.
 
 ## Izin lain sejak versi 1.1.0
 
 | Izin | Untuk | Cara memberi | Cara mencabut |
 |---|---|---|---|
-| **Aksesibilitas** (*MessageVault – Pembaca Status*) | Story Analytics: membaca layar "Dilihat oleh" di WhatsApp | Tab Status → ⚙ → *Aktifkan di pengaturan Aksesibilitas* (Android 13+: mungkin perlu *Izinkan setelan terbatas* dulu) | Pengaturan → Aksesibilitas → nonaktifkan |
-| **Folder media** (Storage Access Framework) | Media Manager: membaca folder Android/media/com.whatsapp/WhatsApp/Media | Tab Media → *Pilih folder WhatsApp* → *Gunakan folder ini* → *Izinkan* | Media → ikon folder → hapus folder |
+| **Aksesibilitas** (*MessageVault – Pembaca Status*) | Story Analytics: membaca layar "Dilihat oleh" di WhatsApp | Lainnya → Penonton Status → ⚙ → *Aktifkan di pengaturan Aksesibilitas* (Android 13+: mungkin perlu *Izinkan setelan terbatas* dulu) | Pengaturan → Aksesibilitas → nonaktifkan |
+| **Folder media** (Storage Access Framework) | Media Manager: membaca folder Android/media/com.whatsapp/WhatsApp/Media | Lainnya → Media → *Pilih folder WhatsApp* → *Gunakan folder ini* → *Izinkan* | Media → ikon folder → hapus folder |
 | **Folder cadangan** (Storage Access Framework, baca & tulis) | Menyalin media ke folder pilihan Anda | Media → Cadangan → *Pilih folder tujuan* | Ganti folder atau *Hapus seluruh arsip* |
 
 Ketiganya opsional: arsip pesan tetap berjalan tanpa izin-izin ini. Penjelasan lengkap apa yang dibaca dan
 disimpan ada di [STORY_ANALYTICS_DAN_MEDIA.md](STORY_ANALYTICS_DAN_MEDIA.md). Ringkasan semua izin bisa dilihat di
-aplikasi: **Dashboard → Izin aplikasi**.
+aplikasi: **Lainnya → Izin aplikasi**.

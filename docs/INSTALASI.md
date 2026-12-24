@@ -138,14 +138,14 @@ Yang terjadi di balik layar:
      **Play Store → profil → Play Protect → ⚙ → Pindai aplikasi dengan Play Protect**, pasang, lalu **nyalakan lagi**.
    - **Samsung (One UI 6+)**: bila muncul pesan **Auto Blocker**, matikan sementara di **Pengaturan → Keamanan dan
      privasi → Auto Blocker**, pasang APK, lalu nyalakan lagi.
-4. Buka **MessageVault** → ikuti layar sambutan → **Aktifkan Pengarsipan** → lanjutkan ke
+4. Buka **MessageVault** → **Siapkan, tiga langkah** (izin, grup, tes baca) → lanjutkan ke
    [IZIN_NOTIFICATION_ACCESS.md](IZIN_NOTIFICATION_ACCESS.md).
 
 ### Memperbarui ke versi baru
 
 - Naikkan `versionCode` (dan `versionName`) di `app/build.gradle.kts`, lalu bangun dengan **keystore yang sama**.
 - Pasang APK baru di atas yang lama. Arsip, pengaturan, dan izin tetap ada.
-- Sebelum update, sebaiknya buat backup: **Pengaturan → Backup & Restore → Ekspor**.
+- Sebelum update, sebaiknya buat cadangan: **Lainnya → Cadangan arsip → Ekspor**.
 
 ### Debug vs release
 

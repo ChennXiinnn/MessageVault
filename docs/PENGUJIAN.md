@@ -5,18 +5,19 @@ Sesuai permintaan proyek, tidak ada fitur yang dinyatakan "berhasil di HP" sebel
 
 ## Ringkasan status
 
-| Lapisan uji | Jumlah | Status (versi 1.3.0) |
+| Lapisan uji | Jumlah | Status (versi 2.0.0) |
 |---|---|---|
-| Unit test JVM, logika inti + pengaturan backup dengan data simulasi (`app/src/test`) | 139 test (65 untuk Penyaring BD, termasuk **26 contoh uji bagian 9.10** dan set ujian AI 429 pesan) | ✅ **Lulus di GitHub Actions** (`./gradlew testDebugUnitTest`, Kotlin 2.2.20) dan lokal. |
+| Unit test JVM, logika inti + pengaturan backup dengan data simulasi (`app/src/test`) | 176 test, termasuk **26 contoh uji bagian 9.10**, 428 soal ujian AI, belajar di HP, cerita unit, dan tanya jawab | ✅ **Lulus di GitHub Actions** (`./gradlew testDebugUnitTest`, Kotlin 2.2.20) dan lokal. |
 | Kompilasi asli seluruh aplikasi + APK uji (`assembleDebug`, `assembleDebugAndroidTest`) | 1 build | ✅ **Lulus** di workflow *Periksa kode*. |
-| Validasi SQL Room: setiap `@Query` dijalankan ke SQLite dengan skema identik | 147 query | ✅ **Semua valid**, kolom hasil cocok dengan kelas tujuan. |
-| Instrumented test di **emulator Android 14 (API 34)**: Room + Keystore asli, migrasi 1→2 sampai 3→4, Story Analytics, pembaca pohon Aksesibilitas, sekali lihat, kueri media, Penyaring BD (alur lengkap, kasus khusus, Cek kelengkapan, BD terbuka, aturan per pengirim, AI, hapus & belajar, semua grup, saran unit), uji UI semua layar baru | 24 test | ✅ **24/24 lulus** di workflow *Periksa kode* (emulator x86_64, Google APIs, profil Pixel 6; 24 Des 2026), termasuk tangkapan layar tiap layar Laporan BD yang diperiksa satu per satu. |
-| **Uji pembaruan APK rilis** (`.github/scripts/uji_rilis.py`): v1.2.0 berisi data contoh, v1.3.0 dipasang di atasnya, semuanya diperiksa lewat layar; lalu pemasangan baru | 27 pemeriksaan di 2 versi Android | ✅ **27/27 lulus di Android 14 dan 27/27 di Android 16** (emulator x86_64, 24 Des 2026). |
-| Uji mandiri di aplikasi (notifikasi simulasi lewat `NotificationListenerService` sungguhan) | 7 skenario + uji layar mati | ✅ **7/7 lulus di emulator** Android 14 dan 16 dengan APK rilis. ⏳ Di HP dan uji layar mati belum dijalankan. |
+| Validasi SQL Room: setiap `@Query` dijalankan ke SQLite dengan skema identik | 173 query | ✅ **Semua valid**, kolom hasil cocok dengan kelas tujuan. |
+| Instrumented test di **emulator Android 14 (API 34)**: Room + Keystore asli, migrasi 1→2 sampai 4→5, penyaring dan asisten, Story Analytics, pembaca pohon Aksesibilitas, media, dan uji UI semua layar baru dalam tema gelap dan terang, termasuk **Tes baca** dan notifikasi grup dari aplikasi pengirim tiruan | 28 test | HASIL_INSTRUMEN |
+| **Uji pembaruan APK rilis** (`.github/scripts/uji_rilis.py`): v1.3.0 berisi data contoh, v2.0.0 dipasang di atasnya, semuanya diperiksa lewat layar; notifikasi grup saat layar mati; lalu pemasangan baru | Android 14, 15, dan 16 | HASIL_RILIS |
+| **Percobaan isi yang disembunyikan Android 15** (`.github/uji-notif`) | 3 versi Android | ✅ Di Android 15 dengan asisten notifikasi menyala, laporan format operator, greasing, dan Base Control tertutup; ketikan pendek tetap terbaca. Di Android 14 dan emulator Android 16 tidak ada yang tertutup. Belum dipastikan di HP Samsung sungguhan; *Tes baca* di aplikasi menunjukkannya. |
+| Uji mandiri di aplikasi (notifikasi simulasi lewat `NotificationListenerService` sungguhan) | 7 skenario + uji layar mati | HASIL_MANDIRI |
 | Uji manual dengan WhatsApp sungguhan: arsip pesan | 12 skenario | ⏳ **Belum dijalankan.** Butuh HP + pengirim kedua. |
-| Uji manual Penyaring BD & AI dengan grup WhatsApp sungguhan | 14 skenario (bagian 6) | ⏳ **Belum dijalankan.** Butuh HP + grup laporan. |
+| Uji manual laporan & asisten dengan grup WhatsApp sungguhan | 14 skenario (bagian 6, B1–B14) | ⏳ **Belum dijalankan.** Butuh HP + grup laporan. |
 | Uji manual dengan WhatsApp sungguhan: Story Analytics & Media Manager | 14 skenario | ⏳ **Belum dijalankan.** Butuh HP + penonton Status + pengirim media. |
-| Build APK release (`assembleRelease`, R8, tanda tangan) | 1 build per rilis | ✅ Lihat halaman Releases (v1.0.0 sampai v1.3.0). |
+| Build APK release (`assembleRelease`, R8, tanda tangan) | 1 build per rilis | ✅ Lihat halaman Releases (v1.0.0 sampai v2.0.0). |
 
 Emulator membuktikan bahwa database, enkripsi, migrasi dari 1.0.0, dan semua layar berjalan di Android
 sungguhan. Emulator **tidak** membuktikan bahwa pembaca layar mengenali tampilan WhatsApp yang asli, karena
@@ -77,10 +78,10 @@ Jalankan dengan HP (USB debugging aktif) atau emulator Android 10+:
 | `mediaSekaliLihatHanyaBuktiPenerimaan` | notifikasi "📷 Foto sekali lihat" disimpan sebagai foto **tanpa isi** dengan tanda sekali lihat |
 | `kueriMediaMenandaiFileHilangDanCadangan` | file yang tidak terlihat lagi ditandai hilang; antrean cadangan per jenis benar |
 | `PembacaLayarInstrumentedTest.pohonViewSungguhanDikenaliSebagaiDaftarPenonton` | tampilan Android sungguhan bergaya daftar "Dilihat oleh 3" dibaca lewat UiAutomation → `AccessibilityTreeReader` → `StatusScreenParser`: 3 penonton (termasuk nomor telepon), tanda suka, posisi foto, dan waktu dikenali; rekaman kalibrasi tidak memuat nama. Susunannya tiruan, bukan WhatsApp |
-| `BdInstrumentedTest.migrasi2Ke4MempertahankanArsipDanPengaturan` | database v2 (1.1.0) berisi pesan terenkripsi berstatus ditarik & favorit, pengaturan, dan Status dimigrasikan ke v4; skema divalidasi `MigrationTestHelper`; dibuka lewat Room dan isi pesan didekripsi ulang utuh |
-| `BdInstrumentedTest.migrasi3Ke4MempertahankanLaporanDanPilihanGrup` | database v3 (1.2.0) berisi grup terpilih dan laporan terenkripsi dimigrasikan ke v4: grup tetap terpilih, laporan terbaca dan masuk tab Greasing |
+| `BdInstrumentedTest.migrasi2Ke5MempertahankanArsipDanPengaturan` | database v2 (1.1.0) berisi pesan terenkripsi berstatus ditarik & favorit, pengaturan, dan Status dimigrasikan ke v4; skema divalidasi `MigrationTestHelper`; dibuka lewat Room dan isi pesan didekripsi ulang utuh |
+| `BdInstrumentedTest.migrasi3Ke5MempertahankanLaporanDanPilihanGrup` | database v3 (1.2.0) berisi grup terpilih dan laporan terenkripsi dimigrasikan ke v4: grup tetap terpilih, laporan terbaca dan masuk tab Greasing |
 | `BdInstrumentedTest.pengaturanKunciAplikasiTidakTersentuhDatabase` | PIN, kunci aplikasi, dan biometrik (DataStore) tidak berubah oleh pembuatan database |
-| `BdInstrumentedTest.hanyaGrupTerpilihDisaringDanSalinanSesuaiFormat` | lewat jalur notifikasi → arsip → penyaring: hanya grup terpilih masuk Kotak (grup lain & chat pribadi tidak); salinan contoh 1, 2, 15 persis format 7.1; dua unit di satu pesan; contoh 7 perlu cek + saran unit DT-901 (tidak otomatis); pilih saran → "DT-901 Unit sudah ready ya pak" + penyesuaian tercatat; tandai disalin; obrolan di Disaring dengan alasan |
+| `BdInstrumentedTest.hanyaGrupTerpilihDisaringDanSalinanSesuaiFormat` | lewat jalur notifikasi → arsip → penyaring: hanya grup terpilih masuk Laporan (grup lain & chat pribadi tidak); salinan contoh 1, 2, 15 persis format 7.1; dua unit di satu pesan; contoh 7 perlu cek + saran unit DT-901 (tidak otomatis); pilih saran → "DT-901 Unit sudah ready ya pak" + penyesuaian tercatat; tandai disalin; obrolan di Disaring dengan alasan |
 | `BdInstrumentedTest.kasusKhususGabungEditTarikDanCekKelengkapan` | pesan sama di 2 grup → 1 laporan "ada di 2 grup"; foto 6.5 + teks 6.4 → 1 laporan, salin teks lengkap; pesan diedit → versi terbaru + "diedit"; ditarik → tidak ikut Salin semua sampai "Tetap salin"; Cek kelengkapan: 1 laporan baru "dari impor", 1 teks dilengkapi dari ekspor; grup tak terpilih tidak dicek; melepas grup menghapus isinya, laporan gabungan di grup lain tetap muncul |
 | `BdInstrumentedTest.bdTerbukaDanAturanHasilBelajar` | BD terbuka: EX-950 (DT-901 sudah RFU); 3 koreksi serupa → aturan **ditawarkan** (belum berlaku); setelah disetujui pesan serupa disaring dengan alasan "aturan Anda", pesan lama yang belum diputuskan ikut disaring ulang; aturan dihapus → kembali masuk |
 | `BdInstrumentedTest.aiMemisahkanLaporanDariInfoOperasional` | lewat jalur notifikasi: 4 contoh info dari pengguna (nomor disamarkan) masuk *Disaring* dengan alasan AI; 5 laporan masuk tab BD, Continue, RFU, Service, dan Greasing tanpa ditanya |
@@ -88,11 +89,11 @@ Jalankan dengan HP (USB debugging aktif) atau emulator Android 10+:
 | `BdInstrumentedTest.semuaGrupOtomatisTanpaChatPribadi` | grup lama dan baru ikut, chat pribadi tidak pernah, grup yang dilepas tetap tidak disaring |
 | `BdInstrumentedTest.riwayatImporIkutDipilahSaatGrupnyaDipilih` | riwayat chat diimpor sebelum grupnya dipilih: laporan 48 jam terakhir masuk begitu grup dipilih, info operasional disaring; mengimpor berkas yang sama lagi tidak menggandakan |
 | `BdInstrumentedTest.nomorTanpaJenisUnitMendapatSaranDariPesanLain` | "920 ban bocor" → saran DT-920 dari pesan lain di grup; "DT.901" → saran DT-901; kode yang dipilih ditambahkan di depan salinan |
-| `LayarBaruUiTest.semuaLayarBaruTerbuka` | dengan data contoh: Dashboard → Izin aplikasi → Riwayat aktivitas → Status → detail + grafik → penonton → pembaca Status → Media (4 tab, dialog *Minta kirim ulang*) → Folder → **Laporan BD** (tab per jenis, hapus → Disaring → kembalikan, Salin semua, BD terbuka, pengaturan grup, Coba AI) → pengingat diketuk saat pengaturan masih terbuka (daftar laporan yang tampil, menu Dashboard tetap berfungsi) → Pengaturan (ikon roda gigi Dashboard) → Pesan → Recovery, tanpa crash |
+| `LayarBaruUiTest.a_…` sampai `e_…` | dengan data contoh, seperti pengguna mengetuknya: layar selamat datang dan tiga langkah → Beranda (jam shift, unit belum RFU, pembaca menyala) → Laporan → lembar laporan (betulkan isian, ganti jenis) → hapus, Disaring, kembalikan, Salin → Asisten (tanya jawab, yang dipelajari, coba baca) → Pembaca (**Tes baca sungguhan**, Baca semua grup, **notifikasi dari aplikasi lain masuk sendiri**) → Ambil dari chat → pengingat → Lainnya (arsip, Status, izin, pengaturan, percakapan) → tema terang. Tiap layar difoto dan diperiksa satu per satu |
 
 ## 3. Uji mandiri di aplikasi (di HP)
 
-**Pengaturan → Diagnostik layanan.** Fitur ini memposting notifikasi bergaya WhatsApp dari MessageVault sendiri
+**Lainnya → Diagnostik.** Fitur ini memposting notifikasi bergaya WhatsApp dari MessageVault sendiri
 (tag `mv-selftest`). Notifikasi itu lalu ditangkap oleh **`NotificationListenerService` yang sebenarnya**
 dan diproses lewat jalur yang sama dengan notifikasi WhatsApp. Hasilnya disimpan sebagai sumber "Simulasi" yang
 terpisah dari arsip asli dan bisa dihapus dengan **Hapus data simulasi**.
@@ -105,7 +106,7 @@ terpisah dari arsip asli dan bisa dihapus dengan **Hapus data simulasi**.
 | Pesan ditarik pengirim | pesan yang sudah tersimpan berstatus *Ditarik pengirim* setelah notifikasi berganti tanda penghapusan |
 | Notifikasi tanpa isi | dicatat "isi tidak tersedia" tanpa mengarang isi |
 | Pesan foto | "📷 Foto" tercatat sebagai jenis Foto (file media tidak tersedia) |
-| Penyaring laporan BD (1.3.0) | grup simulasi dipilih sementara: laporan BD, RFU, dan greasing masuk ke tabnya; "DT 911 perdana RNI" dan "siap pak" disaring AI; pesan di grup simulasi yang **tidak** dipilih tidak masuk; grup simulasi dilepas lagi di akhir |
+| Penyaring laporan BD (1.3.0) | grup simulasi dipilih sementara: laporan BD, RFU, dan greasing masuk; "DT 911 perdana RNI" dan "siap pak" disaring AI; pesan di grup simulasi yang **tidak** dipilih tidak masuk; grup simulasi dilepas lagi di akhir |
 | *Uji pesan masuk saat layar mati* | notifikasi dijadwalkan WorkManager ±20 detik kemudian. Setelah layar dikunci, *Periksa hasil* menemukannya tersimpan |
 
 ### Uji pembaruan APK rilis (otomatis, di emulator)
@@ -113,15 +114,16 @@ terpisah dari arsip asli dan bisa dihapus dengan **Hapus data simulasi**.
 Tes instrumentasi memakai APK debug. Workflow *Uji APK rilis* memakai **APK yang sama dengan yang dipasang pengguna** (diperkecil R8,
 ditandatangani) di Android 14 dan Android 16, tanpa kode uji di dalamnya: skripnya mengetuk layar seperti pemilik HP.
 
-1. v1.2.0 dipasang, contoh Ekspor chat berisi 11 pesan fiktif diimpor, dan grupnya dipilih.
-2. APK baru dipasang di atasnya: tanda tangan sama, nomor versi naik, tidak ada crash, arsip dan pengaturan tetap ada.
-3. Isi tiap tab Laporan BD dan Disaring, Hapus → Urungkan, serta **Salin semua** yang ditempel lagi untuk dibandingkan dengan teks aslinya.
-4. Coba AI, lalu Diagnostik → uji mandiri 7 skenario dengan akses notifikasi sungguhan.
-5. Aplikasi dihapus, versi baru dipasang dari awal: layar selamat datang, impor dulu, baru pilih grup.
-
-Uji ini menemukan empat hal yang sudah diperbaiki sebelum rilis: riwayat yang diimpor sebelum grupnya dipilih tidak ikut dipilah,
-pengingat membuka halaman pengaturan yang terakhir dibuka, pengingat diabaikan pada sesi pertama setelah pemasangan, dan menu Dashboard
-yang kembali ke Laporan BD setelah pengingat diketuk (cacat yang sempat muncul di perbaikan sebelumnya).
+1. v1.3.0 dipasang, contoh Ekspor chat berisi 11 pesan fiktif diimpor, dan grupnya dipilih.
+2. APK baru dipasang di atasnya: tanda tangan sama, nomor versi naik, tidak ada crash, laporan dan pengaturan tetap ada, dan Beranda menulis bahwa
+   izin pembacanya belum menyala.
+3. Isi tiap saringan di Laporan dan Disaring, lembar laporan, Hapus → Urungkan, tanya asisten, serta **Salin** yang ditempel lagi untuk dibandingkan dengan
+   teks aslinya.
+4. MessageVault di latar belakang dan **layar dimatikan**, lalu aplikasi pengirim tiruan (paket `com.whatsapp`, hanya di emulator) mengirim notifikasi grup: laporannya
+   harus masuk sendiri, dan info RNI tidak.
+5. Di Android 15 dengan asisten notifikasi menyala, laporan format greasing dikirim: bila isinya disembunyikan Android, Beranda dan *Tes baca* harus mengatakannya.
+6. Diagnostik → uji mandiri 7 skenario.
+7. Aplikasi dihapus, versi baru dipasang dari awal: tiga langkah, lalu Ekspor chat dibagikan dan masuk lewat satu tombol.
 
 Jika ada yang gagal, lihat kartu **Kesehatan layanan pengarsipan** di halaman yang sama. Isinya: izin, status
 terhubung, waktu notifikasi/tangkapan terakhir, jumlah notifikasi dilihat/disimpan/duplikat/dilewati,
@@ -143,8 +145,8 @@ dan ada **orang/HP kedua** (pengirim). Gunakan chat yang **tidak dibisukan**.
 | 7 | Notifikasi grup berisi beberapa pesan | Di grup, 2–3 anggota mengirim beberapa pesan beruntun saat notifikasi belum dibuka. | Semua pesan tersimpan sekali, dengan pengirim masing-masing, dalam satu percakapan grup | Unit: `grupDenganBeberapaPesan_…`, `grupTerdeteksi…`; Mandiri: *Grup* | ☐ |
 | 8 | Impor TXT Export Chat | WhatsApp → chat → ⋮ → Lainnya → **Ekspor chat** → *Tanpa media* → bagikan ke **MessageVault** (atau simpan file lalu MessageVault → Impor). Periksa pratinjau, pilih nama Anda, impor. Ulangi impor file yang sama. | Jumlah pesan sesuai, urutan & multi-baris benar, lampiran bertanda tidak tersedia. Impor ulang = **0 pesan baru** | Unit: 10 test parser; Instr.: `imporUlangFileSamaTidakMenambahDuplikat` | ☐ |
 | 9 | Ekspor & impor backup MessageVault | Ganti tema ke Terang, lalu Backup & Restore → Ekspor (password ≥ 8 karakter) → simpan. Ubah tema ke Gelap, hapus seluruh arsip → **Ganti seluruh arsip** dengan file tadi. Coba juga password salah. | Arsip kembali utuh (jumlah sama) dan tema kembali Terang. PIN tidak ikut berubah. Password salah ditolak tanpa merusak arsip | Unit: `BackupCryptoTest` (5), `PortableSettingsTest` (4); Instr.: `backupLaluRestoreKeDatabaseBaru`, `restoreGantiMembawaPengaturanPortabel` | ☐ |
-| 10 | Aplikasi dibuka setelah HP restart | Catat jumlah pesan di Dashboard → restart HP → **jangan buka** MessageVault → pengirim mengirim pesan → buka MessageVault. | Jumlah lama utuh + pesan baru tersimpan. Diagnostik: layanan terhubung. Kunci PIN (jika aktif) diminta | — (hanya bisa di perangkat) | ☐ |
-| 11 | Izin Notification Access dinonaktifkan | Matikan izin → pengirim mengirim pesan → buka MessageVault → aktifkan lagi → kirim pesan lagi. | Saat nonaktif: Dashboard/Diagnostik menampilkan peringatan izin dan pesan **tidak** tersimpan. Arsip lama tetap ada. Setelah aktif: pesan baru tersimpan lagi | — (hanya bisa di perangkat) | ☐ |
+| 10 | Aplikasi dibuka setelah HP restart | Catat jumlah pesan di Lainnya → restart HP → **jangan buka** MessageVault → pengirim mengirim pesan → buka MessageVault. | Jumlah lama utuh + pesan baru tersimpan. Diagnostik: layanan terhubung. Kunci PIN (jika aktif) diminta | — (hanya bisa di perangkat) | ☐ |
+| 11 | Izin Notification Access dinonaktifkan | Matikan izin → pengirim mengirim pesan → buka MessageVault → aktifkan lagi → kirim pesan lagi. | Saat nonaktif: Beranda/Diagnostik menampilkan peringatan izin dan pesan **tidak** tersimpan. Arsip lama tetap ada. Setelah aktif: pesan baru tersimpan lagi | — (hanya bisa di perangkat) | ☐ |
 | 12 | Database tidak kehilangan pesan | Setelah semua skenario: catat total pesan → paksa tutup aplikasi → buka lagi → restart HP → buka lagi. Pasang ulang APK versi sama (update) → buka lagi. | Total pesan identik di setiap langkah. Tidak ada pesan dobel | Instr.: `pesanNotifikasiTersimpanDanTidakDobel`; desain: indeks unik `dedup_hash`, tanpa *destructive migration*, salinan DB otomatis sebelum upgrade skema | ☐ |
 
 ### Skenario 13–26: Story Analytics & Media Manager (versi 1.1.0)
@@ -169,27 +171,27 @@ biasa & foto **sekali lihat**, dan versi Android 11+ untuk foto profil penonton.
 | 25 | Cadangan media | Media → Cadangan → pilih folder (mis. Documents) → Cadangkan sekarang; ulangi | File tersalin ke `MessageVault Media/...`; percobaan kedua tidak menggandakan file | ☐ |
 | 26 | Backup, hapus, restore | Backup `.mvbak` → Hapus seluruh arsip → Restore (ganti) | Data Status & penonton kembali; izin folder perlu dipilih ulang (sengaja) | ☐ |
 
-## 6. Lembar uji manual Penyaring BD (grup WhatsApp sungguhan)
+## 6. Lembar uji manual laporan & asisten (grup WhatsApp sungguhan)
 
 Siapkan satu grup uji (atau grup laporan yang sebenarnya) yang **tidak dibisukan**, lalu pilih grup itu di
-Laporan BD → ikon pengaturan. Kirim pesan dari HP lain.
+**Lainnya → Pembaca**. Jalankan **Tes baca** dulu. Kirim pesan dari HP lain.
 
 | No | Skenario | Langkah | Hasil yang diharapkan | Hasil |
 |---|---|---|---|---|
 | B1 | Laporan teks | Kirim "DT 901 BD rem blong jam 08.15" | Masuk *Belum disalin*, DT-901 · BD, mulai 08.15, alasan tertulis | ☐ |
-| B2 | Bukan laporan | Kirim "siap pak", "@Dedi tolong cek DT 901", "DT 901 sudah ready?", "DT 901 perdana RNI", "Info muatan 901" | Tidak di Kotak; tampil di *Disaring* pada jenis yang sesuai, dengan alasannya | ☐ |
+| B2 | Bukan laporan | Kirim "siap pak", "@Dedi tolong cek DT 901", "DT 901 sudah ready?", "DT 901 perdana RNI", "Info muatan 901" | Tidak di Laporan; tampil di *Disaring* pada jenis yang sesuai, dengan alasannya | ☐ |
 | B3 | Perlu cek | Kirim "Unit sudah ready ya pak" | Di *Perlu cek*, "unit tidak tertulis", saran unit dari laporan terakhir pengirim yang sama | ☐ |
-| B4 | Grup lain & pribadi | Kirim laporan yang sama di grup yang **tidak** dipilih dan lewat chat pribadi | Tidak pernah muncul di Kotak maupun Disaring | ☐ |
+| B4 | Grup lain & pribadi | Kirim laporan yang sama di grup yang **tidak** dipilih dan lewat chat pribadi | Tidak pernah muncul di Laporan maupun Disaring | ☐ |
 | B5 | Salin & tempel | Salin semua → tempel di alat Base Control | Format `[JJ.MM, H/B/TTTT] Nama: teks`; alat membaca semua laporan; kartu pindah ke *Sudah disalin* | ☐ |
 | B6 | Format aplikasi | Kirim pesan format 6.2/6.3/6.4 dari aplikasi laporan BD | Laporan dengan unit, status, jam mulai/selesai sesuai | ☐ |
 | B7 | Foto + rincian | Kirim foto dengan keterangan 6.5, lalu teks 6.4 | Satu laporan; yang disalin hanya teks lengkap | ☐ |
 | B8 | Edit & tarik | Edit laporan; tarik laporan lain (hapus untuk semua orang) saat notifikasinya masih tampil | Versi terbaru + "Diedit"; yang ditarik masuk *Perlu cek* dengan "Ditarik pengirim" | ☐ |
-| B9 | Cek kelengkapan | Bisukan grup sebentar, kirim laporan, lalu Ekspor chat (tanpa media) → MessageVault → Gabungkan ke grup itu | Ringkasan impor menunjukkan laporan baru; kartu bertanda "Dari impor" | ☐ |
-| B10 | Pengingat | Nyalakan pengingat, biarkan ada laporan belum disalin sampai 06.30/18.30 | Notifikasi berisi jumlah saja; ketuk → Kotak terbuka di balik kunci aplikasi | ☐ |
-| B11 | Tab otomatis | Kirim satu laporan BD, Continue ("menunggu part"), RFU, service, dan greasing | Masing-masing masuk ke tabnya sendiri tanpa ditanya | ☐ |
+| B9 | Ambil dari chat | Bisukan grup sebentar, kirim laporan, lalu Ekspor chat (tanpa media) → MessageVault → pilih grupnya → Masukkan | Ringkasannya menulis laporan baru; yang sudah ada tidak ganda | ☐ |
+| B10 | Pengingat | Nyalakan pengingat, biarkan ada laporan belum disalin sampai 06.30/18.30 | Notifikasi berisi jumlah saja; ketuk → halaman Laporan terbuka di balik kunci aplikasi | ☐ |
+| B11 | Terpilah otomatis | Kirim satu laporan BD, Continue ("menunggu part"), RFU, service, dan greasing | Masing-masing masuk ke saringannya sendiri tanpa ditanya | ☐ |
 | B12 | Hapus & belajar | Hapus satu laporan yang salah masuk → *Bukan laporan*; kirim pesan serupa dengan nomor unit lain | Pesan berikutnya langsung ke *Disaring* dengan alasan "mirip pesan yang pernah Anda hapus" | ☐ |
-| B13 | Laporannya salah | Hapus satu laporan → *Laporannya salah* → Urungkan | Laporan hilang lalu kembali; tidak ada pelajaran baru di pengaturan | ☐ |
-| B14 | Satu shift penuh | Biarkan satu shift, lalu bandingkan *Laporan BD* dan *Disaring* dengan isi grup | Catat laporan yang tersaring dan info yang masuk; kirim contohnya (samarkan nama & nomor) untuk melatih AI berikutnya | ☐ |
+| B13 | Laporannya salah | Hapus satu laporan → *Laporannya salah* → Urungkan | Laporan hilang lalu kembali; tidak ada pelajaran baru di Asisten | ☐ |
+| B14 | Satu shift penuh | Biarkan satu shift, lalu bandingkan *Laporan* dan *Disaring* dengan isi grup | Catat laporan yang tersaring dan info yang masuk; kirim contohnya (samarkan nama & nomor) untuk melatih AI berikutnya | ☐ |
 
 ### Catatan penting untuk skenario 4
 
