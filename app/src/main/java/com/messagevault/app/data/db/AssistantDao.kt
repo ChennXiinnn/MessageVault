@@ -107,6 +107,9 @@ interface AssistantDao {
     @Query("SELECT * FROM bd_daily WHERE day >= :from ORDER BY day ASC")
     fun observeDaily(from: String): Flow<List<BdDailyEntity>>
 
+    @Query("SELECT * FROM bd_daily ORDER BY day ASC")
+    suspend fun allDaily(): List<BdDailyEntity>
+
     @Query("DELETE FROM bd_daily WHERE day < :before")
     suspend fun trimDaily(before: String): Int
 

@@ -14,9 +14,15 @@ import com.messagevault.app.core.RevocationDetector
 import com.messagevault.app.core.SnapshotMessage
 import com.messagevault.app.core.WhatsAppExportParser
 import com.messagevault.app.data.db.AppDatabase
+import com.messagevault.app.data.db.BdDailyEntity
+import com.messagevault.app.data.db.BdFieldLessonEntity
+import com.messagevault.app.data.db.BdGroupEntity
+import com.messagevault.app.data.db.BdLessonEntity
 import com.messagevault.app.data.repo.ArchiveRepository
 import com.messagevault.app.data.repo.BackupRepository
+import com.messagevault.app.data.repo.BdRepository
 import com.messagevault.app.data.repo.ImportSources
+import com.messagevault.app.data.repo.KnowledgeStore
 import com.messagevault.app.data.repo.SettingsTableMirror
 import com.messagevault.app.data.settings.PortableSettings
 import com.messagevault.app.data.settings.SettingsRepository
@@ -166,6 +172,51 @@ class ArchiveInstrumentedTest {
             val again = backup2.restore(backup2.open(Uri.fromFile(file), "rahasia-123".toCharArray(), "uji"), replace = false) { _, _ -> }
             assertEquals(0, again.inserted)
             assertEquals(1, again.duplicates)
+        } finally {
+            db2.close()
+            file.delete()
+        }
+    }
+
+    /** Pelajaran asisten, grup yang dibaca, dan ketepatan harian ikut cadangan; mode gabung tidak menimpa yang sudah ada di HP. */
+    @Test
+    fun cadanganMembawaPelajaranAsisten() = runBlocking<Unit> {
+        val id = archive.importChat(
+            ArchiveRepository.ImportRequest(
+                parsed = WhatsAppExportParser.parse("20/12/26 13.24 - Budi: DT 901 BD rem blong", "Chat WhatsApp dengan Grup Uji.txt"), conversationTitle = "Grup Uji",
+                targetConversationId = null, selfName = null, includeSystemMessages = false, isGroup = true, fileName = "uji.txt", fileFormat = ImportSources.EXPORT_TXT, fileFingerprint = "uji"
+            ),
+            t0
+        ) { _, _ -> }.conversationId
+        fun lesson(text: String, report: Boolean) = BdLessonEntity(
+            textHash = BdRepository.textHash(crypto, text), isReport = report, textEncrypted = crypto.encrypt(text, CryptoManager.Field.BD_LESSON), createdAt = t0
+        )
+        db.bdDao().putGroup(BdGroupEntity(id, t0))
+        db.bdDao().putLesson(lesson("info muatan 901", false))
+        db.bdDao().putLesson(lesson("dt 902 ngadat", true))
+        db.assistantDao().putFieldLesson(
+            BdFieldLessonEntity(
+                textHash = KnowledgeStore.textHash(crypto, "rotary mati\u0001\u0001DT"), part = "BK_MAJOR", valueEncrypted = crypto.encrypt("ELECTRICAL SYSTEM", CryptoManager.Field.BD_LESSON),
+                textEncrypted = crypto.encrypt("rotary mati\u0001\u0001DT", CryptoManager.Field.BD_LESSON), createdAt = t0
+            )
+        )
+        db.assistantDao().putDaily(listOf(BdDailyEntity("2026-12-20", 30, 9, 8, 7)))
+
+        val file = File(context.cacheDir, "uji-pelajaran.mvbak").apply { delete() }
+        val settings = SettingsRepository(context)
+        BackupRepository(context, db, crypto, archive, settings, SettingsTableMirror(db)).export(Uri.fromFile(file), "rahasia-123".toCharArray(), "uji")
+        val db2 = Room.inMemoryDatabaseBuilder(context, AppDatabase::class.java).allowMainThreadQueries().build()
+        try {
+            // HP tujuan sudah pernah menjawab salah satunya dengan cara lain: jawaban di HP itu yang dipertahankan.
+            db2.bdDao().putLesson(lesson("info muatan 901", true))
+            var learned = 0
+            val backup2 = BackupRepository(context, db2, crypto, ArchiveRepository(db2, crypto), settings, SettingsTableMirror(db2)) { learned++ }
+            backup2.restore(backup2.open(Uri.fromFile(file), "rahasia-123".toCharArray(), "uji"), replace = false) { _, _ -> }
+            assertEquals(1, learned)
+            assertEquals(1, db2.bdDao().allGroups().size)
+            assertEquals(mapOf("info muatan 901" to true, "dt 902 ngadat" to true), db2.bdDao().lessons().associate { crypto.decryptOrNull(it.textEncrypted, CryptoManager.Field.BD_LESSON) to it.isReport })
+            assertEquals("ELECTRICAL SYSTEM", crypto.decryptOrNull(db2.assistantDao().fieldLessons().single().valueEncrypted, CryptoManager.Field.BD_LESSON))
+            assertEquals(7, db2.assistantDao().allDaily().single().right)
         } finally {
             db2.close()
             file.delete()

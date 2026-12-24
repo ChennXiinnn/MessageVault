@@ -138,7 +138,15 @@ class AppContainer(val app: MessageVaultApp) {
     }
     val importer: ChatImportManager by lazy { ChatImportManager(app, archive, crypto) }
     val settingsMirror: SettingsTableMirror by lazy { SettingsTableMirror(database) }
-    val backup: BackupRepository by lazy { BackupRepository(app, database, crypto, archive, settings, settingsMirror) }
+    val backup: BackupRepository by lazy {
+        BackupRepository(app, database, crypto, archive, settings, settingsMirror) {
+            appScope.launch {
+                bd.reloadLessons()
+                runCatching { assistant.learn(force = true) }
+                knowledge.retrain()
+            }
+        }
+    }
     val selfTest: SelfTestRunner by lazy { SelfTestRunner(app, archive, settings, bd) }
 
     val appLock = AppLockManager(settings, appScope) { archive.clearSearchCache() }

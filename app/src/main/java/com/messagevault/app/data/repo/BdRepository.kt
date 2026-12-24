@@ -1293,7 +1293,12 @@ class BdRepository(
 
     private fun senderKeyOf(sender: String): String = crypto.fingerprint("bd-sender|" + TextTools.normalizeKey(sender))
 
-    private fun textHashOf(text: String?): String = crypto.fingerprint("bd-text|" + BdFilter.matchKey(text))
+    private fun textHashOf(text: String?): String = textHash(crypto, text)
+
+    /** Dipanggil sesudah cadangan dipulihkan: pelajaran di memori dibaca ulang dari database. */
+    fun reloadLessons() {
+        lessonCache = null
+    }
 
     private fun shapeHashOf(shape: String): String = crypto.fingerprint("bd-shape|$shape")
 
@@ -1320,6 +1325,9 @@ class BdRepository(
     }
 
     companion object {
+        /** Pengenal "pesan yang sama" (huruf dan angkanya saja), dipakai juga saat memulihkan cadangan. */
+        internal fun textHash(crypto: CryptoManager, text: String?): String = crypto.fingerprint("bd-text|" + BdFilter.matchKey(text))
+
         const val DAY_MS = 86_400_000L
         const val BACKFILL_MS = DAY_MS
         const val IMPORT_WINDOW_MS = 2 * DAY_MS

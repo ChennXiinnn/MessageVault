@@ -17,6 +17,10 @@ import com.messagevault.app.data.db.AppDatabase
 import com.messagevault.app.data.db.AppSettingEntity
 import com.messagevault.app.data.db.ArchivedMessageEntity
 import com.messagevault.app.data.db.BackupHistoryEntity
+import com.messagevault.app.data.db.BdDailyEntity
+import com.messagevault.app.data.db.BdFieldLessonEntity
+import com.messagevault.app.data.db.BdGroupEntity
+import com.messagevault.app.data.db.BdLessonEntity
 import com.messagevault.app.data.db.ContactEntity
 import com.messagevault.app.data.db.ConversationEntity
 import com.messagevault.app.data.db.ImportedChatEntity
@@ -50,7 +54,9 @@ class BackupRepository(
     private val crypto: CryptoManager,
     private val archive: ArchiveRepository,
     private val settings: SettingsRepository,
-    private val settingsMirror: SettingsTableMirror
+    private val settingsMirror: SettingsTableMirror,
+    /** Dipanggil sesudah pelajaran asisten dipulihkan, supaya kemampuannya dilatih ulang. */
+    private val onLearningRestored: () -> Unit = {}
 ) {
     private val appContext = context.applicationContext
     private val history = db.backupHistoryDao()
@@ -291,9 +297,43 @@ class BackupRepository(
                 w.endObject()
             }
             w.endArray()
+            writeLearning(w)
             w.endObject()
         }
         return bytes.toByteArray() to Triple(conversations.size, written, skipped)
+    }
+
+    /**
+     * Yang diajarkan ke asisten dan grup yang dibaca (sejak 2.1.0), supaya tidak mulai dari nol di HP baru. Laporan yang sudah disaring dan
+     * pengetahuan Base Control tidak ikut: laporannya bisa disaring ulang dari pesannya, dan berkas pengetahuannya dimasukkan sendiri.
+     */
+    private suspend fun writeLearning(w: JsonWriter) {
+        w.name("bd_groups").beginArray()
+        for (g in db.bdDao().allGroups()) {
+            w.beginObject().name("conversation_id").value(g.conversationId).name("excluded").value(g.excluded).name("added_at").value(g.addedAt).endObject()
+        }
+        w.endArray()
+        w.name("bd_lessons").beginArray()
+        for (l in db.bdDao().lessons()) {
+            val text = crypto.decryptOrNull(l.textEncrypted, Field.BD_LESSON) ?: continue
+            w.beginObject().name("text").value(text).name("is_report").value(l.isReport)
+            w.nullableString("intent", l.intent)
+            w.name("created_at").value(l.createdAt).endObject()
+        }
+        w.endArray()
+        w.name("bd_field_lessons").beginArray()
+        for (l in db.assistantDao().fieldLessons()) {
+            val text = crypto.decryptOrNull(l.textEncrypted, Field.BD_LESSON) ?: continue
+            val value = crypto.decryptOrNull(l.valueEncrypted, Field.BD_LESSON) ?: continue
+            w.beginObject().name("part").value(l.part).name("text").value(text).name("value").value(value).name("created_at").value(l.createdAt).endObject()
+        }
+        w.endArray()
+        w.name("bd_daily").beginArray()
+        for (d in db.assistantDao().allDaily()) {
+            w.beginObject().name("day").value(d.day).name("read").value(d.read.toLong()).name("reports").value(d.reports.toLong())
+                .name("checked").value(d.checked.toLong()).name("right").value(d.right.toLong()).endObject()
+        }
+        w.endArray()
     }
 
     // =====================================================================
@@ -383,6 +423,7 @@ class BackupRepository(
                 )
             )
             archive.clearSearchCache()
+            onLearningRestored()
             result
         } catch (e: Exception) {
             history.insert(
@@ -627,6 +668,56 @@ class BackupRepository(
                                 )
                             )
                         }
+                    }
+
+                    // Pelajaran asisten. Mode ganti: yang ada di HP diganti; mode gabung: yang sudah ada di HP dipertahankan.
+                    "bd_groups" -> r.forEachObject { o ->
+                        val id = conversationMap[o.long("conversation_id") ?: -1L]?.first ?: return@forEachObject
+                        if (replace || db.bdDao().group(id) == null) {
+                            db.bdDao().putGroup(BdGroupEntity(id, o.long("added_at") ?: System.currentTimeMillis(), o.bool("excluded")))
+                        }
+                    }
+
+                    "bd_lessons" -> {
+                        if (replace) db.bdDao().deleteAllLessons()
+                        val known = db.bdDao().lessons().map { it.textHash }.toSet()
+                        r.forEachObject { o ->
+                            val text = o.str("text") ?: return@forEachObject
+                            val hash = BdRepository.textHash(crypto, text)
+                            if (hash !in known) db.bdDao().putLesson(
+                                BdLessonEntity(
+                                    textHash = hash, isReport = o.bool("is_report"), textEncrypted = crypto.encrypt(text, Field.BD_LESSON),
+                                    createdAt = o.long("created_at") ?: System.currentTimeMillis(), intent = o.str("intent")
+                                )
+                            )
+                        }
+                    }
+
+                    "bd_field_lessons" -> {
+                        if (replace) db.assistantDao().deleteAllFieldLessons()
+                        val known = db.assistantDao().fieldLessons().map { it.textHash to it.part }.toSet()
+                        r.forEachObject { o ->
+                            val part = o.str("part") ?: return@forEachObject
+                            val text = o.str("text") ?: return@forEachObject
+                            val value = o.str("value") ?: return@forEachObject
+                            val hash = if (part.startsWith(KnowledgeStore.PREFIX)) KnowledgeStore.textHash(crypto, text) else BdRepository.textHash(crypto, text)
+                            if (hash to part !in known) db.assistantDao().putFieldLesson(
+                                BdFieldLessonEntity(
+                                    textHash = hash, part = part, valueEncrypted = crypto.encrypt(value, Field.BD_LESSON), textEncrypted = crypto.encrypt(text, Field.BD_LESSON),
+                                    createdAt = o.long("created_at") ?: System.currentTimeMillis()
+                                )
+                            )
+                        }
+                    }
+
+                    "bd_daily" -> {
+                        val known = if (replace) emptySet() else db.assistantDao().allDaily().map { it.day }.toSet()
+                        val rows = ArrayList<BdDailyEntity>()
+                        r.forEachObject { o ->
+                            val day = o.str("day")?.takeIf { it !in known } ?: return@forEachObject
+                            rows += BdDailyEntity(day, o.int("read") ?: 0, o.int("reports") ?: 0, o.int("checked") ?: 0, o.int("right") ?: 0)
+                        }
+                        db.assistantDao().putDaily(rows)
                     }
 
                     else -> r.skipValue()

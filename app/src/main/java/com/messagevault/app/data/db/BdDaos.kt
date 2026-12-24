@@ -44,6 +44,9 @@ interface BdDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun putGroup(entity: BdGroupEntity)
 
+    @Query("SELECT * FROM bd_groups")
+    suspend fun allGroups(): List<BdGroupEntity>
+
     /** Baris pilihan grup ini: null = belum pernah dipilih; excluded = dilepas pengguna. */
     @Query("SELECT * FROM bd_groups WHERE conversation_id = :conversationId")
     suspend fun group(conversationId: Long): BdGroupEntity?

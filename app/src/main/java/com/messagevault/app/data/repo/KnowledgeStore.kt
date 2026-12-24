@@ -157,7 +157,7 @@ class KnowledgeStore(private val context: Context, private val db: AppDatabase, 
     private suspend fun keep(part: String, text: String, value: String, now: Long) = withContext(Dispatchers.IO) {
         db.assistantDao().putFieldLesson(
             BdFieldLessonEntity(
-                textHash = crypto.fingerprint("bk|$text"), part = part, valueEncrypted = crypto.encrypt(value, Field.BD_LESSON),
+                textHash = textHash(crypto, text), part = part, valueEncrypted = crypto.encrypt(value, Field.BD_LESSON),
                 textEncrypted = crypto.encrypt(text, Field.BD_LESSON), createdAt = now
             )
         )
@@ -187,6 +187,8 @@ class KnowledgeStore(private val context: Context, private val db: AppDatabase, 
         const val NAME = "BK_NAMA"
         const val SEPARATOR = "\u0001"
         private const val MAX_BYTES = 8 * 1024 * 1024
+
+        internal fun textHash(crypto: CryptoManager, text: String): String = crypto.fingerprint("bk|$text")
 
         fun partOf(name: String): BkPart? = if (!name.startsWith(PREFIX)) null else BkPart.entries.firstOrNull { it.name == name.removePrefix(PREFIX) }
 

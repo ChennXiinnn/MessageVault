@@ -158,7 +158,8 @@ Dijadwalkan dengan WorkManager, jadi bisa terlambat beberapa menit saat HP hemat
 - Halaman Laporan ikut terkunci oleh kunci aplikasi, dan ikut terlindungi *Blokir screenshot* bila setelan itu aktif (bawaan aktif).
 - Yang disaring disimpan 3 hari, laporan yang sudah disalin 14 hari (bisa 7/14/30), laporan yang belum pernah disalin 30 hari.
 - Mematikan grup menghapus laporan dari grup itu (arsip pesannya tetap ada). *Hapus seluruh arsip* juga menghapus pelajaran AI.
-- Pilihan grup, laporan, dan pelajaran asisten **belum ikut file cadangan** `.mvbak`.
+- Sejak 2.1.0 pilihan grup, pelajaran asisten, dan ketepatan hariannya ikut file cadangan `.mvbak`. Laporan yang sudah disaring dan berkas pengetahuan
+  Base Control tidak ikut.
 - Setelah aplikasi diperbarui dengan AI yang lebih baru, laporan 3 hari terakhir yang belum diputuskan dan belum disalin dinilai ulang sekali.
 
 ## Tentang AI-nya
