@@ -1,7 +1,11 @@
 package com.messagevault.app
 
+import android.Manifest
+import android.app.Notification
+import android.app.NotificationManager
 import android.content.Context
 import android.net.Uri
+import android.os.Build
 import androidx.room.Room
 import androidx.room.testing.MigrationTestHelper
 import androidx.test.core.app.ApplicationProvider
@@ -27,8 +31,10 @@ import com.messagevault.app.data.repo.BdRepository
 import com.messagevault.app.data.repo.ChatImportManager
 import com.messagevault.app.data.repo.ImportSources
 import com.messagevault.app.data.repo.ReportIntake
+import com.messagevault.app.data.settings.DiagnosticsRepository
 import com.messagevault.app.data.settings.SettingsRepository
 import com.messagevault.app.security.CryptoManager
+import com.messagevault.app.service.ReportAlerts
 import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -162,6 +168,113 @@ class BdInstrumentedTest {
         assertNull(intake.fromExport(Uri.fromFile(diganti)).group)
         asing.delete()
         diganti.delete()
+    }
+
+    // ------------------------------------------------------------------ baca langsung
+
+    /** Grup bisa dipilih sebelum notifikasi pertamanya masuk: lewat namanya, atau karena chatnya pernah diambil. */
+    @Test
+    fun grupYangDipilihLebihDuluDibacaBegituNotifikasinyaMasuk() = runBlocking<Unit> {
+        val now = System.currentTimeMillis()
+        val dikabarkan = ArrayList<Long>()
+        bd.onNewReports = { dikabarkan += it }
+
+        // Lewat nama. Huruf besar dan spasinya tidak harus sama persis.
+        assertFalse(bd.addGroupByName(" grup produksi  uji ", now - 600_000))
+        assertTrue(bd.observeReaderGroups(now).first().single().let { it.selected && it.waiting })
+        val produksiId = kirim(produksi, "Tono", "DT 901 BD rem blong", now - 500_000).conversationId
+        kirim(lain, "Sari", "DT 904 BD ban bocor", now - 490_000)
+        assertEquals(listOf("DT 901 BD rem blong"), box().map { it.text })
+        assertEquals(1, dikabarkan.size)
+        val baris = bd.observeReaderGroups(now).first().filter { it.title == "Grup Produksi Uji" }.single()
+        assertTrue(baris.selected && !baris.waiting && baris.conversationId == produksiId && baris.senders == 1)
+        assertEquals(1, baris.twins.size)
+
+        // Lewat Ekspor chat: yang diambil tidak dikabarkan, pesan berikutnya dibaca langsung dari notifikasinya.
+        val intake = ReportIntake(db, archive, ChatImportManager(context, archive, crypto), bd, crypto)
+        val stamp = SimpleDateFormat("dd/MM/yy HH.mm", Locale.ROOT).format(Date(now - 400_000))
+        val file = File(context.cacheDir, "Chat WhatsApp dengan Grup Maintenance Uji.txt").apply { writeText("$stamp - Rudi Uji: DT 905 BD ban bocor") }
+        val draft = intake.fromExport(Uri.fromFile(file))
+        val diambil = intake.accept(draft, draft.group, draft.title, 86_400_000L, now)
+        file.delete()
+        assertEquals(1, diambil.reports)
+        assertEquals(1, dikabarkan.size)
+        val maintenanceId = kirim(maintenance, "Wawan", "DT 903 BD lampu mati", now).conversationId
+        assertTrue(maintenanceId != diambil.conversationId && bd.isGroupSelected(maintenanceId))
+        assertEquals(2, dikabarkan.size)
+
+        // Grup yang dilepas tetap dilepas, walaupun namanya sama dengan yang pernah dipilih.
+        val grup = bd.observeReaderGroups(now).first().single { it.conversationId == maintenanceId }
+        assertEquals(listOf(diambil.conversationId), grup.twins)
+        (grup.twins + grup.conversationId).forEach { bd.setGroupSelected(it, false, now) }
+        kirim(maintenance, "Wawan", "DT 906 BD kopling slip", now + 1_000)
+        assertEquals(2, dikabarkan.size)
+        assertEquals(listOf("DT 901 BD rem blong"), box().map { it.text })
+    }
+
+    /** Pemasangan lama: chatnya pernah diambil, tetapi notifikasi grup yang sama tercatat sebagai grup lain yang belum dipilih. */
+    @Test
+    fun grupLamaDisambungkanDenganNotifikasinya() = runBlocking<Unit> {
+        val now = System.currentTimeMillis()
+        kirim(lain, "Sari", "DT 904 BD ban bocor", now - 60_000)
+        kirim(pribadi, "Budi Uji", "DT 907 BD rem blong", now - 50_000)
+        val intake = ReportIntake(db, archive, ChatImportManager(context, archive, crypto), bd, crypto)
+        val stamp = SimpleDateFormat("dd/MM/yy HH.mm", Locale.ROOT).format(Date(now - 120_000))
+        val file = File(context.cacheDir, "Chat WhatsApp dengan Grup Lain Uji.txt").apply { writeText("$stamp - Rudi Uji: DT 905 BD rem blong") }
+        intake.accept(intake.fromExport(Uri.fromFile(file)), null, "Grup Lain Uji", 86_400_000L, now)
+        file.delete()
+        assertEquals(listOf("DT 905 BD rem blong"), box().map { it.text })
+        assertEquals(1, bd.linkChosenGroups(now))
+        assertEquals(setOf("DT 905 BD rem blong", "DT 904 BD ban bocor"), box().map { it.text }.toSet())
+        assertEquals("sudah tersambung, jadi tidak diulang", 0, bd.linkChosenGroups(now))
+    }
+
+    private fun kabar(): Notification? = context.getSystemService(NotificationManager::class.java).activeNotifications.firstOrNull { it.id == ReportAlerts.NOTIFICATION_ID }?.notification
+    private fun judul(): String? = kabar()?.extras?.getCharSequence(Notification.EXTRA_TITLE)?.toString()
+
+    private fun tungguJudul(expected: String?) {
+        val until = System.currentTimeMillis() + 10_000
+        while (judul() != expected && System.currentTimeMillis() < until) Thread.sleep(50)
+        assertEquals(expected, judul())
+    }
+
+    @Test
+    fun kabarLaporanBaruBisaDisalinDanDibatalkan() = runBlocking<Unit> {
+        if (Build.VERSION.SDK_INT >= 33) InstrumentationRegistry.getInstrumentation().uiAutomation.grantRuntimePermission(context.packageName, Manifest.permission.POST_NOTIFICATIONS)
+        val now = System.currentTimeMillis()
+        val alerts = ReportAlerts(context, SettingsRepository(context), bd, DiagnosticsRepository(context))
+        bd.onNewReports = { alerts.onNewReports(it) }
+        try {
+            bd.setGroupSelected(kirim(produksi, "Tono", "selamat pagi", now - 60_000).conversationId, true, now)
+            kirim(produksi, "Tono", "siap pak", now - 50_000)
+            kirim(produksi, "Tono", "DT 911 perdana RNI", now - 45_000)
+            assertNull("obrolan dan info tidak dikabarkan", judul())
+
+            kirim(produksi, "Tono", "DT 901 BD rem blong", now - 40_000)
+            tungguJudul("DT-901 BD")
+            assertEquals("Rem blong, dari Tono", kabar()!!.extras.getCharSequence(Notification.EXTRA_TEXT).toString())
+            assertEquals(listOf("Salin", "Buka"), kabar()!!.actions.map { it.title.toString() })
+            kirim(produksi, "Tono", "DT 905 RFU ganti relay retarder", now - 30_000)
+            tungguJudul("DT-905 RFU")
+            assertEquals("Salin 2 laporan", kabar()!!.actions.first().title.toString())
+
+            alerts.copyAll(now)
+            tungguJudul("2 laporan disalin")
+            assertTrue(box().all { it.copiedAt != null })
+            alerts.undoCopy(box().map { it.id }, now)
+            tungguJudul("DT-905 RFU")
+            assertTrue(box().none { it.copiedAt != null })
+
+            // Pesan yang baru terbaca padahal dikirim kemarin tetap masuk, tetapi tidak dikabarkan.
+            alerts.cancel()
+            tungguJudul(null)
+            kirim(produksi, "Tono", "DT 908 BD lampu mati", now - 20 * 3_600_000L)
+            Thread.sleep(500)
+            assertNull(judul())
+            assertEquals(3, box().size)
+        } finally {
+            alerts.cancel()
+        }
     }
 
     // ------------------------------------------------------------------ migrasi

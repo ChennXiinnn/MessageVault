@@ -209,9 +209,10 @@ jobs:
             echo
             echo "- versionCode: $MV_VERSION_CODE"
             echo "- Sertifikat SHA-256: \`$CERT\`"
-            echo "- Setelah dipasang: Beranda → **Siapkan pembaca, tiga langkah** (izin membaca notifikasi, grup laporan, Tes baca)."
+            echo "- Setelah dipasang: Beranda → **Siapkan pembaca, empat langkah** (izin membaca notifikasi, grup laporan, setelan Semua, Tes baca)."
             echo "  Jika sakelar izinnya abu-abu: Info aplikasi → ⋮ → *Izinkan setelan terbatas*."
             echo "- Laporan tidak masuk? **Lainnya → Pembaca** menulis penyebabnya, dan **Tes baca** memeriksanya di HP Anda."
+            echo "- Di WhatsApp, notifikasi tiap grup laporan harus **Semua**, bukan *Sorotan*, dan tidak dibisukan: buka grup → ketuk namanya → Notifikasi → Semua."
             echo "- Laporan yang sudah terlanjur dikirim: di WhatsApp buka grupnya → ⋮ → Lainnya → *Ekspor chat* → Tanpa media → MessageVault."
             echo "- **Salin** di halaman Laporan → tempel di alat Base Control (versi 23 Desember 2026 atau lebih baru)."
             echo "- Status, media, cadangan, dan pengaturan ada di menu **Lainnya**."

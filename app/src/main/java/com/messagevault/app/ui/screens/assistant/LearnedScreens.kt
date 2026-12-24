@@ -41,6 +41,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import com.messagevault.app.AppContainer
+import com.messagevault.app.core.WhatsAppCopyParser
 import com.messagevault.app.core.bd.BdBrain
 import com.messagevault.app.core.bd.BdOrigin
 import com.messagevault.app.core.bd.BdPart
@@ -67,6 +68,8 @@ import com.messagevault.app.ui.screens.bd.MessageEvents
 import com.messagevault.app.ui.screens.bd.asHeadline
 import com.messagevault.app.ui.screens.bd.kindLabel
 import com.messagevault.app.ui.theme.LocalPanel
+import java.time.ZoneId
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -76,6 +79,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 class LearnedViewModel(private val container: AppContainer) : ViewModel() {
     private val assistant = container.assistant
@@ -126,13 +130,17 @@ class LearnedViewModel(private val container: AppContainer) : ViewModel() {
 
     fun forget(field: FieldLessonView) = run {
         assistant.forgetField(field.id)
-        "Dilupakan. Berlaku penuh sesudah belajar berikutnya."
+        if (field.component) {
+            container.knowledge.retrain()
+            "Dilupakan."
+        } else "Dilupakan. Berlaku penuh sesudah belajar berikutnya."
     }
 
     fun revert() = run { if (assistant.revert()) "Kembali ke kemampuan sebelum belajar terakhir." else "Asisten masih memakai kemampuan bawaannya." }
 
     fun forgetAll() = run {
         assistant.forgetEverything()
+        container.knowledge.retrain()
         "Semua pelajaran dihapus. Asisten kembali ke kemampuan bawaannya."
     }
 }
@@ -181,7 +189,7 @@ fun LearnedScreen(navigator: Navigator) {
             item(key = "isian-judul") { SectionHeader("Isian yang dibetulkan · ${fields.size}") }
             if (fields.isEmpty()) note("isian-kosong", "Belum ada. Betulkan isian di lembar laporan, lalu asisten belajar mengenalinya di pesan lain.")
             items(if (allFields) fields else fields.take(PREVIEW), key = { "i-${it.id}" }) { f ->
-                Learned("${f.part.label}: ${f.value}", "dari “${f.text.replace('\n', ' ')}”") { vm.forget(f) }
+                Learned("${f.label}: ${f.value}", "dari “${f.text.replace('\n', ' ')}”") { vm.forget(f) }
             }
             more("isian-lagi", fields.size, allFields) { allFields = !allFields }
 
@@ -256,11 +264,28 @@ private fun Training(t: TrainingView) {
 // Coba baca pesan
 // =====================================================================
 
+/** Satu pesan yang dicoba; [title] = pengirim, jam, dan isinya, bila teksnya disalin dari WhatsApp. */
+data class TriedMessage(val title: String?, val result: BdResult, val sheets: List<BdSheet>)
+
 class TryReadViewModel(private val container: AppContainer) : ViewModel() {
-    val result = MutableStateFlow<Pair<BdResult, List<BdSheet>>?>(null)
+    val results = MutableStateFlow<List<TriedMessage>>(emptyList())
 
     suspend fun read(text: String) {
-        result.value = if (text.isBlank()) null else container.bd.tryRead(text)
+        val now = System.currentTimeMillis()
+        // Pesan yang disalin dari WhatsApp membawa jam dan nama pengirimnya. Itu bukan bagian dari laporannya, dan tiap pesan dibaca sendiri.
+        val copied = withContext(Dispatchers.Default) { WhatsAppCopyParser.parse(text, now, ZoneId.systemDefault()) }?.messages.orEmpty()
+            .filter { it.sender != WhatsAppCopyParser.UNKNOWN_SENDER }
+        results.value = when {
+            text.isBlank() -> emptyList()
+            copied.isEmpty() -> listOf(tried(null, text, now))
+            else -> copied.take(MAX_TRIED).map { tried("${it.sender}, ${Format.time(it.timestamp)}: ${it.body.lineSequence().first()}", it.body, it.timestamp) }
+        }
+    }
+
+    private suspend fun tried(title: String?, text: String, at: Long): TriedMessage = container.bd.tryRead(text, at).let { (result, sheets) -> TriedMessage(title, result, sheets) }
+
+    private companion object {
+        const val MAX_TRIED = 20
     }
 }
 
@@ -269,7 +294,7 @@ class TryReadViewModel(private val container: AppContainer) : ViewModel() {
 @Composable
 fun TryReadScreen(navigator: Navigator) {
     val vm = vaultViewModel { TryReadViewModel(it) }
-    val result by vm.result.collectAsStateWithLifecycle()
+    val results by vm.results.collectAsStateWithLifecycle()
     val panel = LocalPanel.current
     var text by rememberSaveable { mutableStateOf("") }
     LaunchedEffect(text) {
@@ -280,16 +305,19 @@ fun TryReadScreen(navigator: Navigator) {
         LazyColumn(Modifier.padding(padding), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 6.dp, bottom = 32.dp)) {
             item {
                 OutlinedTextField(
-                    value = text, onValueChange = { text = it }, placeholder = { Text("Ketik atau tempel satu pesan, misalnya DT 901 BD rem blong di km 12") },
-                    minLines = 3, shape = MaterialTheme.shapes.medium, modifier = Modifier.fillMaxWidth().testTag("coba_teks")
+                    value = text, onValueChange = { text = it }, placeholder = { Text("Ketik atau tempel pesan, misalnya DT 901 BD rem blong di km 12") },
+                    minLines = 3, maxLines = 8, shape = MaterialTheme.shapes.medium, modifier = Modifier.fillMaxWidth().testTag("coba_teks")
                 )
                 if (!BdBrain.available) Text("Model asisten tidak terbaca di HP ini; yang dipakai hanya aturan tertulisnya.", style = MaterialTheme.typography.bodySmall, color = panel.check.text, modifier = Modifier.padding(top = 8.dp))
                 Spacer(Modifier.height(14.dp))
             }
-            val (r, sheets) = result ?: return@LazyColumn
-            item {
-                PanelCard(Modifier.testTag("coba_hasil")) {
+            items(results) { (title, r, sheets) ->
+                PanelCard(Modifier.padding(bottom = 10.dp).testTag("coba_hasil")) {
                     Column(Modifier.padding(15.dp)) {
+                        if (title != null) Text(
+                            title, style = MaterialTheme.typography.bodySmall, color = panel.ink2, maxLines = 2, overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.padding(bottom = 6.dp)
+                        )
                         Text(
                             when (r.verdict) {
                                 BdVerdict.LAPORAN -> "Masuk ke Laporan"

@@ -1,6 +1,7 @@
 package com.messagevault.app.core.bd
 
 import java.time.LocalDate
+import java.time.LocalTime
 import java.util.Locale
 
 /** Isian laporan, urut seperti susunan laporan Base Control (format 6.4). */
@@ -122,6 +123,8 @@ object BdReader {
                 val raw = (old?.value ?: unit.raw).trim()
                 val same = raw.filter { it.isLetterOrDigit() }.equals(unit.code.filter { it.isLetterOrDigit() }, ignoreCase = true)
                 found[BdPart.UNIT] = BdEntry(BdPart.UNIT, unit.code, old?.origin ?: BdOrigin.POLA, range = old?.range, note = if (same) null else "ditulis \"$raw\"")
+                // Isian "START : 00.00" pada greasing yang selesai malam berarti belum diisi.
+                if (unit.start == null && found[BdPart.MULAI]?.value?.let(BdFilter::labelTime) == LocalTime.MIDNIGHT) found.remove(BdPart.MULAI)
                 unit.start?.let { found[BdPart.MULAI] = BdEntry(BdPart.MULAI, it, found[BdPart.MULAI]?.origin ?: BdOrigin.POLA, range = found[BdPart.MULAI]?.range) }
                 unit.finish?.let { found[BdPart.SELESAI] = BdEntry(BdPart.SELESAI, it, found[BdPart.SELESAI]?.origin ?: BdOrigin.POLA, range = found[BdPart.SELESAI]?.range) }
             }

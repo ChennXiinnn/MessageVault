@@ -19,6 +19,7 @@ data class BdDecisionRow(
 data class ReaderCountsRow(
     @ColumnInfo(name = "read_count") val read: Int,
     @ColumnInfo(name = "hidden_count") val hidden: Int,
+    @ColumnInfo(name = "read_since_hidden") val readSinceHidden: Int,
     @ColumnInfo(name = "last_read") val lastRead: Long?,
     @ColumnInfo(name = "last_hidden") val lastHidden: Long?
 )
@@ -31,8 +32,12 @@ data class ReaderGroupRow(
     @ColumnInfo(name = "selected") val selected: Boolean,
     @ColumnInfo(name = "read_count") val read: Int,
     @ColumnInfo(name = "hidden_count") val hidden: Int,
+    @ColumnInfo(name = "sender_count") val senders: Int,
     @ColumnInfo(name = "last_at") val lastAt: Long?
 )
+
+/** Seorang pengirim di satu grup. */
+data class GroupSenderRow(@ColumnInfo(name = "id") val id: Long, @ColumnInfo(name = "name") val nameEncrypted: ByteArray)
 
 /** Satu grup dan jumlah pengirim yang dikenali di dalamnya. */
 data class SenderGroupRow(@ColumnInfo(name = "id") val id: Long, @ColumnInfo(name = "senders") val senders: Int)
@@ -43,6 +48,7 @@ interface AssistantDao {
 
     @Query(
         """SELECT COALESCE(SUM(m.message_type != 'REDACTED'), 0) AS read_count, COALESCE(SUM(m.message_type = 'REDACTED'), 0) AS hidden_count,
+        COALESCE(SUM(m.message_type != 'REDACTED' AND m.captured_timestamp > COALESCE((SELECT MAX(x.captured_timestamp) FROM archived_messages x WHERE x.message_type = 'REDACTED'), 0)), 0) AS read_since_hidden,
         (SELECT MAX(r.captured_timestamp) FROM archived_messages r JOIN bd_groups rg ON rg.conversation_id = r.conversation_id AND rg.excluded = 0
             WHERE r.source_type = 'NOTIFICATION' AND r.message_type != 'REDACTED') AS last_read,
         (SELECT MAX(h.captured_timestamp) FROM archived_messages h WHERE h.message_type = 'REDACTED') AS last_hidden
@@ -52,6 +58,20 @@ interface AssistantDao {
     )
     fun observeReaderCounts(since: Long, except: String): Flow<ReaderCountsRow>
 
+    /** Siapa saja yang pesannya masuk lewat notifikasi, per percakapan. */
+    @Query(
+        """SELECT DISTINCT m.conversation_id AS id, k.display_name_encrypted AS name FROM archived_messages m JOIN contacts k ON k.id = m.contact_id
+        WHERE m.source_type = 'NOTIFICATION' AND m.captured_timestamp >= :since AND k.is_self = 0"""
+    )
+    suspend fun sendersSince(since: Long): List<GroupSenderRow>
+
+    /** Hasil saringan sejak [since]: id = 0, 1, atau 2 untuk laporan, perlu cek, dan bukan laporan. */
+    @Query(
+        """SELECT CASE verdict WHEN 'LAPORAN' THEN 0 WHEN 'CEK' THEN 1 ELSE 2 END AS id, COUNT(*) AS senders FROM bd_items
+        WHERE created_at >= :since GROUP BY 1"""
+    )
+    suspend fun verdictsSince(since: Long): List<SenderGroupRow>
+
     @Query("SELECT COUNT(*) FROM conversations WHERE is_group = 1 AND source_package != :except")
     fun observeKnownGroups(except: String): Flow<Int>
 
@@ -60,6 +80,7 @@ interface AssistantDao {
         EXISTS(SELECT 1 FROM bd_groups g WHERE g.conversation_id = c.id AND g.excluded = 0) AS selected,
         (SELECT COUNT(*) FROM archived_messages m WHERE m.conversation_id = c.id AND m.source_type = 'NOTIFICATION' AND m.captured_timestamp >= :since AND m.message_type != 'REDACTED') AS read_count,
         (SELECT COUNT(*) FROM archived_messages m WHERE m.conversation_id = c.id AND m.captured_timestamp >= :since AND m.message_type = 'REDACTED') AS hidden_count,
+        (SELECT COUNT(DISTINCT m.contact_id) FROM archived_messages m WHERE m.conversation_id = c.id AND m.source_type = 'NOTIFICATION' AND m.captured_timestamp >= :since AND m.is_outgoing = 0) AS sender_count,
         (SELECT MAX(m.original_timestamp) FROM archived_messages m WHERE m.conversation_id = c.id) AS last_at
         FROM conversations c WHERE c.is_group = 1 AND c.source_package != :except ORDER BY selected DESC, last_at DESC"""
     )
@@ -106,6 +127,9 @@ interface AssistantDao {
 
     @Query("SELECT * FROM bd_daily WHERE day >= :from ORDER BY day ASC")
     fun observeDaily(from: String): Flow<List<BdDailyEntity>>
+
+    @Query("SELECT * FROM bd_daily ORDER BY day ASC")
+    suspend fun allDaily(): List<BdDailyEntity>
 
     @Query("DELETE FROM bd_daily WHERE day < :before")
     suspend fun trimDaily(before: String): Int

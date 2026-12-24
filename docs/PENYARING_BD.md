@@ -14,11 +14,10 @@ belajar tiap malam: lihat [ASISTEN.md](ASISTEN.md).
 
 ## Cara memakai
 
-1. **Beranda → Siapkan pembaca, tiga langkah**: izin membaca notifikasi, pilih grup laporannya (atau **Baca semua grup**), lalu **Tes baca**.
-   Notifikasi grup laporannya **jangan dibisukan** di WhatsApp. Pesan 24 jam terakhir dari grup itu langsung ikut dipilah; bila riwayat
-   chatnya sudah pernah diimpor, 48 jam terakhir.
-2. Laporan masuk sendiri. **WhatsApp maupun MessageVault tidak perlu dibuka**, dan layar HP boleh mati. Beranda menunjukkan jam shift, jumlah tiap jenis, dan
-   unit yang belum RFU; halaman **Laporan** menyaringnya: Semua · BD · Continue · RFU · Service · Greasing · Running · Perlu cek · Disaring.
+1. **Beranda → Siapkan pembaca, empat langkah**: izin membaca notifikasi, pilih grup laporannya (atau **Baca semua grup**), setel notifikasi grupnya di
+   WhatsApp ke **Semua**, lalu **Tes baca**. Pesan 24 jam terakhir dari grup itu langsung ikut dipilah; bila riwayat chatnya sudah pernah diimpor, 48 jam terakhir.
+2. Laporan masuk sendiri **saat itu juga**, tanpa Ekspor chat. **WhatsApp, grupnya, maupun MessageVault tidak perlu dibuka**, dan layar HP boleh mati. HP mengabari
+   tiap laporan baru (lihat di bawah). Beranda menunjukkan jam shift, jumlah tiap jenis, dan unit yang belum RFU; halaman **Laporan** menyaringnya: Semua · BD · Continue · RFU · Service · Greasing · Running · Perlu cek · Disaring.
 3. Ketuk satu laporan untuk membuka **lembarnya**: tanggal, shift, unit, HM, mulai, selesai, lokasi, problem, tindakan, status, mekanik, pesan aslinya, dan cerita
    unitnya. Isian yang salah diketuk untuk dibetulkan.
 4. Di akhir shift: **Salin … laporan** → tempel di alat Base Control. Sesudahnya laporan pindah ke *Sudah disalin*. **Urungkan** membatalkannya.
@@ -26,19 +25,36 @@ belajar tiap malam: lihat [ASISTEN.md](ASISTEN.md).
 
 Yang benar-benar meragukan ditanyakan sebagai kartu **Ini laporan?**, di atas daftar Laporan dan di halaman Asisten.
 
+### Baca langsung dan kabar laporan baru (sejak 2.1.0)
+
+- **Semua, bukan Sorotan.** Notifikasi grup di WhatsApp punya dua pilihan. Dengan *Sorotan*, hanya sebutan, balasan, dan pesan dari kontak yang diberi
+  notifikasi, dan grup besar bisa otomatis disetel begitu. Laporan orang lain lalu tidak pernah sampai ke HP sebagai notifikasi, jadi tidak ada aplikasi yang bisa
+  membacanya. Setel sekali untuk tiap grup laporan: buka grupnya → ketuk namanya → **Notifikasi** → **Semua**, dan jangan dibisukan. Supaya chat grupnya
+  tetap senyap, pilih nada *Hening* di halaman yang sama. Aplikasi ini tidak bisa melihat setelan itu, jadi Beranda mengingatkannya sampai Anda mengetuk *Sudah saya setel*.
+- **Grup bisa dipilih sebelum ada notifikasinya**: Pembaca → *Grup lain, tulis namanya*. Grup yang pernah diambil lewat Ekspor chat dan notifikasi grup bernama sama
+  dianggap satu grup, jadi pesan barunya langsung dibaca.
+- **Kabar laporan baru.** Begitu ada laporan, HP berbunyi sekali dan menulis unit, status, dan problemnya, dengan tombol **Salin** (menyalin semua yang belum
+  disalin) dan **Batalkan**. Obrolan dan info operasional tidak dikabarkan. Bila kunci aplikasi menyala, yang ditulis hanya jumlahnya, tanpa tombol Salin. Bunyi dan
+  getarnya diatur di Laporan → ⋮ → *Pengaturan laporan*; di sana juga bisa dimatikan.
+- **Tiap grup diperiksa**: halaman Pembaca menulis berapa pesan dari berapa orang yang sampai dalam 24 jam, dan berapa yang disembunyikan Android. Bila grup yang ramai hanya
+  menunjukkan satu dua orang, setelannya mungkin masih Sorotan.
+- **Salin ringkasan** (paling bawah di halaman Pembaca) menyalin keadaan pembaca berupa angka saja, tanpa isi pesan, nama orang, nama grup, atau unit, untuk dikirim ke orang yang
+  membantu mencari sebabnya.
+
 ### Bila tidak ada laporan yang masuk
 
 Beranda menulis penyebabnya, bukan hanya daftar kosong:
 
 | Tulisan di Beranda | Artinya |
 |---|---|
-| Siapkan pembaca, tiga langkah / Izin membaca notifikasi belum menyala | Tanpa izin ini tidak ada pesan yang sampai |
+| Siapkan pembaca, empat langkah / Izin membaca notifikasi belum menyala | Tanpa izin ini tidak ada pesan yang sampai |
 | Belum ada grup yang dibaca | Pilih grupnya, atau nyalakan *Baca semua grup* |
 | **Android menyembunyikan … pesan** | Sejak Android 15, notifikasi yang dikira berisi kode OTP isinya ditutupi. Laporan ber-HM atau berangka panjang sering kena. *Cara membukanya* menunjukkan satu setelan HP yang perlu dimatikan |
+| **Setel grup laporannya ke Semua** | Belum ditandai sudah disetel. Dengan *Sorotan*, laporan dari orang yang bukan kontak tidak diberi notifikasi |
 | Pembaca terputus | Android menghentikan layanannya; ketuk *Sambungkan lagi* |
-| Tidak ada notifikasi WhatsApp / Grup laporan tidak mengirim notifikasi | Biasanya dibisukan, diarsipkan, notifikasinya dimatikan, atau sudah dibaca lebih dulu di WhatsApp Web |
+| Tidak ada notifikasi WhatsApp / Grup laporan tidak mengirim notifikasi | Biasanya dibisukan, diarsipkan, disetel Sorotan, notifikasinya dimatikan, atau sudah dibaca lebih dulu di WhatsApp Web |
 
-Pesan yang terlanjur dikirim sebelum pembacanya siap tidak punya notifikasi lagi. Ambil lewat **Ambil dari chat WhatsApp** (di bawah).
+Pesan yang terlanjur dikirim sebelum pembacanya siap tidak punya notifikasi lagi. Ambil lewat **Ambil pesan lama** (di bawah).
 
 ## Bagaimana AI membedakan laporan
 
@@ -121,15 +137,15 @@ kecuali sudah Anda konfirmasi.
 | Pesan diedit | memakai versi terakhir, tanda "Diedit", versi sebelumnya terlihat saat kartu dibuka. Bila sudah disalin, kembali ke *Belum disalin* |
 | Pesan ditarik pengirim (bukti kuat) | tampil dengan tanda "Ditarik pengirim" di *Perlu cek*, tidak ikut Salin semua sampai Anda pilih **Tetap salin** |
 | Hilang dari notifikasi (bukti lemah) | hanya catatan "Mungkin ditarik"; tetap ikut disalin |
-| Pesan tidak tertangkap | **Ambil dari chat WhatsApp** (di bawah) |
+| Pesan tidak tertangkap | **Ambil pesan lama** (di bawah) |
 
-## Ambil dari chat WhatsApp
+## Ambil pesan lama
 
-Pesan yang tidak pernah muncul sebagai notifikasi tidak bisa disaring: grup dibisukan, chat sedang dibuka di
-HP, notifikasi WhatsApp dimatikan, dan — menurut banyak laporan pengguna — saat WhatsApp Web/Desktop sedang aktif
+Tidak perlu untuk pemakaian sehari-hari. Gunanya untuk pesan dari sebelum pembaca menyala, atau yang tidak pernah muncul sebagai notifikasi: grup dibisukan
+atau disetel Sorotan, chat sedang dibuka di HP, notifikasi WhatsApp dimatikan, dan — menurut banyak laporan pengguna — saat WhatsApp Web/Desktop sedang aktif
 dipakai. Untuk menutup celah itu:
 
-1. Cara cepat: di WhatsApp tekan lama pesan pertamanya, pilih yang lain, **Salin**, lalu di MessageVault **Ambil dari chat → Tempel**.
+1. Cara cepat: di WhatsApp tekan lama pesan pertamanya, pilih yang lain, **Salin**, lalu di MessageVault **Ambil pesan lama → Tempel**.
    Untuk satu hari penuh: buka grup → ⋮ → *Lainnya* → *Ekspor chat* → **Tanpa media** → bagikan ke **MessageVault**.
 2. Pilih grupnya (biasanya sudah ditebak dari nama filenya), lalu ketuk **Masukkan … pesan**.
 3. Pesan 48 jam terakhir dibandingkan dengan yang sudah ada (pengirim sama, selisih jam ≤ 2 menit, teks sama), jadi tidak ada yang
@@ -158,7 +174,8 @@ Dijadwalkan dengan WorkManager, jadi bisa terlambat beberapa menit saat HP hemat
 - Halaman Laporan ikut terkunci oleh kunci aplikasi, dan ikut terlindungi *Blokir screenshot* bila setelan itu aktif (bawaan aktif).
 - Yang disaring disimpan 3 hari, laporan yang sudah disalin 14 hari (bisa 7/14/30), laporan yang belum pernah disalin 30 hari.
 - Mematikan grup menghapus laporan dari grup itu (arsip pesannya tetap ada). *Hapus seluruh arsip* juga menghapus pelajaran AI.
-- Pilihan grup, laporan, dan pelajaran asisten **belum ikut file cadangan** `.mvbak`.
+- Sejak 2.1.0 pilihan grup, pelajaran asisten, dan ketepatan hariannya ikut file cadangan `.mvbak`. Laporan yang sudah disaring dan berkas pengetahuan
+  Base Control tidak ikut.
 - Setelah aplikasi diperbarui dengan AI yang lebih baru, laporan 3 hari terakhir yang belum diputuskan dan belum disalin dinilai ulang sekali.
 
 ## Tentang AI-nya

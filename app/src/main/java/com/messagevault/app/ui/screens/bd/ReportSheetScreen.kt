@@ -64,12 +64,16 @@ import com.messagevault.app.core.bd.BdCategory
 import com.messagevault.app.core.bd.BdEntry
 import com.messagevault.app.core.bd.BdEpisode
 import com.messagevault.app.core.bd.BdIntent
+import com.messagevault.app.core.bd.BdKnowledge
 import com.messagevault.app.core.bd.BdOrigin
 import com.messagevault.app.core.bd.BdPart
 import com.messagevault.app.core.bd.BdSheet
 import com.messagevault.app.core.bd.BdStatus
 import com.messagevault.app.core.bd.BdStory
 import com.messagevault.app.core.bd.BdVerdict
+import com.messagevault.app.core.bd.BkAdvice
+import com.messagevault.app.core.bd.BkName
+import com.messagevault.app.core.bd.BkPart
 import com.messagevault.app.data.repo.BdItem
 import com.messagevault.app.ui.common.ButtonKind
 import com.messagevault.app.ui.common.FilterPill
@@ -101,6 +105,8 @@ fun ReportSheetScreen(itemId: Long, navigator: Navigator) {
     var editing by remember { mutableStateOf<Editing?>(null) }
     var choosingKind by remember { mutableStateOf(false) }
     var deleting by remember { mutableStateOf(false) }
+    var choosing by remember { mutableStateOf<BkPart?>(null) }
+    var naming by remember { mutableStateOf<BkName?>(null) }
     var index by rememberSaveable { mutableIntStateOf(0) }
     ReportEvents(vm.actions, snackbar)
 
@@ -122,6 +128,7 @@ fun ReportSheetScreen(itemId: Long, navigator: Navigator) {
         val sheets = item.sheets
         val sheet = sheets.getOrNull(index.coerceIn(0, (sheets.size - 1).coerceAtLeast(0)))
         val unit = sheet?.unit?.code
+        val known = ready.known?.getOrNull(sheets.indexOf(sheet))
         val history = ready.episodes.filter { it.unit == unit }
         val episode = history.firstOrNull { e -> e.events.any { it.itemId == item.id } }
         Box(Modifier.padding(padding).fillMaxSize()) {
@@ -135,10 +142,17 @@ fun ReportSheetScreen(itemId: Long, navigator: Navigator) {
                     item(key = "kepala") { Head(sheet, onKind = { choosingKind = true }) }
                     item(key = "isian") {
                         FieldsCard(
-                            item, sheet, episode,
+                            item, sheet, episode, known,
                             onEdit = { part, entry -> if (part == BdPart.STATUS) choosingKind = true else editing = Editing(unit, part, entry) },
+                            onName = { naming = it },
                             onExplainUnit = { vm.actions.say("Kode unit diambil dari teks aslinya dan ikut disalin apa adanya. Bila salah tulis, betulkan di alat Base Control.") }
                         )
+                    }
+                }
+                if (sheet != null && known != null && (known.advice != null || known.preparing)) {
+                    item(key = "saran-judul") { SectionHeader("Saran untuk Base Control") }
+                    item(key = "saran") {
+                        AdviceCard(known, onChoose = { choosing = it }, onCopy = { vm.copyAdvice(known, sheet) }, onSwap = { vm.chooseComponent(sheet, known.problem, BkPart.MAJOR, it) })
                     }
                 }
                 item(key = "asli-judul") { SectionHeader("Pesan asli") }
@@ -173,6 +187,32 @@ fun ReportSheetScreen(itemId: Long, navigator: Navigator) {
                     editing = null
                 },
                 onDismiss = { editing = null }
+            )
+        }
+        val base = vm.knowledge
+        choosing?.let { part ->
+            if (sheet != null && known?.advice != null && base != null) PickSheet(
+                part.label, picksFor(part, known.advice, base), when (part) {
+                    BkPart.MAJOR -> known.advice.major
+                    BkPart.SUB -> known.advice.sub
+                    BkPart.REASON -> known.advice.reason
+                    BkPart.CODE -> known.advice.code?.code
+                },
+                onPick = {
+                    vm.chooseComponent(sheet, known.problem, part, it)
+                    choosing = null
+                },
+                onDismiss = { choosing = null }
+            )
+        }
+        naming?.let { n ->
+            PickSheet(
+                "Siapa \"${n.typed}\"?", n.options.map { Pick(it.name, note = "${it.job} · ${it.place}") }, n.person?.name,
+                onPick = {
+                    vm.chooseName(n.typed, it)
+                    naming = null
+                },
+                onDismiss = { naming = null }
             )
         }
         if (choosingKind && sheet != null) KindSheet(sheet, onPick = { vm.setKind(unit.takeIf { sheets.size > 1 }, it); choosingKind = false }, onDismiss = { choosingKind = false })
@@ -239,7 +279,9 @@ private fun colorOf(part: BdPart, sheet: BdSheet, panel: PanelColors): Color = w
 }
 
 @Composable
-private fun FieldsCard(item: BdItem, sheet: BdSheet, episode: BdEpisode?, onEdit: (BdPart, BdEntry?) -> Unit, onExplainUnit: () -> Unit) {
+private fun FieldsCard(
+    item: BdItem, sheet: BdSheet, episode: BdEpisode?, known: SheetKnowledge?, onEdit: (BdPart, BdEntry?) -> Unit, onName: (BkName) -> Unit, onExplainUnit: () -> Unit
+) {
     val panel = LocalPanel.current
     PanelCard {
         Column(Modifier.padding(horizontal = 15.dp, vertical = 5.dp)) {
@@ -285,6 +327,15 @@ private fun FieldsCard(item: BdItem, sheet: BdSheet, episode: BdEpisode?, onEdit
                             else -> null
                         }
                         if (note != null) Text(note, style = MaterialTheme.typography.bodySmall, color = if (entry?.sure == false) panel.check.text else panel.ink3)
+                        if (known != null) when (part) {
+                            BdPart.UNIT -> known.unit?.note?.let { n ->
+                                val near = known.unit.options.takeIf { it.isNotEmpty() }?.joinToString(" atau ")
+                                Text(n.asHeadline() + if (near != null) ", mungkin $near" else "", style = MaterialTheme.typography.bodySmall, color = panel.check.text)
+                            }
+                            BdPart.LOKASI -> known.place?.let { Text("di Base Control: $it", style = MaterialTheme.typography.bodySmall, color = panel.ink3) }
+                            BdPart.MEKANIK -> if (known.names.isNotEmpty()) NameLines(known.names, onName)
+                            else -> Unit
+                        }
                     }
                 }
             }
@@ -395,6 +446,17 @@ private fun Reasons(item: BdItem) {
             item.copiedAt?.let { Text("Disalin ${Format.dateTime(it)}", style = MaterialTheme.typography.bodySmall, color = panel.ink2) }
         }
     }
+}
+
+/** Pilihan resmi untuk satu isian Base Control, dengan ejaan ketentuan. */
+private fun picksFor(part: BkPart, advice: BkAdvice, k: BdKnowledge): List<Pick> = when (part) {
+    BkPart.MAJOR -> {
+        val likely = listOf(advice.major) + advice.options.map { it.major }
+        (likely + k.majors.keys.filter { it !in likely }).map { m -> Pick(m, note = advice.options.firstOrNull { it.major == m }?.let { "kemungkinan ${it.percent}%" }) }
+    }
+    BkPart.SUB -> k.subsOf(advice.major).let { list -> (listOf(advice.sub) + list).distinct().map { Pick(it) } }
+    BkPart.REASON -> k.reasons.map { Pick(it) }
+    BkPart.CODE -> k.codes.map { Pick(it.code, "${it.code} · ${it.label}", it.schedule.ifEmpty { null }) }
 }
 
 // =====================================================================

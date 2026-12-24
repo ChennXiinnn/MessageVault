@@ -34,13 +34,16 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.messagevault.app.data.repo.BdItem
 import com.messagevault.app.data.settings.BD_COPIED_RETENTION_OPTIONS
+import com.messagevault.app.service.ReportAlerts
 import com.messagevault.app.ui.common.ButtonKind
 import com.messagevault.app.ui.common.FilterPill
+import com.messagevault.app.ui.common.LocalAppContainer
 import com.messagevault.app.ui.common.PanelButton
 import com.messagevault.app.ui.common.PanelCard
 import com.messagevault.app.ui.common.SectionHeader
@@ -48,9 +51,10 @@ import com.messagevault.app.ui.common.VaultScaffold
 import com.messagevault.app.ui.common.vaultViewModel
 import com.messagevault.app.ui.navigation.Navigator
 import com.messagevault.app.ui.navigation.Routes
+import com.messagevault.app.ui.screens.reader.needsPostPermission
 import com.messagevault.app.ui.theme.LocalPanel
 
-/** Pengaturan laporan: pengingat, istilah lapangan, aturan per pengirim, dan lama penyimpanan. Grupnya diatur di Pembaca. */
+/** Pengaturan laporan: kabar laporan baru, pengingat, istilah lapangan, aturan per pengirim, dan lama penyimpanan. Grupnya diatur di Pembaca. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun BdSettingsScreen(navigator: Navigator) {
@@ -61,10 +65,43 @@ fun BdSettingsScreen(navigator: Navigator) {
     val panel = LocalPanel.current
     MessageEvents(vm.events, snackbar)
     val notificationPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted -> vm.setReminders(true, permissionGranted = granted) }
+    val alertPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted -> vm.setAlerts(true, permissionGranted = granted) }
+    val context = LocalContext.current
+    val container = LocalAppContainer.current
     val s = settings ?: return
 
     VaultScaffold(title = "Pengaturan laporan", onBack = navigator::back, snackbarHostState = snackbar) { padding ->
         LazyColumn(Modifier.padding(padding).testTag("pengaturan_laporan"), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 6.dp, bottom = 32.dp)) {
+            item {
+                PanelCard(Modifier.padding(bottom = 10.dp)) {
+                    Column(Modifier.padding(start = 15.dp, end = 15.dp, top = 15.dp, bottom = 5.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Column(Modifier.weight(1f)) {
+                                Text("Kabari tiap laporan baru", style = MaterialTheme.typography.titleMedium, color = panel.ink)
+                                Text(
+                                    if (s.appLockEnabled) "Begitu laporannya masuk. Karena kunci aplikasi menyala, yang ditulis hanya jumlahnya."
+                                    else "Begitu laporannya masuk, lengkap dengan tombol Salin. Chat grup yang bukan laporan tidak dikabarkan.",
+                                    style = MaterialTheme.typography.bodyMedium, color = panel.ink2
+                                )
+                            }
+                            Spacer(Modifier.width(10.dp))
+                            Switch(
+                                checked = s.bdAlertsEnabled,
+                                onCheckedChange = { on -> if (on && needsPostPermission(context)) alertPermission.launch(Manifest.permission.POST_NOTIFICATIONS) else vm.setAlerts(on) },
+                                modifier = Modifier.testTag("kabar_laporan")
+                            )
+                        }
+                        PanelButton(
+                            "Atur bunyi dan getar",
+                            {
+                                container.appLock.allowExternalTrip()
+                                context.startActivity(ReportAlerts.soundSettings(context))
+                            },
+                            kind = ButtonKind.QUIET, compact = true, enabled = s.bdAlertsEnabled
+                        )
+                    }
+                }
+            }
             item {
                 PanelCard {
                     Row(Modifier.padding(15.dp), verticalAlignment = Alignment.CenterVertically) {

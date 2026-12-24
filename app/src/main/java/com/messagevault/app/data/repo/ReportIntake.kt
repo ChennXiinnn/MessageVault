@@ -3,6 +3,7 @@ package com.messagevault.app.data.repo
 import android.net.Uri
 import com.messagevault.app.core.ExportParseException
 import com.messagevault.app.core.Fingerprints
+import com.messagevault.app.core.MonitoredApps
 import com.messagevault.app.core.ParsedChat
 import com.messagevault.app.core.TextTools
 import com.messagevault.app.core.WhatsAppCopyParser
@@ -47,10 +48,10 @@ class ReportIntake(
 
     private suspend fun groups(): List<BdGroupChoice> = bd.observeGroupChoices().first()
 
-    /** Grup dengan nama yang sama; bila ada beberapa, yang sudah dibaca atau yang terakhir ramai. */
+    /** Grup dengan nama yang sama; bila ada beberapa, yang sudah dibaca (percakapan notifikasinya dulu) atau yang terakhir ramai. */
     private fun match(title: String?, groups: List<BdGroupChoice>): BdGroupChoice? {
         val same = TextTools.sameTitle(title, groups) { it.title }
-        return same.firstOrNull { it.selected } ?: same.maxByOrNull { it.lastMessageAt }
+        return same.filter { it.selected }.maxByOrNull { MonitoredApps.isLive(it.sourcePackage) } ?: same.maxByOrNull { it.lastMessageAt }
     }
 
     /** Grup tempat para pengirimnya biasa menulis; null bila tidak ada, atau dua grup sama kuatnya. */

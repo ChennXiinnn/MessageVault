@@ -11,14 +11,18 @@ import com.messagevault.app.core.bd.BdCategory
 import com.messagevault.app.core.bd.BdEpisode
 import com.messagevault.app.core.bd.BdFilter
 import com.messagevault.app.core.bd.BdIntent
+import com.messagevault.app.core.bd.BdKnowledge
 import com.messagevault.app.core.bd.BdPart
 import com.messagevault.app.core.bd.BdReader
+import com.messagevault.app.core.bd.BdSheet
 import com.messagevault.app.core.bd.BdShift
 import com.messagevault.app.core.bd.BdStory
+import com.messagevault.app.core.bd.BkPart
 import com.messagevault.app.data.repo.BdBox
 import com.messagevault.app.data.repo.BdItem
 import com.messagevault.app.data.repo.BdRuleView
 import com.messagevault.app.data.repo.BdUndo
+import com.messagevault.app.data.repo.KnowledgeStore
 import com.messagevault.app.data.settings.AppSettings
 import com.messagevault.app.service.ReaderState
 import com.messagevault.app.service.WorkScheduler
@@ -133,6 +137,7 @@ class ReportActions(private val container: AppContainer, private val scope: Coro
         }
         toClipboard("Laporan BD", batch.text)
         bd.markCopied(batch.ids)
+        container.alerts.cancel()
         _events.emit(BdEvent.Copied(batch.count, batch.ids, batch.adjusted))
     }
 
@@ -350,6 +355,20 @@ class BdSettingsViewModel(private val container: AppContainer) : ViewModel() {
         }
     }
 
+    fun setAlerts(enabled: Boolean, permissionGranted: Boolean = true) {
+        viewModelScope.launch {
+            container.settings.setBdAlerts(enabled)
+            if (!enabled) container.alerts.cancel()
+            _events.emit(
+                when {
+                    !enabled -> "Kabar laporan baru dimatikan. Laporannya tetap masuk."
+                    !permissionGranted -> "Izin notifikasinya ditolak. Izinkan notifikasi MessageVault di Pengaturan HP supaya kabarnya muncul."
+                    else -> "HP mengabari begitu ada laporan baru."
+                }
+            )
+        }
+    }
+
     fun setCopiedRetention(days: Int) {
         viewModelScope.launch { container.settings.setBdCopiedRetentionDays(days) }
     }
@@ -365,19 +384,50 @@ class ReportSheetViewModel(private val container: AppContainer, private val item
         data object Loading : State
         data object Gone : State
 
-        /** [episodes] = semua kejadian unit-unit di laporan ini, yang terbaru dulu. */
-        data class Ready(val item: BdItem, val episodes: List<BdEpisode>, val now: Long) : State
+        /** [episodes] = semua kejadian unit-unit di laporan ini, yang terbaru dulu; [known] = pengetahuan Base Control per lembar, null bila belum dimasukkan. */
+        data class Ready(val item: BdItem, val episodes: List<BdEpisode>, val now: Long, val known: List<SheetKnowledge>? = null) : State
     }
 
-    val state: StateFlow<State> = combine(bd.observeItem(itemId), minutes()) { item, now -> item to now }.mapLatest { (item, now) ->
+    init {
+        container.knowledge.prepare()
+    }
+
+    val state: StateFlow<State> = combine(bd.observeItem(itemId), minutes(), container.knowledge.state) { item, now, k -> Triple(item, now, k) }.mapLatest { (item, now, k) ->
         if (item == null) State.Gone
         else {
             // Cerita unitnya dari semua laporan yang masih tersimpan, bukan hanya yang ada di daftar.
             val units = item.effectiveUnits.map { it.code }.toSet()
             val records = if (units.isEmpty()) emptyList() else container.assistant.records().filter { it.unit in units }
-            State.Ready(item, BdStory.episodes(records, ZoneId.systemDefault()), now)
+            val episodes = BdStory.episodes(records, ZoneId.systemDefault())
+            State.Ready(item, episodes, now, (k as? KnowledgeStore.State.Ready)?.let { ready -> item.sheets.map { s -> SheetKnowledge.of(ready, item, s, storyOf(item, s, episodes)) } })
         }
     }.flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), State.Loading)
+
+    /** Laporan RFU sering hanya berisi tindakan; problemnya diambil dari laporan BD unit itu. */
+    private fun storyOf(item: BdItem, sheet: BdSheet, episodes: List<BdEpisode>): String? =
+        episodes.firstOrNull { e -> e.unit == sheet.unit?.code && e.events.any { it.itemId == item.id } }?.problem
+
+    val knowledge: BdKnowledge? get() = (container.knowledge.state.value as? KnowledgeStore.State.Ready)?.knowledge
+
+    fun chooseComponent(sheet: BdSheet, problem: String?, part: BkPart, value: String) {
+        viewModelScope.launch {
+            container.knowledge.choose(sheet, problem, part, value)
+            actions.say("${part.label} diganti. Asisten memakainya untuk laporan serupa.")
+        }
+    }
+
+    fun chooseName(typed: String, fullName: String) {
+        val person = (container.knowledge.state.value as? KnowledgeStore.State.Ready)?.knowledge?.people?.firstOrNull { it.name == fullName } ?: return
+        viewModelScope.launch {
+            container.knowledge.chooseName(typed, person)
+            actions.say("\"$typed\" diingat sebagai $fullName.")
+        }
+    }
+
+    fun copyAdvice(known: SheetKnowledge, sheet: BdSheet) {
+        val advice = known.advice ?: return
+        actions.copyText("Saran Base Control", advice.asText(known.problem, sheet.value(BdPart.TINDAKAN), known.manPower), "Saran disalin.")
+    }
 
     /** Membetulkan satu isian; [value] null = kembali ke bacaan asisten, kosong = memang tidak ada. */
     fun edit(unit: String?, part: BdPart, value: String?) {

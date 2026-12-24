@@ -13,6 +13,7 @@ import com.messagevault.app.core.bd.BdRecord
 import com.messagevault.app.core.bd.BdSkill
 import com.messagevault.app.core.bd.BdTraining
 import com.messagevault.app.core.bd.BdVerdict
+import com.messagevault.app.core.bd.BkAsk
 import com.messagevault.app.data.db.AppDatabase
 import com.messagevault.app.data.db.BdDailyEntity
 import com.messagevault.app.data.db.BdDecisionRow
@@ -52,8 +53,12 @@ data class AssistantProgress(
 
 data class AssistantDay(val day: LocalDate, val read: Int, val reports: Int, val checked: Int, val right: Int)
 
-/** Satu isian yang dipelajari ("CE3" = lokasi). */
-data class FieldLessonView(val id: Long, val part: BdPart, val value: String, val text: String, val createdAt: Long)
+/** Satu isian yang dipelajari ("CE3" = lokasi), termasuk komponen dan nama yang dipilih pengguna. */
+data class FieldLessonView(
+    val id: Long, val label: String, val value: String, val text: String, val createdAt: Long,
+    /** Berasal dari pengetahuan Base Control (komponen atau nama), bukan isian laporan. */
+    val component: Boolean = false
+)
 
 data class TrainingView(
     val id: Long, val at: Long, val accepted: Boolean, val active: Boolean, val own: Int, val ownBefore: Int, val ownAfter: Int,
@@ -70,6 +75,7 @@ class AssistantRepository(
     private val settings: SettingsRepository,
     private val bd: BdRepository,
     private val skills: SkillStore,
+    private val knowledge: KnowledgeStore,
     private val zoneProvider: () -> ZoneId = { ZoneId.systemDefault() }
 ) {
     private val dao = db.assistantDao()
@@ -152,9 +158,15 @@ class AssistantRepository(
     fun observeFieldLessons(): Flow<List<FieldLessonView>> = dao.observeFieldLessons().map { rows ->
         crypto.ensureReady()
         rows.mapNotNull { e ->
+            val component = e.part.startsWith(KnowledgeStore.PREFIX)
+            val label = when {
+                e.part == KnowledgeStore.NAME -> "Nama"
+                component -> KnowledgeStore.partOf(e.part)?.label
+                else -> BdPart.fromName(e.part)?.label
+            } ?: return@mapNotNull null
             FieldLessonView(
-                e.id, BdPart.fromName(e.part) ?: return@mapNotNull null, crypto.decryptOrNull(e.valueEncrypted, Field.BD_LESSON) ?: ArchiveRepository.UNREADABLE,
-                crypto.decryptOrNull(e.textEncrypted, Field.BD_LESSON).orEmpty(), e.createdAt
+                e.id, label, crypto.decryptOrNull(e.valueEncrypted, Field.BD_LESSON) ?: ArchiveRepository.UNREADABLE,
+                crypto.decryptOrNull(e.textEncrypted, Field.BD_LESSON).orEmpty().split(KnowledgeStore.SEPARATOR).firstOrNull { it.isNotBlank() }.orEmpty(), e.createdAt, component
             )
         }
     }.flowOn(Dispatchers.Default)
@@ -226,7 +238,10 @@ class AssistantRepository(
     suspend fun records(): List<BdRecord> = bd.loadHistory().flatMap { it.records() }
 
     suspend fun ask(question: String, now: Long = System.currentTimeMillis()): AskAnswer = withContext(Dispatchers.Default) {
-        BdAsk.answer(question, records(), now, zone, settings.current().bdUnitPrefixes())
+        val records = records()
+        val prefixes = settings.current().bdUnitPrefixes()
+        val known = knowledge.state.value as? KnowledgeStore.State.Ready
+        known?.let { BkAsk.answer(question, it.knowledge, it.components, records, prefixes) } ?: BdAsk.answer(question, records, now, zone, prefixes)
     }
 
     // =====================================================================

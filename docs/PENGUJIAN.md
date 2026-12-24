@@ -5,19 +5,19 @@ Sesuai permintaan proyek, tidak ada fitur yang dinyatakan "berhasil di HP" sebel
 
 ## Ringkasan status
 
-| Lapisan uji | Jumlah | Status (versi 2.0.0) |
+| Lapisan uji | Jumlah | Status (versi 2.1.0) |
 |---|---|---|
-| Unit test JVM, logika inti + pengaturan backup dengan data simulasi (`app/src/test`) | 177 test, termasuk **26 contoh uji bagian 9.10**, 428 soal ujian AI, belajar di HP, cerita unit, dan tanya jawab | ✅ **Lulus di GitHub Actions** (`./gradlew testDebugUnitTest`, Kotlin 2.2.20) dan lokal. |
+| Unit test JVM, logika inti + pengaturan backup dengan data simulasi (`app/src/test`) | 200 test, termasuk **26 contoh uji bagian 9.10**, 428 soal ujian AI, belajar di HP, cerita unit, tanya jawab, pengetahuan Base Control, keadaan pembaca, dan kabar laporan baru | ✅ **Lulus di GitHub Actions** (`./gradlew testDebugUnitTest`, Kotlin 2.2.20) dan lokal. |
 | Kompilasi asli seluruh aplikasi + APK uji (`assembleDebug`, `assembleDebugAndroidTest`) | 1 build | ✅ **Lulus** di workflow *Periksa kode*. |
-| Validasi SQL Room: setiap `@Query` dijalankan ke SQLite dengan skema identik | 173 query | ✅ **Semua valid**, kolom hasil cocok dengan kelas tujuan. |
-| Instrumented test di **emulator Android 14 (API 34)**: Room + Keystore asli, migrasi 1→2 sampai 4→5, penyaring dan asisten, Story Analytics, pembaca pohon Aksesibilitas, media, dan uji UI semua layar baru dalam tema gelap dan terang, termasuk **Tes baca** dan notifikasi grup dari aplikasi pengirim tiruan | 29 test | ✅ **Lulus** di workflow *Periksa kode*. |
-| **Uji pembaruan APK rilis** (`.github/scripts/uji_rilis.py`): v1.3.0 berisi data contoh, v2.0.0 dipasang di atasnya, semuanya diperiksa lewat layar; notifikasi grup saat layar mati; lalu pemasangan baru | Android 14, 15, dan 16 | ✅ **Lulus** di ketiganya: data, laporan, dan pengaturan 1.3.0 tetap ada; laporan grup masuk sendiri saat layar mati tanpa membuka aplikasi apa pun; Salin sama persis dengan pesannya. |
+| Validasi SQL Room: setiap `@Query` dijalankan ke SQLite dengan skema identik | 183 query | ✅ **Semua valid**, kolom hasil cocok dengan kelas tujuan. |
+| Instrumented test di **emulator Android 14 (API 34)**: Room + Keystore asli, migrasi 1→2 sampai 4→5, penyaring dan asisten, Story Analytics, pembaca pohon Aksesibilitas, media, dan uji UI semua layar baru dalam tema gelap dan terang, termasuk **Tes baca** dan notifikasi grup dari aplikasi pengirim tiruan, serta pengetahuan Base Control, cadangan pelajaran asisten, grup yang dipilih sebelum notifikasinya masuk, dan kabar laporan baru | 34 test | ✅ **34 dari 34 lulus** di workflow *Periksa kode*. |
+| **Uji pembaruan APK rilis** (`.github/scripts/uji_rilis.py`): v1.3.0 berisi data contoh, v2.0.0 lalu v2.1.0 dipasang di atasnya, semuanya diperiksa lewat layar, termasuk memasukkan berkas pengetahuan (data fiktif); laporan grup dibaca dan dikabarkan saat layar mati (waktunya diukur), lalu disalin dari notifikasinya; lalu pemasangan baru | Android 14, 15, dan 16 | ✅ Rilis 2.1.0: data, laporan, dan pengaturan 1.3.0 tetap ada di ketiganya. Dengan layar mati, HP mengabari laporan **0,22 sampai 0,24 detik** sesudah notifikasi grupnya muncul (diukur dengan jam emulator), termasuk dari grup yang dulu dipilih lewat Ekspor chat; Salin dari notifikasinya sama persis dengan salinan di aplikasi. Hasilnya 43 dari 44 (Android 14), 45 dari 46 (15 dan 16); satu yang gagal adalah hitungan di skripnya sendiri, karena aplikasi yang baru dipasang ikut membaca notifikasi yang masih tampil, dan sudah dibetulkan. Kecepatan di HP dan WhatsApp sungguhan ⏳ belum diukur. Rilis 2.0.0 ✅ lulus di ketiganya: data, laporan, dan pengaturan 1.3.0 tetap ada; laporan grup masuk sendiri saat layar mati tanpa membuka aplikasi apa pun; Salin sama persis dengan pesannya. |
 | **Percobaan isi yang disembunyikan Android 15** (`.github/uji-notif`) | 3 versi Android | ✅ Di Android 15 dengan asisten notifikasi menyala, laporan format operator, greasing, dan Base Control tertutup; ketikan pendek tetap terbaca. Di Android 14 dan emulator Android 16 tidak ada yang tertutup. Belum dipastikan di HP Samsung sungguhan; *Tes baca* di aplikasi menunjukkannya. |
 | Uji mandiri di aplikasi (notifikasi simulasi lewat `NotificationListenerService` sungguhan) | 7 skenario + uji layar mati | ✅ **7 dari 7** di emulator Android 14, 15, dan 16. Uji layar mati di HP ⏳ belum dijalankan. |
 | Uji manual dengan WhatsApp sungguhan: arsip pesan | 12 skenario | ⏳ **Belum dijalankan.** Butuh HP + pengirim kedua. |
-| Uji manual laporan & asisten dengan grup WhatsApp sungguhan | 14 skenario (bagian 6, B1–B14) | ⏳ **Belum dijalankan.** Butuh HP + grup laporan. |
+| Uji manual laporan & asisten dengan grup WhatsApp sungguhan | 16 skenario (bagian 6, B1–B16) | ⏳ **Belum dijalankan.** Butuh HP + grup laporan. |
 | Uji manual dengan WhatsApp sungguhan: Story Analytics & Media Manager | 14 skenario | ⏳ **Belum dijalankan.** Butuh HP + penonton Status + pengirim media. |
-| Build APK release (`assembleRelease`, R8, tanda tangan) | 1 build per rilis | ✅ Lihat halaman Releases (v1.0.0 sampai v2.0.0). |
+| Build APK release (`assembleRelease`, R8, tanda tangan) | 1 build per rilis | ✅ Lihat halaman Releases (v1.0.0 sampai v2.1.0). |
 
 Emulator membuktikan bahwa database, enkripsi, migrasi dari 1.0.0, dan semua layar berjalan di Android
 sungguhan. Emulator **tidak** membuktikan bahwa pembaca layar mengenali tampilan WhatsApp yang asli, karena
@@ -37,9 +37,10 @@ placeholder "Pesan ini telah dihapus", chat terkunci tanpa isi, dan format lama 
 
 | Berkas | Test | Membuktikan |
 |---|---|---|
-| `NotificationInterpreterTest` | 16 | pesan pribadi & grup tertangkap dengan pengirim/waktu benar; akhiran "(3 pesan)" dibuang; grup dikenali tanpa flag; balasan pengguna ditandai pesan keluar; ringkasan grup, panggilan, dan notifikasi berjalan dilewati; aplikasi lain diabaikan; WhatsApp Business didukung; notifikasi tanpa isi dicatat "tidak tersedia"; placeholder penarikan dipisahkan; notifikasi lama tanpa MessagingStyle tetap ditangkap; sidik jari stabil antar-pembaruan; pesan identik beda waktu tidak dianggap duplikat; media tanpa keterangan tercatat sesuai jenis; sidik jari bisa dihitung ulang dari data tersimpan (backup antar-HP); judul berubah dengan shortcut sama tetap satu percakapan |
+| `NotificationInterpreterTest` | 19 | pesan pribadi & grup tertangkap dengan pengirim/waktu benar; akhiran "(3 pesan)" dibuang; grup dikenali tanpa flag; balasan pengguna ditandai pesan keluar; ringkasan grup, panggilan, dan notifikasi berjalan dilewati; aplikasi lain diabaikan; WhatsApp Business didukung; notifikasi tanpa isi dicatat "tidak tersedia"; placeholder penarikan dipisahkan; notifikasi lama tanpa MessagingStyle tetap ditangkap; sidik jari stabil antar-pembaruan; pesan identik beda waktu tidak dianggap duplikat; media tanpa keterangan tercatat sesuai jenis; sidik jari bisa dihitung ulang dari data tersimpan (backup antar-HP); judul berubah dengan shortcut sama tetap satu percakapan |
 | `RevocationDetectorTest` | 6 | penarikan setelah diarsipkan terdeteksi **kuat**; placeholder dipasangkan lewat pengirim walau waktu beda; pesan hilang dari tengah tanpa placeholder hanya **"mungkin"**; pesan tertua yang tergeser batas notifikasi **tidak** dianggap ditarik; placeholder pertama kali tidak berpasangan; pembaruan identik tidak menghasilkan apa pun |
-| `WhatsAppExportParserTest` | 10 | format Android Indonesia (multi-baris, media disembunyikan, pesan dihapus, "<Pesan ini diedit>", duplikat); Inggris AS AM/PM dengan spasi sempit U+202F; iPhone `[tanggal, jam:detik]` + lampiran; urutan tanggal ambigu bisa dipaksa; format ISO & Jerman; baris berisi angka tidak dianggap header; pesan sistem bertitik dua tidak dianggap pengirim; file bukan ekspor ditolak dengan pesan jelas; BOM & CRLF; judul dari nama file |
+| `WhatsAppExportParserTest` | 11 | format Android Indonesia (multi-baris, media disembunyikan, pesan dihapus, "<Pesan ini diedit>", duplikat); Inggris AS AM/PM dengan spasi sempit U+202F; iPhone `[tanggal, jam:detik]` + lampiran; urutan tanggal ambigu bisa dipaksa; format ISO & Jerman; baris berisi angka tidak dianggap header; pesan sistem bertitik dua tidak dianggap pengirim; file bukan ekspor ditolak dengan pesan jelas; BOM & CRLF; judul dari nama file |
+| `WhatsAppCopyParserTest` | 4 | pesan yang disalin dari WhatsApp dipisah per pesan; jam dan nama di depannya bukan isi laporan; teks biasa tetap utuh |
 | `MessageClassifierTest` | 5 | jenis media dari emoji/kata kunci; placeholder penarikan dicocokkan utuh; isi tersembunyi & ringkasan; lampiran dari nama file; inisial & akhiran jumlah |
 | `BackupCryptoTest` | 5 | enkripsi → dekripsi kembali utuh; password salah ditolak; file yang diubah 1 byte ditolak (tag GCM); file bukan backup ditolak; enkripsi dua kali menghasilkan ciphertext berbeda |
 | `PortableSettingsTest` | 4 | pengaturan yang ikut backup utuh bolak-balik (termasuk 3 pengaturan baru); PIN, kunci aplikasi, biometrik, onboarding, dan folder cadangan **tidak pernah** ikut; nilai tidak valid/kunci asing diabaikan; semua pilihan di layar Pengaturan diterima |
@@ -47,6 +48,12 @@ placeholder "Pesan ini telah dihapus", chat terkunci tanpa isi, dan format lama 
 | `StatusScreenParserTest` | 9 | daftar penonton lengkap (judul "Dilihat oleh N", nama, waktu, foto, tanda hati); tanpa tanda suka → tidak diketahui; versi Inggris; daftar chat **bukan** daftar penonton; sesi lanjutan hanya membaca jendela yang sama; jumlah di node terpisah; deskripsi gabungan sebagai cadangan; daftar "Status saya" + jumlah dilihat; rekaman kalibrasi menyamarkan nama |
 | `StatusIdentityTest` | 4 | toleransi waktu unggah (jam tertulis vs relatif); kunci penonton dari nama ternormalisasi & per aplikasi; identitas per menit/sesi; nomor telepon dikenali |
 | `MediaPathClassifierTest`, `SenderMatcherTest`, `StatsAndViewOnceTest` | 9 | jenis & arah dari folder/nama/MIME, folder tersembunyi dilewati, tanggal dari nama `IMG-YYYYMMDD-WA`; pengirim hanya dicocokkan bila saling satu-satunya; file terkirim & sekali lihat tidak pernah dicocokkan; histogram jam, kumulatif sejak unggah, median; label sekali lihat dikenali utuh tanpa salah tangkap kalimat biasa |
+
+| `BdFilterTest`, `BdReaderTest`, `BdStoryAskTest` | 69 | 26 contoh panduan; info operasional disaring; isian dibaca dari kalimat bebas, format aplikasi, dan laporan yang disalin dari grup lain; START dan FINISH di satu baris; cerita unit dan tanya jawab |
+| `BdAiTest`, `BdLearnerTest` | 24 | ujian AI (428 soal), belajar di HP dengan ujian sebelum dipakai |
+| `BdKnowledgeTest` | 10 | nama, unit, lokasi, dan saran komponen dari berkas pengetahuan fiktif; ejaan ketentuan tidak pernah berubah |
+| `ReaderHealthTest` | 8 | penyebab laporan tidak masuk ditulis menurut urutannya; di grup ramai, laporan yang disembunyikan Android tetap dilaporkan walaupun obrolannya terbaca; ingatan "Semua, bukan Sorotan"; grup yang menunggu notifikasi pertamanya |
+| `BdAlertTest`, `ReaderSummaryTest` | 7 | kalimat kabar laporan baru, dan tanpa isi bila kunci aplikasi menyala; ringkasan pembaca tidak memuat isi pesan, nama, atau unit |
 
 ## 2. Instrumented test (Room + Keystore asli)
 
@@ -78,7 +85,10 @@ Jalankan dengan HP (USB debugging aktif) atau emulator Android 10+:
 | `BdInstrumentedTest.semuaGrupOtomatisTanpaChatPribadi` | grup lama dan baru ikut, chat pribadi tidak pernah, grup yang dilepas tetap tidak disaring |
 | `BdInstrumentedTest.riwayatImporIkutDipilahSaatGrupnyaDipilih` | riwayat chat diimpor sebelum grupnya dipilih: laporan 48 jam terakhir masuk begitu grup dipilih, info operasional disaring; mengimpor berkas yang sama lagi tidak menggandakan |
 | `BdInstrumentedTest.nomorTanpaJenisUnitMendapatSaranDariPesanLain` | "920 ban bocor" → saran DT-920 dari pesan lain di grup; "DT.901" → saran DT-901; kode yang dipilih ditambahkan di depan salinan |
-| `LayarBaruUiTest.a_…` sampai `e_…` | dengan data contoh, seperti pengguna mengetuknya: layar selamat datang dan tiga langkah → Beranda (jam shift, unit belum RFU, pembaca menyala) → Laporan → lembar laporan (betulkan isian, ganti jenis) → hapus, Disaring, kembalikan, Salin → Asisten (tanya jawab, yang dipelajari, coba baca) → Pembaca (**Tes baca sungguhan**, Baca semua grup, **notifikasi dari aplikasi lain masuk sendiri**) → Ambil dari chat → pengingat → Lainnya (arsip, Status, izin, pengaturan, percakapan) → tema terang. Tiap layar difoto dan diperiksa satu per satu |
+| `BdInstrumentedTest.grupYangDipilihLebihDuluDibacaBegituNotifikasinyaMasuk` | grup yang dipilih lewat namanya atau lewat Ekspor chat langsung dibaca saat notifikasi pertamanya masuk dan tampil sebagai satu baris; pesan hasil impor tidak dikabarkan; grup yang dilepas tetap dilepas |
+| `BdInstrumentedTest.grupLamaDisambungkanDenganNotifikasinya` | pemasangan lama yang mencatat grup yang sama dua kali (impor dan notifikasi) disambungkan sekali saat aplikasi dibuka |
+| `BdInstrumentedTest.kabarLaporanBaruBisaDisalinDanDibatalkan` | hanya laporan yang dikabarkan, bukan obrolan atau RNI; beberapa laporan jadi satu notifikasi; Salin dan Batalkan dari notifikasinya; pesan kemarin yang baru terbaca tidak dikabarkan |
+| `LayarBaruUiTest.a_…` sampai `e_…` | dengan data contoh, seperti pengguna mengetuknya: layar selamat datang, empat langkah, dan setelan Semua → Beranda (jam shift, unit belum RFU, pembaca menyala) → Laporan → lembar laporan (betulkan isian, ganti jenis) → hapus, Disaring, kembalikan, Salin → Asisten (tanya jawab, yang dipelajari, coba baca) → Pembaca (**Tes baca sungguhan**, tambah grup lewat namanya, **notifikasi dari aplikasi lain masuk sendiri dan dikabarkan**, Salin dan Batalkan dari notifikasinya, Baca semua grup, ringkasan) → Ambil pesan lama → pengingat → Lainnya (arsip, Status, izin, pengaturan, percakapan) → tema terang. Tiap layar difoto dan diperiksa satu per satu |
 
 ## 3. Uji mandiri di aplikasi (di HP)
 
@@ -108,11 +118,14 @@ ditandatangani) di Android 14, 15, dan 16, tanpa kode uji di dalamnya: skripnya 
    izin pembacanya belum menyala.
 3. Isi tiap saringan di Laporan dan Disaring, lembar laporan, Hapus → Urungkan, tanya asisten, serta **Salin** yang ditempel lagi untuk dibandingkan dengan
    teks aslinya.
-4. MessageVault di latar belakang dan **layar dimatikan**, lalu aplikasi pengirim tiruan (paket `com.whatsapp`, hanya di emulator) mengirim notifikasi grup: laporannya
-   harus masuk sendiri, dan info RNI tidak.
+4. **Baca langsung** (sejak 2.1.0): MessageVault di latar belakang dan **layar dimatikan**, lalu aplikasi pengirim tiruan (paket `com.whatsapp`, hanya di emulator) mengirim
+   tiga laporan ke grup yang di v1.3.0 dipilih dari Ekspor chat. HP harus mengabari tiap laporan; jeda dari notifikasi grup sampai kabarnya diukur dengan jam HP yang
+   sama. Info RNI tidak boleh dikabarkan. Lalu **Salin** ditekan di notifikasinya, dan isinya ditempel untuk dibandingkan dengan teks aslinya. Sesudah itu *Baca semua
+   grup* dinyalakan dan grup baru harus ikut masuk sendiri saat layar mati.
 5. Di Android 15 dengan asisten notifikasi menyala, laporan format greasing dikirim: bila isinya disembunyikan Android, Beranda dan *Tes baca* harus mengatakannya.
 6. Diagnostik → uji mandiri 7 skenario.
-7. Aplikasi dihapus, versi baru dipasang dari awal: tiga langkah, lalu Ekspor chat dibagikan dan masuk lewat satu tombol.
+7. Berkas pengetahuan fiktif dipilih lewat pemilih berkas Android, lalu lembar laporannya harus menyarankan komponen dengan ejaan ketentuan (sejak 2.1.0).
+8. Aplikasi dihapus, versi baru dipasang dari awal: empat langkah, lalu Ekspor chat dibagikan dan masuk lewat satu tombol.
 
 Jika ada yang gagal, lihat kartu **Kesehatan layanan pengarsipan** di halaman yang sama. Isinya: izin, status
 terhubung, waktu notifikasi/tangkapan terakhir, jumlah notifikasi dilihat/disimpan/duplikat/dilewati,
@@ -132,7 +145,7 @@ dan ada **orang/HP kedua** (pengirim). Gunakan chat yang **tidak dibisukan**.
 | 5 | Pengguna menghapus pesan di WhatsApp setelah diarsipkan | Setelah pesan tersimpan, hapus pesan itu di WhatsApp (*Hapus untuk saya*). | Pesan **tetap ada** di MessageVault. WhatsApp tidak memberi sinyal apa pun untuk penghapusan lokal, jadi statusnya tidak berubah otomatis. Tandai sendiri lewat *Tandai dihapus*, lalu pesan muncul di Recovery → *Pesan Dihapus* | Instr.: `pesanNotifikasiTersimpanDanTidakDobel` (data tidak hilang) | ☐ |
 | 6 | Notifikasi tanpa isi | Kunci sebuah chat di WhatsApp (*Kunci chat*), minta pengirim mengirim ke chat itu. | Tercatat di percakapan "Chat terkunci / tersembunyi" dengan keterangan **isi pesan tidak tersedia**. Tidak ada isi karangan | Unit: `notifikasiTanpaIsi_…`; Mandiri: *Notifikasi tanpa isi* | ☐ |
 | 7 | Notifikasi grup berisi beberapa pesan | Di grup, 2–3 anggota mengirim beberapa pesan beruntun saat notifikasi belum dibuka. | Semua pesan tersimpan sekali, dengan pengirim masing-masing, dalam satu percakapan grup | Unit: `grupDenganBeberapaPesan_…`, `grupTerdeteksi…`; Mandiri: *Grup* | ☐ |
-| 8 | Impor TXT Export Chat | WhatsApp → chat → ⋮ → Lainnya → **Ekspor chat** → *Tanpa media* → bagikan ke **MessageVault** (atau simpan file lalu MessageVault → Impor). Periksa pratinjau, pilih nama Anda, impor. Ulangi impor file yang sama. | Jumlah pesan sesuai, urutan & multi-baris benar, lampiran bertanda tidak tersedia. Impor ulang = **0 pesan baru** | Unit: 10 test parser; Instr.: `imporUlangFileSamaTidakMenambahDuplikat` | ☐ |
+| 8 | Impor TXT Export Chat | WhatsApp → chat → ⋮ → Lainnya → **Ekspor chat** → *Tanpa media* → bagikan ke **MessageVault** (atau simpan file lalu MessageVault → Impor). Periksa pratinjau, pilih nama Anda, impor. Ulangi impor file yang sama. | Jumlah pesan sesuai, urutan & multi-baris benar, lampiran bertanda tidak tersedia. Impor ulang = **0 pesan baru** | Unit: 11 test parser; Instr.: `imporUlangFileSamaTidakMenambahDuplikat` | ☐ |
 | 9 | Ekspor & impor backup MessageVault | Ganti tema ke Terang, lalu Backup & Restore → Ekspor (password ≥ 8 karakter) → simpan. Ubah tema ke Gelap, hapus seluruh arsip → **Ganti seluruh arsip** dengan file tadi. Coba juga password salah. | Arsip kembali utuh (jumlah sama) dan tema kembali Terang. PIN tidak ikut berubah. Password salah ditolak tanpa merusak arsip | Unit: `BackupCryptoTest` (5), `PortableSettingsTest` (4); Instr.: `backupLaluRestoreKeDatabaseBaru`, `restoreGantiMembawaPengaturanPortabel` | ☐ |
 | 10 | Aplikasi dibuka setelah HP restart | Catat jumlah pesan di Lainnya → restart HP → **jangan buka** MessageVault → pengirim mengirim pesan → buka MessageVault. | Jumlah lama utuh + pesan baru tersimpan. Diagnostik: layanan terhubung. Kunci PIN (jika aktif) diminta | — (hanya bisa di perangkat) | ☐ |
 | 11 | Izin Notification Access dinonaktifkan | Matikan izin → pengirim mengirim pesan → buka MessageVault → aktifkan lagi → kirim pesan lagi. | Saat nonaktif: Beranda/Diagnostik menampilkan peringatan izin dan pesan **tidak** tersimpan. Arsip lama tetap ada. Setelah aktif: pesan baru tersimpan lagi | — (hanya bisa di perangkat) | ☐ |
@@ -162,7 +175,7 @@ biasa & foto **sekali lihat**, dan versi Android 11+ untuk foto profil penonton.
 
 ## 6. Lembar uji manual laporan & asisten (grup WhatsApp sungguhan)
 
-Siapkan satu grup uji (atau grup laporan yang sebenarnya) yang **tidak dibisukan**, lalu pilih grup itu di
+Siapkan satu grup uji (atau grup laporan yang sebenarnya) yang disetel **Semua** dan **tidak dibisukan**, lalu pilih grup itu di
 **Lainnya → Pembaca**. Jalankan **Tes baca** dulu. Kirim pesan dari HP lain.
 
 | No | Skenario | Langkah | Hasil yang diharapkan | Hasil |
@@ -175,12 +188,14 @@ Siapkan satu grup uji (atau grup laporan yang sebenarnya) yang **tidak dibisukan
 | B6 | Format aplikasi | Kirim pesan format 6.2/6.3/6.4 dari aplikasi laporan BD | Laporan dengan unit, status, jam mulai/selesai sesuai | ☐ |
 | B7 | Foto + rincian | Kirim foto dengan keterangan 6.5, lalu teks 6.4 | Satu laporan; yang disalin hanya teks lengkap | ☐ |
 | B8 | Edit & tarik | Edit laporan; tarik laporan lain (hapus untuk semua orang) saat notifikasinya masih tampil | Versi terbaru + "Diedit"; yang ditarik masuk *Perlu cek* dengan "Ditarik pengirim" | ☐ |
-| B9 | Ambil dari chat | Bisukan grup sebentar, kirim laporan, lalu Ekspor chat (tanpa media) → MessageVault → pilih grupnya → Masukkan | Ringkasannya menulis laporan baru; yang sudah ada tidak ganda | ☐ |
+| B9 | Ambil pesan lama | Bisukan grup sebentar, kirim laporan, lalu Ekspor chat (tanpa media) → MessageVault → pilih grupnya → Masukkan | Ringkasannya menulis laporan baru; yang sudah ada tidak ganda | ☐ |
 | B10 | Pengingat | Nyalakan pengingat, biarkan ada laporan belum disalin sampai 06.30/18.30 | Notifikasi berisi jumlah saja; ketuk → halaman Laporan terbuka di balik kunci aplikasi | ☐ |
 | B11 | Terpilah otomatis | Kirim satu laporan BD, Continue ("menunggu part"), RFU, service, dan greasing | Masing-masing masuk ke saringannya sendiri tanpa ditanya | ☐ |
 | B12 | Hapus & belajar | Hapus satu laporan yang salah masuk → *Bukan laporan*; kirim pesan serupa dengan nomor unit lain | Pesan berikutnya langsung ke *Disaring* dengan alasan "mirip pesan yang pernah Anda hapus" | ☐ |
 | B13 | Laporannya salah | Hapus satu laporan → *Laporannya salah* → Urungkan | Laporan hilang lalu kembali; tidak ada pelajaran baru di Asisten | ☐ |
 | B14 | Satu shift penuh | Biarkan satu shift, lalu bandingkan *Laporan* dan *Disaring* dengan isi grup | Catat laporan yang tersaring dan info yang masuk; kirim contohnya (samarkan nama & nomor) untuk melatih AI berikutnya | ☐ |
+| B15 | Baca langsung | Grup disetel *Semua* dan tidak dibisukan, WhatsApp dan MessageVault ditutup, layar mati. Orang yang **bukan kontak** Anda mengirim laporan | HP mengabari dalam beberapa detik dengan unit dan problemnya; ketuk **Salin** di notifikasinya, tempel di alat Base Control | ☐ |
+| B16 | WhatsApp Web terbuka | Ulangi B15 saat WhatsApp Web terbuka di komputer, sekali dengan grupnya terbuka dan sekali tidak | Catat apakah HP tetap mendapat notifikasinya; ini hanya bisa dipastikan dengan WhatsApp sungguhan | ☐ |
 
 ### Catatan penting untuk skenario 4
 

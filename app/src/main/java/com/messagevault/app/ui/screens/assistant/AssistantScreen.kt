@@ -31,6 +31,7 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.rounded.Send
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material3.DropdownMenu
@@ -70,10 +71,12 @@ import com.messagevault.app.core.bd.AskLine
 import com.messagevault.app.core.bd.BdAsk
 import com.messagevault.app.core.bd.BdJob
 import com.messagevault.app.core.bd.BdLevel
+import com.messagevault.app.core.bd.BkAsk
 import com.messagevault.app.data.repo.AssistantDay
 import com.messagevault.app.data.repo.AssistantProgress
 import com.messagevault.app.data.repo.AssistantRepository
 import com.messagevault.app.data.repo.BdItem
+import com.messagevault.app.data.repo.KnowledgeStore
 import com.messagevault.app.data.repo.TrainingView
 import com.messagevault.app.ui.common.Format
 import com.messagevault.app.ui.common.Lamp
@@ -113,6 +116,12 @@ class AssistantViewModel(private val container: AppContainer) : ViewModel() {
 
     val progress: StateFlow<AssistantProgress> = container.assistant.observeProgress().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), AssistantProgress())
     val lastTraining: StateFlow<TrainingView?> = container.assistant.observeTrainings(1).map { it.firstOrNull() }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    val knowledge: StateFlow<KnowledgeStore.State> = container.knowledge.state
+
+    init {
+        container.knowledge.prepare()
+    }
 
     /** Latihan: pesan yang paling diragukan asisten, dari laporan maupun yang disaring; yang dilewati menyusul besok. */
     val questions: StateFlow<List<BdItem>> = combine(container.bd.observeBox(), container.bd.observeFiltered(), skipped) { box, filtered, skipped ->
@@ -165,6 +174,7 @@ fun AssistantScreen(navigator: Navigator) {
     val chat by vm.chat.collectAsStateWithLifecycle()
     val thinking by vm.thinking.collectAsStateWithLifecycle()
     val last by vm.lastTraining.collectAsStateWithLifecycle()
+    val knowledge by vm.knowledge.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
     val list = rememberLazyListState()
     ReportEvents(vm.actions, snackbar)
@@ -188,7 +198,10 @@ fun AssistantScreen(navigator: Navigator) {
                 modifier = Modifier.weight(1f).fillMaxWidth().testTag("asisten"),
                 contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 14.dp)
             ) {
-                item(key = "ketepatan") { ProgressCard(progress) }
+                item(key = "ketepatan") {
+                    ProgressCard(progress)
+                    KnowledgeRow(knowledge) { navigator.open(Routes.KNOWLEDGE) }
+                }
                 val question = questions.firstOrNull()
                 item(key = "latihan-judul") { SectionHeader(if (questions.isEmpty()) "Latihan hari ini" else "Latihan hari ini · ${questions.size} pesan") }
                 item(key = "latihan") {
@@ -206,7 +219,7 @@ fun AssistantScreen(navigator: Navigator) {
                     )
                 }
                 item(key = "tanya-judul") { SectionHeader("Tanya asisten") }
-                if (chat.isEmpty()) item(key = "contoh") { Suggestions(BdAsk.EXAMPLES, vm::ask) }
+                if (chat.isEmpty()) item(key = "contoh") { Suggestions(if ((knowledge as? KnowledgeStore.State.Ready)?.components != null) BdAsk.EXAMPLES + BkAsk.EXAMPLE else BdAsk.EXAMPLES, vm::ask) }
                 items(chat, key = { "obrolan-${it.id}" }) { entry ->
                     entry.question?.let { Bubble(it) }
                     entry.answer?.let { Answer(it, navigator, onAsk = vm::ask, last = entry === chat.last()) }
@@ -228,10 +241,35 @@ private fun Menu(navigator: Navigator) {
                 open = false
                 navigator.open(Routes.LEARNED)
             })
+            DropdownMenuItem(text = { Text("Pengetahuan Base Control") }, onClick = {
+                open = false
+                navigator.open(Routes.KNOWLEDGE)
+            })
             DropdownMenuItem(text = { Text("Coba baca pesan") }, onClick = {
                 open = false
                 navigator.open(Routes.TRY_READ)
             })
+        }
+    }
+}
+
+/** Satu baris di bawah ketepatan: pengetahuan Base Control yang dipakai, atau ajakan memasukkannya. */
+@Composable
+private fun KnowledgeRow(state: KnowledgeStore.State, onOpen: () -> Unit) {
+    val panel = LocalPanel.current
+    val note = when (state) {
+        KnowledgeStore.State.Loading -> return
+        is KnowledgeStore.State.Ready -> state.knowledge.let { k -> "${Format.number(k.units.size)} unit, ${Format.number(k.people.size)} orang, ${Format.number(k.cases.size)} kasus dari log" }
+        KnowledgeStore.State.Empty -> "Belum dimasukkan. Dengan ini asisten mengenali unit dan nama, serta menyarankan komponen."
+        KnowledgeStore.State.Unreadable -> "Tidak bisa dibuka lagi. Masukkan ulang berkasnya."
+    }
+    PanelCard(Modifier.padding(top = 10.dp).testTag("baris_pengetahuan"), onClick = onOpen) {
+        Row(Modifier.padding(horizontal = 15.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text("Pengetahuan Base Control", style = MaterialTheme.typography.titleSmall, color = panel.ink)
+                Text(note, style = MaterialTheme.typography.bodySmall, color = panel.ink2)
+            }
+            Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = null, tint = panel.ink3)
         }
     }
 }

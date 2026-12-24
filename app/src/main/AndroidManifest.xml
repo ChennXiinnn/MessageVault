@@ -16,7 +16,7 @@
     <!-- Kunci aplikasi dengan sidik jari / biometrik. -->
     <uses-permission android:name="android.permission.USE_BIOMETRIC" />
 
-    <!-- Hanya dipakai fitur "Uji mandiri" di halaman Diagnostik; diminta saat fitur itu dibuka. -->
+    <!-- Kabar "laporan baru", pengingat ganti shift, Tes baca, dan Uji mandiri; diminta saat salah satunya dinyalakan atau dijalankan. -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
     <!-- Dibawa library WorkManager tetapi tidak dipakai (tidak ada foreground service). -->
@@ -79,6 +79,11 @@
                 <action android:name="android.service.notification.NotificationListenerService" />
             </intent-filter>
         </service>
+
+        <!-- Tombol "Salin" dan "Batalkan" di notifikasi laporan baru. -->
+        <receiver
+            android:name=".service.ReportAlertReceiver"
+            android:exported="false" />
 
         <!-- Menyambungkan lagi layanan di atas sesudah aplikasi diperbarui. -->
         <receiver

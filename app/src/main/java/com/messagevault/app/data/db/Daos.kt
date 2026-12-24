@@ -104,7 +104,11 @@ interface ConversationDao {
     @Query("DELETE FROM conversations WHERE source_package = :pkg")
     suspend fun deleteByPackage(pkg: String): Int
 
-    @Query("DELETE FROM conversations WHERE id NOT IN (SELECT DISTINCT conversation_id FROM archived_messages)")
+    /** Grup yang dipilih untuk dibaca tetap ada walaupun belum atau sudah tidak punya pesan, supaya pilihannya tidak hilang. */
+    @Query(
+        """DELETE FROM conversations WHERE id NOT IN (SELECT DISTINCT conversation_id FROM archived_messages)
+        AND id NOT IN (SELECT conversation_id FROM bd_groups WHERE excluded = 0)"""
+    )
     suspend fun deleteEmpty(): Int
 
     @Query(
@@ -124,7 +128,8 @@ interface ConversationDao {
             ORDER BY original_timestamp DESC, id DESC
             LIMIT 1
         )
-        ORDER BY COALESCE(m.original_timestamp, c.last_message_at) DESC
+        WHERE m.id IS NOT NULL
+        ORDER BY m.original_timestamp DESC
         """
     )
     fun observeSummaries(): Flow<List<ConversationSummaryRow>>

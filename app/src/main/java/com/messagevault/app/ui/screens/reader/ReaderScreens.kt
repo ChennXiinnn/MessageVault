@@ -37,6 +37,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.messagevault.app.core.MonitoredApps
 import com.messagevault.app.core.reader.ReaderIssue
 import com.messagevault.app.service.ListenerControl
 import com.messagevault.app.ui.common.ButtonKind
@@ -94,25 +95,33 @@ fun ReaderScreen(navigator: Navigator) {
             item(key = "grup-judul") { SectionHeader("Grup yang dibaca") }
             item(key = "grup") { GroupsCard(vm, groups, settings, busy) }
 
-            item(key = "ambil-judul") { SectionHeader("Laporan yang sudah terlanjur dikirim") }
-            item(key = "ambil") {
-                PanelCard {
-                    Column(Modifier.padding(15.dp)) {
-                        Text("Pesan lama tidak punya notifikasi lagi, tetapi bisa diambil dari chat grupnya.", style = MaterialTheme.typography.bodyMedium, color = panel.ink2)
-                        Spacer(Modifier.height(12.dp))
-                        PanelButton("Ambil dari chat WhatsApp", { navigator.open(Routes.INTAKE) }, kind = ButtonKind.OUTLINE, compact = true)
-                    }
-                }
-            }
-
             item(key = "cara-judul") { SectionHeader("Yang perlu diketahui") }
             item(key = "cara") {
                 PanelCard {
                     Column(Modifier.padding(15.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Fact("WhatsApp tidak perlu dibuka.", "Laporan dibaca dari notifikasinya, juga saat layar mati.")
+                        Fact("Dibaca saat itu juga.", "Tiap pesan grup dibaca dari notifikasinya, juga saat layar mati. WhatsApp tidak perlu dibuka.")
+                        Fact("Grupnya harus disetel Semua.", "Dengan Sorotan, WhatsApp hanya memberi notifikasi untuk sebutan, balasan, dan pesan dari kontak.")
+                        PanelButton("Cara menyetelnya", { navigator.open(Routes.READER_ALL) }, kind = ButtonKind.OUTLINE, compact = true)
+                        Fact("Jangan dibisukan.", "Supaya tetap senyap, pilih nada Hening di notifikasi grupnya.")
                         Fact("Grup yang sedang dibuka tidak terbaca.", "Selama chatnya terbuka di layar, WhatsApp tidak mengirim notifikasi.")
-                        Fact("Grup yang dibisukan sering tidak terbaca.", "Supaya tetap senyap, ganti bunyinya menjadi Hening di pengaturan notifikasi grup, jangan dibisukan.")
                         Fact("Yang sudah dibaca di WhatsApp Web bisa terlewat.", "Notifikasinya hilang sebelum sempat dibaca di HP.")
+                    }
+                }
+            }
+
+            item(key = "bantuan-judul") { SectionHeader("Masih ada yang tidak masuk?") }
+            item(key = "bantuan") {
+                PanelCard {
+                    Column(Modifier.padding(15.dp)) {
+                        Text(
+                            "Salin ringkasannya lalu kirim ke yang membantu Anda. Isinya hanya angka dan keadaan pembaca, tanpa isi pesan, nama orang, atau nama grup.",
+                            style = MaterialTheme.typography.bodyMedium, color = panel.ink2
+                        )
+                        Spacer(Modifier.height(12.dp))
+                        Row(horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+                            PanelButton("Salin ringkasan", vm::copySummary, kind = ButtonKind.OUTLINE, compact = true, enabled = !busy, modifier = Modifier.testTag("salin_ringkasan"))
+                            PanelButton("Ambil pesan lama", { navigator.open(Routes.INTAKE) }, kind = ButtonKind.QUIET, compact = true)
+                        }
                     }
                 }
             }
@@ -193,6 +202,67 @@ fun HiddenContentScreen(navigator: Navigator) {
     }
 }
 
+/**
+ * Menyetel grup ke "Semua" di WhatsApp. Aplikasi ini tidak bisa membaca atau mengubah setelan itu, jadi pengguna yang menandainya sudah.
+ */
+@Composable
+fun NotifyAllScreen(navigator: Navigator) {
+    val vm = vaultViewModel { ReaderViewModel(it) }
+    val settings by vm.settings.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    val container = LocalAppContainer.current
+    val panel = LocalPanel.current
+    val snackbar = remember { SnackbarHostState() }
+    MessageEvents(vm.events, snackbar)
+    VaultScaffold(title = "Setel grupnya ke Semua", subtitle = "Sekali untuk tiap grup laporan", onBack = navigator::back, snackbarHostState = snackbar) { padding ->
+        LazyColumn(Modifier.padding(padding).testTag("setel_semua"), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 6.dp, bottom = 32.dp)) {
+            item {
+                Text(
+                    "Notifikasi grup di WhatsApp punya dua pilihan. Dengan Semua, tiap pesan sampai ke sini saat itu juga. Dengan Sorotan, yang sampai hanya sebutan, balasan, dan pesan dari kontak Anda, " +
+                        "jadi laporan dari orang lain tidak pernah terbaca. Grup besar bisa otomatis disetel Sorotan.",
+                    style = MaterialTheme.typography.bodyLarge, color = panel.ink, modifier = Modifier.padding(start = 2.dp, end = 2.dp, bottom = 14.dp)
+                )
+            }
+            item {
+                PanelCard {
+                    Column(Modifier.padding(15.dp)) {
+                        Numbered(1, "Buka grup laporannya di WhatsApp, lalu ketuk nama grupnya di atas.")
+                        Numbered(2, "Ketuk Notifikasi, lalu pilih Semua, bukan Sorotan.")
+                        Numbered(3, "Pastikan grupnya tidak dibisukan. Bila tidak mau berisik, pilih nada Hening atau Tidak ada di halaman yang sama.")
+                        Numbered(4, "Ulangi untuk grup laporan yang lain, lalu kembali ke sini.")
+                        Spacer(Modifier.height(12.dp))
+                        PanelButton(
+                            "Buka WhatsApp",
+                            {
+                                container.appLock.allowExternalTrip()
+                                if (!ListenerControl.openApp(context, MonitoredApps.WHATSAPP)) ListenerControl.openApp(context, MonitoredApps.WHATSAPP_BUSINESS)
+                            },
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                        PanelButton(
+                            if (settings?.groupsSetToAll == true) "Sudah disetel" else "Sudah saya setel",
+                            {
+                                vm.setGroupsSetToAll()
+                                navigator.back()
+                            },
+                            kind = ButtonKind.OUTLINE, enabled = settings?.groupsSetToAll == false, modifier = Modifier.fillMaxWidth().padding(top = 9.dp).testTag("sudah_semua")
+                        )
+                    }
+                }
+            }
+            item { SectionHeader("HP tidak ikut berisik") }
+            item {
+                PanelCard {
+                    Text(
+                        "Dengan nada Hening, chat grupnya tidak berbunyi. Yang berbunyi hanya kabar dari MessageVault saat ada laporan baru.",
+                        style = MaterialTheme.typography.bodyMedium, color = panel.ink2, modifier = Modifier.padding(15.dp)
+                    )
+                }
+            }
+        }
+    }
+}
+
 @Composable
 private fun Numbered(number: Int, text: String) {
     val panel = LocalPanel.current
@@ -203,10 +273,10 @@ private fun Numbered(number: Int, text: String) {
 }
 
 // =====================================================================
-// 3 langkah
+// 4 langkah
 // =====================================================================
 
-/** Petunjuk pertama kali (dan sesudah pembaruan): izin, grup, lalu tes baca. Setiap izin dinyalakan sendiri oleh pemilik HP. */
+/** Petunjuk pertama kali (dan sesudah pembaruan): izin, grup, setelan grupnya di WhatsApp, lalu tes baca. Setiap izin dinyalakan sendiri oleh pemilik HP. */
 @Composable
 fun SetupScreen(navigator: Navigator) {
     val vm = vaultViewModel { ReaderViewModel(it) }
@@ -222,13 +292,14 @@ fun SetupScreen(navigator: Navigator) {
 
     val facts = state?.facts
     val permission = facts?.permission == true
-    val grouped = settings?.bdAllGroups == true || (facts?.groupsSelected ?: 0) > 0
+    val grouped = facts?.anyGroup == true
+    val toAll = grouped && settings?.groupsSetToAll == true
     val tested = (test as? TestState.Done)?.ok == true
     val finish = {
         vm.finishSetup()
         navigator.openTopLevel(Routes.HOME)
     }
-    VaultScaffold(title = "Siapkan pembaca", subtitle = "Sekali saja, tiga langkah", onBack = navigator::back, snackbarHostState = snackbar) { padding ->
+    VaultScaffold(title = "Siapkan pembaca", subtitle = "Sekali saja, empat langkah", onBack = navigator::back, snackbarHostState = snackbar) { padding ->
         LazyColumn(Modifier.padding(padding).testTag("siapkan"), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 6.dp, bottom = 32.dp)) {
             item {
                 Step(1, "Izinkan membaca notifikasi", done = permission) {
@@ -249,7 +320,17 @@ fun SetupScreen(navigator: Navigator) {
                 }
             }
             item {
-                Step(3, "Tes baca", done = tested) {
+                Step(3, "Setel grupnya ke Semua", done = toAll) {
+                    Text(
+                        "Di WhatsApp, notifikasi grup laporannya harus Semua, bukan Sorotan, dan tidak dibisukan. Hanya dengan begitu tiap laporan sampai ke sini.",
+                        style = MaterialTheme.typography.bodyMedium, color = panel.ink2
+                    )
+                    Spacer(Modifier.height(12.dp))
+                    PanelButton("Lihat caranya", { navigator.open(Routes.READER_ALL) }, kind = if (grouped && !toAll) ButtonKind.PRIMARY else ButtonKind.OUTLINE, compact = true, modifier = Modifier.testTag("siapkan_semua"))
+                }
+            }
+            item {
+                Step(4, "Tes baca", done = tested) {
                     ReadTestCard(vm, test, navigator, enabled = permission)
                 }
             }

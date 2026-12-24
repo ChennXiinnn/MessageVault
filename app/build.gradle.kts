@@ -106,6 +106,8 @@ android {
     sourceSets {
         // MigrationTestHelper membaca skema Room yang diekspor (app/schemas) dari aset tes instrumentasi.
         getByName("androidTest").assets.srcDir("$projectDir/schemas")
+        // Data fiktif yang sama dengan unit test (pengetahuan-uji.json).
+        getByName("androidTest").assets.srcDir("$projectDir/src/test/resources")
     }
 }
 

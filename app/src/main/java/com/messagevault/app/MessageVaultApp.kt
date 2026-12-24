@@ -13,6 +13,7 @@ import com.messagevault.app.data.repo.AvatarStore
 import com.messagevault.app.data.repo.BdRepository
 import com.messagevault.app.data.repo.BackupRepository
 import com.messagevault.app.data.repo.ChatImportManager
+import com.messagevault.app.data.repo.KnowledgeStore
 import com.messagevault.app.data.repo.MediaRepository
 import com.messagevault.app.data.repo.ReportIntake
 import com.messagevault.app.data.repo.SettingsTableMirror
@@ -28,6 +29,7 @@ import com.messagevault.app.service.NotificationSnapshotFactory
 import com.messagevault.app.service.ReaderMonitor
 import com.messagevault.app.service.ReadingProbe
 import com.messagevault.app.service.ReplyRegistry
+import com.messagevault.app.service.ReportAlerts
 import com.messagevault.app.service.SelfTestRunner
 import com.messagevault.app.service.StatusReaderState
 import com.messagevault.app.service.WorkScheduler
@@ -48,6 +50,7 @@ class MessageVaultApp : Application() {
         super.onCreate()
         container = AppContainer(this)
         container.appLock.attachToProcessLifecycle()
+        ReportAlerts.clearWhenOpened(this)
         WorkScheduler.schedulePeriodic(this)
         WorkScheduler.scheduleLearning(this)
         // Layanan pembaca kadang tidak diikat ulang sesudah pembaruan atau penghematan baterai; diperiksa tiap proses dimulai.
@@ -63,8 +66,11 @@ class MessageVaultApp : Application() {
         container.appScope.launch {
             try {
                 container.crypto.ensureReady()
+                container.knowledge.prepare(advice = false)
                 // AI Penyaring BD yang baru menilai ulang laporan terakhir yang belum diputuskan (sekali per pembaruan).
                 container.bd.upgradeEngine()
+                // Grup yang dipilih lewat nama atau Ekspor chat disambungkan dengan notifikasinya, bila sudah pernah masuk.
+                container.bd.linkChosenGroups()
                 // Sekali sesudah pembaruan ke 2.0: pesan lama yang ternyata disembunyikan Android ditandai ulang.
                 if (!container.settings.current().hiddenRepairDone) {
                     container.assistant.markOldHidden(NotificationSnapshotFactory.systemHiddenText, System.currentTimeMillis() - 14 * 24 * 3_600_000L)
@@ -115,9 +121,18 @@ class AppContainer(val app: MessageVaultApp) {
     val status: StatusRepository by lazy { StatusRepository(database, crypto, avatars, activityLog) }
     val media: MediaRepository by lazy { MediaRepository(app, database, crypto, settings, activityLog) }
     val skills: SkillStore by lazy { SkillStore(database, crypto) }
-    val bd: BdRepository by lazy { BdRepository(database, crypto, settings, skills) }
-    val assistant: AssistantRepository by lazy { AssistantRepository(database, crypto, settings, bd, skills) }
-    val reader: ReaderMonitor by lazy { ReaderMonitor(app, database, settings, diagnostics, appScope) }
+    val bd: BdRepository by lazy {
+        BdRepository(database, crypto, settings, skills).apply {
+            unitsNumbered = { number -> (knowledge.state.value as? KnowledgeStore.State.Ready)?.knowledge?.unitsNumbered(number).orEmpty() }
+            onNewReports = { ids -> alerts.onNewReports(ids) }
+        }
+    }
+
+    /** Kabar "laporan baru" beserta tombol Salin-nya. */
+    val alerts: ReportAlerts by lazy { ReportAlerts(app, settings, bd, diagnostics) }
+    val knowledge: KnowledgeStore by lazy { KnowledgeStore(app, database, crypto, appScope) }
+    val assistant: AssistantRepository by lazy { AssistantRepository(database, crypto, settings, bd, skills, knowledge) }
+    val reader: ReaderMonitor by lazy { ReaderMonitor(app, database, crypto, settings, diagnostics, appScope) }
     val readingProbe: ReadingProbe by lazy { ReadingProbe(app) }
     val intake: ReportIntake by lazy { ReportIntake(database, archive, importer, bd, crypto) }
     val capture: CaptureProcessor by lazy { CaptureProcessor(settings, archive, diagnostics, avatars, activityLog, bd) }
@@ -131,7 +146,15 @@ class AppContainer(val app: MessageVaultApp) {
     }
     val importer: ChatImportManager by lazy { ChatImportManager(app, archive, crypto) }
     val settingsMirror: SettingsTableMirror by lazy { SettingsTableMirror(database) }
-    val backup: BackupRepository by lazy { BackupRepository(app, database, crypto, archive, settings, settingsMirror) }
+    val backup: BackupRepository by lazy {
+        BackupRepository(app, database, crypto, archive, settings, settingsMirror) {
+            appScope.launch {
+                bd.reloadLessons()
+                runCatching { assistant.learn(force = true) }
+                knowledge.retrain()
+            }
+        }
+    }
     val selfTest: SelfTestRunner by lazy { SelfTestRunner(app, archive, settings, bd) }
 
     val appLock = AppLockManager(settings, appScope) { archive.clearSearchCache() }
@@ -155,6 +178,7 @@ class AppContainer(val app: MessageVaultApp) {
         crypto.ensureReady()
         diagnostics.resetCounters()
         skills.invalidate()
+        knowledge.remove()
         // clearAllTables() ikut mengosongkan app_settings; isi ulang dari pengaturan yang masih berlaku.
         settingsMirror.sync(PortableSettings.encode(settings.current()))
     }

@@ -21,6 +21,18 @@ object WhatsAppCopyParser {
     )
     const val UNKNOWN_SENDER = "Ditempel"
 
+    /**
+     * Pesan yang disalin dari grup lain lalu dikirim ulang membawa "[17.05, 24/12/2026] Tono: " di depannya. Jam dan nama itu bukan isi laporannya,
+     * jadi diganti spasi sama panjang: tidak ikut dibaca, dan letak kata lainnya tidak bergeser.
+     */
+    fun blankHeaders(text: String): String {
+        if ('[' !in text) return text
+        return text.split('\n').joinToString("\n") { line ->
+            val body = HEADER.find(line)?.groups?.get(14)?.range?.first ?: return@joinToString line
+            " ".repeat(body) + line.substring(body)
+        }
+    }
+
     /** Null bila teksnya kosong. */
     fun parse(text: String, now: Long, zone: ZoneId): ParsedChat? {
         val clean = text.replace("\r\n", "\n").trim('\n', ' ')

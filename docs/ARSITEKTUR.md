@@ -4,8 +4,8 @@
 
 ```
 ┌──────────────────────────────── UI (Jetpack Compose + Material 3) ────────────────────────────────┐
-│  Beranda · Laporan · Asisten · Pesan · Lainnya (menu bawah) · Lembar laporan · Pembaca · Tiga       │
-│  langkah · Ambil dari chat · Percakapan · Recovery · Impor · Arsip manual · Cadangan · Diagnostik · │
+│  Beranda · Laporan · Asisten · Pesan · Lainnya (menu bawah) · Lembar laporan · Pembaca · Empat      │
+│  langkah · Ambil pesan lama · Percakapan · Recovery · Impor · Arsip manual · Cadangan · Diagnostik · │
 │  Penonton Status · Media · Riwayat aktivitas · Izin aplikasi                                        │
 └───────────────▲──────────────────────────────────────────────────────────────▲────────────────────┘
                 │ Flow (Room/DataStore)                                         │ aksi pengguna
@@ -68,6 +68,9 @@
 10. (2.0.0) `BdReader` membaca isi laporan ke isian (`BdSheet`): format berlabel dari labelnya, kalimat bebas lewat `BdTagger` (rantai CRF, `isian.bin`).
     `BdStory` merangkai laporan per unit menjadi kejadian BD sampai RFU, `BdRecap` merangkum shift, dan `BdAsk` menjawab pertanyaan. `BdLearner` melatih
     `BdSkill` (penyesuaian di atas kedua model) dari jawaban pengguna; dijalankan `LearningWorker` tiap malam dan diuji sebelum dipakai. Lihat [ASISTEN.md](ASISTEN.md).
+11. (2.1.0) `KnowledgeStore` menyimpan berkas pengetahuan Base Control yang dimasukkan pengguna (gzip, AES-GCM, `files/knowledge/base-control.bin`, field
+    `mv:bd_knowledge`). `BdKnowledge` mencocokkan unit, nama, dan lokasi; `BdComponents` melatih saran komponennya di HP dari kasus log di berkas itu dan
+    pilihan pengguna; `BkAsk` menjawab pertanyaannya. Lihat [PENGETAHUAN.md](PENGETAHUAN.md).
 
 ## Pemantau pembaca (2.0.0)
 
@@ -117,6 +120,9 @@ Kolom ber-akhiran `_encrypted` berisi ciphertext AES-GCM (BLOB). Kolom `*_key`, 
 | `bd_items` (v3) | `id`, `conversation_id`, `message_id`, `root_message_id`, `sender_key`, `message_time`, `shift_date`, `shift`, `verdict`, `user_verdict`, `status`, `job`, `payload_encrypted`, `text_hash`, `source`, `edited`, `keep_revoked`, `merged_into`, `copied_at`, `created_at`, `updated_at` | FK `conversation_id` → conversations (CASCADE), `message_id`/`root_message_id` → archived_messages (SET NULL), `merged_into` → bd_items (SET NULL); indeks waktu, teks, gabungan, shift, salin, pengirim. `verdict` = LAPORAN/CEK/OBROLAN, `user_verdict` = LAPORAN/BUKAN/HAPUS/NULL (selalu menang) |
 | `bd_rules` (v3) | `id`, `sender_key`, `shape_hash`, `action`, `state`, `corrections`, `sender_encrypted`, `shape_encrypted`, `example_encrypted`, `created_at`, `updated_at` | (`sender_key`, `shape_hash`, `action`) UNIK; `state` (COUNTING/SUGGESTED/ACTIVE/DISMISSED) |
 | `bd_lessons` (v4) | `id`, `text_hash`, `is_report`, `text_encrypted`, `created_at` | `text_hash` UNIK; `created_at`. Pelajaran AI dari koreksi pengguna, paling banyak 300 |
+| `bd_field_lessons` (v5) | `id`, `text_hash`, `part`, `value_encrypted`, `text_encrypted`, `created_at` | (`text_hash`, `part`) UNIK; `created_at`. Isian yang dibetulkan pengguna; `part` berawalan `BK_` = pilihan untuk pengetahuan Base Control (2.1.0) |
+| `bd_daily` (v5) | `day`, `read_count`, `reports`, `checked`, `right_count` | PK `day`. Hanya angka, tanpa isi pesan |
+| `bd_trainings` (v5) | `id`, `created_at`, `accepted`, `active`, `own`…`fields_after`, `note`, `skill_encrypted` | `created_at`; `active`. Rapor tiap kali belajar dan kemampuan yang sedang dipakai |
 
 Versi 2 juga menambah kolom `archived_messages.is_view_once` (default 0): media sekali lihat yang hanya dicatat
 penerimaannya. Versi 3 (1.2.0) hanya menambah tabel Penyaring BD; isi `bd_items` (teks, pengirim, grup, unit, jam,
@@ -193,7 +199,9 @@ Android Keystore (perangkat keras bila tersedia)
 - JSON berisi data **terdekripsi** (dibungkus enkripsi password), agar bisa dipulihkan di HP lain yang kunci
   Keystore-nya berbeda. Saat restore, sidik jari dihitung ulang dengan kunci HP tujuan, sehingga restore berulang
   tidak menghasilkan duplikat. Penulisan & pembacaan bersifat *streaming*.
-- Isi: percakapan, kontak, riwayat impor, semua pesan (status, favorit, revisi, lampiran), dan `app_settings`.
+- Isi: percakapan, kontak, riwayat impor, semua pesan (status, favorit, revisi, lampiran), Status, `app_settings`, dan sejak 2.1.0 grup yang dibaca,
+  pelajaran asisten, serta ketepatan hariannya. Versi yang lebih lama melewati bagian yang tidak dikenalnya. Setelah dipulihkan, asisten dilatih ulang dari
+  pelajarannya; kemampuan (bobot) dan berkas pengetahuan tidak ikut.
 - **Restore = satu transaksi database.** Jika gagal di tengah jalan, semua perubahan dibatalkan.
   Mode **gabung** melewati duplikat dan tidak mengubah pengaturan. Mode **ganti** mengosongkan arsip lalu
   memulihkan, termasuk pengaturan portabel.
