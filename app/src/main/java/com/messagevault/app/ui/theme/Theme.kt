@@ -120,7 +120,11 @@ private val DarkColors = darkColorScheme(
     error = Color(0xFFFF6A61),
     onError = Color(0xFF3A0906),
     errorContainer = Color(0xFF4A1C19),
-    onErrorContainer = Color(0xFFFFDAD5)
+    onErrorContainer = Color(0xFFFFDAD5),
+    // Pesan singkat di bawah layar: pelat terang di kabin malam.
+    inverseSurface = NightPanel.plate,
+    inverseOnSurface = NightPanel.onPlate,
+    inversePrimary = Color(0xFF7A5500)
 )
 
 // Siang: tombol Material memakai tinta hitam; kuningnya dipakai lewat komponen panel, karena tulisan kuning tidak terbaca di terang.
@@ -153,7 +157,10 @@ private val LightColors = lightColorScheme(
     error = Color(0xFFA81D14),
     onError = Color.White,
     errorContainer = Color(0xFFF8DAD6),
-    onErrorContainer = Color(0xFF410E0B)
+    onErrorContainer = Color(0xFF410E0B),
+    inverseSurface = DayPanel.plate,
+    inverseOnSurface = DayPanel.onPlate,
+    inversePrimary = Color(0xFFFFC629)
 )
 
 /** Warna status tambahan yang dipakai layar arsip, Status, dan media. */

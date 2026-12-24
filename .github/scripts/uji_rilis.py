@@ -2,18 +2,21 @@
 """
 Uji pembaruan APK RILIS lewat layar emulator, seperti yang dilakukan pemilik HP:
 
- 1. pasang versi lama, lewati layar awal, impor contoh chat, pilih grup laporan;
- 2. pasang versi baru di atasnya (tanda tangan harus sama, arsip harus tetap ada);
- 3. periksa tab Laporan BD, Disaring, Hapus + Urungkan, Salin semua, dan Coba AI;
- 4. jalankan uji mandiri di Diagnostik (notifikasi simulasi -> listener -> database -> penyaring);
- 5. hapus aplikasinya, lalu pasang versi baru dari awal.
+ 1. pasang versi lama (1.3.0), lewati layar awal, impor contoh chat, pilih grup laporan;
+ 2. pasang versi baru di atasnya (tanda tangan harus sama, arsip dan laporan harus tetap ada);
+ 3. periksa Beranda, saringan di Laporan, lembar laporan, Disaring, Hapus + Urungkan, Salin semua, dan Asisten;
+ 4. kirim notifikasi grup dari aplikasi pengirim uji saat MessageVault tidak dibuka dan layar mati: laporannya harus masuk;
+ 5. di Android 15 dengan asisten notifikasi menyala: isi yang disembunyikan Android harus dilaporkan, bukan didiamkan;
+ 6. jalankan uji mandiri di Diagnostik (notifikasi simulasi -> listener -> database -> penyaring);
+ 7. hapus aplikasinya, lalu pasang versi baru dari awal lewat tiga langkah dan "Ambil dari chat".
 
 Tes instrumentasi memakai APK debug. Uji ini memakai APK yang sama dengan yang dipasang pengguna (diperkecil R8),
 jadi masalah yang hanya muncul di versi rilis ikut ketahuan. Semua data di sini fiktif.
 
-Pemakaian: uji_rilis.py --lama lama.apk --baru baru.apk --keluaran folder
+Pemakaian: uji_rilis.py --lama lama.apk --baru baru.apk --pengirim pengirim.apk --keluaran folder
 """
 import argparse
+import base64
 import datetime
 import os
 import re
@@ -42,8 +45,12 @@ CONTOH = [
     ("Budi Uji", "siap pak, lanjut", None),
 ]
 
+# Pelat unit yang tampil di kartu laporan versi 2.0.
+PELAT = {"DT 901": "DT-901", "DT 905": "DT-905", "DT 907": "DT-907", "EX 950": "EX-950", "DT 903": "DT-903"}
+
 hasil = []
 KELUARAN = "."
+API = 0
 LEBAR, TINGGI = 1080, 2400
 
 
@@ -354,6 +361,15 @@ def siapkan_versi_lama(apk):
     catat(f"Bukan laporan yang masih tampil di versi lama: {bukan}")
 
 
+def b64(teks):
+    return base64.b64encode(teks.encode()).decode()
+
+
+def kirim(chat, judul, nama, teks):
+    """Notifikasi grup dari aplikasi pengirim uji (paket com.whatsapp palsu, lihat .github/uji-notif)."""
+    sh(f"am broadcast -f 32 -n com.whatsapp/.Kirim --es chat {chat} --es judul64 {b64(judul)} --es nama64 {b64(nama)} --es teks64 {b64(teks)}")
+
+
 def perbarui(apk):
     catat("== Pembaruan ==")
     sebelum = versi_terpasang()
@@ -362,42 +378,85 @@ def perbarui(apk):
     sesudah = versi_terpasang()
     cek("Nomor versi naik", sesudah[1] > sebelum[1], f"{sebelum} -> {sesudah}")
     buka()
-    tunggu("Arsip pesan WhatsApp pribadi", 90)
-    cek("Aplikasi terbuka setelah diperbarui, pengaturan lama terbaca", not cari("Selamat datang di MessageVault"))
-    time.sleep(5)
+    tunggu("unit belum RFU", 90)
+    cek("Aplikasi terbuka setelah diperbarui, pengaturan lama terbaca", not cari("Siapkan, tiga langkah"))
+    time.sleep(6)
     cek("Tidak ada crash setelah pembaruan", not crash(), crash()[:600])
-    foto("2-dashboard")
+    foto("2-beranda-baru")
+    # Izin pembacanya belum pernah dinyalakan di versi lama: Beranda harus mengatakannya, bukan diam.
+    cek("Beranda memberi tahu bahwa izinnya belum menyala", cari("Siapkan pembaca, tiga langkah") or cari("Izin membaca notifikasi belum menyala"))
 
 
-def periksa_tab():
-    catat("== Tab Laporan BD ==")
-    ke_kotak()
+def ke_laporan():
+    """Halaman Laporan lewat rute yang sama dengan notifikasi pengingat; harus tiba di daftarnya, bukan di sub-halaman."""
+    buka("bd")
+    tunggu("Cari laporan", 40)
+    time.sleep(1)
+
+
+def saring(label):
+    """Mengetuk satu saringan di Laporan; deretannya digeser bila belum terlihat."""
+    y = int(TINGGI * 0.155)
+    for arah in ("", "awal", "awal", "akhir", "akhir", "akhir"):
+        if arah:
+            a, b = (0.2, 0.9) if arah == "awal" else (0.9, 0.2)
+            sh(f"input swipe {int(LEBAR * a)} {y} {int(LEBAR * b)} {y} 400")
+            time.sleep(1)
+        n = [k for k in layar() if k.text == label and TINGGI * 0.11 < k.cy < TINGGI * 0.21 and k.x2 - k.x1 > 20 and k.x2 <= LEBAR]
+        if n:
+            sh(f"input tap {n[0].cx} {n[0].cy}")
+            time.sleep(1.5)
+            return n[0]
+    raise Gagal(f"saringan {label} tidak terlihat. Layar: {ringkas()}")
+
+
+def pelat_tampil(maks=8):
+    """Kode unit di kartu yang tampil di daftar, dari atas ke bawah."""
+    return [t for t in kumpulkan(maks) if re.fullmatch(r"[A-Z]{1,6}(?:-[A-Z]+)?-\d+", t)]
+
+
+def periksa_saringan():
+    catat("== Laporan ==")
+    ke_laporan()
     time.sleep(2)
-    foto("3-semua")
+    foto("3-laporan")
     semua = kumpulkan()
     bocor = [isi for _, isi, tab in CONTOH if tab is None and any(isi in t for t in semua)]
     cek("Info operasional dan obrolan tidak tampil sebagai laporan", not bocor, str(bocor) if bocor else "")
-    ke_kotak()
-    for label in ["BD", "Continue", "RFU", "Service", "Greasing", "Running", "Perlu cek"]:
-        pilih_tab(label)
-        teks = kumpulkan(6)
-        for _ in range(3):
+    cek("Pesan yang meragukan ditanyakan", any("920 ban bocor" in t for t in semua) and "Ini laporan?" in semua)
+    ke_laporan()
+    for label in ["BD", "Continue", "RFU", "Service", "Greasing"]:
+        saring(label)
+        ada = pelat_tampil(5)
+        for _ in range(2):
             usap(False)
-        harap = [isi for _, isi, tab in CONTOH if tab == label]
-        lain = [isi for _, isi, tab in CONTOH if tab != label and any(isi in t for t in teks)]
-        ada = all(any(isi in t for t in teks) for isi in harap)
-        cek(f"Tab {label} berisi yang seharusnya", ada and not lain, f"harap {harap or 'kosong'}; tersasar {lain}" if not (ada and not lain) else "")
-        foto(f"4-tab-{label.lower().replace(' ', '-')}")
+        harap = [PELAT[isi[:6]] for _, isi, tab in CONTOH if tab == label]
+        cek(f"Saringan {label} berisi yang seharusnya", sorted(set(ada)) == sorted(harap), f"harap {harap}; tampil {ada}" if sorted(set(ada)) != sorted(harap) else "")
+        foto(f"4-saringan-{label.lower()}")
+    saring("Perlu cek")
+    cek("Saringan Perlu cek berisi pertanyaannya", cari("Ini laporan?") and cari("920 ban bocor", False))
+
+
+def periksa_lembar():
+    catat("== Lembar laporan ==")
+    ke_laporan()
+    saring("RFU")
+    ketuk("DT-905")
+    tunggu("Lembar laporan")
+    time.sleep(1)
+    foto("5-lembar")
+    teks = kumpulkan()
+    cek("Lembar memuat susunan laporan dan pesan aslinya", all(t in teks for t in ("Tanggal", "Shift", "Unit", "Selesai", "Tindakan")) and any("DT 905 RFU 10.40 ganti lampu depan" in t for t in teks), " | ".join(teks)[:500])
+    cek("Jam selesai terbaca", "10.40" in teks)
+    kembali()
 
 
 def periksa_disaring():
     catat("== Disaring ==")
-    ke_kotak()
-    pilih_tab("Semua")
-    gulir_ke("Disaring", turun=False)
-    ketuk("Disaring")
-    tunggu("Bukan laporan · 3 hari terakhir")
-    foto("5-disaring")
+    ke_laporan()
+    saring("Disaring")
+    tunggu("Bukan laporan, 3 hari terakhir")
+    foto("6-disaring")
     teks = kumpulkan()
     kurang = [isi for _, isi, tab in CONTOH if tab is None and not any(isi in t for t in teks)]
     cek("Semua yang bukan laporan ada di Disaring", not kurang, str(kurang) if kurang else "")
@@ -406,13 +465,11 @@ def periksa_disaring():
 
 def periksa_hapus():
     catat("== Hapus dan urungkan ==")
-    isi = next(i for _, i, tab in CONTOH if tab == "RFU")
-    ke_kotak()
-    pilih_tab("RFU")
-    gulir_ke("Hapus")
-    ketuk("Hapus")
+    ke_laporan()
+    saring("RFU")
+    ketuk("Hapus laporan")
     tunggu("Hapus laporan ini?")
-    foto("6-hapus")
+    foto("7-hapus")
     ketuk("Bukan laporan")
     # Satu bacaan layar untuk dua hal, karena tombol Urungkan hanya tampil sebentar.
     batas, urung, simpul = time.time() + 20, [], []
@@ -422,21 +479,26 @@ def periksa_hapus():
     if not urung:
         raise Gagal(f"tombol Urungkan tidak muncul. Layar: {ringkas()}")
     sh(f"input tap {urung[0].cx} {urung[0].cy}")
-    cek("Laporan yang dihapus hilang dari tab", not cari(isi, False, simpul))
+    cek("Laporan yang dihapus hilang dari daftar", not cari("DT-905", True, simpul))
     time.sleep(3)
-    cek("Urungkan mengembalikan laporan", cari(isi, False))
+    cek("Urungkan mengembalikan laporan", cari("DT-905"))
+
+
+def menu(label):
+    ketuk(label, bawah=True)
 
 
 def periksa_salin():
     catat("== Salin semua ==")
-    ke_kotak()
-    pilih_tab("Semua")
+    ke_laporan()
+    saring("Semua")
     harap = [isi for _, isi, tab in CONTOH if tab not in (None, "Perlu cek")]
-    ketuk(f"Salin semua ({len(harap)})")
+    ketuk(f"Salin {len(harap)} laporan")
     cek("Pesan konfirmasi salin muncul", tunggu(f"{len(harap)} laporan disalin", 15, sama=False))
-    ketuk("Pengaturan Penyaring BD")
-    tunggu("Penyaring BD")
-    gulir_ke("Nilai pesan ini")
+    menu("Asisten")
+    ketuk("Menu asisten")
+    ketuk("Coba baca pesan")
+    tunggu("Teksnya tidak disimpan")
     kolom = next(k for k in layar() if k.cls.endswith("EditText"))
     sh(f"input tap {kolom.cx} {kolom.cy}")
     time.sleep(1)
@@ -451,42 +513,132 @@ def periksa_salin():
     isi_baris = [b for b in tempel.splitlines() if b.strip()]
     cek("Tiap baris salinan berformat [HH.mm, dd/MM/yyyy] Nama: isi",
         len(isi_baris) == len(harap) and all(pola.match(b) for b in isi_baris), f"{len(isi_baris)} baris")
-
-
-def periksa_coba_ai():
-    catat("== Coba AI ==")
-    for teks, harap in [("DT 912 perdana RNI", "Disaring: bukan laporan"), ("DT 912 ngadat di tanjakan", "Masuk tab BD")]:
-        ke_kotak()
-        ketuk("Pengaturan Penyaring BD")
-        tunggu("Penyaring BD")
-        gulir_ke("Nilai pesan ini")
-        kolom = next(k for k in layar() if k.cls.endswith("EditText"))
-        sh(f"input tap {kolom.cx} {kolom.cy}")
-        time.sleep(1)
+    # Coba baca: hasilnya langsung mengikuti teksnya.
+    for teks, harapan in [("DT 912 perdana RNI", "Disaring, bukan laporan"), ("DT 912 ngadat di tanjakan", "Masuk ke Laporan")]:
         sh("input keycombination 113 29")  # Ctrl+A
         sh("input keyevent 67")
         sh(f"input text '{teks.replace(' ', '%s')}'")
-        time.sleep(1)
-        tutup_keyboard()
-        gulir_ke("Nilai pesan ini")
-        ketuk("Nilai pesan ini")
+        time.sleep(3)
+        cek(f'Coba baca: "{teks}" -> {harapan}', cari(harapan), "" if cari(harapan) else ringkas(1500))
+    tutup_keyboard()
+    foto("8-coba-baca")
+    kembali()
+
+
+def periksa_asisten():
+    catat("== Asisten ==")
+    buka()
+    menu("Asisten")
+    tunggu("Tanya asisten")
+    foto("9-asisten")
+    kolom = next(k for k in layar() if k.cls.endswith("EditText"))
+    sh(f"input tap {kolom.cx} {kolom.cy}")
+    time.sleep(1)
+    sh("input text 'unit%sapa%syang%smasih%sBD'")
+    ketuk("Tanyakan")
+    jawab = tunggu("belum ada RFU-nya", 20, sama=False)
+    cek("Asisten menyebut unit yang belum RFU", jawab and cari("DT-901") and cari("DT-907"), ringkas(1200) if not cari("DT-901") else "")
+    tutup_keyboard()
+    foto("9-asisten-jawab")
+
+
+def izinkan_pembaca():
+    sh(f"cmd notification allow_listener {LISTENER}")
+    sh(f"cmd deviceidle whitelist +{PKG}")
+    time.sleep(4)
+
+
+def periksa_notifikasi_sungguhan():
+    """Pertanyaan pengguna: apakah WhatsApp atau aplikasi ini harus dibuka dulu? Tidak: layarnya pun boleh mati."""
+    catat("== Notifikasi grup sungguhan ==")
+    izinkan_pembaca()
+    ke_laporan()
+    menu("Beranda")
+    tunggu("unit belum RFU")
+    batas = time.time() + 40
+    while time.time() < batas and not cari("Membaca otomatis"):
         time.sleep(2)
-        usap(True, 0.15)
-        isi = ringkas(6000)
-        cek(f'Coba AI: "{teks}" -> {harap}', harap in isi and "AI:" in isi, "" if harap in isi and "AI:" in isi else isi)
-        foto(f"7-coba-ai-{'bukan' if 'bukan' in harap else 'laporan'}")
+    cek("Beranda menulis pembacanya bekerja", cari("Membaca otomatis"), "" if cari("Membaca otomatis") else ringkas())
+    # Semua grup dibaca, termasuk grup baru.
+    ketuk("Membaca otomatis")
+    gulir_ke("Baca semua grup")
+    s = saklar("Baca semua grup")
+    if not s.checked:
+        sh(f"input tap {s.cx} {s.cy}")
+        ketuk("Baca semua")
+        tunggu("Semua grup dibaca", 30, sama=False)
+    sh("input keyevent 3")  # layar utama: MessageVault di latar belakang
+    time.sleep(2)
+    sh("input keyevent 223")  # layar mati
+    time.sleep(2)
+    kirim("nyata", "Grup Nyata Uji", "Wawan Uji", "DT 931 BD oli transmisi rembes di km 8")
+    time.sleep(3)
+    kirim("nyata", "Grup Nyata Uji", "Wawan Uji", "DT 932 perdana RNI")
+    time.sleep(3)
+    kirim("nyata", "Grup Nyata Uji", "Dedi Uji", "DT 933 RFU ganti kampas rem")
+    time.sleep(6)
+    sh("input keyevent 224")  # layar menyala lagi
+    sh("wm dismiss-keyguard", ok=False)
+    time.sleep(2)
+    ke_laporan()
+    ada = pelat_tampil()
+    foto("10-notifikasi-sungguhan")
+    cek("Laporan grup masuk sendiri saat layar mati, tanpa membuka aplikasi apa pun", "DT-931" in ada and "DT-933" in ada, str(ada))
+    cek("Info RNI dari notifikasi tidak ikut masuk", "DT-932" not in ada, str(ada))
+
+
+def periksa_disembunyikan():
+    """Android 15+: isi yang dikira kode rahasia tidak diberikan ke aplikasi ini. Aplikasinya harus mengatakannya."""
+    catat("== Isi yang disembunyikan Android ==")
+    if API < 35:
+        catat("Dilewati: Android ini belum menyembunyikan isi notifikasi.")
+        return
+    asisten = "com.google.android.ext.services/android.ext.services.notification.Assistant"
+    catat(f"Menyalakan asisten notifikasi: {sh(f'cmd notification allow_assistant {asisten}', ok=False).strip() or 'ok'}")
+    time.sleep(10)
+    lama = "*Shift: 1 (day)*\n\nCode Unit : ST 90\nHM/KM : 12314\nSTART : \nFINISH : 16.15\nLocation : Workshop\nProblem : Schedule greasing\nAction : Greasing, Inspeksi\nStatus : RFU\nMP : Dedi, Yoga"
+    kirim("tutup", "Grup Tertutup Uji", "Rudi Uji", lama)
+    time.sleep(8)
+    buka()
+    menu("Beranda")
+    time.sleep(3)
+    foto("11-disembunyikan")
+    teks = ringkas(3000)
+    tersembunyi = "Android menyembunyikan" in teks
+    ke_laporan()
+    masuk = "ST-90" in pelat_tampil(4)
+    cek("Laporan yang disembunyikan Android dilaporkan, atau laporannya memang terbaca", tersembunyi != masuk, f"disembunyikan={tersembunyi}, masuk={masuk}")
+    catat(f"HASIL API {API}: " + ("isi disembunyikan Android dan aplikasi mengatakannya" if tersembunyi else "isi terbaca utuh" if masuk else "tidak jelas"))
+    menu("Beranda")
+    if tersembunyi:
+        ketuk("Cara membukanya")
+        tunggu("Buka isi yang disembunyikan")
+        foto("11-cara-membuka")
+        kembali()
+    else:
+        ketuk("Membaca otomatis")
+    # Tes baca harus menemukan hal yang sama.
+    buka()
+    menu("Lainnya")
+    ketuk("Pembaca")
+    gulir_ke("Tes baca")
+    ketuk("Tes baca", bawah=True)
+    batas, kesimpulan = time.time() + 45, None
+    while time.time() < batas and not kesimpulan:
+        kesimpulan = next((k.text for k in layar() if k.text.startswith(("Semua contoh terbaca", "Android menyembunyikan isi", "Contohnya tidak sampai"))), None)
+        time.sleep(1)
+    foto("11-tes-baca")
+    cek("Tes baca sesuai dengan keadaan sebenarnya", kesimpulan and kesimpulan.startswith("Android menyembunyikan") == tersembunyi, str(kesimpulan))
+    sh(f"cmd notification disallow_assistant {asisten}", ok=False)
 
 
 def periksa_uji_mandiri():
     catat("== Uji mandiri (listener) ==")
-    sh(f"cmd notification allow_listener {LISTENER}")
-    time.sleep(3)
-    ke_kotak()
-    ketuk("Dashboard", bawah=True)
-    tunggu("Arsip pesan WhatsApp pribadi", 60)
-    ketuk("Pengaturan")
-    gulir_ke("Diagnostik layanan")
-    ketuk("Diagnostik layanan")
+    izinkan_pembaca()
+    ke_laporan()
+    menu("Lainnya")
+    gulir_ke("Diagnostik")
+    ketuk("Diagnostik")
     tunggu("Kesehatan layanan pengarsipan")
     time.sleep(3)
     n = []
@@ -512,35 +664,65 @@ def periksa_uji_mandiri():
         time.sleep(3)
     m = re.match(r"Hasil: (\d+) dari (\d+) skenario lulus", akhir or "")
     rinci = kumpulkan(5)
-    foto("8-uji-mandiri")
+    foto("12-uji-mandiri")
     cek("Uji mandiri: semua skenario lulus", m and m.group(1) == m.group(2), akhir or "tidak ada hasil")
     if not (m and m.group(1) == m.group(2)):
         catat("\n".join(rinci))
+
+
+def bagikan_ekspor(pesan, menit_lalu):
+    """Membagikan file "Ekspor chat" ke versi 2.0: langsung dibaca, tinggal satu tombol."""
+    kini = int(sh("date +%s").strip())
+    baris = [f"{sh(f'date -d @{kini - 60 * (menit_lalu - i)} +%d/%m/%y_%H.%M').strip().replace('_', ' ')} - {nama}: {isi}" for i, (nama, isi) in enumerate(pesan)]
+    lokal = os.path.join(KELUARAN, "contoh.txt")
+    with open(lokal, "w", encoding="utf-8") as f:
+        f.write("\n".join(baris) + "\n")
+    tujuan = f"/data/local/tmp/Chat WhatsApp dengan {GRUP}.txt"
+    adb("push", lokal, tujuan)
+    sh(f"chmod 644 '{tujuan}'")
+    uri = "file://" + tujuan.replace(" ", "%20")
+    sh(f"am start -W -n {MAIN} -a android.intent.action.SEND -t text/plain --eu android.intent.extra.STREAM '{uri}'")
 
 
 def periksa_pemasangan_baru(apk):
     catat("== Pemasangan baru ==")
     adb("uninstall", PKG)
     adb("install", apk)
-    lewati_layar_awal()
-    impor([(nama, isi) for nama, isi, _ in CONTOH], len(CONTOH) + 3)
-    kembali()  # halaman impor ditutup; tanpa ini menu Dashboard mengingatnya (perilaku wajar menu bawah)
-    ke_kotak()  # juga pada sesi pertama, rute pengingat harus tiba di Kotak Laporan BD
-    cek("Pasang baru: grup dipilih setelah riwayatnya diimpor", pilih_grup())
-    laporan, bukan = yang_tampil()
+    sh(f"pm grant {PKG} android.permission.POST_NOTIFICATIONS", ok=False)
+    buka()
+    ketuk("Siapkan, tiga langkah", detik=90)
+    tunggu("Izinkan membaca notifikasi")
+    foto("13-tiga-langkah")
+    ketuk("Lihat penjelasan dan nyalakan")
+    cek("Izin sensitif dijelaskan sebelum diminta", tunggu("Izin Akses Notifikasi", 20) and cari("Apa yang diizinkan?"))
+    izinkan_pembaca()
+    kembali()
+    tunggu("Siapkan pembaca")
+    # Ekspor chat yang dibagikan langsung dibaca, tanpa memilih apa-apa lagi.
+    bagikan_ekspor([(nama, isi) for nama, isi, _ in CONTOH], len(CONTOH) + 3)
+    tunggu("Dari grup mana?", 60)
+    foto("14-ambil-dari-chat")
+    gulir_ke(f"Masukkan {len(CONTOH)} pesan")
+    ketuk(f"Masukkan {len(CONTOH)} pesan")
     harap = [isi for _, isi, tab in CONTOH if tab]
-    cek("Pasang baru: laporan dari riwayat impor langsung terpilah", sorted(laporan) == sorted(harap) and not bukan,
-        f"{len(laporan)} dari {len(harap)} laporan; tersasar {bukan}")
-    foto("9-pasang-baru")
-    ketuk("Dashboard", bawah=True)
-    cek("Pasang baru: menu Dashboard berfungsi pada sesi pertama", tunggu("Arsip pesan WhatsApp pribadi", 20))
+    selesai = tunggu(f"laporan baru dari {GRUP}", 60)
+    cek("Ambil dari chat: jumlah laporannya benar", selesai and cari(str(len(harap))), ringkas(400))
+    foto("14-ambil-selesai")
+    ketuk("Buka Laporan")
+    tunggu("Cari laporan")
+    ada = pelat_tampil()
+    cek("Pasang baru: laporan dari chat langsung terpilah", all(p in ada for p in PELAT.values()), str(ada))
+    menu("Beranda")
+    cek("Pasang baru: menu Beranda berfungsi pada sesi pertama", tunggu("unit belum RFU", 20))
+    foto("15-pasang-baru")
 
 
 def main():
-    global KELUARAN, LEBAR, TINGGI
+    global KELUARAN, LEBAR, TINGGI, API
     p = argparse.ArgumentParser()
     p.add_argument("--lama", required=True)
     p.add_argument("--baru", required=True)
+    p.add_argument("--pengirim", required=True)
     p.add_argument("--keluaran", default="hasil-rilis")
     a = p.parse_args()
     KELUARAN = a.keluaran
@@ -548,20 +730,26 @@ def main():
     adb("wait-for-device")
     ukuran = re.findall(r"(\d+)x(\d+)", sh("wm size"))[-1]
     LEBAR, TINGGI = int(ukuran[0]), int(ukuran[1])
-    catat(f"Android {sh('getprop ro.build.version.release').strip()} (API {sh('getprop ro.build.version.sdk').strip()}), layar {LEBAR}x{TINGGI}")
+    API = int(sh("getprop ro.build.version.sdk").strip())
+    catat(f"Android {sh('getprop ro.build.version.release').strip()} (API {API}), layar {LEBAR}x{TINGGI}")
     # Dialog sistem ("Pixel Launcher isn't responding") disembunyikan; setelannya dibaca saat konfigurasi berubah.
     for perintah in ("settings put global hide_error_dialogs 1", "cmd uimode night yes", "cmd uimode night no"):
         sh(perintah, ok=False)
     adb("logcat", "-b", "crash", "-c", ok=False)
 
+    adb("install", "-r", a.pengirim)
+    sh("pm grant com.whatsapp android.permission.POST_NOTIFICATIONS", ok=False)
     siapkan_versi_lama(a.lama)
     perbarui(a.baru)
     bagian = {
-        "tab": periksa_tab,
+        "saringan": periksa_saringan,
+        "lembar": periksa_lembar,
         "disaring": periksa_disaring,
         "hapus": periksa_hapus,
+        "asisten": periksa_asisten,
         "salin": periksa_salin,
-        "Coba AI": periksa_coba_ai,
+        "notifikasi sungguhan": periksa_notifikasi_sungguhan,
+        "disembunyikan": periksa_disembunyikan,
         "uji mandiri": periksa_uji_mandiri,
         "pasang baru": lambda: periksa_pemasangan_baru(a.baru),
     }

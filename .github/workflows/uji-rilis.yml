@@ -26,7 +26,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        api: [34, 36] # 36 = Android 16, versi di Samsung Galaxy S25 FE
+        api: [34, 35, 36] # 35 = menyembunyikan isi notifikasi; 36 = Android 16, versi di Samsung Galaxy S25 FE
     steps:
       - uses: actions/checkout@v4
       - name: Aktifkan KVM
@@ -47,6 +47,10 @@ jobs:
           echo "Baru: $BARU (run $RUN), lama: $LAMA"
           mv "$BARU" baru.apk && mv "$(ls lama/*.apk | head -1)" lama.apk
           sha256sum baru.apk lama.apk
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - name: Bangun aplikasi pengirim notifikasi (hanya untuk emulator)
+        run: bash .github/uji-notif/bangun.sh "$RUNNER_TEMP/apk-uji"
       - name: Uji di emulator
         uses: reactivecircus/android-emulator-runner@v2
         with:
@@ -57,7 +61,7 @@ jobs:
           ram-size: 4096M
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
-          script: python3 .github/scripts/uji_rilis.py --lama lama.apk --baru baru.apk --keluaran "$RUNNER_TEMP/rilis" > "$RUNNER_TEMP/uji-rilis.log" 2>&1 || (tail -n 60 "$RUNNER_TEMP/uji-rilis.log"; exit 1)
+          script: python3 .github/scripts/uji_rilis.py --lama lama.apk --baru baru.apk --pengirim "$RUNNER_TEMP/apk-uji/pengirim.apk" --keluaran "$RUNNER_TEMP/rilis" > "$RUNNER_TEMP/uji-rilis.log" 2>&1 || (tail -n 60 "$RUNNER_TEMP/uji-rilis.log"; exit 1)
       - name: Simpan hasil ke draft release ci-log
         if: always()
         run: |

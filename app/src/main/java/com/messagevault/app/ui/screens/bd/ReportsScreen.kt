@@ -69,6 +69,7 @@ import com.messagevault.app.ui.navigation.Navigator
 import com.messagevault.app.ui.navigation.Routes
 import com.messagevault.app.ui.screens.reader.ReaderStrip
 import com.messagevault.app.ui.theme.LocalPanel
+import com.messagevault.app.ui.theme.PlateNumber
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.collectLatest
 
@@ -449,30 +450,56 @@ private fun FilteredCard(item: BdItem, onOpen: () -> Unit, onReport: () -> Unit,
 // Unit belum RFU
 // =====================================================================
 
-/** Satu unit yang belum RFU: pelat, kenapa, sudah berapa lama, dan sedang menunggu apa. */
+/** Satu unit yang belum RFU dalam satu baris: pelat, kenapa, sudah berapa lama, dan sedang menunggu apa. */
 @Composable
-fun OpenUnitRow(episode: BdEpisode, now: Long, onClick: () -> Unit, modifier: Modifier = Modifier, detailed: Boolean = false) {
+fun OpenUnitRow(episode: BdEpisode, now: Long, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val panel = LocalPanel.current
     PanelCard(modifier.testTag("belum_rfu_${episode.unit}"), onClick = onClick) {
         Row(Modifier.padding(horizontal = 14.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
             UnitPlate(episode.unit)
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
-                Text(episode.why.asHeadline(), style = MaterialTheme.typography.titleSmall, color = panel.ink, maxLines = if (detailed) 3 else 1, overflow = TextOverflow.Ellipsis)
-                val rest = listOfNotNull(
-                    BdStory.duration(episode.duration(now)),
-                    episode.waiting?.takeIf { episode.problem != null }?.let { "menunggu $it" } ?: episode.location
+                Text(episode.why.asHeadline(), style = MaterialTheme.typography.titleSmall, color = panel.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(
+                    listOfNotNull(BdStory.duration(episode.duration(now)), episode.waitingNote() ?: episode.location).joinToString(" · "),
+                    style = MaterialTheme.typography.bodySmall, color = panel.ink2, maxLines = 1, overflow = TextOverflow.Ellipsis
                 )
-                Text(rest.joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = panel.ink2, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                if (detailed) {
-                    val from = if (episode.startWritten) "Berhenti sejak ${Format.dateTime(episode.startedAt)}" else "Dilaporkan ${Format.dateTime(episode.startedAt)}, jam mulainya tidak tertulis"
-                    Text(from, style = MaterialTheme.typography.bodySmall, color = panel.ink3)
-                    Text("Kabar terakhir ${Format.time(episode.last.sentAt)} dari ${episode.last.sender}", style = MaterialTheme.typography.bodySmall, color = panel.ink3)
-                }
             }
-            if (episode.status == BdStatus.CONTINUE || detailed) {
+            if (episode.status == BdStatus.CONTINUE) {
                 Spacer(Modifier.width(8.dp))
                 StatusChip(panel.tone(episode.job, episode.status), kindLabel(episode.job, episode.status))
+            }
+        }
+    }
+}
+
+/** Yang ditunggu, bila belum menjadi judulnya. */
+private fun BdEpisode.waitingNote(): String? = waiting?.takeIf { problem != null }?.let { "menunggu $it" }
+
+/** Kartu lengkapnya: lama berhenti di kanan atas seperti jam di kartu laporan, lalu sejak kapan dan kabar terakhirnya. */
+@Composable
+private fun OpenUnitCard(episode: BdEpisode, now: Long, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val panel = LocalPanel.current
+    PanelCard(modifier.testTag("belum_rfu_${episode.unit}"), onClick = onClick) {
+        Column(Modifier.padding(horizontal = 15.dp, vertical = 14.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                UnitPlate(episode.unit)
+                Spacer(Modifier.width(9.dp))
+                StatusChip(panel.tone(episode.job, episode.status), kindLabel(episode.job, episode.status))
+                Spacer(Modifier.weight(1f))
+                Text(BdStory.duration(episode.duration(now)), style = PlateNumber, color = panel.ink)
+            }
+            Spacer(Modifier.height(9.dp))
+            Text(episode.why.asHeadline(), style = MaterialTheme.typography.titleMedium, color = panel.ink, maxLines = 3, overflow = TextOverflow.Ellipsis)
+            val rest = listOfNotNull(episode.waitingNote(), episode.location)
+            if (rest.isNotEmpty()) Text(rest.joinToString(" · "), style = MaterialTheme.typography.bodyMedium, color = panel.ink2, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Column(Modifier.padding(top = 11.dp).fillMaxWidth().dashedTop(panel.line).padding(top = 10.dp)) {
+                Text(
+                    if (episode.startWritten) "Berhenti sejak ${Format.clockDay(episode.startedAt)}"
+                    else "Dilaporkan ${Format.clockDay(episode.startedAt)}, jam mulainya tidak tertulis",
+                    style = MaterialTheme.typography.bodySmall, color = panel.ink2
+                )
+                Text("Kabar terakhir ${Format.clockDay(episode.last.sentAt)}, ${episode.last.sender}", style = MaterialTheme.typography.bodySmall, color = panel.ink3)
             }
         }
     }
@@ -491,7 +518,7 @@ fun BdOpenScreen(navigator: Navigator) {
                     Text("Semua unit yang dilaporkan BD sudah ada RFU-nya.", style = MaterialTheme.typography.bodyLarge, color = panel.ink2, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(vertical = 40.dp))
                 }
             }
-            items(open, key = { it.unit }) { e -> OpenUnitRow(e, state.now, { navigator.report(e.last.itemId) }, Modifier.padding(bottom = 10.dp), detailed = true) }
+            items(open, key = { it.unit }) { e -> OpenUnitCard(e, state.now, { navigator.report(e.last.itemId) }, Modifier.padding(bottom = 10.dp)) }
             item {
                 Text(
                     "Dihitung dari laporan di grup pada shift ini dan shift sebelumnya. RFU yang dikirim sesudahnya menutup unitnya; laporan greasing dan inspeksi tidak.",

@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -48,6 +49,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -241,7 +243,8 @@ fun Dock(items: List<DockItem>, current: String?, onSelect: (String) -> Unit) {
             if (index >= 0) {
                 Box(
                     Modifier
-                        .padding(start = x)
+                        // Lewat offset, bukan padding: pegasnya boleh sedikit melewati tujuan, termasuk ke kiri menu pertama.
+                        .offset { IntOffset(x.roundToPx(), 0) }
                         .width(slot)
                         .fillMaxHeight()
                         .drawBehind {

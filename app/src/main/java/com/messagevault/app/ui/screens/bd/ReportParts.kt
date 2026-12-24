@@ -31,6 +31,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextOverflow
@@ -122,6 +123,11 @@ fun BdSheet.details(episode: BdEpisode?, now: Long): String = buildList {
 fun BdSheet.lacking(episode: BdEpisode?): List<BdPart> =
     if (status == BdStatus.RFU && episode?.startWritten == true) missing - BdPart.MULAI else missing
 
+/** Garis sobek di atas kaki kartu, seperti lembar laporan rangkap. */
+fun Modifier.dashedTop(color: Color): Modifier = drawBehind {
+    drawLine(color, Offset.Zero, Offset(size.width, 0f), 1.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(5.dp.toPx(), 4.dp.toPx())))
+}
+
 /** Pelat unit, lampu status, dan jam di kanan. */
 @Composable
 fun UnitLine(sheet: BdSheet, sentAt: Long, modifier: Modifier = Modifier, plateSize: TextUnit = 19.sp, showTime: Boolean = true) {
@@ -179,9 +185,7 @@ fun ReportCard(
         }
         Spacer(Modifier.height(10.dp))
         Row(
-            Modifier
-                .fillMaxWidth()
-                .drawBehind { drawLine(panel.line, Offset.Zero, Offset(size.width, 0f), 1.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(5.dp.toPx(), 4.dp.toPx()))) },
+            Modifier.fillMaxWidth().dashedTop(panel.line),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(

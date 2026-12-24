@@ -22,6 +22,18 @@ object Format {
 
     fun time(ms: Long): String = time.format(local(ms))
     fun date(ms: Long): String = date.format(local(ms))
+
+    /** Jam saja untuk hari ini, "kemarin 22.15", atau "22 Des 22.15". */
+    fun clockDay(ms: Long): String {
+        val d = local(ms).toLocalDate()
+        val today = LocalDate.now(zone())
+        return when (d) {
+            today -> time(ms)
+            today.minusDays(1) -> "kemarin ${time(ms)}"
+            else -> "${listDate(ms)} ${time(ms)}"
+        }
+    }
+
     fun dateTime(ms: Long): String = dateTime.format(local(ms))
     fun dateTimeSeconds(ms: Long): String = dateTimeSeconds.format(local(ms))
     fun fileStamp(ms: Long): String = fileStamp.format(local(ms))

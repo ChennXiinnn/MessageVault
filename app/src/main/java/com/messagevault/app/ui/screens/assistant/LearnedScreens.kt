@@ -191,7 +191,7 @@ fun LearnedScreen(navigator: Navigator) {
 
             item(key = "hapus") {
                 Row(Modifier.padding(top = 14.dp), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-                    PanelButton("Batalkan belajar terakhir", vm::revert, kind = ButtonKind.OUTLINE, compact = true, enabled = trainings.any { it.active }, modifier = Modifier.weight(1f))
+                    PanelButton("Batalkan terakhir", vm::revert, kind = ButtonKind.OUTLINE, compact = true, enabled = trainings.any { it.active }, modifier = Modifier.weight(1f))
                     PanelButton("Lupakan semua", { confirmForget = true }, kind = ButtonKind.OUTLINE, compact = true, enabled = lessons.isNotEmpty() || fields.isNotEmpty() || trainings.isNotEmpty(), modifier = Modifier.weight(1f))
                 }
             }
