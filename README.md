@@ -44,13 +44,14 @@ aplikasi menulis penyebabnya beserta tombol perbaikannya. Semuanya tetap berjala
 | **Backup & Restore** | Ekspor arsip ke file `.mvbak` terenkripsi password (AES-256-GCM + PBKDF2) lewat Storage Access Framework, lalu impor (gabung) atau restore (ganti). Restore berjalan dalam satu transaksi database. Restore mode ganti juga membawa pengaturan tema, pengarsipan, dan retensi, tetapi tidak membawa PIN. |
 | **Asisten Chat Privat** | Panduan resmi untuk chat diarsipkan, chat terkunci, kode rahasia, autentikasi chat, ekspor chat, serta cek & restore backup WhatsApp, lengkap dengan peringatan risiko. |
 | **Keamanan** | Isi pesan, nama pengirim, judul chat, dan nama file dienkripsi AES-256-GCM. Kuncinya dibungkus Android Keystore. Tersedia kunci aplikasi (PIN + sidik jari), blokir screenshot, dan tombol hapus permanen (kunci enkripsi ikut diganti). |
-| **Pembaca** (2.0.0) | Keadaan pembaca dalam satu kartu: bekerja, atau penyebab laporan tidak masuk dan satu tombol perbaikannya (izin, grup, terputus, dibisukan, baterai, isi yang **disembunyikan Android 15+**). *Tes baca* mengirim tiga contoh laporan lewat notifikasi dan memeriksa apakah isinya sampai. |
+| **Pembaca** (2.0.0) | Keadaan pembaca dalam satu kartu: bekerja, atau penyebab laporan tidak masuk dan satu tombol perbaikannya (izin, grup, terputus, dibisukan, disetel *Sorotan*, baterai, isi yang **disembunyikan Android 15+**). *Tes baca* mengirim tiga contoh laporan lewat notifikasi dan memeriksa apakah isinya sampai. |
+| **Baca langsung** (2.1.0) | Tiap pesan grup dibaca saat itu juga dari notifikasinya, tanpa membuka WhatsApp atau grupnya dan tanpa Ekspor chat. **Kabar laporan baru** muncul di HP dengan tombol *Salin*; obrolan tidak dikabarkan. Grup bisa dipilih lewat namanya sebelum ada notifikasinya. |
 | **Asisten** (2.0.0) | Membaca problem, tindakan, lokasi, dan mekanik dari kalimat bebas; belajar tiap malam dari jawaban Anda dengan ujian sebelum dipakai; menjawab "unit apa yang masih BD?" atau "DT 901 kenapa?" dari laporan yang tersimpan. Detail: [docs/ASISTEN.md](docs/ASISTEN.md). |
 | **Pengetahuan Base Control** (2.1.0) | Berkas milik pengguna (unit, man power, lokasi, ketentuan, kasus log) dipakai asisten untuk mengenali nama dan unit serta menyarankan Major Component, Sub Component, Reason, dan Code. Tersimpan terenkripsi, tidak ada di repo ini. Detail: [docs/PENGETAHUAN.md](docs/PENGETAHUAN.md). |
 | **Diagnostik** | Status layanan, statistik penangkapan, uji mandiri 7 skenario lewat notifikasi simulasi (termasuk Penyaring BD), uji saat layar mati, sambung ulang layanan, panduan baterai. |
 | **Story Analytics** (1.1.0) | Daftar penonton Status milik Anda dari layar "Dilihat oleh" (layanan Aksesibilitas, hanya membaca, hanya WhatsApp): nama, foto profil (opsional), waktu melihat, tanda suka bila terlihat, jumlah penonton unik vs angka di judul, riwayat Status, grafik kumulatif & per jam, peringkat penonton, profil tiap penonton. **Jumlah pemutaran ulang: Tidak tersedia** (tidak ditampilkan WhatsApp, tidak ada angka perkiraan). |
 | **Media Manager** (1.1.0) | Folder media WhatsApp dipilih sendiri lewat Storage Access Framework. Galeri foto/video, dokumen, audio, pesan suara, stiker; filter jenis & arah, pencarian, per bulan; riwayat notifikasi media; pengirim file hanya bila pasti cocok dengan notifikasi; cadangan lokal ke folder pilihan Anda. **Sekali lihat**: hanya bukti penerimaan + tombol *Minta kirim ulang*, tanpa melewati pembatasan. |
-| **Laporan** (1.2.0, tampilan baru 2.0.0) | Hanya grup yang Anda pilih (atau *Baca semua grup*). AI kecil di HP + aturan panduan memisahkan laporan menurut jenisnya: **BD · Continue · RFU · Service · Greasing · Running**, yang meragukan ke **Perlu cek**, dan sisanya (info ritase, keselamatan, permintaan, obrolan) ke **Disaring**, lengkap dengan alasannya. **Hapus** dengan dua pilihan (*Bukan laporan* = AI belajar, *Laporannya salah* = hanya dihapus), Urungkan, pelajaran yang bisa dilihat & dilupakan. **Salin** semuanya dalam format `[JJ.MM, H/B/TTTT] Nama: teks` dengan teks asli apa adanya. Unit belum RFU, foto + rincian digabung, pesan sama di 2 grup, diedit, ditarik, saran unit, **Ambil dari chat** untuk pesan yang terlewat, pengingat (opsional). Detail: [docs/PENYARING_BD.md](docs/PENYARING_BD.md). |
+| **Laporan** (1.2.0, tampilan baru 2.0.0) | Hanya grup yang Anda pilih (atau *Baca semua grup*). AI kecil di HP + aturan panduan memisahkan laporan menurut jenisnya: **BD · Continue · RFU · Service · Greasing · Running**, yang meragukan ke **Perlu cek**, dan sisanya (info ritase, keselamatan, permintaan, obrolan) ke **Disaring**, lengkap dengan alasannya. **Hapus** dengan dua pilihan (*Bukan laporan* = AI belajar, *Laporannya salah* = hanya dihapus), Urungkan, pelajaran yang bisa dilihat & dilupakan. **Salin** semuanya dalam format `[JJ.MM, H/B/TTTT] Nama: teks` dengan teks asli apa adanya. Unit belum RFU, foto + rincian digabung, pesan sama di 2 grup, diedit, ditarik, saran unit, **Ambil pesan lama** untuk pesan yang terlewat, pengingat (opsional). Detail: [docs/PENYARING_BD.md](docs/PENYARING_BD.md). |
 | **Riwayat & izin** (1.1.0) | Riwayat aktivitas (90 hari, terenkripsi) dan halaman *Izin aplikasi* untuk melihat/mencabut semua izin. |
 | **Tampilan** | Jetpack Compose + Material 3, tema gelap (bawaan) & terang bergaya panel alat berat, huruf Barlow. Menu bawah: Beranda · Laporan · Asisten · Pesan · Lainnya (arsip, Status, media, cadangan, pengaturan). |
 
@@ -75,8 +76,8 @@ aplikasi menulis penyebabnya beserta tombol perbaikannya. Semuanya tetap berjala
 1. **Bangun APK**: lewat GitHub Actions (APK muncul di halaman *Releases*, cukup 1 secret password), atau
    Android Studio → *Build → Generate Signed App Bundle / APK → APK*. Detail: [docs/INSTALASI.md](docs/INSTALASI.md).
 2. **Pasang** APK di HP (Android 10 ke atas).
-3. **Siapkan pembaca**: ikuti tiga langkah di layar pertama. Baca penjelasannya, beri izin
-   *Notification Access*, pilih grup, lalu jalankan *Tes baca*. Di Android 13+ untuk APK di luar Play Store, mungkin perlu *Izinkan setelan terbatas*
+3. **Siapkan pembaca**: ikuti empat langkah di layar pertama. Baca penjelasannya, beri izin
+   *Notification Access*, pilih grup, setel notifikasi grupnya di WhatsApp ke *Semua* (bukan *Sorotan*), lalu jalankan *Tes baca*. Di Android 13+ untuk APK di luar Play Store, mungkin perlu *Izinkan setelan terbatas*
    lebih dulu. Detail: [docs/IZIN_NOTIFICATION_ACCESS.md](docs/IZIN_NOTIFICATION_ACCESS.md).
 4. **Uji di HP**: Lainnya → *Diagnostik* → *Jalankan 7 skenario uji*, lalu *Uji pesan masuk saat
    layar mati*. Setelah itu lakukan uji nyata dengan WhatsApp ([docs/PENGUJIAN.md](docs/PENGUJIAN.md)).
@@ -87,7 +88,7 @@ aplikasi menulis penyebabnya beserta tombol perbaikannya. Semuanya tetap berjala
 |---|---|---|
 | Notification Access (`BIND_NOTIFICATION_LISTENER_SERVICE`) | Membaca notifikasi WhatsApp untuk diarsipkan | **Manual** oleh pemilik HP di Pengaturan Android, setelah penjelasan di aplikasi |
 | `USE_BIOMETRIC` (+ `USE_FINGERPRINT` dari library biometric untuk Android lama) | Membuka kunci aplikasi dengan sidik jari | Otomatis (normal) |
-| `POST_NOTIFICATIONS` | Hanya untuk notifikasi simulasi fitur *Uji mandiri* | Dialog Android, diminta saat fitur itu dipakai |
+| `POST_NOTIFICATIONS` | Kabar laporan baru, pengingat, *Tes baca*, dan *Uji mandiri* | Dialog Android, diminta saat fitur itu dipakai |
 | `WAKE_LOCK`, `RECEIVE_BOOT_COMPLETED`, `ACCESS_NETWORK_STATE` | Dibawa library WorkManager (penjadwal pemeliharaan 6 jam) | Otomatis (normal). `ACCESS_NETWORK_STATE` hanya untuk *membaca status* jaringan, bukan akses internet |
 | Aksesibilitas (`BIND_ACCESSIBILITY_SERVICE`) — opsional | Story Analytics: membaca layar "Dilihat oleh" di WhatsApp | **Manual** di Pengaturan → Aksesibilitas, setelah penjelasan di aplikasi |
 | Folder via Storage Access Framework — opsional | Media Manager: membaca folder media WhatsApp & menulis cadangan ke folder pilihan | Pemilih folder Android, per folder, bisa dicabut kapan saja |
@@ -148,7 +149,7 @@ Alasan memakai target 36, bukan Android 17 (API 37), ada di [docs/ARSITEKTUR.md]
 - [docs/PENGUJIAN.md](docs/PENGUJIAN.md): 12 skenario uji, test otomatis, uji mandiri, dan hasil yang sudah/belum dijalankan
 - [docs/ARSITEKTUR.md](docs/ARSITEKTUR.md): arsitektur, skema database & migrasi, enkripsi, format backup, dan batasan
 - [docs/STORY_ANALYTICS_DAN_MEDIA.md](docs/STORY_ANALYTICS_DAN_MEDIA.md): data yang tersedia/tidak tersedia, cara mengaktifkan, kalibrasi, media sekali lihat, cadangan
-- [docs/PENYARING_BD.md](docs/PENYARING_BD.md): halaman Laporan — cara memakai, penyebab laporan tidak masuk, aturan saring, format salinan, kasus khusus, Ambil dari chat, batasan
+- [docs/PENYARING_BD.md](docs/PENYARING_BD.md): halaman Laporan — cara memakai, penyebab laporan tidak masuk, aturan saring, format salinan, kasus khusus, Ambil pesan lama, batasan
 - [docs/PENGETAHUAN.md](docs/PENGETAHUAN.md): berkas pengetahuan Base Control, saran komponen, cara dan hasil ujinya
 - [docs/ASISTEN.md](docs/ASISTEN.md): cara asisten membaca isian, belajar tiap malam, menghitung ketepatannya, dan menjawab pertanyaan
 

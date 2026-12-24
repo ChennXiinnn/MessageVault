@@ -340,7 +340,8 @@ class LayarBaruUiTest {
             gulir("daftar_laporan", "Rem blong")
             val hapus = runBlocking { app.container.bd.observeBox().first { it.loaded } }.groups.flatMap { it.pending }.first { it.text.startsWith("DT 901") }.id
             gulirTag("daftar_laporan", "laporan_$hapus")
-            compose.onNodeWithTag("hapus_$hapus").performClick()
+            // Lewat aksinya, bukan titik di layar: kartu paling bawah bisa tertutup tombol Salin yang mengambang.
+            compose.onNodeWithTag("hapus_$hapus").performSemanticsAction(SemanticsActions.OnClick)
             tunggu("Hapus laporan ini?")
             foto("12-hapus")
             compose.onNodeWithTag("hapus_salah").performClick()
@@ -441,8 +442,7 @@ class LayarBaruUiTest {
             tungguTag("nama_grup")
             compose.onNodeWithTag("nama_grup").performTextInput("grup nyata uji")
             foto("21b-tulis-nama-grup")
-            ketukSampai("tambah_grup_ok", "grup nyata uji")
-            tunggu("Dibaca begitu ada pesan pertamanya", sebagian = true)
+            ketukSampai("tambah_grup_ok", "Dibaca begitu ada pesan pertamanya. Namanya harus sama dengan di WhatsApp.")
             kirimNotifikasi("nyata", "Grup Nyata Uji", "Wawan Uji", "DT 931 BD oli transmisi rembes di km 8")
             compose.waitUntil(30_000) { laporan("DT 931") != null }
             tungguKabar("DT-931 BD")

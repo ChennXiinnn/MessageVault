@@ -21,12 +21,12 @@ Yang dilakukan MessageVault dengan izin itu:
 
 ## Langkah memberi izin
 
-1. Buka **MessageVault** → **Beranda** → **Siapkan pembaca, tiga langkah** → *Lihat penjelasan dan nyalakan*. Bisa juga lewat **Lainnya → Izin aplikasi**.
+1. Buka **MessageVault** → **Beranda** → **Siapkan pembaca, empat langkah** → *Lihat penjelasan dan nyalakan*. Bisa juga lewat **Lainnya → Izin aplikasi**.
 2. Baca layar **Izin Akses Notifikasi**, lalu ketuk **Buka pengaturan akses notifikasi**.
    - Di Android 11+, halaman yang terbuka langsung berisi sakelar milik MessageVault.
    - Di Android 10 atau ROM tertentu, akan terbuka daftar aplikasi. Cari **MessageVault**.
 3. Nyalakan sakelar **MessageVault**. Pada dialog konfirmasi Android pilih **Izinkan**.
-4. Kembali ke MessageVault, pilih grupnya, lalu jalankan **Tes baca**. Sesudah itu Beranda menulis **Membaca otomatis** dengan lampu hijau.
+4. Kembali ke MessageVault, pilih grupnya, setel notifikasi grupnya di WhatsApp ke **Semua**, lalu jalankan **Tes baca**. Sesudah itu Beranda menulis **Membaca otomatis** dengan lampu hijau.
 
 Jika tombol tidak membuka halaman yang benar, cari **"akses notifikasi"** (atau *notification access*) di kolom
 pencarian aplikasi **Pengaturan** HP Anda.
@@ -86,6 +86,7 @@ MessageVault hanya bisa menyimpan apa yang **benar-benar muncul sebagai notifika
 | Mode **Jangan Ganggu** aktif | Tetap tersimpan |
 | Kategori notifikasi WhatsApp **dimatikan/diblokir** di Android | **Tidak tersimpan** (tidak ada notifikasi) |
 | Chat **dibisukan** (*mute*) atau diarsipkan dengan "Tetap arsipkan" | **Tidak tersimpan** (WhatsApp tidak memunculkan notifikasi) |
+| Notifikasi grup disetel **Sorotan** (*Highlights*); grup besar bisa otomatis begitu | Hanya sebutan, balasan, dan pesan dari kontak yang tersimpan. Setel ke **Semua**: buka grupnya → ketuk namanya → Notifikasi → Semua |
 | Chat sedang Anda buka di WhatsApp | **Tidak tersimpan** (WhatsApp tidak memunculkan notifikasi) |
 | WhatsApp Web/Desktop sedang aktif dan HP tidak menampilkan notifikasi | **Tidak tersimpan** |
 | **Android 15 ke atas** mengira isinya kode rahasia (sering terjadi pada laporan ber-HM atau berangka panjang) | Dicatat sebagai *disembunyikan Android*. Beranda menulis berapa pesan yang tertutup, dengan tombol *Cara membukanya* (lihat di bawah) |
@@ -103,14 +104,14 @@ masuk". Aplikasi ini tidak mencoba menebus isinya; ia mencatat berapa yang tertu
 **Pengaturan HP → Notifikasi → Pengaturan lanjutan → matikan "Sarankan tindakan dan balasan untuk notifikasi"** (namanya bisa sedikit berbeda).
 
 Akibat sampingannya: kode OTP juga tidak lagi ditutupi dari aplikasi lain yang Anda beri akses notifikasi. Pesan yang sudah terlanjur tertutup tidak bisa
-dibaca ulang; ambil lewat **Lainnya → Pembaca → Ambil dari chat WhatsApp**. **Tes baca** di halaman Pembaca memastikan apakah setelannya sudah benar di HP Anda.
+dibaca ulang; ambil lewat **Lainnya → Pembaca → Ambil pesan lama**. **Tes baca** di halaman Pembaca memastikan apakah setelannya sudah benar di HP Anda.
 
 ## Memastikan izin bekerja
 
 1. **Lainnya → Pembaca → Tes baca.** Tiga contoh laporan dikirim aplikasi ke dirinya sendiri dan harus terbaca semua.
 2. **Lainnya → Diagnostik** → **Jalankan 7 skenario uji**. MessageVault mengirim notifikasi *simulasi* bergaya WhatsApp dari dirinya
    sendiri, lalu memeriksa hasilnya: pesan pribadi, grup, duplikat, pesan ditarik, notifikasi tanpa isi, dan foto.
-   Android 13+ akan meminta izin notifikasi untuk MessageVault. Izin itu hanya dipakai fitur ini.
+   Android 13+ akan meminta izin notifikasi untuk MessageVault. Izin itu dipakai untuk uji ini, *Tes baca*, kabar laporan baru, dan pengingat.
 3. Ketuk **Uji pesan masuk saat layar mati → Kirim dalam 20 detik**, **kunci layar HP**, tunggu ±1 menit,
    buka lagi, lalu **Periksa hasil**.
 4. Hapus data uji dengan **Hapus data simulasi**. Data simulasi tidak bercampur dengan arsip WhatsApp asli.

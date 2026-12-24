@@ -138,7 +138,7 @@ Yang terjadi di balik layar:
      **Play Store → profil → Play Protect → ⚙ → Pindai aplikasi dengan Play Protect**, pasang, lalu **nyalakan lagi**.
    - **Samsung (One UI 6+)**: bila muncul pesan **Auto Blocker**, matikan sementara di **Pengaturan → Keamanan dan
      privasi → Auto Blocker**, pasang APK, lalu nyalakan lagi.
-4. Buka **MessageVault** → **Siapkan, tiga langkah** (izin, grup, tes baca) → lanjutkan ke
+4. Buka **MessageVault** → **Siapkan, empat langkah** (izin, grup, setelan Semua, tes baca) → lanjutkan ke
    [IZIN_NOTIFICATION_ACCESS.md](IZIN_NOTIFICATION_ACCESS.md).
 
 ### Memperbarui ke versi baru

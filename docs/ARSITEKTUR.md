@@ -4,8 +4,8 @@
 
 ```
 ┌──────────────────────────────── UI (Jetpack Compose + Material 3) ────────────────────────────────┐
-│  Beranda · Laporan · Asisten · Pesan · Lainnya (menu bawah) · Lembar laporan · Pembaca · Tiga       │
-│  langkah · Ambil dari chat · Percakapan · Recovery · Impor · Arsip manual · Cadangan · Diagnostik · │
+│  Beranda · Laporan · Asisten · Pesan · Lainnya (menu bawah) · Lembar laporan · Pembaca · Empat      │
+│  langkah · Ambil pesan lama · Percakapan · Recovery · Impor · Arsip manual · Cadangan · Diagnostik · │
 │  Penonton Status · Media · Riwayat aktivitas · Izin aplikasi                                        │
 └───────────────▲──────────────────────────────────────────────────────────────▲────────────────────┘
                 │ Flow (Room/DataStore)                                         │ aksi pengguna
