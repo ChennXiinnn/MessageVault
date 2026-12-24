@@ -56,6 +56,8 @@ mengatakannya dan memberi contoh.
 *Belum RFU* dihitung dari dua shift terakhir. RFU yang dikirim sesudahnya menutup unitnya; laporan greasing dan inspeksi tidak, karena sering
 dikerjakan sambil unitnya BD. Bila jam mulai atau selesai tidak tertulis, lamanya dihitung dari jam kirim dan itu disebutkan.
 
+Dengan [pengetahuan Base Control](PENGETAHUAN.md) dimasukkan, ia juga menjawab "komponen untuk rem blong?" dan "siapa Dimas?".
+
 ## Penyimpanan
 
 Tabel database versi 5: `bd_field_lessons` (isian yang dibetulkan), `bd_trainings` (riwayat dan hasil belajar), `bd_daily` (ketepatan harian).
