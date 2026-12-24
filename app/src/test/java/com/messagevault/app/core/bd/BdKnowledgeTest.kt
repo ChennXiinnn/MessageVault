@@ -56,7 +56,7 @@ class BdKnowledgeTest {
     @Test
     fun unitDiperiksaKeDaftar() {
         assertTrue(k.checkUnit("DT-901").known)
-        assertTrue("LV 13 = RJS-LV-13", k.checkUnit("LV-13").known)
+        assertTrue("LV 93 = ABC-LV-93", k.checkUnit("LV-93").known)
         val near = k.checkUnit("DT-903")
         assertFalse(near.known)
         assertEquals(setOf("DT-901", "DT-902"), near.options.toSet())
@@ -97,10 +97,10 @@ class BdKnowledgeTest {
         assertEquals(listOf("Tono Uji", "Dedi Kurnia Uji", "Bima Sakti Uji"), list.map { it.person?.name })
         assertEquals("dua nama tanpa koma", 2, k.names("tono yoga", "DT").size)
         // Pilihan pengguna diingat.
-        assertEquals("Budi Hartono Uji", k.name("Budi", "DT", mapOf("budi" to "Budi Hartono Uji")).person?.name)
+        assertEquals("Budi Lentera Uji", k.name("Budi", "DT", mapOf("budi" to "Budi Lentera Uji")).person?.name)
         // Kata terpendek yang oleh rumus sheet dibaca sebagai orang itu: "Budi" selalu dibaca sebagai yang paling atas di daftar.
         assertEquals("Budi", k.sheetName(k.people.first { it.name == "Budi Santoso Uji" }))
-        assertEquals("Hartono", k.sheetName(k.people.first { it.name == "Budi Hartono Uji" }))
+        assertEquals("Lentera", k.sheetName(k.people.first { it.name == "Budi Lentera Uji" }))
     }
 
     private fun advise(problem: String?, action: String? = null, type: String = "DT", job: BdJob = BdJob.BREAKDOWN, waiting: String? = null) = model.advise(problem, action, type, job, waiting)!!

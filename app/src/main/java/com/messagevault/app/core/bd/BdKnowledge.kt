@@ -124,7 +124,7 @@ class BdKnowledge(
 
     /** Apakah kodenya ada di daftar unit; bila tidak, unit bernomor sama atau yang nomornya beda satu angka. */
     fun checkUnit(code: String, hm: Int? = null, place: String? = null): BkUnitCheck {
-        // Kendaraan ringan di daftar ditulis RJS-LV-13, di grup cukup "LV 13".
+        // Kode di daftar bisa berawalan nama perusahaan, mis. ABC-LV-93; di grup cukup "LV 93".
         val known = units[code] ?: units.values.firstOrNull { it.code.endsWith("-$code") }
         if (known != null) {
             val last = known.hm
@@ -271,7 +271,7 @@ class BdKnowledge(
 
     companion object {
         /** Jenis yang satu keluarga: RB adalah excavator dengan breaker, DZ sama dengan D, TL dan LP sama-sama lampu tower. */
-        private val FAMILY = listOf(setOf("EX", "RB"), setOf("D", "DZ"), setOf("LP", "TL"), setOf("VB", "CP"), setOf("LV", "RJS-LV"), setOf("TH", "LB"))
+        private val FAMILY = listOf(setOf("EX", "RB"), setOf("D", "DZ"), setOf("LP", "TL"), setOf("VB", "CP"), setOf("TH", "LB"))
         private val PLACE_SHORT = mapOf("ws" to "workshop", "bengkel" to "workshop", "workshoop" to "workshop")
         private val FILLER = setOf(
             "pak", "p", "bpk", "bapak", "mas", "bang", "ojt", "om", "kak", "mr", "bp", "ibu", "bu", "schedule", "sch", "team", "tim", "crew", "helper", "dll", "itu",
