@@ -114,7 +114,7 @@ data class BdItem(
     val absorbedPhotos: Int,
     val suggestedUnit: String?,
     val suggestedAt: Long?,
-    /** Asal saran unit: SUGGEST_TEXT, SUGGEST_NUMBER, atau SUGGEST_HISTORY. */
+    /** Asal saran unit: SUGGEST_TEXT, SUGGEST_NUMBER, SUGGEST_HISTORY, atau SUGGEST_LIST. */
     val suggestedFrom: String?,
     val chosenUnit: String?,
     /** Maksud pesan menurut AI dan keyakinannya (50–99); null untuk laporan lama atau yang tidak dinilai AI. */
@@ -196,6 +196,7 @@ data class BdItem(
         const val SUGGEST_TEXT = "TEKS"
         const val SUGGEST_NUMBER = "NOMOR"
         const val SUGGEST_HISTORY = "RIWAYAT"
+        const val SUGGEST_LIST = "DAFTAR"
     }
 }
 
@@ -277,6 +278,9 @@ class BdRepository(
     private val skills: SkillStore = SkillStore(db, crypto),
     private val zoneProvider: () -> ZoneId = { ZoneId.systemDefault() }
 ) {
+    /** Unit bernomor itu di daftar unit yang dimasukkan pengguna; kosong bila daftarnya belum ada. */
+    var unitsNumbered: (Int) -> List<String> = { emptyList() }
+
     private val dao = db.bdDao()
     private val assistant = db.assistantDao()
     private val sheetCache = ConcurrentHashMap<Long, Triple<Long, Long, List<BdSheet>>>()
@@ -563,7 +567,7 @@ class BdRepository(
     /**
      * Laporan tanpa kode unit yang bisa dibaca alat: kode ditawarkan, tidak pernah diisi otomatis. Sumbernya berurutan:
      * tulisannya sendiri ("DT.901"), nomor yang sama di grup ini 7 hari terakhir ("920 ban bocor" → DT-920 bila hanya ada
-     * satu unit bernomor itu), lalu unit terakhir dari pengirim yang sama (12 jam).
+     * satu unit bernomor itu), daftar unit yang dimasukkan pengguna, lalu unit terakhir dari pengirim yang sama (12 jam).
      */
     private suspend fun suggestFor(judged: Judged, conversationId: Long, senderKey: String, t: Long): Suggestion? {
         val result = judged.result
@@ -572,7 +576,9 @@ class BdRepository(
         result.numberOnly?.let { number ->
             val hits = dao.itemsInRange(conversationId, t - NUMBER_WINDOW_MS, t)
                 .flatMap { item -> payloadOf(item).units.filter { it.code.substringAfterLast('-') == number }.map { it.code to item.messageTime } }
-            return if (hits.map { it.first }.distinct().size == 1) Suggestion(hits.first().first, hits.maxOf { it.second }, BdItem.SUGGEST_NUMBER) else null
+            if (hits.map { it.first }.distinct().size == 1) return Suggestion(hits.first().first, hits.maxOf { it.second }, BdItem.SUGGEST_NUMBER)
+            // Belum pernah disebut di grup ini: daftar unit, bila hanya ada satu yang bernomor itu.
+            return if (hits.isEmpty()) number.toIntOrNull()?.let { unitsNumbered(it).singleOrNull() }?.let { Suggestion(it, null, BdItem.SUGGEST_LIST) } else null
         }
         for (cand in dao.senderItems(conversationId, senderKey, t - SUGGEST_WINDOW_MS, t, -1)) {
             val unit = payloadOf(cand).units.firstOrNull() ?: continue

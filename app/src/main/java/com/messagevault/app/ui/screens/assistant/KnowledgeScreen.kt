@@ -71,6 +71,8 @@ class KnowledgeViewModel(private val container: AppContainer) : ViewModel() {
             _events.emit(
                 try {
                     val k = container.knowledge.import(uri)
+                    // Pertanyaan yang belum dijawab dinilai lagi: nomor unitnya mungkin sekarang dikenali.
+                    container.bd.reclassifyRecent(System.currentTimeMillis())
                     "Tersimpan. Asisten sekarang mengenal ${Format.number(k.units.size)} unit dan ${Format.number(k.people.size)} orang."
                 } catch (e: Json.Invalid) {
                     e.message ?: "Berkas ini tidak dikenali."

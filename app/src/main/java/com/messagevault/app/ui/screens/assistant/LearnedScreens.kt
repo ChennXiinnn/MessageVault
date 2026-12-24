@@ -126,13 +126,17 @@ class LearnedViewModel(private val container: AppContainer) : ViewModel() {
 
     fun forget(field: FieldLessonView) = run {
         assistant.forgetField(field.id)
-        "Dilupakan. Berlaku penuh sesudah belajar berikutnya."
+        if (field.component) {
+            container.knowledge.retrain()
+            "Dilupakan."
+        } else "Dilupakan. Berlaku penuh sesudah belajar berikutnya."
     }
 
     fun revert() = run { if (assistant.revert()) "Kembali ke kemampuan sebelum belajar terakhir." else "Asisten masih memakai kemampuan bawaannya." }
 
     fun forgetAll() = run {
         assistant.forgetEverything()
+        container.knowledge.retrain()
         "Semua pelajaran dihapus. Asisten kembali ke kemampuan bawaannya."
     }
 }
@@ -181,7 +185,7 @@ fun LearnedScreen(navigator: Navigator) {
             item(key = "isian-judul") { SectionHeader("Isian yang dibetulkan · ${fields.size}") }
             if (fields.isEmpty()) note("isian-kosong", "Belum ada. Betulkan isian di lembar laporan, lalu asisten belajar mengenalinya di pesan lain.")
             items(if (allFields) fields else fields.take(PREVIEW), key = { "i-${it.id}" }) { f ->
-                Learned("${f.part.label}: ${f.value}", "dari “${f.text.replace('\n', ' ')}”") { vm.forget(f) }
+                Learned("${f.label}: ${f.value}", "dari “${f.text.replace('\n', ' ')}”") { vm.forget(f) }
             }
             more("isian-lagi", fields.size, allFields) { allFields = !allFields }
 

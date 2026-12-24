@@ -71,6 +71,7 @@ import com.messagevault.app.core.bd.AskLine
 import com.messagevault.app.core.bd.BdAsk
 import com.messagevault.app.core.bd.BdJob
 import com.messagevault.app.core.bd.BdLevel
+import com.messagevault.app.core.bd.BkAsk
 import com.messagevault.app.data.repo.AssistantDay
 import com.messagevault.app.data.repo.AssistantProgress
 import com.messagevault.app.data.repo.AssistantRepository
@@ -218,7 +219,7 @@ fun AssistantScreen(navigator: Navigator) {
                     )
                 }
                 item(key = "tanya-judul") { SectionHeader("Tanya asisten") }
-                if (chat.isEmpty()) item(key = "contoh") { Suggestions(BdAsk.EXAMPLES, vm::ask) }
+                if (chat.isEmpty()) item(key = "contoh") { Suggestions(if ((knowledge as? KnowledgeStore.State.Ready)?.components != null) BdAsk.EXAMPLES + BkAsk.EXAMPLE else BdAsk.EXAMPLES, vm::ask) }
                 items(chat, key = { "obrolan-${it.id}" }) { entry ->
                     entry.question?.let { Bubble(it) }
                     entry.answer?.let { Answer(it, navigator, onAsk = vm::ask, last = entry === chat.last()) }

@@ -47,7 +47,7 @@ class KnowledgeStore(private val context: Context, private val db: AppDatabase, 
         /** Berkasnya tersimpan tetapi tidak bisa dibuka (kunci enkripsi berganti): perlu dimasukkan lagi. */
         data object Unreadable : State
 
-        /** [components] null selama saran komponennya masih disiapkan (beberapa detik sesudah aplikasi dibuka). */
+        /** [components] null selama saran komponennya belum disiapkan; pelatihannya beberapa detik, jadi baru dijalankan saat layarnya dibuka. */
         data class Ready(
             val knowledge: BdKnowledge, val components: BdComponents?, val importedAt: Long,
             /** Nama panggilan yang orangnya dipilih pengguna sendiri: "dimas" → nama lengkapnya. */
@@ -62,10 +62,20 @@ class KnowledgeStore(private val context: Context, private val db: AppDatabase, 
     private val _state = MutableStateFlow<State>(State.Loading)
     val state: StateFlow<State> = _state.asStateFlow()
 
-    /** Dipanggil saat aplikasi dibuka; aman dipanggil berkali-kali. */
-    fun prepare() {
-        if (_state.value != State.Loading) return
-        scope.launch { mutex.withLock { if (_state.value == State.Loading) load() } }
+    /** Membuka datanya; dengan [advice] saran komponennya ikut disiapkan. Aman dipanggil berkali-kali. */
+    fun prepare(advice: Boolean = true) {
+        scope.launch {
+            mutex.withLock {
+                if (_state.value == State.Loading) load()
+                val ready = _state.value as? State.Ready
+                if (advice && ready != null && ready.components == null) train(ready)
+            }
+        }
+    }
+
+    private suspend fun train(ready: State.Ready) = withContext(Dispatchers.Default) {
+        val own = own()
+        _state.value = ready.copy(components = if (ready.knowledge.hasRules) BdComponents.train(ready.knowledge, own.lessons) else null, nicknames = own.nicknames)
     }
 
     private suspend fun load() = withContext(Dispatchers.Default) {
@@ -81,15 +91,7 @@ class KnowledgeStore(private val context: Context, private val db: AppDatabase, 
             _state.value = State.Unreadable
             return@withContext
         }
-        publish(knowledge, file.baseFile.lastModified())
-    }
-
-    /** Datanya langsung bisa dipakai; saran komponennya menyusul setelah modelnya selesai dilatih. */
-    private suspend fun publish(knowledge: BdKnowledge, at: Long) {
-        val own = own()
-        val names = own.nicknames
-        _state.value = State.Ready(knowledge, null, at, names)
-        _state.value = State.Ready(knowledge, if (knowledge.hasRules) BdComponents.train(knowledge, own.lessons) else null, at, names)
+        _state.value = State.Ready(knowledge, null, file.baseFile.lastModified(), own().nicknames)
     }
 
     /** Memasukkan berkas. Melempar [IOException] atau [Json.Invalid] dengan pesan yang bisa ditampilkan. */
@@ -122,7 +124,10 @@ class KnowledgeStore(private val context: Context, private val db: AppDatabase, 
                     throw e
                 }
             }
-            publish(knowledge, System.currentTimeMillis())
+            // Datanya langsung bisa dipakai; saran komponennya menyusul begitu modelnya selesai dilatih.
+            val ready = State.Ready(knowledge, null, System.currentTimeMillis(), own().nicknames)
+            _state.value = ready
+            train(ready)
         }
         knowledge
     }
@@ -131,9 +136,6 @@ class KnowledgeStore(private val context: Context, private val db: AppDatabase, 
         withContext(Dispatchers.IO) { file.delete() }
         _state.value = State.Empty
     }
-
-    /** Dipanggil sesudah semua kunci dihancurkan. */
-    suspend fun wipe() = remove()
 
     // ------------------------------------------------------------------ belajar dari pilihan pengguna
 
@@ -175,10 +177,8 @@ class KnowledgeStore(private val context: Context, private val db: AppDatabase, 
 
     /** Melatih ulang saran komponennya dari log dan semua pilihan pengguna. */
     suspend fun retrain() = mutex.withLock {
-        val ready = _state.value as? State.Ready ?: return@withLock
-        val own = own()
-        val components = if (ready.knowledge.hasRules) withContext(Dispatchers.Default) { BdComponents.train(ready.knowledge, own.lessons) } else null
-        _state.value = ready.copy(components = components, nicknames = own.nicknames)
+        (_state.value as? State.Ready)?.let { train(it) }
+        Unit
     }
 
     companion object {

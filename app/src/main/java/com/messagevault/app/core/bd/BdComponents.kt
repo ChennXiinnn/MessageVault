@@ -102,7 +102,7 @@ class BdComponents private constructor(
             top = it
             percent = 97
             why.clear()
-            why += "Anda memilih ini untuk laporan serupa."
+            why += "Sudah Anda tentukan untuk laporan serupa."
         }
         val rule = hits.filter { it.rule.major == top }.maxByOrNull { it.rule.weight }?.rule
         val alt = if (rule == null) hits.firstNotNullOfOrNull { h -> h.rule.alternatives.firstOrNull { it.major == top } } else null
@@ -112,8 +112,8 @@ class BdComponents private constructor(
             val usual = near.groupingBy { it.first.major }.eachCount().maxByOrNull { it.value }
             when {
                 usual == null -> why += "Belum ada kasus mirip di log."
-                usual.key == top || same.size * 2 >= usual.value -> why += "${same.size} dari ${near.size} kasus mirip di log memakai $top."
-                else -> why += "Kasus mirip di log lebih sering memakai ${usual.key} (${usual.value} dari ${near.size})."
+                usual.key == top || same.size * 2 >= usual.value && same.isNotEmpty() -> why += "${same.size} dari ${near.size} kasus mirip di log memakai $top."
+                usual.value >= 2 -> why += "Kasus mirip di log lebih sering memakai ${usual.key} (${usual.value} dari ${near.size})."
             }
         }
         val confidence = when {
@@ -340,7 +340,8 @@ class BdComponents private constructor(
         }
 
         /** Melatih dari kasus log dan pilihan pengguna. Beberapa detik di HP; hasilnya selalu sama untuk masukan yang sama. */
-        fun train(k: BdKnowledge, lessons: List<BkLesson> = emptyList(), epochs: Int = 12, seed: Long = 5): BdComponents {
+        fun train(k: BdKnowledge, chosen: List<BkLesson> = emptyList(), epochs: Int = 12, seed: Long = 5): BdComponents {
+            val lessons = k.decisions + chosen
             class Sample(val f: Map<String, Float>, val label: String, val weight: Float)
             val own = lessons.filter { it.part == BkPart.MAJOR && it.value in k.majors }
             val samples = k.cases.filter { it.major in k.majors }.map { Sample(features(k, it.problem, it.action, it.unit.substringBeforeLast('-')), it.major, 1f) } +
@@ -352,7 +353,8 @@ class BdComponents private constructor(
             for ((key, n) in df.entries.sortedBy { it.key }) if (n >= 2 || key[0] == 'r') index[key] = index.size
             val idf = FloatArray(index.size)
             for ((key, id) in index) idf[id] = ln((1f + samples.size) / (1f + df.getValue(key))) + 1f
-            val labels = samples.map { it.label }.distinct().sorted().ifEmpty { listOf(PM) }
+            // Komponen yang belum pernah ada di log tetap bisa disarankan bila ada aturannya.
+            val labels = (samples.map { it.label } + k.rules.map { it.major }.filter { it in k.majors }).distinct().sorted().ifEmpty { listOf(PM) }
             val width = index.size + 1
             val w = FloatArray(labels.size * width)
             val g = FloatArray(labels.size * width) { 1e-3f }

@@ -94,6 +94,8 @@ class BdKnowledge(
     val reasonWords: List<Pair<Regex, String>>,
     /** Kata yang disamakan saat membandingkan kasus ("bocor" = "leak"). */
     val synonyms: Map<String, String>,
+    /** Komponen yang sudah pernah ditentukan pengguna untuk laporan tertentu; selalu menang atas kebiasaan di log. */
+    val decisions: List<BkLesson>,
     private val aliases: Map<String, String>,
     private val sections: Map<String, List<String>>
 ) {
@@ -342,7 +344,7 @@ class BdKnowledge(
                 codes = list(rules?.get("codes")).mapNotNull { row -> (row as? List<*>)?.let { r -> str(r.getOrNull(0))?.let { BkCode(it, str(r.getOrNull(1)).orEmpty(), str(r.getOrNull(2)).orEmpty()) } } },
                 rules = list(rules?.get("rules")).mapNotNull(::rule),
                 reasonWords = list(rules?.get("reasonWords")).mapNotNull { row -> (row as? List<*>)?.let { r -> regex(r.getOrNull(0))?.let { x -> str(r.getOrNull(1))?.let { x to it } } } },
-                synonyms = strings(rules?.get("synonyms")), aliases = strings(root["alias"]), sections = lists(root["typeSection"])
+                synonyms = strings(rules?.get("synonyms")), decisions = list(rules?.get("decisions")).flatMap(::decision), aliases = strings(root["alias"]), sections = lists(root["typeSection"])
             )
         }
 
@@ -353,6 +355,14 @@ class BdKnowledge(
                 sub = str(r["sub"]).orEmpty(), reason = str(r["reason"]).orEmpty(), weight = num(r["w"]) ?: 1, why = str(r["why"]).orEmpty(),
                 alternatives = list(r["alt"]).mapNotNull { a -> (a as? List<*>)?.let { x -> str(x.getOrNull(0))?.let { BkAlternative(it, str(x.getOrNull(1)).orEmpty(), str(x.getOrNull(2)).orEmpty()) } } }
             )
+        }
+
+        /** [problem, tindakan, jenis unit, major, sub, reason, code]; yang kosong berarti tidak ditentukan. */
+        private fun decision(v: Any?): List<BkLesson> {
+            val r = v as? List<*> ?: return emptyList()
+            val problem = str(r.getOrNull(0)) ?: return emptyList()
+            return listOf(BkPart.MAJOR to 3, BkPart.SUB to 4, BkPart.REASON to 5, BkPart.CODE to 6)
+                .mapNotNull { (part, i) -> str(r.getOrNull(i))?.let { BkLesson(problem, str(r.getOrNull(1)).orEmpty(), str(r.getOrNull(2)).orEmpty(), part, it) } }
         }
 
         private fun regex(v: Any?): Regex? = str(v)?.let { runCatching { Regex(it) }.getOrNull() }

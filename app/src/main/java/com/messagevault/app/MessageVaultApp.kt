@@ -64,6 +64,7 @@ class MessageVaultApp : Application() {
         container.appScope.launch {
             try {
                 container.crypto.ensureReady()
+                container.knowledge.prepare(advice = false)
                 // AI Penyaring BD yang baru menilai ulang laporan terakhir yang belum diputuskan (sekali per pembaruan).
                 container.bd.upgradeEngine()
                 // Sekali sesudah pembaruan ke 2.0: pesan lama yang ternyata disembunyikan Android ditandai ulang.
@@ -116,9 +117,13 @@ class AppContainer(val app: MessageVaultApp) {
     val status: StatusRepository by lazy { StatusRepository(database, crypto, avatars, activityLog) }
     val media: MediaRepository by lazy { MediaRepository(app, database, crypto, settings, activityLog) }
     val skills: SkillStore by lazy { SkillStore(database, crypto) }
-    val bd: BdRepository by lazy { BdRepository(database, crypto, settings, skills) }
+    val bd: BdRepository by lazy {
+        BdRepository(database, crypto, settings, skills).apply {
+            unitsNumbered = { number -> (knowledge.state.value as? KnowledgeStore.State.Ready)?.knowledge?.unitsNumbered(number).orEmpty() }
+        }
+    }
     val knowledge: KnowledgeStore by lazy { KnowledgeStore(app, database, crypto, appScope) }
-    val assistant: AssistantRepository by lazy { AssistantRepository(database, crypto, settings, bd, skills) }
+    val assistant: AssistantRepository by lazy { AssistantRepository(database, crypto, settings, bd, skills, knowledge) }
     val reader: ReaderMonitor by lazy { ReaderMonitor(app, database, settings, diagnostics, appScope) }
     val readingProbe: ReadingProbe by lazy { ReadingProbe(app) }
     val intake: ReportIntake by lazy { ReportIntake(database, archive, importer, bd, crypto) }

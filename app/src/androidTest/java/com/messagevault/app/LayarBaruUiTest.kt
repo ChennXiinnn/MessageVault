@@ -419,6 +419,62 @@ class LayarBaruUiTest {
         }
     }
 
+    /** Pengetahuan Base Control (data fiktif): dimasukkan, dipakai di lembar laporan, dipilih ulang, dan ditanyakan. */
+    @Test
+    fun cc_pengetahuanDanSaranKomponen() {
+        val isi = InstrumentationRegistry.getInstrumentation().context.assets.open("pengetahuan-uji.json").use { it.readBytes() }
+        val berkas = File(app.cacheDir, "pengetahuan-uji.json").apply { writeBytes(isi) }
+        ActivityScenario.launch(MainActivity::class.java).use {
+            tungguTag("nav_asisten")
+            menu("asisten")
+            tungguTag("baris_pengetahuan")
+            compose.onNodeWithTag("baris_pengetahuan").performClick()
+            tunggu("Belum ada pengetahuan")
+            foto("32-pengetahuan-kosong")
+            runBlocking { app.container.knowledge.import(android.net.Uri.fromFile(berkas)) }
+            tungguTag("isi_pengetahuan")
+            tunggu("kasus dari log sampai 02/12/2026")
+            foto("33-pengetahuan")
+            kembali()
+
+            // Tanya jawab dari pengetahuannya.
+            tungguTag("ketepatan")
+            compose.onNodeWithTag("tanya").performTextInput("komponen untuk stel rem?")
+            compose.onNodeWithTag("tanya_kirim").performClick()
+            tunggu("Major Component: BRAKE", sebagian = true)
+            shell("input keyevent KEYCODE_BACK")
+            foto("34-tanya-komponen")
+
+            // Saran di lembar laporan: ejaan ketentuan, bisa diganti, dan pilihannya diingat.
+            menu("bd")
+            tungguTag("daftar_laporan")
+            gulir("daftar_laporan", "DT-901")
+            compose.onAllNodesWithText("DT-901").onFirst().performClick()
+            tungguTag("lembar")
+            gulirTag("lembar", "saran_bc")
+            tunggu("BRAKE", sebagian = true)
+            foto("35-saran")
+            compose.onNodeWithTag("saran_SUB").performClick()
+            tungguTag("daftar_pilihan")
+            foto("36-pilih-sub")
+            compose.onNodeWithTag("pilih_LINING BRAKE").performClick()
+            tunggu("pilihan Anda")
+            foto("37-saran-diganti")
+            kembali()
+
+            // Nama panggilan dicocokkan ke daftar man power; yang kembar dipilih pengguna.
+            tungguTag("daftar_laporan")
+            compose.onNodeWithTag("daftar_laporan").performScrollToNode(hasText("Ganti relay retarder", substring = true))
+            compose.onAllNodesWithText("Ganti relay retarder", substring = true).onFirst().performClick()
+            tungguTag("lembar")
+            gulirTag("lembar", "nama_dedi")
+            tunggu("Dedi Kurnia Uji", sebagian = true)
+            foto("38-nama-mekanik")
+            kembali()
+        }
+        runBlocking { app.container.knowledge.remove() }
+    }
+
     @Test
     fun d_fiturLamaDiLainnya() {
         ActivityScenario.launch(MainActivity::class.java).use {

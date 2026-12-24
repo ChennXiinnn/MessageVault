@@ -1,0 +1,682 @@
+{
+ "built": "2026-12-25",
+ "source": "Data fiktif untuk tes",
+ "units": {
+  "DT-901": {
+   "hm": 14000,
+   "pos": [
+    "Workshop"
+   ],
+   "n": 20
+  },
+  "DT-902": {
+   "hm": 9000,
+   "pos": [
+    "KM 12"
+   ],
+   "n": 9
+  },
+  "EX-950": {
+   "hm": 7000,
+   "pos": [
+    "CE 3"
+   ],
+   "n": 12
+  },
+  "RB-955": {
+   "hm": 300,
+   "pos": [
+    "CE 3"
+   ],
+   "n": 3
+  },
+  "RJS-LV-13": {
+   "hm": 120000,
+   "pos": [],
+   "n": 2
+  },
+  "DT-920": {
+   "hm": 500,
+   "pos": [],
+   "n": 1
+  }
+ },
+ "locations": [
+  [
+   "Workshop",
+   90,
+   "workshop"
+  ],
+  [
+   "KM 12",
+   30,
+   "km12"
+  ],
+  [
+   "KM 17",
+   20,
+   "km17"
+  ],
+  [
+   "CE 3",
+   40,
+   "ce3"
+  ],
+  [
+   "Parkiran DTH",
+   11,
+   "parkirandth"
+  ],
+  [
+   "Pit Stop",
+   6,
+   "pitstop"
+  ]
+ ],
+ "logIndex": [
+  [
+   "Stel rem",
+   "BRAKE",
+   "Adjust brake all",
+   2,
+   "DT-901",
+   "B0"
+  ],
+  [
+   "Rem kurang pakem, stel rem",
+   "BRAKE",
+   "Adjust brake all",
+   3,
+   "DT-901",
+   "B0"
+  ],
+  [
+   "Stel rem, cek chamber",
+   "BRAKE",
+   "Adjust brake, replace chamber pos 2",
+   1,
+   "DT-901",
+   "B0"
+  ],
+  [
+   "Rem melengket pos 3",
+   "BRAKE",
+   "Adjust brake pos 3",
+   4,
+   "DT-901",
+   "B0"
+  ],
+  [
+   "Kampas rem tipis",
+   "BRAKE",
+   "Replace lining brake",
+   4,
+   "DT-901",
+   "B0"
+  ],
+  [
+   "Oil brake leak",
+   "BRAKE",
+   "Replace seal brake",
+   2,
+   "DT-901",
+   "B0"
+  ],
+  [
+   "Tyre pos 4 leak",
+   "TYRE",
+   "Replace tyre pos 4 new",
+   1,
+   "DT-902",
+   "BT"
+  ],
+  [
+   "Tyre pos 9 leak",
+   "TYRE",
+   "Replace tyre pos 9 spare",
+   1,
+   "DT-902",
+   "BT"
+  ],
+  [
+   "Ban pecah pos 2",
+   "TYRE",
+   "Replace tyre pos 2",
+   1,
+   "DT-902",
+   "BT"
+  ],
+  [
+   "Tyre pos 1 aus",
+   "TYRE",
+   "Replace tyre pos 1",
+   4,
+   "DT-902",
+   "BT"
+  ],
+  [
+   "Hose boom leak",
+   "HYDRAULIC SYSTEM",
+   "Replace hose boom",
+   3,
+   "EX-950",
+   "B0"
+  ],
+  [
+   "Hose arm leak",
+   "HYDRAULIC SYSTEM",
+   "Replace hose arm",
+   1,
+   "EX-950",
+   "B0"
+  ],
+  [
+   "Hose bucket pecah",
+   "HYDRAULIC SYSTEM",
+   "Replace hose bucket",
+   2,
+   "EX-950",
+   "B0"
+  ],
+  [
+   "Cylinder boom rembes",
+   "HYDRAULIC SYSTEM",
+   "Reseal cylinder boom",
+   3,
+   "EX-950",
+   "B0"
+  ],
+  [
+   "Work lamp off",
+   "WORK EQUIPMENT",
+   "Repair wiring work lamp",
+   3,
+   "EX-950",
+   "B0"
+  ],
+  [
+   "Lampu depan mati",
+   "WORK EQUIPMENT",
+   "Replace bulb",
+   2,
+   "EX-950",
+   "B0"
+  ],
+  [
+   "Rotary off",
+   "WORK EQUIPMENT",
+   "Replace rotary",
+   1,
+   "EX-950",
+   "B0"
+  ],
+  [
+   "Lampu rotary mati",
+   "WORK EQUIPMENT",
+   "Replace rotary lamp",
+   3,
+   "EX-950",
+   "B0"
+  ],
+  [
+   "Low power",
+   "ENGINE",
+   "Replace fuel filter, bleeding",
+   2,
+   "DT-901",
+   "B0"
+  ],
+  [
+   "Engine overheat",
+   "ENGINE",
+   "Clean radiator",
+   1,
+   "DT-901",
+   "B0"
+  ],
+  [
+   "Low power, asap hitam",
+   "ENGINE",
+   "Replace water separator",
+   3,
+   "DT-901",
+   "B0"
+  ],
+  [
+   "Rpm tidak naik",
+   "ENGINE",
+   "Replace sensor",
+   3,
+   "DT-901",
+   "B0"
+  ],
+  [
+   "Add oil retarder",
+   "TOP UP",
+   "Add oil retarder 2 L",
+   2,
+   "DT-901",
+   "B0"
+  ],
+  [
+   "Oil retarder low",
+   "TOP UP",
+   "Add oil retarder 3 L",
+   2,
+   "DT-901",
+   "B0"
+  ],
+  [
+   "Oil engine low",
+   "TOP UP",
+   "Add oil engine 5 L",
+   3,
+   "DT-901",
+   "B0"
+  ],
+  [
+   "Add oil engine, add oil retarder",
+   "TOP UP",
+   "Add oil engine 5 L, add oil retarder 2 L",
+   3,
+   "DT-901",
+   "B0"
+  ],
+  [
+   "Ac hot",
+   "AIR CONDITIONING",
+   "Add freon",
+   3,
+   "DT-902",
+   "B0"
+  ],
+  [
+   "AC tidak dingin",
+   "AIR CONDITIONING",
+   "Add freon, clean condensor",
+   1,
+   "DT-902",
+   "B0"
+  ],
+  [
+   "Ac hot, freon kurang",
+   "AIR CONDITIONING",
+   "Add freon",
+   3,
+   "DT-902",
+   "B0"
+  ],
+  [
+   "Greasing & inspeksi",
+   "PREVENTIVE MAINTENANCE",
+   "Greasing & inspeksi",
+   4,
+   "DT-901",
+   "B13"
+  ],
+  [
+   "General greasing",
+   "PREVENTIVE MAINTENANCE",
+   "General greasing",
+   2,
+   "DT-901",
+   "B13"
+  ],
+  [
+   "Schedule inspeksi",
+   "PREVENTIVE MAINTENANCE",
+   "Inspeksi",
+   2,
+   "DT-901",
+   "B13"
+  ]
+ ],
+ "manpower": [
+  [
+   "Bima Sakti Uji",
+   "REGU BESAR",
+   "HOS",
+   "Kepala Regu",
+   false
+  ],
+  [
+   "Tono Uji",
+   "REGU SATU",
+   "M1",
+   "Mekanik M-1",
+   true
+  ],
+  [
+   "Budi Santoso Uji",
+   "REGU SATU",
+   "M2",
+   "Mekanik M-2",
+   true
+  ],
+  [
+   "Budi Hartono Uji",
+   "REGU SATU",
+   "M2",
+   "Mekanik M-2",
+   true
+  ],
+  [
+   "Rudi Uji",
+   "REGU DUA",
+   "M2",
+   "Mekanik M-2",
+   true
+  ],
+  [
+   "Muhammad Wahyudin Uji",
+   "REGU DUA",
+   "M3",
+   "Mekanik M-3",
+   true
+  ],
+  [
+   "Dedi Kurnia Uji",
+   "REGU BAN",
+   "M2",
+   "Tyreman M-2",
+   true
+  ],
+  [
+   "Dedi Pranata Uji",
+   "REGU DUA",
+   "M3",
+   "Mekanik M-3",
+   true
+  ],
+  [
+   "Sari Uji",
+   "KANTOR",
+   "ADM",
+   "Admin",
+   false
+  ],
+  [
+   "Yoga Uji",
+   "MAGANG",
+   "OJT",
+   "OJT Mekanik DT",
+   true
+  ]
+ ],
+ "days": [
+  "01/12/2026",
+  "02/12/2026"
+ ],
+ "ketentuan": {
+  "majors": {
+   "BRAKE": "BRK",
+   "TYRE": "TYR",
+   "HYDRAULIC SYSTEM": "HYD",
+   "WORK EQUIPMENT": "WRE",
+   "ELECTRICAL SYSTEM": "ELC",
+   "ENGINE": "ENG",
+   "TOP UP": "TOP",
+   "AIR CONDITIONING": "AC",
+   "PREVENTIVE MAINTENANCE": "PMS",
+   "VESSEL": "VES",
+   "CABIN": "CAB"
+  },
+  "subs": {
+   "BRAKE": [
+    "BRAKE",
+    "LINING BRAKE",
+    "CHAMBER BRAKE",
+    "OIL"
+   ],
+   "TYRE": [
+    "TYRE",
+    "VELG",
+    "BOLT"
+   ],
+   "HYDRAULIC SYSTEM": [
+    "HOSE",
+    "CYLINDER BOOM",
+    "PUMP"
+   ],
+   "WORK QEUIPMENT": [
+    "PIN",
+    "LOCK PIN"
+   ],
+   "ELECTRIC": [
+    "WIRING HARNESS",
+    "HEAD LAMP",
+    "WORK LAMP",
+    "ROTARY"
+   ],
+   "ENGINE": [
+    "ENGINE",
+    "FILTER",
+    "SENSOR",
+    "OIL"
+   ],
+   "AIR CONDITIONER": [
+    "FREON",
+    "COMPRESSOR"
+   ],
+   "PREVENTIVE MAINTENANCE": [
+    "SERVICE",
+    "INSPECTION",
+    "GREASING"
+   ],
+   "CABIN": [
+    "CABIN",
+    "DOOR"
+   ]
+  },
+  "groupOf": {
+   "BRAKE": "BRAKE",
+   "TYRE": "TYRE",
+   "HYDRAULIC SYSTEM": "HYDRAULIC SYSTEM",
+   "WORK EQUIPMENT": "WORK QEUIPMENT",
+   "ELECTRICAL SYSTEM": "ELECTRIC",
+   "ENGINE": "ENGINE",
+   "AIR CONDITIONING": "AIR CONDITIONER",
+   "PREVENTIVE MAINTENANCE": "PREVENTIVE MAINTENANCE",
+   "CABIN": "CABIN"
+  },
+  "reasons": [
+   "PREVENTIVE MAINTENANCE",
+   "BROKEN",
+   "LEAK",
+   "ABNORMAL",
+   "TOP UP / LOW LEVEL",
+   "LOOSEN",
+   "COME OFF",
+   "WORN OUT",
+   "LOW POWER",
+   "OVER HEAT",
+   "NEED ADJUST"
+  ],
+  "codes": [
+   [
+    "B0",
+    "UNDER REPAIR",
+    "Unscheduled"
+   ],
+   [
+    "B1",
+    "WAITING PARTS",
+    "Unscheduled"
+   ],
+   [
+    "B2",
+    "ACCIDENT/INCIDENT",
+    "Unscheduled"
+   ],
+   [
+    "B9",
+    "PERIODICAL SERVICE",
+    "Scheduled"
+   ],
+   [
+    "B11",
+    "SCH INSPECTION",
+    "Scheduled"
+   ],
+   [
+    "B13",
+    "SCH GREASING",
+    "Scheduled"
+   ],
+   [
+    "BT",
+    "BREAKDOWN TYRE",
+    ""
+   ]
+  ],
+  "rules": [
+   {
+    "id": "rem",
+    "re": "\\b(brake|rem)\\b",
+    "major": "BRAKE",
+    "sub": "BRAKE",
+    "reason": "NEED ADJUST",
+    "w": 5,
+    "why": "Pekerjaan rem."
+   },
+   {
+    "id": "ban",
+    "re": "\\b(tyre|ban)\\b.*(leak|bocor|pecah)|tyre pos",
+    "major": "TYRE",
+    "sub": "TYRE",
+    "reason": "LEAK",
+    "w": 5,
+    "why": "Masalah ban."
+   },
+   {
+    "id": "lampu",
+    "re": "\\b(lamp|lampu|rotary)\\b",
+    "major": "WORK EQUIPMENT",
+    "sub": "HEAD LAMP",
+    "reason": "BROKEN",
+    "w": 2,
+    "why": "Lampu biasanya WORK EQUIPMENT.",
+    "alt": [
+     [
+      "ELECTRICAL SYSTEM",
+      "HEAD LAMP",
+      "Menurut ketentuan."
+     ]
+    ]
+   },
+   {
+    "id": "ac",
+    "re": "\\bac\\b|freon",
+    "major": "AIR CONDITIONING",
+    "sub": "FREON",
+    "reason": "ABNORMAL",
+    "w": 1,
+    "why": "AC."
+   },
+   {
+    "id": "hid",
+    "re": "hose (boom|arm|bucket)|cylinder",
+    "major": "HYDRAULIC SYSTEM",
+    "sub": "HOSE",
+    "reason": "LEAK",
+    "w": 5,
+    "why": "Hidrolik."
+   },
+   {
+    "id": "pintuvessel",
+    "re": "pintu (vessel|visel)",
+    "major": "VESSEL",
+    "sub": "BOLT",
+    "reason": "LOOSEN",
+    "w": 3,
+    "why": "Pintu vessel."
+   },
+   {
+    "id": "pintu",
+    "re": "\\bpintu\\b",
+    "major": "CABIN",
+    "sub": "DOOR",
+    "reason": "BROKEN",
+    "w": 2,
+    "why": "Pintu kabin.",
+    "unless": "pintu (vessel|visel)"
+   },
+   {
+    "id": "lemah",
+    "re": "low ?power",
+    "major": "ENGINE",
+    "sub": "ENGINE",
+    "reason": "LOW POWER",
+    "w": 6,
+    "why": "Low power."
+   }
+  ],
+  "reasonWords": [
+   [
+    "\\b(bocor|leak|rembes)\\b",
+    "LEAK"
+   ],
+   [
+    "\\b(pecah|mati|off|patah)\\b",
+    "BROKEN"
+   ],
+   [
+    "\\b(lepas)\\b",
+    "COME OFF"
+   ],
+   [
+    "\\b(aus|tipis)\\b",
+    "WORN OUT"
+   ],
+   [
+    "\\b(stel|adjust)\\b",
+    "NEED ADJUST"
+   ],
+   [
+    "\\blow power\\b",
+    "LOW POWER"
+   ]
+  ],
+  "synonyms": {
+   "bocor": "leak",
+   "rembes": "leak",
+   "rem": "brake",
+   "lampu": "lamp",
+   "ban": "tyre",
+   "oli": "oil",
+   "mati": "off",
+   "pecah": "broken",
+   "kampas": "lining",
+   "selang": "hose",
+   "stel": "adjust",
+   "ganti": "replace"
+  },
+  "decisions": [
+   [
+    "Oil brake bocor",
+    "",
+    "",
+    "BRAKE",
+    "OIL",
+    "LEAK",
+    ""
+   ]
+  ]
+ },
+ "alias": {
+  "udin": "wahyudin"
+ },
+ "typeSection": {
+  "DT": [
+   "REGU SATU",
+   "REGU BAN",
+   "OJT Mekanik DT"
+  ],
+  "EX": [
+   "REGU DUA"
+  ],
+  "RB": [
+   "REGU DUA"
+  ]
+ }
+}
