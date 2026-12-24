@@ -5,10 +5,11 @@ Uji pembaruan APK RILIS lewat layar emulator, seperti yang dilakukan pemilik HP:
  1. pasang versi lama (1.3.0), lewati layar awal, impor contoh chat, pilih grup laporan;
  2. pasang versi baru di atasnya (tanda tangan harus sama, arsip dan laporan harus tetap ada);
  3. periksa Beranda, saringan di Laporan, lembar laporan, Disaring, Hapus + Urungkan, Salin semua, dan Asisten;
- 4. kirim notifikasi grup dari aplikasi pengirim uji saat MessageVault tidak dibuka dan layar mati: laporannya harus masuk;
+ 4. kirim notifikasi grup dari aplikasi pengirim uji saat MessageVault tidak dibuka dan layar mati: laporannya harus masuk, HP mengabari
+    (waktunya diukur), dan tombol Salin di notifikasinya menyalin tanpa membuka aplikasi;
  5. di Android 15 dengan asisten notifikasi menyala: isi yang disembunyikan Android harus dilaporkan, bukan didiamkan;
  6. jalankan uji mandiri di Diagnostik (notifikasi simulasi -> listener -> database -> penyaring);
- 7. hapus aplikasinya, lalu pasang versi baru dari awal lewat tiga langkah dan "Ambil dari chat".
+ 7. hapus aplikasinya, lalu pasang versi baru dari awal lewat empat langkah dan "Ambil pesan lama".
 
 Tes instrumentasi memakai APK debug. Uji ini memakai APK yang sama dengan yang dipasang pengguna (diperkecil R8),
 jadi masalah yang hanya muncul di versi rilis ikut ketahuan. Semua data di sini fiktif.
@@ -354,12 +355,12 @@ def perbarui(apk):
     cek("Nomor versi naik", sesudah[1] > sebelum[1], f"{sebelum} -> {sesudah}")
     buka()
     tunggu("unit belum RFU", 90)
-    cek("Aplikasi terbuka setelah diperbarui, pengaturan lama terbaca", not cari("Siapkan, tiga langkah"))
+    cek("Aplikasi terbuka setelah diperbarui, pengaturan lama terbaca", not cari("Siapkan, empat langkah"))
     time.sleep(6)
     cek("Tidak ada crash setelah pembaruan", not crash(), crash()[:600])
     foto("2-beranda-baru")
     # Izin pembacanya belum pernah dinyalakan di versi lama: Beranda harus mengatakannya, bukan diam.
-    cek("Beranda memberi tahu bahwa izinnya belum menyala", cari("Siapkan pembaca, tiga langkah") or cari("Izin membaca notifikasi", False))
+    cek("Beranda memberi tahu bahwa izinnya belum menyala", cari("Siapkan pembaca, empat langkah") or cari("Izin membaca notifikasi", False))
 
 
 def lewat_versi_antara(apk):
@@ -473,19 +474,17 @@ def menu(label):
     ketuk(label, bawah=True)
 
 
-def periksa_salin():
-    catat("== Salin semua ==")
-    ke_laporan()
-    saring("Semua")
-    harap = [isi for _, isi, tab in CONTOH if tab not in (None, "Perlu cek")]
-    ketuk(f"Salin {len(harap)} laporan")
-    cek("Pesan konfirmasi salin muncul", tunggu(f"{len(harap)} laporan disalin", 15, sama=False))
-    # Pratinjau papan klip Android menutupi menu bawah beberapa detik; ketukan di sana membuka Quick Share.
+def tunggu_papan_klip():
+    """Pratinjau papan klip Android menutupi menu bawah beberapa detik; ketukan di sana membuka Quick Share."""
     time.sleep(7)
     for _ in range(8):
         time.sleep(1)
         if "ClipboardOverlay" not in sh("dumpsys window windows", ok=False):
             break
+
+
+def tempel_di_coba_baca():
+    """Isi papan klip, dibaca dengan menempelkannya di Coba baca pesan. Aplikasinya harus sedang menampilkan menu bawah."""
     menu("Asisten")
     ketuk("Menu asisten")
     ketuk("Coba baca pesan")
@@ -495,15 +494,28 @@ def periksa_salin():
     time.sleep(1)
     sh("input keyevent 279")  # tempel
     time.sleep(2)
-    tempel = next((k.text for k in layar() if k.cls.endswith("EditText") and k.text), "")
+    return next((k.text for k in layar() if k.cls.endswith("EditText") and k.text), "")
+
+
+POLA_SALIN = re.compile(r"^\[\d\d\.\d\d, \d\d/\d\d/\d{4}\] [^:]+: ")
+
+
+def periksa_salin():
+    catat("== Salin semua ==")
+    ke_laporan()
+    saring("Semua")
+    harap = [isi for _, isi, tab in CONTOH if tab not in (None, "Perlu cek")]
+    ketuk(f"Salin {len(harap)} laporan")
+    cek("Pesan konfirmasi salin muncul", tunggu(f"{len(harap)} laporan disalin", 15, sama=False))
+    tunggu_papan_klip()
+    tempel = tempel_di_coba_baca()
     kurang = [isi for isi in harap if isi not in tempel]
     asing = [isi for _, isi, tab in CONTOH if tab is None and isi in tempel]
     cek("Teks yang disalin memuat setiap laporan apa adanya, tanpa info lain", not kurang and not asing, f"kurang {kurang}; asing {asing}" if kurang or asing else "")
     catat("Hasil tempel:\n" + tempel)
-    pola = re.compile(r"^\[\d\d\.\d\d, \d\d/\d\d/\d{4}\] [^:]+: ")
     isi_baris = [b for b in tempel.splitlines() if b.strip()]
     cek("Tiap baris salinan berformat [HH.mm, dd/MM/yyyy] Nama: isi",
-        len(isi_baris) == len(harap) and all(pola.match(b) for b in isi_baris), f"{len(isi_baris)} baris")
+        len(isi_baris) == len(harap) and all(POLA_SALIN.match(b) for b in isi_baris), f"{len(isi_baris)} baris")
     # Coba baca: hasilnya langsung mengikuti teksnya.
     for teks, harapan in [("DT 912 perdana RNI", "Disaring, bukan laporan"), ("DT 912 ngadat di tanjakan", "Masuk ke Laporan")]:
         for _ in range(3):  # emulator yang sibuk kadang melewatkan Ctrl+A, jadi diulang sampai kolomnya berisi teks ini saja
@@ -545,17 +557,111 @@ def izinkan_pembaca():
     time.sleep(4)
 
 
-def periksa_notifikasi_sungguhan():
-    """Pertanyaan pengguna: apakah WhatsApp atau aplikasi ini harus dibuka dulu? Tidak: layarnya pun boleh mati."""
-    catat("== Notifikasi grup sungguhan ==")
+def notif(paket, isi):
+    """(judul, waktu diperbarui dalam md jam HP) dari notifikasi [paket] yang memuat [isi]; None bila tidak ada."""
+    out = sh("dumpsys notification --noredact", ok=False, timeout=60)
+    for b in out.split("NotificationRecord(")[1:]:
+        if f"pkg={paket} " not in b[:200] or isi not in b:
+            continue
+        judul = re.search(r"android\.title=\S+ \((.*)\)", b)
+        waktu = re.search(r"mUpdateTimeMs=(\d+)", b)
+        return (judul.group(1) if judul else ""), int(waktu.group(1)) if waktu else 0
+    return None
+
+
+def tunggu_kabar(isi, detik=40):
+    """Notifikasi "laporan baru" milik MessageVault yang memuat [isi]."""
+    batas = time.time() + detik
+    while time.time() < batas:
+        k = notif(PKG, isi)
+        if k:
+            return k
+        time.sleep(0.4)
+    return None
+
+
+def layar_mati():
+    sh("input keyevent 3")  # layar utama: MessageVault di latar belakang
+    time.sleep(2)
+    sh("input keyevent 223")
+    time.sleep(2)
+
+
+def layar_nyala():
+    sh("input keyevent 224")
+    sh("wm dismiss-keyguard", ok=False)
+    time.sleep(2)
+
+
+def periksa_baca_langsung():
+    """
+    Permintaan pengguna: laporan dibaca saat itu juga, tanpa Ekspor chat dan tanpa membuka grup atau WhatsApp. Grupnya dulu dipilih di versi
+    lama dari hasil Ekspor chat, jadi yang diuji termasuk penyambungan grup itu dengan notifikasinya.
+    """
+    catat("== Baca langsung ==")
     izinkan_pembaca()
     ke_laporan()
     menu("Beranda")
     tunggu("unit belum RFU")
+    cek("Beranda mengingatkan setelan Semua, bukan Sorotan", tunggu("Setel grup laporannya ke Semua", 40))
+    foto("10a-ingatkan-semua")
+    ketuk("Caranya")
+    tunggu("Setel grupnya ke Semua")
+    foto("10b-setel-semua")
+    gulir_ke("Sudah saya setel")
+    ketuk("Sudah saya setel")
     batas = time.time() + 40
     while time.time() < batas and not cari("Membaca otomatis"):
         time.sleep(2)
     cek("Beranda menulis pembacanya bekerja", cari("Membaca otomatis"), "" if cari("Membaca otomatis") else ringkas())
+
+    layar_mati()
+    jeda = []
+    for unit, isi in [("DT-941", "DT 941 BD rem blong di km 3"), ("EX-942", "EX 942 BD hose boom bocor di pit selatan"), ("DT-943", "DT 943 RFU ganti lampu depan")]:
+        kirim("lama", GRUP, "Tono Uji", isi)
+        kabar = tunggu_kabar(unit)
+        asal = notif("com.whatsapp", isi)
+        if kabar and asal:
+            jeda.append((kabar[1] - asal[1]) / 1000)
+        time.sleep(7)  # lebih dari jeda "cukup berbunyi sekali"
+    cek("Layar mati: HP mengabari tiap laporan dari grup yang dulu dipilih lewat Ekspor chat", len(jeda) == 3, f"jeda dari notifikasi grup sampai kabarnya: {jeda} detik")
+    cek("Kabarnya datang dalam 5 detik", jeda and max(jeda) <= 5, f"{jeda}")
+    kirim("lama", GRUP, "Sari Uji", "DT 944 perdana RNI")
+    time.sleep(5)
+    cek("Yang bukan laporan tidak dikabarkan", not notif(PKG, "DT-944"), "")
+
+    # Tombol Salin di notifikasinya, tanpa membuka aplikasi.
+    layar_nyala()
+    sh("cmd statusbar expand-notifications")
+    time.sleep(3)
+    foto("10c-kabar-laporan")
+    if not cari("Salin", False):
+        # Kabarnya terlipat karena bukan yang paling atas: dibuka dulu.
+        judul = cari("laporan belum disalin", False)
+        if judul:
+            sh(f"input swipe {LEBAR // 2} {judul[0].cy} {LEBAR // 2} {judul[0].cy + 500} 400")
+            time.sleep(1.5)
+    ketuk("Salin", sama=False)
+    selesai = tunggu_kabar("laporan disalin", 25)
+    foto("10d-kabar-disalin")
+    sh("cmd statusbar collapse")
+    cek("Tombol Salin di notifikasi menyalin", selesai and "laporan disalin" in selesai[0], str(selesai))
+    buka()
+    tunggu_papan_klip()
+    menu("Beranda")
+    tempel = tempel_di_coba_baca()
+    baris = [b for b in tempel.splitlines() if b.strip()]
+    kurang = [i for i in ("DT 941 BD rem blong di km 3", "EX 942 BD hose boom bocor di pit selatan", "DT 943 RFU ganti lampu depan") if i not in tempel]
+    cek("Isi yang disalin dari notifikasi sama dengan salinan di aplikasi", not kurang and all(POLA_SALIN.match(b) for b in baris), f"kurang {kurang}; isi {tempel[:600]!r}")
+    tutup_keyboard()
+    kembali()
+
+
+def periksa_notifikasi_sungguhan():
+    """Pertanyaan pengguna: apakah WhatsApp atau aplikasi ini harus dibuka dulu? Tidak: layarnya pun boleh mati."""
+    catat("== Notifikasi grup sungguhan ==")
+    ke_laporan()
+    menu("Beranda")
     # Semua grup dibaca, termasuk grup baru.
     ketuk("Membaca otomatis")
     gulir_ke("Baca semua grup")
@@ -564,19 +670,20 @@ def periksa_notifikasi_sungguhan():
         sh(f"input tap {s.cx} {s.cy}")
         ketuk("Baca semua")
         tunggu("Semua grup dibaca", 30, sama=False)
-    sh("input keyevent 3")  # layar utama: MessageVault di latar belakang
-    time.sleep(2)
-    sh("input keyevent 223")  # layar mati
-    time.sleep(2)
+    # Ada grup baru yang dibaca, jadi setelannya ditanyakan lagi.
+    for _ in range(4):
+        usap(False)
+    ketuk("Caranya", detik=20)
+    gulir_ke("Sudah saya setel")
+    ketuk("Sudah saya setel")
+    layar_mati()
     kirim("nyata", "Grup Nyata Uji", "Wawan Uji", "DT 931 BD oli transmisi rembes di km 8")
     time.sleep(3)
     kirim("nyata", "Grup Nyata Uji", "Wawan Uji", "DT 932 perdana RNI")
     time.sleep(3)
     kirim("nyata", "Grup Nyata Uji", "Dedi Uji", "DT 933 RFU ganti kampas rem")
     time.sleep(6)
-    sh("input keyevent 224")  # layar menyala lagi
-    sh("wm dismiss-keyguard", ok=False)
-    time.sleep(2)
+    layar_nyala()
     ke_laporan()
     ada = pelat_tampil()
     foto("10-notifikasi-sungguhan")
@@ -730,9 +837,9 @@ def periksa_pemasangan_baru(apk):
     adb("install", apk)
     sh(f"pm grant {PKG} android.permission.POST_NOTIFICATIONS", ok=False)
     buka()
-    ketuk("Siapkan, tiga langkah", detik=90)
+    ketuk("Siapkan, empat langkah", detik=90)
     tunggu("Izinkan membaca notifikasi")
-    foto("13-tiga-langkah")
+    foto("13-empat-langkah")
     ketuk("Lihat penjelasan dan nyalakan")
     cek("Izin sensitif dijelaskan sebelum diminta", tunggu("Izin Akses Notifikasi", 20) and cari("Apa yang diizinkan?"))
     izinkan_pembaca()
@@ -791,6 +898,7 @@ def main():
         "hapus": periksa_hapus,
         "asisten": periksa_asisten,
         "salin": periksa_salin,
+        "baca langsung": periksa_baca_langsung,
         "notifikasi sungguhan": periksa_notifikasi_sungguhan,
         "disembunyikan": periksa_disembunyikan,
         "uji mandiri": periksa_uji_mandiri,

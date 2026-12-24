@@ -514,7 +514,7 @@ class BdRepository(
      */
     suspend fun reconcileImport(conversationId: Long, now: Long = System.currentTimeMillis(), windowMs: Long = IMPORT_WINDOW_MS): BdReconcileResult? =
         withContext(Dispatchers.IO) {
-            if (!selectedOrAuto(conversationId, now)) return@withContext null
+            if (selectedOrAuto(conversationId, now) == Choice.NO) return@withContext null
             crypto.ensureReady()
             mutex.withLock { reconcileLocked(conversationId, now, prefs(), windowMs) }
         }
