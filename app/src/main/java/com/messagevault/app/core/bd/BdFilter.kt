@@ -74,7 +74,10 @@ data class BdUnit(
     val finish: String?,
     /** Jenis pekerjaan unit ini (dalam satu pesan bisa berbeda-beda). */
     val job: BdJob = BdJob.BREAKDOWN
-)
+) {
+    /** Jenis unitnya, mis. "DT". */
+    val type: String get() = code.substringBeforeLast('-')
+}
 
 data class BdResult(
     val verdict: BdVerdict,
