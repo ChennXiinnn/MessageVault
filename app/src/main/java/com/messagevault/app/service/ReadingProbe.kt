@@ -69,7 +69,7 @@ class ReadingProbe(context: Context) {
             val tag = "$TAG_PREFIX-$run-${sample.name}"
             post(tag, sample)
             var waited = 0
-            while (waited < TIMEOUT_MS && tag !in received) {
+            while (waited < TIMEOUT_MS && !received.containsKey(tag)) {
                 delay(150)
                 waited += 150
             }
