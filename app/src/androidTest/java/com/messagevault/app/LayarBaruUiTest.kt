@@ -384,6 +384,8 @@ class LayarBaruUiTest {
             compose.waitUntil(30_000) { runBlocking { app.container.bd.observeBox().first { it.loaded } }.groups.flatMap { it.pending }.any { it.text.startsWith("DT 931") } }
 
             // Ambil dari chat: pesan yang ditempel langsung dipilah, yang sudah ada tidak digandakan.
+            // Pesan singkat di bawah layar menutupi tombol paling bawah selama beberapa detik.
+            compose.waitUntil(20_000) { !ada("Semua grup dibaca", sebagian = true) }
             gulir("halaman_pembaca", "Ambil dari chat WhatsApp")
             compose.onNodeWithText("Ambil dari chat WhatsApp").performClick()
             tungguTag("ambil")

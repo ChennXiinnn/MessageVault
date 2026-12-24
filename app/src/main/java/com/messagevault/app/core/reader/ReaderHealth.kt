@@ -96,7 +96,7 @@ object ReaderHealth {
             add(
                 block(
                     ReaderIssue.NO_GROUP, "Belum ada grup yang dibaca",
-                    if (f.groupsKnown == 0) "Nyalakan \"Semua grup\", supaya setiap grup langsung dibaca begitu ada pesan baru."
+                    if (f.groupsKnown == 0) "Nyalakan \"Baca semua grup\", supaya setiap grup langsung dibaca begitu ada pesan baru."
                     else "${f.groupsKnown} grup sudah dikenali. Pilih grup laporannya, atau baca semua grup sekaligus.",
                     ReaderFix.CHOOSE_GROUPS
                 )

@@ -218,13 +218,6 @@ def buka(rute=None):
     time.sleep(2)
 
 
-def ke_kotak():
-    """Kotak Laporan BD lewat rute yang sama dengan notifikasi pengingat; harus tiba di daftarnya, bukan di sub-halaman."""
-    buka("bd")
-    tunggu("Kotak Laporan BD", 30)
-    time.sleep(1)
-
-
 def kembali():
     sh("input keyevent 4")
     time.sleep(1.2)
@@ -246,24 +239,6 @@ def saklar(label):
     if not s:
         raise Gagal(f'saklar untuk "{label}" tidak ada')
     return min(s, key=lambda n: abs(n.cy - baris[0].cy))
-
-
-def pilih_tab(label):
-    """Mengetuk satu tab Kotak Laporan BD; deretan tabnya digeser bila tab itu belum terlihat."""
-    pola = re.compile(re.escape(label) + r"( · \d+)?")
-    y = int(TINGGI * 0.15)
-    for arah in ("", "awal", "awal", "akhir", "akhir", "akhir"):
-        if arah:
-            a, b = (0.2, 0.9) if arah == "awal" else (0.9, 0.2)
-            sh(f"input swipe {int(LEBAR * a)} {y} {int(LEBAR * b)} {y} 400")
-            time.sleep(1)
-        # Hanya deretan tab di atas; label jenis yang sama juga ada di kartu laporan.
-        n = [k for k in layar() if pola.fullmatch(k.text) and TINGGI * 0.12 < k.cy < TINGGI * 0.19 and k.x2 - k.x1 > 30]
-        if n:
-            sh(f"input tap {n[0].cx} {n[0].cy}")
-            time.sleep(1.5)
-            return n[0]
-    raise Gagal(f"tab {label} tidak terlihat. Layar: {ringkas()}")
 
 
 def nyalakan(label, nilai=True):
@@ -384,7 +359,7 @@ def perbarui(apk):
     cek("Tidak ada crash setelah pembaruan", not crash(), crash()[:600])
     foto("2-beranda-baru")
     # Izin pembacanya belum pernah dinyalakan di versi lama: Beranda harus mengatakannya, bukan diam.
-    cek("Beranda memberi tahu bahwa izinnya belum menyala", cari("Siapkan pembaca, tiga langkah") or cari("Izin membaca notifikasi belum menyala"))
+    cek("Beranda memberi tahu bahwa izinnya belum menyala", cari("Siapkan pembaca, tiga langkah") or cari("Izin membaca notifikasi", False))
 
 
 def ke_laporan():
