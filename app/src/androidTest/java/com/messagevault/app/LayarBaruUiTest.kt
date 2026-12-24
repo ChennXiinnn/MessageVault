@@ -162,6 +162,16 @@ class LayarBaruUiTest {
         }
     }
 
+    /** Papan ketik yang sedang naik menggeser tombolnya, jadi ketukannya bisa meleset: diulang sampai [tujuan] tampil. */
+    private fun ketukSampai(tag: String, tujuan: String) {
+        repeat(4) {
+            if (ada(tujuan)) return
+            runCatching { compose.onNodeWithTag(tag).performScrollTo().performClick() }
+            runCatching { compose.waitUntil(5_000) { ada(tujuan) } }
+        }
+        tunggu(tujuan)
+    }
+
     private fun tungguTag(tag: String) {
         try {
             compose.waitUntil(15_000) { compose.onAllNodesWithTag(tag).fetchSemanticsNodes().isNotEmpty() }
@@ -394,9 +404,8 @@ class LayarBaruUiTest {
             val jam = java.time.LocalDateTime.now().minusMinutes(3)
             val cap = "%02d.%02d, %d/%d/%d".format(jam.hour, jam.minute, jam.dayOfMonth, jam.monthValue, jam.year)
             compose.onNodeWithTag("tempel_teks").performTextInput("[$cap] Tono Uji: DT 921 BD ban pecah di km 3\n[$cap] Budi Uji: siap pak\n[$cap] Dedi Uji: DT 922 BD wiper mati")
-            compose.onNodeWithTag("tempel_baca").performScrollTo().performClick()
             // Grupnya dikenali dari pengirimnya, tanpa dipilih lagi.
-            tunggu("Masukkan 3 pesan")
+            ketukSampai("tempel_baca", "Masukkan 3 pesan")
             foto("23-ambil-siap")
             compose.onNodeWithTag("masukkan").performScrollTo().performClick()
             tunggu("laporan baru dari Grup BD Uji UI")
