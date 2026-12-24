@@ -138,7 +138,7 @@ fun AdviceCard(known: SheetKnowledge, onChoose: (BkPart) -> Unit, onCopy: () -> 
                     Modifier.fillMaxWidth().clickable(onClickLabel = "Ganti ${part.label}") { onChoose(part) }.testTag("saran_${part.name}").padding(vertical = 10.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text(part.label, style = MaterialTheme.typography.bodyMedium, color = panel.ink2, modifier = Modifier.width(126.dp))
+                    Text(part.label, style = MaterialTheme.typography.bodyMedium, color = panel.ink2, modifier = Modifier.width(136.dp))
                     Column(Modifier.weight(1f)) {
                         Text(advice.value(part), style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Medium), color = panel.ink)
                         if (part in advice.yours) Text("pilihan Anda", style = MaterialTheme.typography.bodySmall, color = panel.ink3)
@@ -149,7 +149,7 @@ fun AdviceCard(known: SheetKnowledge, onChoose: (BkPart) -> Unit, onCopy: () -> 
             if (known.manPower.isNotEmpty()) {
                 HorizontalDivider(color = panel.line)
                 Row(Modifier.fillMaxWidth().padding(vertical = 10.dp)) {
-                    Text("Man Power", style = MaterialTheme.typography.bodyMedium, color = panel.ink2, modifier = Modifier.width(126.dp))
+                    Text("Man Power", style = MaterialTheme.typography.bodyMedium, color = panel.ink2, modifier = Modifier.width(136.dp))
                     Text(known.manPower, style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Medium), color = panel.ink, modifier = Modifier.weight(1f))
                 }
             }
