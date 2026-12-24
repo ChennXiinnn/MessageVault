@@ -39,6 +39,7 @@ import com.messagevault.app.data.settings.ThemeMode
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Before
+import org.junit.Assert.assertTrue
 import org.junit.FixMethodOrder
 import org.junit.Rule
 import org.junit.Test
@@ -376,6 +377,12 @@ class LayarBaruUiTest {
             compose.onNodeWithTag("coba_teks").performTextClearance()
             compose.onNodeWithTag("coba_teks").performTextInput("DT 912 perdana RNI")
             tunggu("Disaring, bukan laporan")
+            // Yang disalin dari WhatsApp dibaca per pesan, tanpa jam dan nama di depannya.
+            compose.onNodeWithTag("coba_teks").performTextClearance()
+            compose.onNodeWithTag("coba_teks").performTextInput("[10.15, 24/12/2026] Tono Uji: DT 921 BD rem blong\n[10.20, 24/12/2026] Budi Uji: siap pak")
+            tunggu("Tono Uji, 10.15: DT 921 BD rem blong")
+            tunggu("Masuk ke Laporan")
+            assertTrue("jam dan nama bukan isi laporan", !ada("24/12/2026] (perlu cek)", sebagian = true))
             kembali()
 
             // Pembaca: tes baca sungguhan, lewat notifikasi dan layanan pembaca di emulator ini.

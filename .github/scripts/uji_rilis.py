@@ -506,10 +506,16 @@ def periksa_salin():
         len(isi_baris) == len(harap) and all(pola.match(b) for b in isi_baris), f"{len(isi_baris)} baris")
     # Coba baca: hasilnya langsung mengikuti teksnya.
     for teks, harapan in [("DT 912 perdana RNI", "Disaring, bukan laporan"), ("DT 912 ngadat di tanjakan", "Masuk ke Laporan")]:
-        sh("input keycombination 113 29")  # Ctrl+A
-        sh("input keyevent 67")
-        sh(f"input text '{teks.replace(' ', '%s')}'")
-        time.sleep(3)
+        for _ in range(3):  # emulator yang sibuk kadang melewatkan Ctrl+A, jadi diulang sampai kolomnya berisi teks ini saja
+            sh("input keycombination 113 29")  # Ctrl+A
+            sh("input keyevent 67")
+            sh(f"input text '{teks.replace(' ', '%s')}'")
+            time.sleep(3)
+            if any(k.cls.endswith("EditText") and k.text == teks for k in layar()):
+                break
+        batas = time.time() + 15
+        while not cari(harapan) and time.time() < batas:
+            time.sleep(1)
         cek(f'Coba baca: "{teks}" -> {harapan}', cari(harapan), "" if cari(harapan) else ringkas(1500))
     tutup_keyboard()
     foto("8-coba-baca")

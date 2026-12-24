@@ -1,5 +1,6 @@
 package com.messagevault.app.core.bd
 
+import com.messagevault.app.core.WhatsAppCopyParser
 import java.text.Normalizer
 
 /**
@@ -21,7 +22,8 @@ class BdText private constructor(val original: String, val norm: String, private
         private val MARKS = Regex("[*_~]")
         private val SPACES = Regex("[ \\u00A0]{2,}")
 
-        fun of(text: String): BdText {
+        fun of(original: String): BdText {
+            val text = WhatsAppCopyParser.blankHeaders(original)
             val sb = StringBuilder(text.length)
             val starts = ArrayList<Int>(text.length)
             val ends = ArrayList<Int>(text.length)
@@ -49,7 +51,8 @@ class BdText private constructor(val original: String, val norm: String, private
                 }
                 i = end
             }
-            return BdText(text, sb.toString(), starts.toIntArray(), ends.toIntArray())
+            BdFilter.secondTimeLabels(sb).forEach { sb.setCharAt(it, '\n') }
+            return BdText(original, sb.toString(), starts.toIntArray(), ends.toIntArray())
         }
     }
 }

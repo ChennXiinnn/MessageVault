@@ -1,5 +1,6 @@
 package com.messagevault.app.core.bd
 
+import com.messagevault.app.core.WhatsAppCopyParser
 import java.text.Normalizer
 import java.time.Instant
 import java.time.LocalDate
@@ -127,7 +128,7 @@ object BdFilter {
      */
     fun normalize(text: String?): String {
         if (text.isNullOrEmpty()) return ""
-        val nfkc = Normalizer.normalize(text, Normalizer.Form.NFKC)
+        val nfkc = Normalizer.normalize(WhatsAppCopyParser.blankHeaders(text), Normalizer.Form.NFKC)
         val sb = StringBuilder(nfkc.length)
         var i = 0
         while (i < nfkc.length) {
@@ -143,10 +144,23 @@ object BdFilter {
                 else -> sb.appendCodePoint(cp)
             }
         }
-        return sb.toString().split('\n').joinToString("\n") { it.replace(SPACES, " ").trim() }.trim('\n', ' ')
+        val clean = sb.toString().split('\n').joinToString("\n") { it.replace(SPACES, " ").trim() }.trim('\n', ' ')
+        val second = secondTimeLabels(clean)
+        if (second.isEmpty()) return clean
+        return StringBuilder(clean).apply { second.forEach { setCharAt(it, '\n') } }.toString()
     }
 
     private val SPACES = Regex(" {2,}")
+
+    /**
+     * "START : 08.10 FINISH : 09.20" (atau "START : FINISH : 19.20") adalah dua isian di satu baris. Yang dikembalikan: letak spasi di depan label
+     * keduanya, untuk dianggap ganti baris. Jumlah hurufnya tetap, jadi letak kata lain tidak bergeser.
+     */
+    internal fun secondTimeLabels(text: CharSequence): List<Int> = SECOND_TIME_LABEL.findAll(text).mapNotNull { m -> m.groups[1]?.range?.first }.toList()
+
+    private val SECOND_TIME_LABEL = Regex(
+        "(?:start|mulai)\\s?[.:=]{1,3}[^\\n:=]{0,24}?(?:[:.]\\d{2}[^\\n:=]{0,12}?)?(\\s)(?:bd\\s+|jam\\s+)?(?:finish|selesai|stop)\\s?[.:=]{1,3}", RegexOption.IGNORE_CASE
+    )
 
     internal fun isInvisible(cp: Int): Boolean =
         cp in 0x200B..0x200F || cp in 0x2060..0x2064 || cp == 0xFEFF || cp == 0x00AD || cp in 0xFE00..0xFE0F ||
@@ -707,8 +721,11 @@ object BdFilter {
         val labeledStart = labels.firstOrNull { it.first == Field.START }?.second
         val labeledFinish = labels.firstOrNull { it.first == Field.FINISH }?.second
         if (labeled) {
-            labeledStart?.let { v -> TIME.find(v)?.let { times += TimeHit(toTime(it), it.value, false) } }
-            labeledFinish?.let { v -> TIME.find(v)?.let { times += TimeHit(toTime(it), it.value, true) } }
+            val stop = labeledFinish?.let(::labelTime)
+            // Greasing/inspeksi berjam "00.00" yang selesai siang atau malam: jam mulainya tidak diisi, sama seperti cara alat membacanya.
+            val begin = labeledStart?.let(::labelTime)?.takeUnless { job.isScheduled && it == LocalTime.MIDNIGHT && stop != null && stop.hour >= 4 }
+            begin?.let { times += TimeHit(it, clockText(it), false) }
+            stop?.let { times += TimeHit(it, clockText(it), true) }
         }
         val freeTimes = if (labeled && (labeledStart != null || labeledFinish != null)) emptyList() else timesIn(lines)
         times += freeTimes
@@ -731,7 +748,7 @@ object BdFilter {
             // Satu unit per laporan berformat: dari label unit, judul, atau kode unit pertama.
             val unitValue = labels.firstOrNull { it.first == Field.UNIT }?.second
             val m = unitValue?.let { unitPattern.find(it) } ?: titleUnitRaw?.let { unitPattern.find(it) } ?: unitPattern.find(lower)
-            val scheduledDone = job.isScheduled && (labeledFinish?.let { TIME.containsMatchIn(it) } == true || SCHEDULED_DONE.containsMatchIn(lower))
+            val scheduledDone = job.isScheduled && (labeledFinish?.let(::labelTime) != null || SCHEDULED_DONE.containsMatchIn(lower))
             // Isian "Status :" paling dipercaya, lalu judul format aplikasi, lalu kata status di teks, lalu maksudnya menurut AI.
             val status = statusFromLabel ?: statusFromTitle ?: statusOfText(lower) ?: when {
                 scheduledDone -> BdStatus.RFU
@@ -940,6 +957,13 @@ object BdFilter {
         }
         return out
     }
+
+    /** Jam di isian START/FINISH: selain "19.20" juga "19,20" dan "1920", yang di kalimat bebas bisa berarti hal lain. */
+    internal fun labelTime(value: String): LocalTime? = (TIME.find(value) ?: LABEL_TIME.matchEntire(value.trim()))?.let(::toTime)
+
+    private val LABEL_TIME = Regex("(?:(?:jam|pukul)\\s+)?([01]?\\d|2[0-3])[.,:;]?([0-5]\\d)(?:\\s*wi(?:ta|t|b))?\\s*[.,/-]*")
+
+    private fun clockText(t: LocalTime): String = "%02d.%02d".format(t.hour, t.minute)
 
     private fun toTime(m: MatchResult): LocalTime =
         LocalTime.of(m.groupValues[1].toInt(), m.groupValues[2].toInt())

@@ -134,4 +134,38 @@ class BdReaderTest {
         assertEquals("masalah ditulis di depan unitnya", listOf("DT-903|BD|kopling slip", "DT-906|BD|lampu mati"), baca("kopling slip DT 903, lampu mati DT 906"))
         assertEquals("kata pembuka berlaku untuk semua", listOf("DT-903|RFU", "DT-906|RFU"), baca("RFU : DT 903 ganti lampu & DT 906 stel rem").map { it.substringBeforeLast('|') })
     }
+
+    /** Contoh sungguhan 24/12: START dan FINISH di satu baris; jam 19.20 itu jam selesainya, bukan jam mulainya. */
+    @Test fun mulaiDanSelesaiSatuBaris() {
+        fun form(jam: String, problem: String = "Schedule greasing") = sheet("Code  Unit.: ST 90\nHM/KM : 12314\n$jam\nProblem : $problem\nStatus : RFU", at(24, 19, 30))
+        for (jam in listOf("START : FINISH : 19.20", "*START :*   *FINISH :* 19,20", "START : 00.00\nFINISH : 1920", "START: FINISH: 19:20 wita")) {
+            val s = form(jam)
+            assertEquals(jam, "19.20", s.value(BdPart.SELESAI))
+            assertEquals(jam, "19.15", s.value(BdPart.MULAI))
+            assertEquals(jam, BdOrigin.HITUNG, s[BdPart.MULAI]!!.origin)
+            assertEquals(jam, "Kamis, 24 Desember 2026", s.value(BdPart.TANGGAL))
+        }
+        val dua = form("START : 08.10 FINISH : 09.20", "ganti lampu")
+        assertEquals("08.10", dua.value(BdPart.MULAI))
+        assertEquals("09.20", dua.value(BdPart.SELESAI))
+        // Perbaikan yang memang mulai tengah malam tidak ikut dikosongkan.
+        assertEquals("00.00", form("START : 00.00\nFINISH : 04.20", "hose bocor").value(BdPart.MULAI))
+    }
+
+    /** Laporan yang disalin dari grup lain membawa jam dan nama pengirim aslinya; itu bukan isi laporannya. */
+    @Test fun kepalaPesanSalinanTidakDibaca() {
+        val text = "[18.44, 24/12/2026] Tono Uji: DT 901 BD rem blong di km 12\n[18.45, 24/12/2026] +62 811-0000-0000: DT 905 RFU 10.40 ganti lampu depan"
+        val (a, b) = sheets(text, at(24, 19, 0))
+        assertEquals("rem blong", a.value(BdPart.PROBLEM))
+        assertEquals("km 12", a.value(BdPart.LOKASI))
+        assertNull(a.value(BdPart.MULAI))
+        assertNull(a.value(BdPart.MEKANIK))
+        assertNull(b.value(BdPart.MULAI))
+        assertEquals("10.40", b.value(BdPart.SELESAI))
+        // Letak katanya di teks asli tidak bergeser, dan pesan yang sama tetap dikenali sebagai pesan yang sama.
+        assertEquals("rem blong", text.substring(a[BdPart.PROBLEM]!!.range!!))
+        assertEquals(BdFilter.matchKey("DT 901 BD rem blong"), BdFilter.matchKey("[18.44, 24/12/2026] Tono Uji: DT 901 BD rem blong"))
+        // Kurung siku biasa bukan kepala pesan.
+        assertEquals(BdFilter.matchKey("[penting] DT 901: BD"), "pentingdt901bd")
+    }
 }
