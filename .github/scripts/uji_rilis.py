@@ -652,9 +652,13 @@ def periksa_uji_mandiri():
         if blokir:
             akhir = "terblokir: " + " | ".join(k.text for k in simpul if k.text)[-400:]
             break
+        if cari("Jalankan ulang", True, simpul):  # sudah selesai, hanya barisnya yang tidak terlihat
+            break
         time.sleep(3)
-    m = re.match(r"Hasil: (\d+) dari (\d+) skenario lulus", akhir or "")
+    # Barisnya bisa berada di luar layar setelah daftarnya memanjang, jadi dicari juga di seluruh halaman.
     rinci = kumpulkan(5)
+    akhir = akhir or next((t for t in rinci if t.startswith("Hasil: ")), None)
+    m = re.match(r"Hasil: (\d+) dari (\d+) skenario lulus", akhir or "")
     foto("12-uji-mandiri")
     cek("Uji mandiri: semua skenario lulus", m and m.group(1) == m.group(2), akhir or "tidak ada hasil")
     if not (m and m.group(1) == m.group(2)):
