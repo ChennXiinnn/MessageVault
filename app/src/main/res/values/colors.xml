@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="mv_navy">#FF0A1222</color>
-    <color name="mv_cyan">#FF22D3EE</color>
-    <color name="ic_launcher_background">#FF0A1222</color>
+    <color name="mv_panel">#FF0D0F11</color>
+    <color name="mv_accent">#FFFFC629</color>
+    <color name="ic_launcher_background">#FF15181B</color>
 </resources>

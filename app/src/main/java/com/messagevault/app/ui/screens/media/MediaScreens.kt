@@ -257,9 +257,9 @@ fun MediaHomeScreen(navigator: Navigator) {
     val addFolder: (String) -> Unit = { pkg -> folderLauncher.launch(container.media.initialFolderUri(pkg)) }
 
     VaultScaffold(
-        title = "Media Manager",
-        subtitle = job.progress ?: "Media WhatsApp di folder yang Anda izinkan",
-        topLevel = true,
+        title = "Media",
+        subtitle = job.progress ?: "Dari folder WhatsApp yang Anda izinkan",
+        onBack = navigator::back,
         snackbarHostState = snackbar,
         actions = {
             IconButton(onClick = { vm.scanNow() }, enabled = !trees.isNullOrEmpty() && !job.scanning) {

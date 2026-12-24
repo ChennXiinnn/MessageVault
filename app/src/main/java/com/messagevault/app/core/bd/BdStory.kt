@@ -3,6 +3,7 @@ package com.messagevault.app.core.bd
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
+import java.util.Locale
 
 /** Satu laporan satu unit, siap dirangkai menjadi cerita unit, rekap, dan jawaban asisten. */
 data class BdRecord(
@@ -49,6 +50,15 @@ data class BdEpisode(
     val events: List<BdRecord>
 ) {
     val open: Boolean get() = endedAt == null
+    val last: BdRecord get() = events.last()
+
+    /** BREAKDOWN bila ada laporan kerusakannya; selain itu pekerjaan terjadwal (service, midlife, …). */
+    val job: BdJob get() = if (events.any { it.job == BdJob.BREAKDOWN }) BdJob.BREAKDOWN else events.first().job
+
+    /** Kenapa unitnya berhenti, sependek mungkin. */
+    val why: String
+        get() = problem ?: waiting?.let { "menunggu $it" } ?: if (job.isScheduled) job.label.lowercase(Locale.ROOT) else "problem tidak tertulis"
+
     fun duration(now: Long): Long = ((endedAt ?: now) - startedAt).coerceAtLeast(0)
 }
 
@@ -67,12 +77,22 @@ object BdStory {
         return if (same - sentAt > TOLERANCE_MS) same - 24 * 3_600_000L else same
     }
 
-    /** Kejadian BD per unit, yang terbaru dulu. Pekerjaan terjadwal dan pengingat "masih running" bukan kejadian BD. */
+    /**
+     * Kejadian unit berhenti per unit, yang terbaru dulu: BD, dan service yang membuat unitnya berhenti. Greasing dan inspeksi
+     * tidak ikut, karena sering dikerjakan sambil unitnya BD: "greasing selesai" bukan berarti rem blongnya sudah RFU.
+     */
     fun episodes(events: List<BdRecord>, zone: ZoneId): List<BdEpisode> = events
-        .filter { it.unit != null && !it.check && it.job == BdJob.BREAKDOWN && it.status != BdStatus.RUNNING && it.status != BdStatus.BELUM_TERTULIS }
+        .filter { it.unit != null && !it.check && it.job != BdJob.GREASING && it.job != BdJob.INSPEKSI && it.status != BdStatus.RUNNING && it.status != BdStatus.BELUM_TERTULIS }
         .groupBy { it.unit!! }
         .flatMap { (unit, list) -> ofUnit(unit, list.sortedBy { it.sentAt }, zone) }
         .sortedByDescending { it.events.last().sentAt }
+
+    /** Unit yang belum ada RFU-nya menurut laporan shift ini dan shift sebelumnya, yang paling lama berhenti dulu. */
+    fun openNow(events: List<BdRecord>, now: Long, zone: ZoneId): List<BdEpisode> {
+        val current = BdFilter.currentShift(now, zone)
+        val shifts = setOf(current, BdFilter.previousShift(current.first, current.second))
+        return episodes(events, zone).filter { it.open && (it.last.shiftDate to it.last.shift) in shifts }.sortedBy { it.startedAt }
+    }
 
     private fun ofUnit(unit: String, list: List<BdRecord>, zone: ZoneId): List<BdEpisode> {
         val out = ArrayList<BdEpisode>()
@@ -137,7 +157,7 @@ data class BdRecap(
         append(BdCategory.entries.mapNotNull { c -> counts[c]?.takeIf { it > 0 }?.let { "${c.label} $it" } }.joinToString(" · ").ifEmpty { "Belum ada laporan" }).append('\n')
         if (open.isNotEmpty()) {
             append("\n*Belum RFU (").append(open.size).append(")*\n")
-            for (e in open) append("- ").append(e.unit).append(": ").append(e.problem ?: e.waiting?.let { "menunggu $it" } ?: "problem tidak tertulis")
+            for (e in open) append("- ").append(e.unit).append(": ").append(e.why)
                 .append(" (").append(if (e.status == BdStatus.CONTINUE) "continue, " else "").append(BdStory.duration(e.duration(now))).append(")\n")
         }
         if (closed.isNotEmpty()) {
@@ -153,7 +173,7 @@ data class BdRecap(
             val episodes = BdStory.episodes(events, zone)
             val touched = sure.map { it.itemId }.toSet()
             val here = episodes.filter { e -> e.events.any { it.itemId in touched } }
-            val closed = here.filter { !it.open && it.events.last().itemId in touched }
+            val closed = here.filter { !it.open && it.job == BdJob.BREAKDOWN && it.last.itemId in touched }
             val written = closed.filter { it.startWritten && it.endWritten }.map { it.duration(0) }.filter { it > 0 }
             return BdRecap(
                 date, shift,

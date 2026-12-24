@@ -95,7 +95,7 @@ class ImportViewModel(private val container: AppContainer) : ViewModel() {
         // File yang dibagikan dari WhatsApp ("Ekspor chat" → Bagikan → MessageVault).
         viewModelScope.launch {
             container.pendingShare.collect { share ->
-                if (share is IncomingShare.ChatFile) {
+                if (share is IncomingShare.ChatFile && share.fullHistory) {
                     container.pendingShare.value = null
                     load(share.uri)
                 }

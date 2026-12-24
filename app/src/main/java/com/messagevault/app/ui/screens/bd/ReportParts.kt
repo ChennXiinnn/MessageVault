@@ -1,0 +1,365 @@
+package com.messagevault.app.ui.screens.bd
+
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.ContentCopy
+import androidx.compose.material.icons.outlined.DeleteOutline
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.TextUnit
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.messagevault.app.core.bd.BdEpisode
+import com.messagevault.app.core.bd.BdJob
+import com.messagevault.app.core.bd.BdPart
+import com.messagevault.app.core.bd.BdSheet
+import com.messagevault.app.core.bd.BdShift
+import com.messagevault.app.core.bd.BdStatus
+import com.messagevault.app.core.bd.BdStory
+import com.messagevault.app.core.bd.BdVerdict
+import com.messagevault.app.data.repo.BdItem
+import com.messagevault.app.ui.common.ButtonKind
+import com.messagevault.app.ui.common.Format
+import com.messagevault.app.ui.common.PanelButton
+import com.messagevault.app.ui.common.PanelCard
+import com.messagevault.app.ui.common.StatusChip
+import com.messagevault.app.ui.common.UnitPlate
+import com.messagevault.app.ui.common.tone
+import com.messagevault.app.ui.theme.LocalPanel
+import com.messagevault.app.ui.theme.PlateNumber
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
+import java.util.Locale
+
+private val shortDate = DateTimeFormatter.ofPattern("d MMM", Locale.forLanguageTag("id-ID"))
+
+fun shiftName(shift: BdShift): String = if (shift == BdShift.DAY) "Shift 1 (DAY)" else "Shift 2 (NIGHT)"
+
+/** Nama status di lampu: "BD", "Continue", "Greasing", "Service selesai". */
+fun kindLabel(job: BdJob, status: BdStatus): String = when {
+    job == BdJob.BREAKDOWN -> when (status) {
+        BdStatus.BD -> "BD"
+        BdStatus.CONTINUE -> "Continue"
+        BdStatus.RFU -> "RFU"
+        BdStatus.RUNNING -> "Masih running"
+        BdStatus.BELUM_TERTULIS -> "Status?"
+    }
+    job == BdJob.GREASING || job == BdJob.INSPEKSI -> job.label
+    status == BdStatus.RFU -> "${job.label} selesai"
+    status == BdStatus.CONTINUE -> "${job.label} lanjut"
+    else -> job.label
+}
+
+/** Huruf pertama dibesarkan dan barisnya disatukan; hanya untuk judul kartu, teks aslinya tidak berubah. */
+fun String.asHeadline(): String = replace('\n', ' ').trim().replaceFirstChar { it.titlecase(Locale.getDefault()) }
+
+/** Kaitan satu laporan dengan kejadian unitnya: dipakai untuk "BD 2 j 25 m" dan jam mulai dari laporan BD-nya. */
+typealias StoryLinks = Map<Pair<Long, String>, BdEpisode>
+
+fun linksOf(episodes: List<BdEpisode>): StoryLinks = buildMap {
+    for (e in episodes) for (r in e.events) put(r.itemId to e.unit, e)
+}
+
+/** Jam kejadian yang tertulis di laporan; null bila hanya jam kirimnya yang diketahui. */
+fun BdSheet.eventTime(): String? =
+    if (status == BdStatus.RFU || job.isScheduled) value(BdPart.SELESAI) ?: value(BdPart.MULAI) else value(BdPart.MULAI) ?: value(BdPart.SELESAI)
+
+/** Baris kecil di bawah judul: yang paling berguna untuk statusnya, paling banyak tiga. */
+fun BdSheet.details(episode: BdEpisode?, now: Long): String = buildList {
+    val used = headline
+    fun add(part: BdPart, text: (String) -> String = { it }) {
+        value(part)?.takeIf { it != used }?.let { add(text(it.replace('\n', ' '))) }
+    }
+    when {
+        status == BdStatus.RFU && job == BdJob.BREAKDOWN -> {
+            add(BdPart.MEKANIK) { "mekanik $it" }
+            if (episode != null && (episode.events.size > 1 || (episode.startWritten && episode.endWritten))) add("BD ${BdStory.duration(episode.duration(now))}")
+            add(BdPart.LOKASI)
+        }
+        status == BdStatus.CONTINUE -> {
+            add(BdPart.TUNGGU) { "menunggu $it" }
+            add(BdPart.LOKASI)
+            episode?.takeIf { it.events.size > 1 || it.startWritten }?.let { add("sejak ${Format.time(it.startedAt)}") }
+        }
+        else -> {
+            add(BdPart.LOKASI)
+            add(BdPart.HM) { "HM $it" }
+            add(BdPart.OPERATOR) { "operator $it" }
+            add(BdPart.MEKANIK) { "mekanik $it" }
+        }
+    }
+}.take(3).joinToString(" · ")
+
+/** Yang belum tertulis; jam mulai RFU tidak dianggap kurang bila sudah ada di laporan BD-nya. */
+fun BdSheet.lacking(episode: BdEpisode?): List<BdPart> =
+    if (status == BdStatus.RFU && episode?.startWritten == true) missing - BdPart.MULAI else missing
+
+/** Pelat unit, lampu status, dan jam di kanan. */
+@Composable
+fun UnitLine(sheet: BdSheet, sentAt: Long, modifier: Modifier = Modifier, plateSize: TextUnit = 19.sp, showTime: Boolean = true) {
+    val panel = LocalPanel.current
+    Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        val code = sheet.value(BdPart.UNIT)
+        if (code != null) UnitPlate(code, fontSize = plateSize) else UnitPlate("UNIT ?", fontSize = plateSize)
+        Spacer(Modifier.width(9.dp))
+        StatusChip(panel.tone(sheet.job, sheet.status), kindLabel(sheet.job, sheet.status))
+        Spacer(Modifier.weight(1f))
+        if (showTime) {
+            val time = sheet.eventTime()
+            Text(time ?: Format.time(sentAt), style = PlateNumber, color = if (time != null) panel.ink else panel.ink3)
+        }
+    }
+}
+
+/**
+ * Kartu satu laporan: unit, status, masalah atau pekerjaannya, dan dari mana. Ketuk = lembar laporannya; tekan lama = pilih beberapa.
+ */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+fun ReportCard(
+    item: BdItem,
+    links: StoryLinks,
+    now: Long,
+    onOpen: () -> Unit,
+    onCopy: () -> Unit,
+    onDelete: () -> Unit,
+    modifier: Modifier = Modifier,
+    selecting: Boolean = false,
+    selected: Boolean = false,
+    onToggle: () -> Unit = {}
+) {
+    val panel = LocalPanel.current
+    val shape = MaterialTheme.shapes.large
+    Column(
+        modifier
+            .fillMaxWidth()
+            .clip(shape)
+            .background(panel.card)
+            .border(1.dp, if (selected) panel.accent else panel.line, shape)
+            .combinedClickable(onClick = { if (selecting) onToggle() else onOpen() }, onLongClick = onToggle)
+            .testTag("laporan_${item.id}")
+            .padding(start = 15.dp, end = 15.dp, top = 14.dp)
+    ) {
+        Row(verticalAlignment = Alignment.Top) {
+            if (selecting) {
+                Checkbox(checked = selected, onCheckedChange = { onToggle() }, modifier = Modifier.size(28.dp))
+                Spacer(Modifier.width(10.dp))
+            }
+            Column(Modifier.weight(1f)) {
+                ReportBody(item, links, now)
+            }
+        }
+        Spacer(Modifier.height(10.dp))
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .drawBehind { drawLine(panel.line, Offset.Zero, Offset(size.width, 0f), 1.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(5.dp.toPx(), 4.dp.toPx()))) },
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                "${item.group} · ${item.sender} ${Format.time(item.sentAt)}",
+                style = MaterialTheme.typography.bodySmall, color = panel.ink3, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f)
+            )
+            if (!selecting) {
+                IconButton(onClick = onDelete, modifier = Modifier.size(46.dp).testTag("hapus_${item.id}")) {
+                    Icon(Icons.Outlined.DeleteOutline, contentDescription = "Hapus laporan", tint = panel.ink3, modifier = Modifier.size(21.dp))
+                }
+                PanelButton("Salin", onCopy, kind = ButtonKind.QUIET, compact = true, modifier = Modifier.testTag("salin_${item.id}"))
+            } else Spacer(Modifier.height(46.dp))
+        }
+    }
+}
+
+/** Isi kartu: satu unit ditulis lengkap, beberapa unit ditulis per baris. */
+@Composable
+private fun ReportBody(item: BdItem, links: StoryLinks, now: Long) {
+    val panel = LocalPanel.current
+    val sheets = item.sheets
+    if (sheets.size <= 1) {
+        val sheet = sheets.firstOrNull()
+        if (sheet == null) {
+            Text(if (item.decryptFailed) "Isi laporan ini tidak bisa dibuka." else item.text, style = MaterialTheme.typography.bodyMedium, color = panel.ink, maxLines = 4, overflow = TextOverflow.Ellipsis)
+            return
+        }
+        val episode = sheet.unit?.let { links[item.id to it.code] }
+        UnitLine(sheet, item.sentAt)
+        Spacer(Modifier.height(9.dp))
+        val headline = sheet.headline?.asHeadline()
+        Text(headline ?: item.text.ifBlank { "Media tanpa keterangan" }, style = MaterialTheme.typography.titleMedium, color = panel.ink, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        val details = sheet.details(episode, now)
+        if (details.isNotEmpty()) Text(details, style = MaterialTheme.typography.bodyMedium, color = panel.ink2, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        LackLine(sheet.lacking(episode))
+    } else {
+        Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
+            for (sheet in sheets.take(MAX_UNITS)) {
+                Column {
+                    UnitLine(sheet, item.sentAt, plateSize = 17.sp)
+                    sheet.headline?.let {
+                        Text(it.asHeadline(), style = MaterialTheme.typography.bodyMedium, color = panel.ink, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 4.dp))
+                    }
+                }
+            }
+            if (sheets.size > MAX_UNITS) Text("dan ${sheets.size - MAX_UNITS} unit lagi", style = MaterialTheme.typography.bodySmall, color = panel.ink2)
+        }
+    }
+    Marks(item)
+}
+
+private const val MAX_UNITS = 5
+
+@Composable
+private fun LackLine(missing: List<BdPart>) {
+    if (missing.isEmpty()) return
+    Text(
+        "Belum tertulis: " + missing.joinToString(", ") { it.label.lowercase(Locale.ROOT) },
+        style = MaterialTheme.typography.bodySmall, color = LocalPanel.current.check.text, modifier = Modifier.padding(top = 3.dp)
+    )
+}
+
+/** Hal yang perlu diketahui sebelum menyalin: ditarik, diedit, dikirim ke beberapa grup, unit ditambahkan. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun Marks(item: BdItem) {
+    val panel = LocalPanel.current
+    val marks = buildList {
+        if (item.revoked) add("Ditarik pengirimnya")
+        if (item.edited) add("Diedit pengirimnya")
+        if (item.alsoIn.isNotEmpty()) add("Ada di ${item.alsoIn.map { it.first }.distinct().size + 1} grup")
+        if (item.resentTimes.isNotEmpty()) add("Dikirim ${item.resentTimes.size + 1} kali")
+        if (item.fromImport) add("Dari chat yang dimasukkan")
+        item.chosenUnit?.takeIf { item.copyPreview.adjustments.isNotEmpty() }?.let { add("Unit $it ditambahkan saat disalin") }
+    }
+    if (marks.isEmpty()) return
+    FlowRow(Modifier.padding(top = 7.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+        for (m in marks) {
+            Text(
+                m, style = MaterialTheme.typography.labelMedium, color = panel.ink2,
+                modifier = Modifier.clip(MaterialTheme.shapes.extraSmall).background(panel.groove).padding(horizontal = 7.dp, vertical = 3.dp)
+            )
+        }
+    }
+}
+
+/** Laporan yang sudah disalin: satu baris saja, tetap bisa dibuka atau disalin lagi. */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+fun CopiedRow(item: BdItem, onOpen: () -> Unit, onCopy: () -> Unit, modifier: Modifier = Modifier, selecting: Boolean = false, selected: Boolean = false, onToggle: () -> Unit = {}) {
+    val panel = LocalPanel.current
+    val shape = MaterialTheme.shapes.large
+    Row(
+        modifier
+            .fillMaxWidth()
+            .clip(shape)
+            .border(1.dp, if (selected) panel.accent else panel.line, shape)
+            .combinedClickable(onClick = { if (selecting) onToggle() else onOpen() }, onLongClick = onToggle)
+            .testTag("laporan_${item.id}")
+            .padding(start = 13.dp, end = 4.dp, top = 5.dp, bottom = 5.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        if (selecting) {
+            Checkbox(checked = selected, onCheckedChange = { onToggle() }, modifier = Modifier.size(28.dp))
+            Spacer(Modifier.width(8.dp))
+        }
+        val sheet = item.sheets.firstOrNull()
+        UnitPlate(sheet?.value(BdPart.UNIT) ?: "UNIT ?", fontSize = 16.sp)
+        if (item.sheets.size > 1) Text(" +${item.sheets.size - 1}", style = MaterialTheme.typography.labelLarge, color = panel.ink2)
+        Spacer(Modifier.width(9.dp))
+        Column(Modifier.weight(1f)) {
+            Text(
+                listOfNotNull(sheet?.let { kindLabel(it.job, it.status) }, item.headline?.asHeadline()).joinToString(" · ").ifEmpty { item.text },
+                style = MaterialTheme.typography.bodyMedium, color = panel.ink2, maxLines = 1, overflow = TextOverflow.Ellipsis
+            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Rounded.Check, contentDescription = null, tint = panel.rfu.text, modifier = Modifier.size(14.dp))
+                Spacer(Modifier.width(4.dp))
+                Text("Disalin ${Format.time(item.copiedAt ?: 0)}", style = MaterialTheme.typography.bodySmall, color = panel.ink3)
+            }
+        }
+        IconButton(onClick = onCopy) { Icon(Icons.Outlined.ContentCopy, contentDescription = "Salin lagi", tint = panel.ink2, modifier = Modifier.size(20.dp)) }
+    }
+}
+
+/** Kepala bagian satu shift: "Shift 1 (DAY) ————— 24 Des". */
+@Composable
+fun ShiftHeader(date: LocalDate, shift: BdShift, note: String?, modifier: Modifier = Modifier) {
+    val panel = LocalPanel.current
+    Row(modifier.fillMaxWidth().padding(start = 2.dp, end = 2.dp, top = 18.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(shiftName(shift), style = PlateNumber.copy(fontSize = 18.sp), color = panel.ink2)
+        if (note != null) Text("  $note", style = MaterialTheme.typography.bodySmall, color = panel.ink3)
+        Box(Modifier.weight(1f).padding(horizontal = 11.dp).height(1.dp).background(panel.line))
+        Text(shortDate.format(date), style = PlateNumber.copy(fontSize = 18.sp), color = panel.ink2)
+    }
+}
+
+/**
+ * Pertanyaan untuk pesan yang belum pasti: "Ini laporan?". Jawabannya sekaligus mengajari asisten. Yang ditarik pengirimnya
+ * ditanya lain: tetap dipakai atau dihapus.
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun QuestionCard(
+    item: BdItem,
+    onYes: () -> Unit,
+    onNo: () -> Unit,
+    modifier: Modifier = Modifier,
+    onUseUnit: (() -> Unit)? = null,
+    onKeepRevoked: (() -> Unit)? = null,
+    onOpen: (() -> Unit)? = null,
+    onSkip: (() -> Unit)? = null,
+    maxLines: Int = 6
+) {
+    val panel = LocalPanel.current
+    val revoked = onKeepRevoked != null && item.effective == BdVerdict.LAPORAN && item.revokedUnconfirmed
+    PanelCard(modifier, highlighted = true, onClick = onOpen) {
+        Column(Modifier.padding(15.dp)) {
+            Text(if (revoked) "Laporan ini ditarik pengirimnya. Tetap dipakai?" else "Ini laporan?", style = MaterialTheme.typography.titleMedium, color = panel.ink)
+            Spacer(Modifier.height(4.dp))
+            Text("“${item.text.trim().ifBlank { "Media tanpa keterangan" }}”", style = MaterialTheme.typography.bodyMedium, color = panel.ink, maxLines = maxLines, overflow = TextOverflow.Ellipsis)
+            Text("${item.sender} · ${item.group} · ${Format.time(item.sentAt)}", style = MaterialTheme.typography.bodySmall, color = panel.ink2, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 3.dp))
+            item.reasons.lastOrNull()?.takeIf { !revoked }?.let {
+                Text(it.asHeadline(), style = MaterialTheme.typography.bodySmall, color = panel.ink2, modifier = Modifier.padding(top = 3.dp))
+            }
+            Spacer(Modifier.height(12.dp))
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(9.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                if (revoked) {
+                    PanelButton("Tetap dipakai", onKeepRevoked!!, compact = true)
+                    PanelButton("Hapus", onNo, kind = ButtonKind.OUTLINE, compact = true, modifier = Modifier.testTag("bukan_${item.id}"))
+                } else {
+                    val unit = item.suggestedUnit?.takeIf { onUseUnit != null && item.units.isEmpty() }
+                    if (unit != null) PanelButton("Ya, unit $unit", onUseUnit!!, compact = true)
+                    PanelButton(if (unit != null) "Ya, tanpa unit" else "Ya, laporan", onYes, kind = if (unit != null) ButtonKind.OUTLINE else ButtonKind.PRIMARY, compact = true, modifier = Modifier.testTag("ya_${item.id}"))
+                    PanelButton("Bukan", onNo, kind = ButtonKind.OUTLINE, compact = true, modifier = Modifier.testTag("bukan_${item.id}"))
+                }
+                if (onSkip != null) PanelButton("Lewati", onSkip, kind = ButtonKind.QUIET, compact = true)
+            }
+        }
+    }
+}

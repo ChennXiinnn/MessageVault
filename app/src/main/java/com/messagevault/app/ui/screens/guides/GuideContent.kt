@@ -12,7 +12,9 @@ enum class GuideActionKind {
     OPEN_APP_DETAILS,
     OPEN_BATTERY,
     OPEN_MV_BACKUP,
-    OPEN_DIAGNOSTICS
+    OPEN_DIAGNOSTICS,
+    OPEN_WHATSAPP_NOTIFICATIONS,
+    OPEN_INTAKE
 }
 
 data class GuideAction(val label: String, val kind: GuideActionKind)
@@ -210,7 +212,7 @@ object Guides {
         steps = listOf(
             "Ketuk \"Buka pengaturan akses notifikasi\" di bawah.",
             "Pilih MessageVault, aktifkan, lalu konfirmasi peringatan Android (Izinkan).",
-            "Kembali ke MessageVault — status di Dashboard berubah menjadi aktif.",
+            "Kembali ke MessageVault. Status pembaca di Beranda berubah menjadi hijau.",
             "Jika tidak menemukan halamannya, cari \"akses notifikasi\" di kolom pencarian Pengaturan Android."
         ),
         warnings = listOf(
@@ -255,8 +257,29 @@ object Guides {
         )
     )
 
+    val silentGroup = Guide(
+        id = "silent_group",
+        title = "Kalau grup tidak mengirim notifikasi",
+        summary = "Laporan hanya bisa dibaca dari notifikasinya",
+        intro = "Aplikasi ini membaca notifikasi yang masuk ke HP. Bila WhatsApp tidak mengirim notifikasi untuk sebuah grup, pesannya tidak sampai ke sini.",
+        steps = listOf(
+            "Buka grupnya di WhatsApp, ketuk nama grup di atas, lalu Notifikasi. Pastikan grupnya tidak dibisukan.",
+            "Bila tidak ingin berbunyi: pilih nada Hening atau Tidak ada, bukan Bisukan. Notifikasinya tetap masuk tanpa suara.",
+            "Pastikan grupnya tidak ada di daftar Diarsipkan. Chat yang diarsipkan umumnya tidak mengirim notifikasi.",
+            "Buka Notifikasi WhatsApp lewat tombol di bawah, lalu pastikan izinnya menyala dan kategori pesan grup tidak dimatikan.",
+            "Jangan biarkan chat grupnya terbuka di layar HP. Selama terbuka, WhatsApp tidak mengirim notifikasi untuk grup itu.",
+            "Bila grupnya sering dibaca di WhatsApp Web, buka webnya sesudah laporan masuk ke HP. Pesan yang sudah dibaca di web bisa tidak muncul lagi di HP."
+        ),
+        notes = listOf("Laporan yang terlanjur terlewat bisa diambil dari chatnya.", MENU_NOTE),
+        actions = listOf(
+            GuideAction("Buka notifikasi WhatsApp", GuideActionKind.OPEN_WHATSAPP_NOTIFICATIONS),
+            GuideAction("Buka WhatsApp", GuideActionKind.OPEN_WHATSAPP),
+            GuideAction("Ambil laporan dari chat", GuideActionKind.OPEN_INTAKE)
+        )
+    )
+
     val privateChatGuides = listOf(archivedChats, lockedChats, secretCode, chatAuth, exportChat)
-    val all = privateChatGuides + listOf(waBackup, waRestore, notificationAccess, battery)
+    val all = privateChatGuides + listOf(waBackup, waRestore, notificationAccess, battery, silentGroup)
 
     fun byId(id: String): Guide? = all.firstOrNull { it.id == id }
 }

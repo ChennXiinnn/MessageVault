@@ -14,6 +14,7 @@ import com.messagevault.app.data.repo.BdRepository
 import com.messagevault.app.data.repo.BackupRepository
 import com.messagevault.app.data.repo.ChatImportManager
 import com.messagevault.app.data.repo.MediaRepository
+import com.messagevault.app.data.repo.ReportIntake
 import com.messagevault.app.data.repo.SettingsTableMirror
 import com.messagevault.app.data.repo.SkillStore
 import com.messagevault.app.data.repo.StatusRepository
@@ -92,8 +93,11 @@ class MessageVaultApp : Application() {
 
 /** Berbagi file/teks dari aplikasi lain ke MessageVault (menu "Bagikan"). */
 sealed interface IncomingShare {
-    data class ChatFile(val uri: Uri) : IncomingShare
-    data class Text(val text: String) : IncomingShare
+    /** Hasil "Ekspor chat": diambil laporannya, atau ([fullHistory]) seluruh riwayatnya diarsipkan. */
+    data class ChatFile(val uri: Uri, val fullHistory: Boolean = false) : IncomingShare
+
+    /** Teks pesan: diambil laporannya, atau ([manual]) disimpan sebagai arsip manual. */
+    data class Text(val text: String, val manual: Boolean = false) : IncomingShare
 }
 
 /** Dependency container sederhana (tanpa framework DI) untuk seluruh aplikasi. */
@@ -115,6 +119,7 @@ class AppContainer(val app: MessageVaultApp) {
     val assistant: AssistantRepository by lazy { AssistantRepository(database, crypto, settings, bd, skills) }
     val reader: ReaderMonitor by lazy { ReaderMonitor(app, database, settings, diagnostics, appScope) }
     val readingProbe: ReadingProbe by lazy { ReadingProbe(app) }
+    val intake: ReportIntake by lazy { ReportIntake(database, archive, importer, bd, crypto) }
     val capture: CaptureProcessor by lazy { CaptureProcessor(settings, archive, diagnostics, avatars, activityLog, bd) }
 
     /** Pemuat gambar galeri media: hanya cache memori (tidak ada salinan gambar di disk), plus bingkai video. */
@@ -135,6 +140,9 @@ class AppContainer(val app: MessageVaultApp) {
 
     /** Halaman yang diminta dibuka dari notifikasi (mis. pengingat Kotak Laporan BD). */
     val pendingRoute = MutableStateFlow<String?>(null)
+
+    /** Saringan halaman Laporan yang dipilih dari Beranda (nama BdTab). */
+    val pendingReportTab = MutableStateFlow<String?>(null)
 
     /** Hapus seluruh arsip secara permanen + ganti kunci enkripsi. */
     suspend fun wipeEverything() = withContext(Dispatchers.IO) {

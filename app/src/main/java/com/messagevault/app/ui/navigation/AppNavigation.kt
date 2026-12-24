@@ -5,33 +5,23 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Build
-import androidx.compose.material.icons.outlined.Chat
-import androidx.compose.material.icons.outlined.Dashboard
-import androidx.compose.material.icons.outlined.PhotoLibrary
-import androidx.compose.material.icons.outlined.Visibility
-import androidx.compose.material.icons.rounded.Build
-import androidx.compose.material.icons.rounded.Chat
-import androidx.compose.material.icons.rounded.Dashboard
-import androidx.compose.material.icons.rounded.PhotoLibrary
-import androidx.compose.material.icons.rounded.Visibility
-import androidx.compose.material3.Icon
+import androidx.compose.material.icons.outlined.ChatBubbleOutline
+import androidx.compose.material.icons.outlined.Description
+import androidx.compose.material.icons.outlined.GridView
+import androidx.compose.material.icons.outlined.Home
+import androidx.compose.material.icons.outlined.SmartToy
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
@@ -42,27 +32,39 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.messagevault.app.AppContainer
 import com.messagevault.app.IncomingShare
+import com.messagevault.app.ui.common.Dock
+import com.messagevault.app.ui.common.DockItem
 import com.messagevault.app.ui.screens.activity.ActivityScreen
+import com.messagevault.app.ui.screens.assistant.AssistantScreen
+import com.messagevault.app.ui.screens.assistant.LearnedScreen
+import com.messagevault.app.ui.screens.assistant.TryReadScreen
 import com.messagevault.app.ui.screens.backup.BackupScreen
-import com.messagevault.app.ui.screens.bd.BdBoxScreen
 import com.messagevault.app.ui.screens.bd.BdFilteredScreen
 import com.messagevault.app.ui.screens.bd.BdOpenScreen
 import com.messagevault.app.ui.screens.bd.BdSettingsScreen
+import com.messagevault.app.ui.screens.bd.ReportSheetScreen
+import com.messagevault.app.ui.screens.bd.ReportsScreen
 import com.messagevault.app.ui.screens.conversation.ConversationScreen
-import com.messagevault.app.ui.screens.dashboard.DashboardScreen
 import com.messagevault.app.ui.screens.diagnostics.DiagnosticsScreen
 import com.messagevault.app.ui.screens.guides.GuideScreen
 import com.messagevault.app.ui.screens.guides.PrivateChatAssistantScreen
+import com.messagevault.app.ui.screens.home.HomeScreen
 import com.messagevault.app.ui.screens.importchat.ImportScreen
+import com.messagevault.app.ui.screens.intake.IntakeScreen
 import com.messagevault.app.ui.screens.manual.ManualArchiveScreen
 import com.messagevault.app.ui.screens.media.MediaDetailScreen
 import com.messagevault.app.ui.screens.media.MediaFoldersScreen
 import com.messagevault.app.ui.screens.media.MediaHomeScreen
 import com.messagevault.app.ui.screens.messages.MessagesScreen
+import com.messagevault.app.ui.screens.more.ArchiveSummaryScreen
+import com.messagevault.app.ui.screens.more.MoreScreen
 import com.messagevault.app.ui.screens.onboarding.AboutScreen
 import com.messagevault.app.ui.screens.onboarding.PermissionScreen
 import com.messagevault.app.ui.screens.onboarding.WelcomeScreen
 import com.messagevault.app.ui.screens.permissions.PermissionsHubScreen
+import com.messagevault.app.ui.screens.reader.HiddenContentScreen
+import com.messagevault.app.ui.screens.reader.ReaderScreen
+import com.messagevault.app.ui.screens.reader.SetupScreen
 import com.messagevault.app.ui.screens.recovery.RecoveryScreen
 import com.messagevault.app.ui.screens.settings.SettingsScreen
 import com.messagevault.app.ui.screens.status.StatusDetailScreen
@@ -72,7 +74,7 @@ import com.messagevault.app.ui.screens.status.ViewerDetailScreen
 
 object Routes {
     const val WELCOME = "welcome"
-    const val DASHBOARD = "dashboard"
+    const val HOME = "beranda"
     const val MESSAGES = "messages"
     const val RECOVERY = "recovery"
     const val SETTINGS = "settings"
@@ -94,81 +96,102 @@ object Routes {
     const val MEDIA_FOLDERS = "media_folders"
     const val ACTIVITY = "activity"
     const val PERMISSIONS = "permissions"
-    const val BD = "bd"
+    /** Halaman Laporan; "bd" juga dipakai notifikasi pengingat. */
+    const val REPORTS = "bd"
+    const val REPORT = "laporan/{id}"
+    const val ASSISTANT = "asisten"
+    const val LEARNED = "asisten_pelajaran"
+    const val TRY_READ = "asisten_coba"
+    const val MORE = "lainnya"
+    const val READER = "pembaca"
+    const val READER_HIDDEN = "pembaca_tersembunyi"
+    const val SETUP = "siapkan"
+    const val INTAKE = "ambil"
+    const val ARCHIVE_SUMMARY = "ringkasan_arsip"
     const val BD_FILTERED = "bd_filtered"
     const val BD_OPEN = "bd_open"
     const val BD_SETTINGS = "bd_settings"
 
     fun conversation(id: Long, highlightMessageId: Long? = null) = "conversation/$id?highlight=${highlightMessageId ?: -1L}"
+    fun report(id: Long) = "laporan/$id"
     fun guide(id: String) = "guide/$id"
     fun statusDetail(id: Long) = "status/$id"
     fun viewerDetail(key: String) = "viewer/$key"
     fun mediaDetail(id: Long) = "media/$id"
 }
 
-private data class TopLevelItem(val route: String, val label: String, val icon: ImageVector, val selectedIcon: ImageVector)
-
-// 1.2.0: "Laporan BD" masuk menu bawah; Pengaturan dibuka dari ikon roda gigi di Dashboard.
-private val topLevelItems = listOf(
-    TopLevelItem(Routes.DASHBOARD, "Dashboard", Icons.Outlined.Dashboard, Icons.Rounded.Dashboard),
-    TopLevelItem(Routes.MESSAGES, "Pesan", Icons.Outlined.Chat, Icons.Rounded.Chat),
-    TopLevelItem(Routes.BD, "Laporan BD", Icons.Outlined.Build, Icons.Rounded.Build),
-    TopLevelItem(Routes.STATUS, "Status", Icons.Outlined.Visibility, Icons.Rounded.Visibility),
-    TopLevelItem(Routes.MEDIA, "Media", Icons.Outlined.PhotoLibrary, Icons.Rounded.PhotoLibrary)
+private val dockItems = listOf(
+    DockItem(Routes.HOME, "Beranda", Icons.Outlined.Home),
+    DockItem(Routes.REPORTS, "Laporan", Icons.Outlined.Description),
+    DockItem(Routes.ASSISTANT, "Asisten", Icons.Outlined.SmartToy),
+    DockItem(Routes.MESSAGES, "Pesan", Icons.Outlined.ChatBubbleOutline),
+    DockItem(Routes.MORE, "Lainnya", Icons.Outlined.GridView)
 )
 
-private val topLevelRoutes = topLevelItems.map { it.route }.toSet()
+private val topLevelRoutes = dockItems.map { it.route }.toSet()
 
 /** Aksi navigasi yang dibagikan ke semua layar. */
-class Navigator(private val nav: NavHostController) {
+class Navigator(private val nav: NavHostController, private val container: AppContainer) {
     fun back() {
-        if (!nav.popBackStack()) nav.navigate(Routes.DASHBOARD)
+        if (!nav.popBackStack()) nav.navigate(Routes.HOME)
     }
 
     fun open(route: String) = nav.navigate(route) { launchSingleTop = true }
 
-    // Dashboard selalu menjadi dasar tumpukan setelah layar selamat datang, juga pada sesi pertama saat titik awal
+    // Beranda selalu menjadi dasar tumpukan setelah layar selamat datang, juga pada sesi pertama saat titik awal
     // grafiknya masih layar selamat datang (yang sudah ditutup).
     fun openTopLevel(route: String) = nav.navigate(route) {
-        popUpTo(Routes.DASHBOARD) { saveState = true }
+        popUpTo(Routes.HOME) { saveState = true }
         launchSingleTop = true
         restoreState = true
     }
 
     /**
      * Dari notifikasi: selalu ke halaman utamanya; sub-halaman yang masih tersimpan di menu itu ditutup. Tetap lewat
-     * [openTopLevel], karena popUpTo tanpa saveState membuat ketukan pada Dashboard memulihkan halaman ini lagi.
+     * [openTopLevel], karena popUpTo tanpa saveState membuat ketukan pada Beranda memulihkan halaman ini lagi.
      */
     fun openRoot(route: String) {
         openTopLevel(route)
         nav.popBackStack(route, inclusive = false)
     }
 
-    fun finishWelcome() = nav.navigate(Routes.DASHBOARD) {
+    fun finishWelcome() = nav.navigate(Routes.HOME) {
         popUpTo(Routes.WELCOME) { inclusive = true }
     }
 
     fun conversation(id: Long, highlight: Long? = null) = open(Routes.conversation(id, highlight))
 
+    /** Lembar satu laporan. Lembar lain (dari cerita unit) dibuka di atasnya, jadi Kembali tetap ke yang sebelumnya. */
+    fun report(id: Long) = nav.navigate(Routes.report(id))
+
+    /** Halaman Laporan dengan saringan tertentu (nama BdTab). */
+    fun reports(tab: String) {
+        container.pendingReportTab.value = tab
+        openRoot(Routes.REPORTS)
+    }
+
     /** Membuka tujuan apa pun: menu bawah lewat [openTopLevel], halaman lain lewat [open]. */
     fun go(route: String) = if (route in topLevelRoutes) openTopLevel(route) else open(route)
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun AppNavHost(container: AppContainer, startWithWelcome: Boolean) {
     val nav = rememberNavController()
-    val navigator = remember(nav) { Navigator(nav) }
+    val navigator = remember(nav) { Navigator(nav, container) }
     val entry by nav.currentBackStackEntryAsState()
     val currentRoute = entry?.destination?.route
-    val showBottomBar = topLevelItems.any { it.route == currentRoute }
-    val startDestination = remember { if (startWithWelcome) Routes.WELCOME else Routes.DASHBOARD }
+    // Saat mengetik, menu bawah disembunyikan supaya kolomnya menempel di atas papan ketik.
+    val showDock = currentRoute in topLevelRoutes && !WindowInsets.isImeVisible
+    val checks by remember { container.database.bdDao().observeCheckCount() }.collectAsStateWithLifecycle(0)
+    val startDestination = remember { if (startWithWelcome) Routes.WELCOME else Routes.HOME }
 
     // File/teks yang dibagikan dari aplikasi lain → buka layar impor / arsip manual.
     val share by container.pendingShare.collectAsStateWithLifecycle()
     LaunchedEffect(share) {
-        when (share) {
-            is IncomingShare.ChatFile -> navigator.open(Routes.IMPORT)
-            is IncomingShare.Text -> navigator.open(Routes.MANUAL)
+        when (val s = share) {
+            is IncomingShare.ChatFile -> navigator.open(if (s.fullHistory) Routes.IMPORT else Routes.INTAKE)
+            is IncomingShare.Text -> navigator.open(if (s.manual) Routes.MANUAL else Routes.INTAKE)
             null -> Unit
         }
     }
@@ -180,32 +203,14 @@ fun AppNavHost(container: AppContainer, startWithWelcome: Boolean) {
         // Selama layar selamat datang belum dilewati, permintaannya ditahan dulu.
         if (currentRoute == null || currentRoute == Routes.WELCOME) return@LaunchedEffect
         container.pendingRoute.value = null
-        if (route == Routes.BD) navigator.openRoot(Routes.BD)
+        if (route == Routes.REPORTS) navigator.openRoot(Routes.REPORTS)
     }
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         bottomBar = {
-            if (showBottomBar) {
-                NavigationBar(containerColor = MaterialTheme.colorScheme.surfaceContainerLow) {
-                    topLevelItems.forEach { item ->
-                        val selected = currentRoute == item.route
-                        NavigationBarItem(
-                            modifier = Modifier.testTag("nav_${item.route}"),
-                            selected = selected,
-                            onClick = { navigator.openTopLevel(item.route) },
-                            icon = { Icon(if (selected) item.selectedIcon else item.icon, contentDescription = null) },
-                            label = { Text(item.label) },
-                            colors = NavigationBarItemDefaults.colors(
-                                indicatorColor = MaterialTheme.colorScheme.primaryContainer,
-                                selectedIconColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                                selectedTextColor = MaterialTheme.colorScheme.primary
-                            )
-                        )
-                    }
-                }
-            }
+            if (showDock) Dock(dockItems.map { if (it.route == Routes.ASSISTANT) it.copy(badge = checks) else it }, currentRoute) { route -> navigator.openTopLevel(route) }
         }
     ) { padding ->
         NavHost(
@@ -218,7 +223,7 @@ fun AppNavHost(container: AppContainer, startWithWelcome: Boolean) {
             popExitTransition = { fadeOut(tween(150)) + slideOutHorizontally(tween(220)) { it / 10 } }
         ) {
             composable(Routes.WELCOME) { WelcomeScreen(navigator) }
-            composable(Routes.DASHBOARD) { DashboardScreen(navigator) }
+            composable(Routes.HOME) { HomeScreen(navigator) }
             composable(Routes.MESSAGES) { MessagesScreen(navigator) }
             composable(Routes.RECOVERY) { RecoveryScreen(navigator) }
             composable(Routes.SETTINGS) { SettingsScreen(navigator) }
@@ -261,7 +266,19 @@ fun AppNavHost(container: AppContainer, startWithWelcome: Boolean) {
             composable(Routes.MEDIA_FOLDERS) { MediaFoldersScreen(navigator) }
             composable(Routes.ACTIVITY) { ActivityScreen(navigator) }
             composable(Routes.PERMISSIONS) { PermissionsHubScreen(navigator) }
-            composable(Routes.BD) { BdBoxScreen(navigator) }
+            composable(Routes.REPORTS) { ReportsScreen(navigator) }
+            composable(Routes.REPORT, arguments = listOf(navArgument("id") { type = NavType.LongType })) { backStack ->
+                ReportSheetScreen(itemId = backStack.arguments?.getLong("id") ?: 0L, navigator = navigator)
+            }
+            composable(Routes.ASSISTANT) { AssistantScreen(navigator) }
+            composable(Routes.LEARNED) { LearnedScreen(navigator) }
+            composable(Routes.TRY_READ) { TryReadScreen(navigator) }
+            composable(Routes.MORE) { MoreScreen(navigator) }
+            composable(Routes.READER) { ReaderScreen(navigator) }
+            composable(Routes.READER_HIDDEN) { HiddenContentScreen(navigator) }
+            composable(Routes.SETUP) { SetupScreen(navigator) }
+            composable(Routes.INTAKE) { IntakeScreen(navigator) }
+            composable(Routes.ARCHIVE_SUMMARY) { ArchiveSummaryScreen(navigator) }
             composable(Routes.BD_FILTERED) { BdFilteredScreen(navigator) }
             composable(Routes.BD_OPEN) { BdOpenScreen(navigator) }
             composable(Routes.BD_SETTINGS) { BdSettingsScreen(navigator) }

@@ -39,6 +39,9 @@ object Format {
         }
     }
 
+    /** "24 Des", dengan tahun bila bukan tahun ini. */
+    fun listDate(ms: Long): String = local(ms).toLocalDate().let { d -> (if (d.year == LocalDate.now(zone()).year) dayMonth else date).format(d) }
+
     /** Pemisah tanggal di layar percakapan. */
     fun dayHeader(ms: Long): String {
         val d = local(ms).toLocalDate()

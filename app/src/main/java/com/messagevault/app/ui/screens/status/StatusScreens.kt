@@ -25,13 +25,13 @@ import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.People
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Visibility
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Tab
 import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
@@ -80,13 +80,13 @@ import com.messagevault.app.ui.common.vaultViewModel
 import com.messagevault.app.ui.navigation.Navigator
 import com.messagevault.app.ui.navigation.Routes
 import com.messagevault.app.ui.theme.LocalStatusColors
+import java.time.ZoneId
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import java.time.ZoneId
 
 /** Keterangan baku: data yang memang tidak disediakan WhatsApp. */
 const val REPLAYS_UNAVAILABLE =
@@ -153,9 +153,9 @@ fun StatusHomeScreen(navigator: Navigator) {
     var sort by rememberSaveable { mutableStateOf(ViewerSort.RECENT) }
 
     VaultScaffold(
-        title = "Story Analytics",
-        subtitle = "Penonton Status WhatsApp milik Anda",
-        topLevel = true,
+        title = "Penonton Status",
+        subtitle = "Status WhatsApp milik Anda sendiri",
+        onBack = navigator::back,
         actions = {
             IconButton(onClick = { navigator.open(Routes.STATUS_SETUP) }) {
                 Icon(Icons.Rounded.Settings, contentDescription = "Pengaturan pembaca Status")

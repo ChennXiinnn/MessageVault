@@ -1,5 +1,7 @@
 package com.messagevault.app.ui.screens.onboarding
 
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -10,15 +12,15 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.CloudOff
-import androidx.compose.material.icons.rounded.EnhancedEncryption
-import androidx.compose.material.icons.rounded.FileOpen
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.NotificationsActive
 import androidx.compose.material.icons.rounded.Restore
@@ -38,90 +40,83 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.colorResource
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import com.messagevault.app.BuildConfig
+import com.messagevault.app.R
 import com.messagevault.app.service.ListenerControl
+import com.messagevault.app.ui.common.ButtonKind
 import com.messagevault.app.ui.common.CheckLine
 import com.messagevault.app.ui.common.IconBadge
 import com.messagevault.app.ui.common.LocalAppContainer
+import com.messagevault.app.ui.common.PanelButton
 import com.messagevault.app.ui.common.SectionHeader
 import com.messagevault.app.ui.common.VaultCard
 import com.messagevault.app.ui.common.VaultScaffold
 import com.messagevault.app.ui.navigation.Navigator
 import com.messagevault.app.ui.navigation.Routes
+import com.messagevault.app.ui.theme.LocalPanel
 import com.messagevault.app.ui.theme.LocalStatusColors
 import kotlinx.coroutines.launch
 
+/** Layar pertama: apa gunanya, apa batasannya, lalu tiga langkah penyiapan. */
 @Composable
 fun WelcomeScreen(navigator: Navigator) {
     val container = LocalAppContainer.current
     val scope = rememberCoroutineScope()
-    fun finish(openPermission: Boolean) {
+    val panel = LocalPanel.current
+    fun finish(setup: Boolean) {
         scope.launch {
             container.settings.setOnboardingDone(true)
             navigator.finishWelcome()
-            if (openPermission) navigator.open(Routes.PERMISSION)
+            if (setup) navigator.open(Routes.SETUP)
         }
     }
-    Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-        Column(
-            Modifier
-                .fillMaxSize()
-                .statusBarsPadding()
-                .navigationBarsPadding()
-                .verticalScroll(rememberScrollState())
-                .padding(24.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            Spacer(Modifier.height(24.dp))
-            IconBadge(Icons.Rounded.Shield, MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.primary.copy(alpha = 0.15f), 84.dp)
-            Spacer(Modifier.height(20.dp))
-            Text("Selamat datang di MessageVault", style = MaterialTheme.typography.headlineMedium, textAlign = TextAlign.Center)
-            Spacer(Modifier.height(8.dp))
-            Text(
-                "Arsip pribadi untuk pesan WhatsApp yang masuk ke HP Anda — tersimpan sebelum sempat ditarik atau dihapus.",
-                style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center
-            )
-            Spacer(Modifier.height(24.dp))
-            Feature(Icons.Rounded.NotificationsActive, "Arsip otomatis dari notifikasi", "Menyimpan isi notifikasi WhatsApp & WhatsApp Business yang muncul di HP ini.")
-            Feature(Icons.Rounded.Restore, "Pesan ditarik tetap tersimpan", "Jika pesan sudah tertangkap, salinannya tetap ada walau pengirim menariknya.")
-            Feature(Icons.Rounded.EnhancedEncryption, "Terenkripsi & hanya di HP ini", "AES-256-GCM dengan kunci Android Keystore. Tanpa izin internet.")
-            Feature(Icons.Rounded.FileOpen, "Impor & backup", "Impor Export Chat WhatsApp, lalu backup arsip ke file terenkripsi.")
-            Spacer(Modifier.height(12.dp))
-            VaultCard(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh) {
-                Text("Yang perlu diketahui", style = MaterialTheme.typography.titleSmall)
-                Spacer(Modifier.height(6.dp))
+    Surface(Modifier.fillMaxSize(), color = panel.background) {
+        Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().padding(horizontal = 22.dp)) {
+            Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
+                Spacer(Modifier.height(30.dp))
+                Image(painterResource(R.drawable.ic_launcher_foreground), contentDescription = null, modifier = Modifier.size(112.dp).clip(RoundedCornerShape(26.dp)).background(colorResource(R.color.ic_launcher_background)))
+                Spacer(Modifier.height(24.dp))
+                Text("Laporan unit dari grup WhatsApp, terkumpul sendiri", style = MaterialTheme.typography.headlineLarge, color = panel.ink)
+                Spacer(Modifier.height(14.dp))
                 Text(
-                    "• Hanya pesan yang tampil di notifikasi yang bisa diarsipkan. Pesan dari chat yang sedang dibuka, di-mute, " +
-                        "atau dikunci tidak tertangkap isinya.\n" +
-                        "• Foto/video/dokumen tidak tersimpan — hanya keterangannya.\n" +
-                        "• Pesan yang Anda kirim dari WhatsApp tidak memunculkan notifikasi; arsipkan lewat Ekspor chat atau manual.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    "MessageVault membaca notifikasi grup, memisahkan BD, Continue, RFU, service, dan greasing dari obrolan, lalu menyiapkannya untuk disalin.",
+                    style = MaterialTheme.typography.bodyLarge, color = panel.ink2
                 )
+                Spacer(Modifier.height(24.dp))
+                Feature(Icons.Rounded.NotificationsActive, "WhatsApp tidak perlu dibuka", "Pesan dibaca dari notifikasinya, juga saat layar mati.")
+                Feature(Icons.Rounded.CloudOff, "Tidak ada yang keluar dari HP", "Tanpa izin internet. Semua pesan disimpan terenkripsi.")
+                Feature(Icons.Rounded.Restore, "Pesan yang ditarik tetap tersimpan", "Selama notifikasinya sempat masuk ke HP ini.")
+                Spacer(Modifier.height(16.dp))
+                Text(
+                    "Yang tidak bisa dibaca: grup yang sedang terbuka di layar, grup yang dibisukan, dan chat terkunci. Laporan yang terlewat bisa diambil dari chatnya.",
+                    style = MaterialTheme.typography.bodyMedium, color = panel.ink2
+                )
+                Spacer(Modifier.height(20.dp))
             }
-            Spacer(Modifier.height(24.dp))
-            Button(onClick = { finish(true) }, modifier = Modifier.fillMaxWidth()) { Text("Siapkan izin notifikasi") }
-            TextButton(onClick = { finish(false) }, modifier = Modifier.fillMaxWidth()) { Text("Nanti saja") }
+            PanelButton("Siapkan, tiga langkah", { finish(true) }, modifier = Modifier.fillMaxWidth().testTag("mulai_siapkan"))
+            PanelButton("Nanti saja", { finish(false) }, kind = ButtonKind.QUIET, modifier = Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 10.dp).testTag("mulai_nanti"))
         }
     }
 }
 
 @Composable
 private fun Feature(icon: ImageVector, title: String, text: String) {
-    Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.Top) {
-        IconBadge(icon, MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.primary.copy(alpha = 0.14f), 40.dp)
-        Spacer(Modifier.width(14.dp))
+    val panel = LocalPanel.current
+    Row(Modifier.fillMaxWidth().padding(vertical = 9.dp), verticalAlignment = Alignment.Top) {
+        Icon(icon, contentDescription = null, tint = panel.accentText, modifier = Modifier.padding(top = 1.dp).size(25.dp))
+        Spacer(Modifier.width(15.dp))
         Column {
-            Text(title, style = MaterialTheme.typography.titleSmall)
-            Text(text, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(title, style = MaterialTheme.typography.titleMedium, color = panel.ink)
+            Text(text, style = MaterialTheme.typography.bodyMedium, color = panel.ink2)
         }
     }
 }
@@ -215,7 +210,7 @@ fun PermissionScreen(navigator: Navigator) {
             }
             if (granted) {
                 item {
-                    Button(onClick = { navigator.openTopLevel(Routes.DASHBOARD) }, modifier = Modifier.fillMaxWidth()) { Text("Selesai") }
+                    Button(onClick = navigator::back, modifier = Modifier.fillMaxWidth()) { Text("Selesai") }
                     TextButton(onClick = { navigator.open(Routes.DIAGNOSTICS) }, modifier = Modifier.fillMaxWidth()) { Text("Uji layanan sekarang") }
                 }
             }
@@ -281,7 +276,7 @@ fun AboutScreen(navigator: Navigator) {
             }
             item {
                 VaultCard {
-                    Text("Batasan teknis (jujur)", style = MaterialTheme.typography.titleMedium)
+                    Text("Batasan teknis", style = MaterialTheme.typography.titleMedium)
                     Spacer(Modifier.height(6.dp))
                     Bullet("Hanya isi yang tampil di notifikasi yang bisa diarsipkan. Pesan sangat panjang bisa terpotong oleh Android (±5.000 karakter).")
                     Bullet("Deteksi pesan ditarik bergantung pada cara WhatsApp memperbarui notifikasi, yang bisa berubah antar versi.")
@@ -289,6 +284,13 @@ fun AboutScreen(navigator: Navigator) {
                     Bullet("Media (foto, video, pesan suara, dokumen) tidak bisa diambil dari notifikasi.")
                     Bullet("Pesan tidak bisa dikembalikan ke aplikasi WhatsApp — tidak ada cara resmi untuk itu.")
                     Bullet("Backup WhatsApp (.crypt14/.crypt15) tidak bisa dan tidak akan didekripsi oleh MessageVault.")
+                }
+            }
+            item {
+                VaultCard {
+                    Text("Huruf yang dipakai", style = MaterialTheme.typography.titleMedium)
+                    Spacer(Modifier.height(6.dp))
+                    Text("Barlow dan Barlow Condensed, © 2017 The Barlow Project Authors, dengan lisensi SIL Open Font License 1.1.", style = MaterialTheme.typography.bodyMedium)
                 }
             }
         }

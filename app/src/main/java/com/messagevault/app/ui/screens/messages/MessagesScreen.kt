@@ -26,7 +26,6 @@ import androidx.compose.material.icons.rounded.Restore
 import androidx.compose.material.icons.rounded.SearchOff
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -53,6 +52,7 @@ import com.messagevault.app.data.repo.ConversationSummary
 import com.messagevault.app.data.repo.SearchHit
 import com.messagevault.app.ui.common.ConversationAvatar
 import com.messagevault.app.ui.common.EmptyState
+import com.messagevault.app.ui.common.FilterPill
 import com.messagevault.app.ui.common.Format
 import com.messagevault.app.ui.common.Pill
 import com.messagevault.app.ui.common.SectionHeader
@@ -157,7 +157,7 @@ fun MessagesScreen(navigator: Navigator) {
                     }
                 },
                 singleLine = true,
-                shape = MaterialTheme.shapes.extraLarge
+                shape = MaterialTheme.shapes.medium
             )
             if (!searching) {
                 LazyRow(
@@ -165,7 +165,7 @@ fun MessagesScreen(navigator: Navigator) {
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     items(ConversationFilter.entries) { f ->
-                        FilterChip(selected = f == filter, onClick = { vm.filter.value = f }, label = { Text(f.label) })
+                        FilterPill(f.label, null, f == filter, { vm.filter.value = f })
                     }
                 }
             } else {
@@ -187,7 +187,7 @@ fun MessagesScreen(navigator: Navigator) {
                     list.isEmpty() -> EmptyState(
                         icon = Icons.Rounded.Forum,
                         title = "Belum ada arsip",
-                        message = "Aktifkan pengarsipan di Dashboard agar pesan WhatsApp yang masuk tersimpan otomatis, atau impor file Export Chat.",
+                        message = "Pesan WhatsApp yang masuk tersimpan sendiri selama pembacanya menyala. Riwayat lama bisa diimpor dari file Ekspor chat.",
                         action = { OutlinedButton(onClick = { navigator.open(Routes.IMPORT) }) { Text("Impor Export Chat") } }
                     )
                     else -> LazyColumn(contentPadding = PaddingValues(bottom = 96.dp)) {

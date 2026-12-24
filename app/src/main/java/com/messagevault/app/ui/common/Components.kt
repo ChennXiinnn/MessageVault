@@ -1,5 +1,6 @@
 package com.messagevault.app.ui.common
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -80,11 +81,12 @@ import com.messagevault.app.AppContainer
 import com.messagevault.app.core.DeletedStatus
 import com.messagevault.app.core.SourceType
 import com.messagevault.app.core.TextTools
+import com.messagevault.app.ui.theme.LocalPanel
 import com.messagevault.app.ui.theme.LocalStatusColors
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 import java.util.Locale
 import kotlin.math.abs
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 val LocalAppContainer = staticCompositionLocalOf<AppContainer> { error("AppContainer belum disediakan") }
 
@@ -170,7 +172,7 @@ fun VaultCard(
     modifier: Modifier = Modifier,
     onClick: (() -> Unit)? = null,
     containerColor: Color = MaterialTheme.colorScheme.surfaceContainer,
-    contentPadding: PaddingValues = PaddingValues(18.dp),
+    contentPadding: PaddingValues = PaddingValues(16.dp),
     content: @Composable ColumnScope.() -> Unit
 ) {
     Surface(
@@ -180,6 +182,7 @@ fun VaultCard(
             .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier),
         color = containerColor,
         shape = MaterialTheme.shapes.large,
+        border = BorderStroke(1.dp, if (containerColor == MaterialTheme.colorScheme.surfaceContainer) LocalPanel.current.line else Color.Transparent),
         tonalElevation = 0.dp
     ) {
         Column(Modifier.padding(contentPadding), content = content)
@@ -191,15 +194,10 @@ fun SectionHeader(text: String, modifier: Modifier = Modifier, trailing: (@Compo
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .padding(top = 18.dp, bottom = 8.dp, start = 4.dp, end = 4.dp),
+            .padding(top = 18.dp, bottom = 9.dp, start = 2.dp, end = 2.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Text(
-            text.uppercase(Locale.getDefault()),
-            style = MaterialTheme.typography.labelMedium.copy(letterSpacing = 1.2.sp, fontWeight = FontWeight.SemiBold),
-            color = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.weight(1f)
-        )
+        Text(text, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.weight(1f))
         trailing?.invoke()
     }
 }
@@ -209,7 +207,7 @@ fun IconBadge(icon: ImageVector, tint: Color, background: Color, size: Dp = 40.d
     Box(
         modifier = Modifier
             .size(size)
-            .clip(RoundedCornerShape(size / 3))
+            .clip(RoundedCornerShape(size / 4))
             .background(background),
         contentAlignment = Alignment.Center
     ) {
@@ -236,8 +234,10 @@ fun SettingRow(
             .padding(horizontal = 12.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        IconBadge(icon, tint = if (enabled) tint else MaterialTheme.colorScheme.outline, background = tint.copy(alpha = 0.14f), size = 38.dp)
-        Spacer(Modifier.width(14.dp))
+        // Warna aksen dipakai hanya untuk peringatan; ikon menu biasa memakai tinta supaya warna status tetap menonjol.
+        val quiet = tint == MaterialTheme.colorScheme.primary
+        Icon(icon, contentDescription = null, tint = if (!enabled) MaterialTheme.colorScheme.outline else if (quiet) LocalPanel.current.ink2 else tint, modifier = Modifier.size(25.dp))
+        Spacer(Modifier.width(16.dp))
         Column(Modifier.weight(1f)) {
             Text(
                 title,
@@ -270,10 +270,13 @@ fun StatTile(
     modifier: Modifier = Modifier,
     onClick: (() -> Unit)? = null
 ) {
-    VaultCard(modifier = modifier, onClick = onClick, contentPadding = PaddingValues(16.dp)) {
-        IconBadge(icon, tint = accent, background = accent.copy(alpha = 0.15f), size = 34.dp)
-        Spacer(Modifier.height(12.dp))
-        Text(value, style = MaterialTheme.typography.headlineMedium, color = MaterialTheme.colorScheme.onSurface)
+    VaultCard(modifier = modifier, onClick = onClick, contentPadding = PaddingValues(horizontal = 14.dp, vertical = 12.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(icon, contentDescription = null, tint = accent, modifier = Modifier.size(20.dp))
+            Spacer(Modifier.width(9.dp))
+            Text(value, style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.onSurface)
+        }
+        Spacer(Modifier.height(2.dp))
         Text(label, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2)
     }
 }
@@ -308,8 +311,8 @@ fun CheckLine(label: String, ok: Boolean, detail: String? = null, warningInstead
 }
 
 private val avatarPalette = listOf(
-    Color(0xFF0E7490), Color(0xFF1D4ED8), Color(0xFF7C3AED), Color(0xFFBE185D),
-    Color(0xFFB45309), Color(0xFF047857), Color(0xFF4338CA), Color(0xFF0F766E)
+    Color(0xFF4A5A66), Color(0xFF5B5478), Color(0xFF6A5144), Color(0xFF4C6354),
+    Color(0xFF6B4F5F), Color(0xFF3F6066), Color(0xFF66603F), Color(0xFF505A7A)
 )
 
 fun colorForName(name: String): Color = avatarPalette[abs(name.lowercase(Locale.ROOT).hashCode()) % avatarPalette.size]
@@ -355,7 +358,7 @@ fun ConversationAvatar(
 fun Pill(text: String, container: Color, content: Color, modifier: Modifier = Modifier) {
     Box(
         modifier = modifier
-            .clip(RoundedCornerShape(50))
+            .clip(RoundedCornerShape(6.dp))
             .background(container)
             .padding(horizontal = 8.dp, vertical = 3.dp)
     ) {

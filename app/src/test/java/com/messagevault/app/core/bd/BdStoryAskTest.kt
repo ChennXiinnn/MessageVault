@@ -44,6 +44,25 @@ class BdStoryAskTest {
         assertFalse("jam mulai tidak tertulis", e.single { it.unit == "DT-205" }.startWritten)
     }
 
+    @Test fun serviceMembuatUnitBerhenti_greasingTidakMenutupBd() {
+        val list = rec("DT 910 BD rem blong jam 08.00", at(3, 8, 5)) + rec("DT 910 greasing selesai 10.00", at(3, 10, 5)) +
+            rec("EX 960 BD service PS 3 mulai 08.30", at(3, 8, 35)) + rec("EX 970 BD service PS 2 mulai 08.30", at(3, 8, 36)) + rec("EX 970 service PS 2 selesai 11.00", at(3, 11, 5))
+        val open = BdStory.openNow(list, now, zone)
+        assertEquals("greasing tidak berarti rem blongnya selesai", listOf("DT-910", "EX-960"), open.map { it.unit })
+        assertEquals("rem blong", open[0].why)
+        assertEquals(BdJob.SERVICE, open[1].job)
+        val recap = BdRecap.of(list, java.time.LocalDate.of(2026, 12, 3), BdShift.DAY, zone)
+        assertTrue("service selesai bukan RFU kerusakan", recap.closed.isEmpty())
+    }
+
+    @Test fun belumRfuMenurutDuaShiftTerakhir() {
+        val list = rec("DT 910 BD rem blong jam 08.00", at(1, 8, 5)) + rec("DT 920 BD kopling slip jam 20.00", at(2, 20, 5))
+        assertEquals(listOf("DT-920"), BdStory.openNow(list, now, zone).map { it.unit })
+        val a = BdAsk.answer("unit apa yang masih BD?", list, now, zone)
+        assertTrue(a.text, a.text.startsWith("1 unit belum ada RFU-nya. 1 unit lain kabar BD terakhirnya sudah lebih dari dua shift lalu"))
+        assertEquals(listOf("DT-920", "DT-910"), a.lines.map { it.title })
+    }
+
     @Test fun waktuKejadian() {
         assertEquals(at(3, 8, 15), BdStory.at("08.15", at(3, 8, 20), zone))
         assertEquals("jam semalam", at(2, 23, 50), BdStory.at("23.50", at(3, 0, 30), zone))

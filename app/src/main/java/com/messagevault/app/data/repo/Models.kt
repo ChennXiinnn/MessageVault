@@ -103,12 +103,14 @@ object ImportSources {
     const val EXPORT_TXT = "whatsapp_export_txt"
     const val EXPORT_ZIP = "whatsapp_export_zip"
     const val MANUAL = "manual_entry"
+    const val PASTED = "pasted_text"
 
     fun label(value: String?): String = when (value) {
         NOTIFICATION -> "Notifikasi WhatsApp"
         EXPORT_TXT -> "File Export Chat (.txt)"
         EXPORT_ZIP -> "File Export Chat (.zip)"
         MANUAL -> "Ditambahkan manual"
+        PASTED -> "Ditempel dari WhatsApp"
         null -> "-"
         else -> value
     }

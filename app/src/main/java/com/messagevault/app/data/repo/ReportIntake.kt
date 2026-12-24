@@ -1,0 +1,90 @@
+package com.messagevault.app.data.repo
+
+import android.net.Uri
+import com.messagevault.app.core.ExportParseException
+import com.messagevault.app.core.ParsedChat
+import com.messagevault.app.core.TextTools
+import com.messagevault.app.core.WhatsAppCopyParser
+import com.messagevault.app.data.db.AppDatabase
+import com.messagevault.app.security.CryptoManager
+import java.security.MessageDigest
+import java.time.ZoneId
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withContext
+
+/**
+ * "Ambil laporan" dari luar notifikasi: hasil Ekspor chat WhatsApp yang dibagikan ke aplikasi ini, atau pesan yang disalin
+ * lalu ditempel. Pesannya digabung ke grupnya dan langsung disaring; yang sudah pernah terbaca tidak digandakan.
+ *
+ * Ini jalan keluar bila notifikasinya tidak lengkap: grup dibisukan, pesan sudah dibaca di WhatsApp Web, atau isinya
+ * disembunyikan Android.
+ */
+class ReportIntake(
+    private val db: AppDatabase,
+    private val archive: ArchiveRepository,
+    private val importer: ChatImportManager,
+    private val bd: BdRepository,
+    private val crypto: CryptoManager
+) {
+
+    /** Bahan yang siap dimasukkan; [group] = grup tujuan yang dikenali (null = perlu dipilih atau dibuat). */
+    class Draft(
+        val chat: ParsedChat,
+        val title: String?,
+        val group: BdGroupChoice?,
+        val groups: List<BdGroupChoice>,
+        internal val format: String,
+        internal val fileName: String?,
+        internal val fingerprint: String
+    ) {
+        fun messagesSince(from: Long): Int = chat.messages.count { !it.isSystem && it.timestamp >= from }
+    }
+
+    /** [read] pesan diperiksa; [reports] laporan baru yang belum pernah terbaca. */
+    data class Result(val conversationId: Long, val group: String, val read: Int, val reports: Int)
+
+    private suspend fun groups(): List<BdGroupChoice> = bd.observeGroupChoices().first()
+
+    /** Grup dengan nama yang sama persis (setelah dirapikan), bila hanya ada satu. */
+    private fun match(title: String?, groups: List<BdGroupChoice>): BdGroupChoice? {
+        val key = TextTools.normalizeKey(title ?: return null)
+        val same = groups.filter { TextTools.normalizeKey(it.title) == key }
+        return same.firstOrNull { it.selected } ?: same.singleOrNull() ?: same.maxByOrNull { it.lastMessageAt }
+    }
+
+    suspend fun fromExport(uri: Uri): Draft {
+        val file = importer.load(uri)
+        val chat = importer.parse(file, null)
+        val groups = groups()
+        return Draft(chat, chat.suggestedTitle, match(chat.suggestedTitle, groups), groups, file.fileFormat, file.innerFileName ?: file.displayName, importer.fileFingerprint(file))
+    }
+
+    suspend fun fromCopiedText(text: String, now: Long = System.currentTimeMillis()): Draft = withContext(Dispatchers.Default) {
+        val chat = WhatsAppCopyParser.parse(text, now, ZoneId.systemDefault()) ?: throw ExportParseException("Belum ada teks yang ditempel.")
+        val groups = groups()
+        val hash = MessageDigest.getInstance("SHA-256").digest(text.toByteArray()).joinToString("") { "%02x".format(it) }
+        Draft(chat, null, groups.singleOrNull { it.selected }, groups, ImportSources.PASTED, null, crypto.fingerprint("tempel|$hash|$now"))
+    }
+
+    /**
+     * Memasukkan pesan sejak [windowMs] terakhir ke grupnya lalu menyaringnya. [group] null = dibuat grup baru bernama [newTitle].
+     * Grup tujuannya ikut dibaca mulai sekarang, karena pengguna memang memasukkan laporannya.
+     */
+    suspend fun accept(draft: Draft, group: BdGroupChoice?, newTitle: String?, windowMs: Long, now: Long = System.currentTimeMillis()): Result = withContext(Dispatchers.IO) {
+        val chat = draft.chat.copy(messages = draft.chat.messages.filter { !it.isSystem && it.timestamp >= now - windowMs })
+        if (chat.messages.isEmpty()) throw ExportParseException("Tidak ada pesan dalam rentang waktu itu.")
+        val before = group?.let { db.assistantDao().countReports(it.conversationId) } ?: 0
+        val title = group?.title ?: newTitle?.trim()?.ifBlank { null } ?: draft.title ?: "Grup laporan"
+        val imported = archive.importChat(
+            ArchiveRepository.ImportRequest(
+                parsed = chat, conversationTitle = title, targetConversationId = group?.conversationId, selfName = null, includeSystemMessages = false,
+                isGroup = true, fileName = draft.fileName, fileFormat = draft.format, fileFingerprint = draft.fingerprint
+            ),
+            now
+        ) { _, _ -> }
+        if (group?.selected != true) bd.setGroupSelected(imported.conversationId, true, now)
+        bd.reconcileImport(imported.conversationId, now, windowMs)
+        Result(imported.conversationId, title, chat.messages.size, (db.assistantDao().countReports(imported.conversationId) - before).coerceAtLeast(0))
+    }
+}

@@ -131,14 +131,22 @@ object BdAsk {
     // ------------------------------------------------------------------ daftar
 
     private fun open(records: List<BdRecord>, now: Long, zone: ZoneId): AskAnswer {
-        val list = BdStory.episodes(records, zone).filter { it.open && now - it.events.last().sentAt <= 3 * 24 * 3_600_000L }.sortedBy { it.startedAt }
-        if (list.isEmpty()) return AskAnswer("Tidak ada unit yang masih BD menurut laporan 3 hari terakhir.", suggestions = listOf("Apa saja yang RFU tadi malam?", "Rekap shift ini"))
+        val list = BdStory.openNow(records, now, zone)
+        // Yang kabar terakhirnya lebih dari dua shift lalu disebut terpisah: bisa jadi RFU-nya tidak pernah ditulis di grup.
+        val shown = list.map { it.unit }.toSet()
+        val old = BdStory.episodes(records, zone).filter { it.open && it.unit !in shown && now - it.last.sentAt <= 3 * 24 * 3_600_000L }.sortedBy { it.startedAt }
+        fun line(e: BdEpisode) = AskLine(
+            e.unit,
+            listOfNotNull(e.why, e.waiting?.takeIf { e.problem != null }?.let { "menunggu $it" }, "sejak ${BdStory.clock(e.startedAt, zone)} (${BdStory.duration(e.duration(now))})").joinToString(" · "),
+            e.status, e.last.itemId
+        )
+        val oldText = "${old.size} unit lain kabar BD terakhirnya sudah lebih dari dua shift lalu, tanpa RFU"
+        if (list.isEmpty()) return AskAnswer(
+            "Tidak ada unit yang masih BD menurut laporan dua shift terakhir." + if (old.isEmpty()) "" else " $oldText:", old.take(LIMIT).map { line(it) },
+            listOf("Apa saja yang RFU tadi malam?", "Rekap shift ini")
+        )
         return AskAnswer(
-            "${list.size} unit belum ada RFU-nya:",
-            list.take(LIMIT).map { e ->
-                AskLine(e.unit, listOfNotNull(e.problem ?: "problem tidak tertulis", e.waiting?.let { "menunggu $it" }, "sejak ${BdStory.clock(e.startedAt, zone)} (${BdStory.duration(e.duration(now))})").joinToString(" · "), e.status, e.events.last().itemId)
-            },
-            listOf("${list.first().unit} kenapa?", "Rekap shift ini")
+            "${list.size} unit belum ada RFU-nya" + (if (old.isEmpty()) ":" else ". $oldText:"), (list + old).take(LIMIT).map { line(it) }, listOf("${list.first().unit} kenapa?", "Rekap shift ini")
         )
     }
 
@@ -151,11 +159,11 @@ object BdAsk {
     }
 
     private fun ranking(range: Range, records: List<BdRecord>, zone: ZoneId): AskAnswer {
-        val list = BdStory.episodes(records.filter(range.match), zone).groupBy { it.unit }.entries.sortedByDescending { it.value.size }
+        val list = BdStory.episodes(records.filter(range.match), zone).filter { it.job == BdJob.BREAKDOWN }.groupBy { it.unit }.entries.sortedByDescending { it.value.size }
         if (list.isEmpty()) return none(range)
         return AskAnswer(
             "Unit yang paling sering BD (${range.label}):",
-            list.take(8).map { (u, e) -> AskLine(u, "${e.size} kali · " + e.mapNotNull { it.problem }.distinct().take(3).joinToString("; ").ifEmpty { "problem tidak tertulis" }, null, e.first().events.last().itemId) },
+            list.take(8).map { (u, e) -> AskLine(u, "${e.size} kali · " + e.mapNotNull { it.problem }.distinct().take(3).joinToString("; ").ifEmpty { "problem tidak tertulis" }, null, e.first().last.itemId) },
             listOf("${list.first().key} kenapa?")
         )
     }

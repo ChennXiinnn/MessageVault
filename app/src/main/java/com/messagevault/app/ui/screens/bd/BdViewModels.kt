@@ -6,27 +6,42 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.work.ExistingWorkPolicy
 import com.messagevault.app.AppContainer
+import com.messagevault.app.core.TextTools
 import com.messagevault.app.core.bd.BdCategory
+import com.messagevault.app.core.bd.BdEpisode
+import com.messagevault.app.core.bd.BdFilter
 import com.messagevault.app.core.bd.BdIntent
-import com.messagevault.app.core.bd.BdResult
+import com.messagevault.app.core.bd.BdPart
+import com.messagevault.app.core.bd.BdReader
+import com.messagevault.app.core.bd.BdShift
+import com.messagevault.app.core.bd.BdStory
 import com.messagevault.app.data.repo.BdBox
-import com.messagevault.app.data.repo.BdGroupChoice
 import com.messagevault.app.data.repo.BdItem
-import com.messagevault.app.data.repo.BdLessonView
 import com.messagevault.app.data.repo.BdRuleView
 import com.messagevault.app.data.repo.BdUndo
 import com.messagevault.app.data.settings.AppSettings
+import com.messagevault.app.service.ReaderState
 import com.messagevault.app.service.WorkScheduler
+import java.time.LocalDate
+import java.time.ZoneId
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
-/** Tab di Kotak Laporan BD. Laporan masuk ke tabnya sendiri; yang belum pasti hanya ada di "Perlu cek" (dan "Semua"). */
+/** Saringan di halaman Laporan. Laporan masuk ke jenisnya sendiri; yang belum pasti hanya ada di "Perlu cek" (dan "Semua"). */
 enum class BdTab(val label: String, val category: BdCategory?) {
     SEMUA("Semua", null),
     BD("BD", BdCategory.BD),
@@ -37,21 +52,19 @@ enum class BdTab(val label: String, val category: BdCategory?) {
     RUNNING("Running", BdCategory.RUNNING),
     CEK("Perlu cek", null);
 
-    /** Apakah laporan yang sudah pasti ini tampil di tab. */
+    /** Apakah laporan ini tampil bila saringannya dipilih. */
     fun shows(item: BdItem): Boolean = when (this) {
         SEMUA -> true
-        CEK -> false
-        else -> category in item.categories
+        CEK -> item.needsCheck
+        else -> !item.needsCheck && category in item.categories
     }
 
-    fun count(box: BdBox): Int = when (this) {
-        SEMUA -> box.pendingCount + box.checkCount
-        CEK -> box.checkCount
-        else -> box.counts[category] ?: 0
+    companion object {
+        fun of(category: BdCategory): BdTab = entries.first { it.category == category }
     }
 }
 
-/** Jenis pesan di layar "Disaring". */
+/** Jenis pesan di halaman "Disaring". */
 enum class BdFilteredKind(val label: String) {
     SEMUA("Semua"),
     INFO("Info operasional"),
@@ -81,121 +94,186 @@ enum class BdFilteredKind(val label: String) {
 sealed interface BdEvent {
     data class Copied(val count: Int, val ids: List<Long>, val adjusted: Int) : BdEvent
     data class Deleted(val count: Int, val undo: BdUndo) : BdEvent
+
+    /** Jawaban "Ini laporan?" yang masih bisa dibatalkan. */
+    data class Answered(val itemId: Long, val report: Boolean, val similar: Int) : BdEvent
     data class Message(val text: String) : BdEvent
 }
 
-/** Kotak Laporan BD: daftar, pilihan, salin, dan keputusan pengguna. */
-class BdBoxViewModel(private val container: AppContainer) : ViewModel() {
+/** Tindakan atas laporan yang dipakai Beranda, Laporan, lembar laporan, dan Asisten; hasilnya bisa diurungkan. */
+class ReportActions(private val container: AppContainer, private val scope: CoroutineScope) {
     private val bd = container.bd
-
-    val box: StateFlow<BdBox> = bd.observeBox().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), BdBox())
-    val tab = MutableStateFlow(BdTab.SEMUA)
-    val selectionMode = MutableStateFlow(false)
-    val selected = MutableStateFlow<Set<Long>>(emptySet())
-    val expandedCopied = MutableStateFlow<Set<String>>(emptySet())
-
     private val _events = MutableSharedFlow<BdEvent>(extraBufferCapacity = 8)
     val events: SharedFlow<BdEvent> = _events.asSharedFlow()
 
-    fun selectTab(value: BdTab) {
-        tab.value = value
-        selectionMode.value = false
-        selected.value = emptySet()
+    private fun run(failure: String, block: suspend () -> Unit) {
+        scope.launch {
+            try {
+                block()
+            } catch (e: Exception) {
+                _events.emit(BdEvent.Message("$failure: ${e.message ?: e.javaClass.simpleName}"))
+            }
+        }
     }
 
-    fun toggleSelectionMode() {
-        selectionMode.value = !selectionMode.value
-        if (!selectionMode.value) selected.value = emptySet()
+    fun say(text: String) {
+        _events.tryEmit(BdEvent.Message(text))
+    }
+
+    private fun toClipboard(label: String, text: String) {
+        container.app.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText(label, text))
+    }
+
+    /** Menyalin [ids], atau semua yang belum disalin bila null. Yang disalin teks aslinya, siap ditempel di alat Base Control. */
+    fun copy(ids: Set<Long>?) = run("Gagal menyalin") {
+        val batch = bd.buildCopy(ids)
+        if (batch.count == 0) {
+            say("Tidak ada laporan yang siap disalin.")
+            return@run
+        }
+        toClipboard("Laporan BD", batch.text)
+        bd.markCopied(batch.ids)
+        _events.emit(BdEvent.Copied(batch.count, batch.ids, batch.adjusted))
+    }
+
+    fun copyText(label: String, text: String, message: String) = run("Gagal menyalin") {
+        toClipboard(label, text)
+        say(message)
+    }
+
+    fun undoCopy(ids: List<Long>) = run("Gagal mengurungkan") { bd.unmarkCopied(ids) }
+
+    /** [wrongReport] = laporannya salah (hanya dihapus); selain itu "bukan laporan" dan asisten belajar dari pesan ini. */
+    fun delete(ids: Set<Long>, wrongReport: Boolean) {
+        if (ids.isEmpty()) return
+        run("Gagal menghapus") {
+            val undo = bd.delete(ids, wrongReport)
+            _events.emit(BdEvent.Deleted(undo.previous.size, undo))
+        }
+    }
+
+    fun undoDelete(undo: BdUndo) = run("Gagal mengurungkan") { bd.undo(undo) }
+
+    fun answer(item: BdItem, report: Boolean) = run("Gagal menyimpan jawaban") {
+        val similar = bd.answer(item.id, report)
+        _events.emit(BdEvent.Answered(item.id, report, similar))
+    }
+
+    fun undoAnswer(itemId: Long) = run("Gagal mengurungkan") { bd.undoAnswer(itemId) }
+    fun useSuggestedUnit(item: BdItem) = run("Gagal menyimpan pilihan") { bd.chooseSuggestedUnit(item.id) }
+    fun keepRevoked(item: BdItem) = run("Gagal menyimpan pilihan") { bd.setKeepRevoked(item.id, true) }
+    fun restore(item: BdItem) = run("Gagal menyimpan pilihan") {
+        bd.setUserVerdict(item.id, null)
+        say("Dikembalikan ke bacaan asisten.")
+    }
+
+    fun unmerge(item: BdItem) = run("Gagal memisahkan") {
+        val n = bd.unmerge(item.id)
+        say(if (n > 0) "$n pesan dipisah menjadi laporan sendiri." else "Tidak ada pesan gabungan.")
+    }
+}
+
+/** Keadaan halaman Laporan. */
+data class ReportsState(
+    val box: BdBox = BdBox(),
+    val sections: List<ReportSection> = emptyList(),
+    /** Jumlah laporan di daftar per saringan, termasuk yang sudah disalin. */
+    val counts: Map<BdTab, Int> = emptyMap(),
+    /** Yang akan disalin tombol utama untuk saringan ini. */
+    val ready: Set<Long> = emptySet(),
+    val questions: List<BdItem> = emptyList(),
+    val links: StoryLinks = emptyMap(),
+    val now: Long = System.currentTimeMillis()
+)
+
+data class ReportSection(val date: LocalDate, val shift: BdShift, val open: List<BdItem>, val copied: List<BdItem>)
+
+fun minutes(): Flow<Long> = flow {
+    while (true) {
+        emit(System.currentTimeMillis())
+        delay(30_000)
+    }
+}
+
+/** [followsHome] = halaman Laporan sendiri, yang menuruti saringan yang diketuk di Beranda. */
+class ReportsViewModel(private val container: AppContainer, followsHome: Boolean = false) : ViewModel() {
+    private val bd = container.bd
+    val actions = ReportActions(container, viewModelScope)
+
+    val tab = MutableStateFlow(BdTab.SEMUA)
+    val query = MutableStateFlow("")
+    val selected = MutableStateFlow<Set<Long>>(emptySet())
+    val selecting = MutableStateFlow(false)
+
+    val reader: StateFlow<ReaderState?> = container.reader.state.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    val state: StateFlow<ReportsState> = combine(bd.observeBox(), tab, query, minutes()) { box, tab, query, now ->
+        val words = TextTools.normalizeKey(query).split(' ').filter { it.isNotBlank() }
+        fun matches(item: BdItem): Boolean {
+            if (words.isEmpty()) return true
+            val body = TextTools.normalizeKey("${item.text} ${item.sender} ${item.group} ${item.effectiveUnits.joinToString(" ") { it.code + " " + it.code.replace("-", "") + " " + it.code.replace('-', ' ') }}")
+            return words.all { it in body }
+        }
+        val all = box.groups.flatMap { it.check + it.pending + it.copied }
+        val found = all.filter(::matches)
+        val zone = ZoneId.systemDefault()
+        ReportsState(
+            box = box,
+            // Terbaru di atas; di dalam satu shift juga, supaya laporan yang baru masuk langsung terlihat.
+            sections = if (tab == BdTab.CEK) emptyList() else box.groups.mapNotNull { g ->
+                val open = g.pending.filter { tab.shows(it) && matches(it) }.sortedByDescending { it.sentAt }
+                val copied = g.copied.filter { tab.shows(it) && matches(it) }.sortedByDescending { it.sentAt }
+                ReportSection(g.date, g.shift, open, copied).takeIf { open.isNotEmpty() || copied.isNotEmpty() }
+            },
+            counts = BdTab.entries.associateWith { t -> found.count { t.shows(it) } },
+            ready = found.filter { it.readyToCopy && it.copiedAt == null && tab.shows(it) }.map { it.id }.toSet(),
+            questions = if (tab == BdTab.SEMUA || tab == BdTab.CEK) found.filter { it.needsCheck }.sortedByDescending { it.sentAt } else emptyList(),
+            links = linksOf(BdStory.episodes(all.flatMap { it.records() }, zone)),
+            now = now
+        )
+    }.flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ReportsState())
+
+    init {
+        // Saringan yang diketuk di Beranda.
+        if (followsHome) viewModelScope.launch {
+            container.pendingReportTab.collect { name ->
+                val wanted = BdTab.entries.firstOrNull { it.name == name } ?: return@collect
+                container.pendingReportTab.value = null
+                selectTab(wanted)
+                query.value = ""
+            }
+        }
+    }
+
+    fun selectTab(value: BdTab) {
+        tab.value = value
+        stopSelecting()
     }
 
     fun toggle(id: Long) {
+        selecting.value = true
         selected.value = if (id in selected.value) selected.value - id else selected.value + id
     }
 
-    fun toggleCopied(key: String) {
-        expandedCopied.value = if (key in expandedCopied.value) expandedCopied.value - key else expandedCopied.value + key
+    fun startSelecting() {
+        selecting.value = true
     }
 
-    /** Menyalin semua laporan yang belum disalin di tab yang sedang dibuka. */
-    fun copyAll() {
-        val current = tab.value
-        copy(if (current == BdTab.SEMUA) null else box.value.groups.flatMap { it.pending }.filter { current.shows(it) }.map { it.id }.toSet())
-    }
-    fun copySelected() = copy(selected.value)
-    fun copyOne(id: Long) = copy(setOf(id))
-
-    private fun copy(ids: Set<Long>?) {
-        viewModelScope.launch {
-            try {
-                val batch = bd.buildCopy(ids)
-                if (batch.count == 0) {
-                    _events.emit(BdEvent.Message("Tidak ada laporan yang siap disalin."))
-                    return@launch
-                }
-                val clipboard = container.app.getSystemService(ClipboardManager::class.java)
-                clipboard.setPrimaryClip(ClipData.newPlainText("Laporan BD", batch.text))
-                bd.markCopied(batch.ids)
-                selected.value = emptySet()
-                selectionMode.value = false
-                _events.emit(BdEvent.Copied(batch.count, batch.ids, batch.adjusted))
-            } catch (e: Exception) {
-                _events.emit(BdEvent.Message("Gagal menyalin: ${e.message ?: e.javaClass.simpleName}"))
-            }
-        }
+    fun stopSelecting() {
+        selecting.value = false
+        selected.value = emptySet()
     }
 
-    fun undoCopy(ids: List<Long>) {
-        viewModelScope.launch { bd.unmarkCopied(ids) }
-    }
-
-    fun setVerdict(item: BdItem, verdict: String?) {
-        viewModelScope.launch {
-            try {
-                bd.setUserVerdict(item.id, verdict)
-            } catch (e: Exception) {
-                _events.emit(BdEvent.Message("Gagal menyimpan pilihan: ${e.message ?: e.javaClass.simpleName}"))
-            }
-        }
-    }
-
-    /** [wrongReport] = laporannya salah (hanya dihapus); selain itu "bukan laporan" dan AI belajar dari pesan ini. */
-    fun delete(ids: Set<Long>, wrongReport: Boolean) {
-        if (ids.isEmpty()) return
-        viewModelScope.launch {
-            try {
-                val undo = bd.delete(ids, wrongReport)
-                selected.value = emptySet()
-                selectionMode.value = false
-                _events.emit(BdEvent.Deleted(undo.previous.size, undo))
-            } catch (e: Exception) {
-                _events.emit(BdEvent.Message("Gagal menghapus: ${e.message ?: e.javaClass.simpleName}"))
-            }
-        }
-    }
-
-    fun undoDelete(undo: BdUndo) {
-        viewModelScope.launch { bd.undo(undo) }
-    }
-
-    fun chooseSuggestedUnit(item: BdItem) {
-        viewModelScope.launch { bd.chooseSuggestedUnit(item.id) }
-    }
-
-    fun keepRevoked(item: BdItem) {
-        viewModelScope.launch { bd.setKeepRevoked(item.id, true) }
-    }
-
-    fun unmerge(item: BdItem) {
-        viewModelScope.launch {
-            val n = bd.unmerge(item.id)
-            _events.emit(BdEvent.Message(if (n > 0) "$n pesan dipisah menjadi laporan sendiri." else "Tidak ada pesan gabungan."))
-        }
+    fun copyAll() = actions.copy(state.value.ready)
+    fun copySelected() {
+        actions.copy(selected.value)
+        stopSelecting()
     }
 
     fun acceptRule(rule: BdRuleView) {
         viewModelScope.launch {
             bd.acceptRule(rule.id)
-            _events.emit(BdEvent.Message("Aturan dibuat. Bisa dihapus kapan saja di Pengaturan Penyaring BD."))
+            actions.say("Aturan dibuat. Bisa dihapus di Pengaturan laporan.")
         }
     }
 
@@ -204,7 +282,7 @@ class BdBoxViewModel(private val container: AppContainer) : ViewModel() {
     }
 }
 
-/** Layar "Disaring": pesan yang bukan laporan dari grup terpilih (3 hari terakhir), termasuk yang dihapus pengguna. */
+/** Halaman "Disaring": pesan yang bukan laporan dari grup yang dibaca (3 hari terakhir), termasuk yang dihapus pengguna. */
 class BdFilteredViewModel(container: AppContainer) : ViewModel() {
     private val bd = container.bd
     val items: StateFlow<List<BdItem>?> = bd.observeFiltered().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
@@ -216,83 +294,26 @@ class BdFilteredViewModel(container: AppContainer) : ViewModel() {
     fun markReport(item: BdItem) {
         viewModelScope.launch {
             val similar = bd.setUserVerdict(item.id, BdItem.USER_LAPORAN)
-            _events.emit("Masuk ke Laporan BD." + if (similar > 0) " $similar pesan serupa ikut dinilai ulang." else "")
+            _events.emit("Masuk ke Laporan." + if (similar > 0) " $similar pesan serupa ikut dinilai ulang." else "")
         }
     }
 
     fun restore(item: BdItem) {
         viewModelScope.launch {
             bd.setUserVerdict(item.id, null)
-            _events.emit("Dikembalikan ke Laporan BD.")
+            _events.emit("Dikembalikan ke Laporan.")
         }
     }
 }
 
-/** Pengaturan Penyaring BD. */
+/** Pengaturan laporan: kata tambahan, aturan per pengirim, pengingat, dan lama penyimpanan. */
 class BdSettingsViewModel(private val container: AppContainer) : ViewModel() {
     private val bd = container.bd
-    val groups: StateFlow<List<BdGroupChoice>?> = bd.observeGroupChoices().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
     val rules: StateFlow<List<BdRuleView>> = bd.observeRules().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
-    val lessons: StateFlow<List<BdLessonView>> = bd.observeLessons().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
     val settings: StateFlow<AppSettings?> = container.settings.settings.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
-    val busy = MutableStateFlow(false)
-    val tryResult = MutableStateFlow<BdResult?>(null)
 
     private val _events = MutableSharedFlow<String>(extraBufferCapacity = 8)
     val events: SharedFlow<String> = _events.asSharedFlow()
-
-    fun setGroup(group: BdGroupChoice, selected: Boolean) {
-        viewModelScope.launch {
-            busy.value = true
-            try {
-                val n = bd.setGroupSelected(group.conversationId, selected)
-                _events.emit(
-                    if (selected) "\"${group.title}\" dipilih. $n pesan terakhir langsung dipilah."
-                    else "\"${group.title}\" dilepas. Isi Kotak dari grup ini dihapus; arsip pesannya tetap ada."
-                )
-            } catch (e: Exception) {
-                _events.emit(e.message ?: "Gagal mengubah pilihan grup.")
-            } finally {
-                busy.value = false
-            }
-        }
-    }
-
-    /** "Semua grup": semua grup yang ada dan grup baru disaring; chat pribadi tidak pernah ikut. */
-    fun setAllGroups(enabled: Boolean) {
-        viewModelScope.launch {
-            busy.value = true
-            try {
-                val n = bd.setAllGroups(enabled)
-                _events.emit(
-                    when {
-                        !enabled -> "Grup baru tidak lagi disaring otomatis. Grup yang sudah terpilih tetap disaring."
-                        n > 0 -> "Semua grup disaring ($n grup ditambahkan). Grup baru ikut otomatis."
-                        else -> "Semua grup disaring. Grup baru ikut otomatis."
-                    }
-                )
-            } catch (e: Exception) {
-                _events.emit(e.message ?: "Gagal mengubah pilihan grup.")
-            } finally {
-                busy.value = false
-            }
-        }
-    }
-
-    fun tryText(text: String) {
-        viewModelScope.launch { tryResult.value = if (text.isBlank()) null else bd.tryText(text) }
-    }
-
-    fun clearTry() {
-        tryResult.value = null
-    }
-
-    fun forgetLesson(lesson: BdLessonView?) {
-        viewModelScope.launch {
-            val n = bd.forgetLesson(lesson?.id)
-            _events.emit((if (lesson == null) "Semua pelajaran dilupakan." else "Pelajaran dilupakan.") + if (n > 0) " $n pesan dinilai ulang." else "")
-        }
-    }
 
     fun saveWords(words: String, prefixes: String) {
         viewModelScope.launch {
@@ -323,7 +344,7 @@ class BdSettingsViewModel(private val container: AppContainer) : ViewModel() {
                 when {
                     !enabled -> "Pengingat dimatikan."
                     !permissionGranted -> "Pengingat aktif, tetapi izin notifikasi ditolak. Izinkan notifikasi MessageVault di Pengaturan Android agar pengingat muncul."
-                    else -> "Pengingat aktif: 06.30 & 18.30."
+                    else -> "Pengingat aktif: 06.30 dan 18.30."
                 }
             )
         }
@@ -331,5 +352,70 @@ class BdSettingsViewModel(private val container: AppContainer) : ViewModel() {
 
     fun setCopiedRetention(days: Int) {
         viewModelScope.launch { container.settings.setBdCopiedRetentionDays(days) }
+    }
+}
+
+/** Lembar satu laporan beserta cerita unitnya. */
+@OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
+class ReportSheetViewModel(private val container: AppContainer, private val itemId: Long) : ViewModel() {
+    private val bd = container.bd
+    val actions = ReportActions(container, viewModelScope)
+
+    sealed interface State {
+        data object Loading : State
+        data object Gone : State
+
+        /** [episodes] = semua kejadian unit-unit di laporan ini, yang terbaru dulu. */
+        data class Ready(val item: BdItem, val episodes: List<BdEpisode>, val now: Long) : State
+    }
+
+    val state: StateFlow<State> = combine(bd.observeItem(itemId), minutes()) { item, now -> item to now }.mapLatest { (item, now) ->
+        if (item == null) State.Gone
+        else {
+            // Cerita unitnya dari semua laporan yang masih tersimpan, bukan hanya yang ada di daftar.
+            val units = item.effectiveUnits.map { it.code }.toSet()
+            val records = if (units.isEmpty()) emptyList() else container.assistant.records().filter { it.unit in units }
+            State.Ready(item, BdStory.episodes(records, ZoneId.systemDefault()), now)
+        }
+    }.flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), State.Loading)
+
+    /** Membetulkan satu isian; [value] null = kembali ke bacaan asisten, kosong = memang tidak ada. */
+    fun edit(unit: String?, part: BdPart, value: String?) {
+        viewModelScope.launch {
+            val learned = bd.editField(itemId, unit, part, value)
+            if (value != null) actions.say(if (learned) "Tersimpan. Asisten belajar dari isian ini." else "Tersimpan di laporan ini.")
+        }
+    }
+
+    fun setKind(unit: String?, kind: BdIntent) {
+        viewModelScope.launch {
+            bd.setKind(itemId, unit, kind)
+            actions.say("Jenis laporan diganti. Asisten belajar dari pilihan ini.")
+        }
+    }
+
+    fun chooseUnit(typed: String) {
+        viewModelScope.launch {
+            actions.say(if (bd.chooseUnit(itemId, typed)) "Unit ditambahkan di depan teks salinannya." else "\"$typed\" bukan kode unit yang dikenal. Contoh: DT 901.")
+        }
+    }
+
+    fun copyTidy(item: BdItem) {
+        val text = item.sheets.joinToString("\n\n") { BdReader.tidy(it) }
+        actions.copyText("Laporan rapi", text, "Susunan rapi disalin. Untuk alat Base Control, pakai Salin asli.")
+    }
+}
+
+/** Awal shift yang sedang berjalan dan menit yang sudah lewat. */
+data class ShiftClock(val date: LocalDate, val shift: BdShift, val start: Long, val minute: Int) {
+    val left: String
+        get() = (720 - minute).coerceAtLeast(0).let { m -> if (m >= 60) "${m / 60} j ${m % 60} m" else "$m m" }
+
+    companion object {
+        fun at(now: Long, zone: ZoneId = ZoneId.systemDefault()): ShiftClock {
+            val (date, shift) = BdFilter.currentShift(now, zone)
+            val start = date.atTime(if (shift == BdShift.DAY) 7 else 19, 0).atZone(zone).toInstant().toEpochMilli()
+            return ShiftClock(date, shift, start, ((now - start) / 60_000L).toInt().coerceIn(0, 719))
+        }
     }
 }

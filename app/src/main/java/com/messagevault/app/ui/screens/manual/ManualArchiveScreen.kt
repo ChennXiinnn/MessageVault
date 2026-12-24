@@ -92,7 +92,7 @@ class ManualArchiveViewModel(private val container: AppContainer) : ViewModel() 
         }
         viewModelScope.launch {
             container.pendingShare.collect { share ->
-                if (share is IncomingShare.Text) {
+                if (share is IncomingShare.Text && share.manual) {
                     container.pendingShare.value = null
                     body.value = share.text
                     isOutgoing.value = false

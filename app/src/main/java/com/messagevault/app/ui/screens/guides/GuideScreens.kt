@@ -177,6 +177,10 @@ fun GuideScreen(guideId: String, navigator: Navigator) {
                                 GuideActionKind.OPEN_BATTERY -> ListenerControl.openBatterySettings(context)
                                 GuideActionKind.OPEN_MV_BACKUP -> navigator.open(Routes.BACKUP)
                                 GuideActionKind.OPEN_DIAGNOSTICS -> navigator.open(Routes.DIAGNOSTICS)
+                                GuideActionKind.OPEN_WHATSAPP_NOTIFICATIONS -> ListenerControl.openAppNotificationSettings(
+                                    context, if (ListenerControl.isAppInstalled(context, MonitoredApps.WHATSAPP)) MonitoredApps.WHATSAPP else MonitoredApps.WHATSAPP_BUSINESS
+                                )
+                                GuideActionKind.OPEN_INTAKE -> navigator.open(Routes.INTAKE)
                             }
                         },
                         modifier = Modifier.fillMaxWidth()

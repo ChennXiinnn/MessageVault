@@ -155,6 +155,17 @@ interface BdDao {
     )
     fun observeFiltered(since: Long, limit: Int): Flow<List<BdItemRow>>
 
+    /** Satu pesan untuk lembar laporannya, apa pun keputusannya. */
+    @Query(
+        """SELECT i.*, m.deleted_status AS msg_deleted, r.deleted_status AS root_deleted, c.title_encrypted AS group_title
+        FROM bd_items i
+        LEFT JOIN archived_messages m ON m.id = i.message_id
+        LEFT JOIN archived_messages r ON r.id = i.root_message_id
+        LEFT JOIN conversations c ON c.id = i.conversation_id
+        WHERE i.id = :id"""
+    )
+    fun observeItem(id: Long): Flow<BdItemRow?>
+
     @Query(
         """SELECT d.id, d.merged_into, d.conversation_id, d.message_time, d.text_hash, d.source, c.title_encrypted AS group_title
         FROM bd_items d LEFT JOIN conversations c ON c.id = d.conversation_id

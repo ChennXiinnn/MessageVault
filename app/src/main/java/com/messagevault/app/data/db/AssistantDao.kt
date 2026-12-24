@@ -75,6 +75,13 @@ interface AssistantDao {
     @Query("DELETE FROM bd_items WHERE message_id IN (:ids) OR root_message_id IN (:ids)")
     suspend fun deleteItemsOfMessages(ids: List<Long>): Int
 
+    /** Laporan satu grup yang tersimpan (termasuk "perlu cek"), untuk menghitung yang baru dimasukkan. */
+    @Query(
+        """SELECT COUNT(*) FROM bd_items WHERE conversation_id = :conversationId AND merged_into IS NULL
+        AND ((user_verdict IS NULL AND verdict IN ('LAPORAN', 'CEK')) OR user_verdict = 'LAPORAN')"""
+    )
+    suspend fun countReports(conversationId: Long): Int
+
     // ------------------------------------------------------------------ ketepatan
 
     @Query("SELECT message_time, verdict, user_verdict, copied_at FROM bd_items WHERE merged_into IS NULL AND message_time >= :since")

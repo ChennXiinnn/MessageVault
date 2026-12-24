@@ -6,9 +6,11 @@ import com.messagevault.app.core.MessageType
 import com.messagevault.app.core.MonitoredApps
 import com.messagevault.app.core.SourceType
 import com.messagevault.app.core.TextTools
+import com.messagevault.app.core.WhatsAppCopyParser
 import com.messagevault.app.core.bd.BdBrain
 import com.messagevault.app.core.bd.BdCategory
 import com.messagevault.app.core.bd.BdCopy
+import com.messagevault.app.core.bd.BdEpisode
 import com.messagevault.app.core.bd.BdFeatures
 import com.messagevault.app.core.bd.BdFilter
 import com.messagevault.app.core.bd.BdInput
@@ -27,6 +29,7 @@ import com.messagevault.app.core.bd.BdSheet
 import com.messagevault.app.core.bd.BdShift
 import com.messagevault.app.core.bd.BdSkill
 import com.messagevault.app.core.bd.BdStatus
+import com.messagevault.app.core.bd.BdStory
 import com.messagevault.app.core.bd.BdUnit
 import com.messagevault.app.core.bd.BdVerdict
 import com.messagevault.app.data.db.AppDatabase
@@ -42,6 +45,10 @@ import com.messagevault.app.data.settings.AppSettings
 import com.messagevault.app.data.settings.SettingsRepository
 import com.messagevault.app.security.CryptoManager
 import com.messagevault.app.security.CryptoManager.Field
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
+import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
@@ -52,10 +59,6 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
-import java.time.Instant
-import java.time.LocalDate
-import java.time.ZoneId
-import java.util.concurrent.ConcurrentHashMap
 
 // =====================================================================
 // Model siap tampil (sudah didekripsi, hanya di memori)
@@ -140,7 +143,8 @@ data class BdItem(
 
     /** Satu catatan per unit, untuk cerita unit, rekap, dan tanya jawab. */
     fun records(): List<BdRecord> {
-        val check = effective == BdVerdict.CEK
+        // Laporan yang ditarik pengirimnya dan belum dipastikan juga tidak dihitung sebagai laporan.
+        val check = effective != BdVerdict.LAPORAN || revokedUnconfirmed
         if (sheets.isEmpty()) return listOf(BdRecord(id, null, status, job, sentAt, shiftDate, shift, start, finish, sender = sender, group = group, text = text, check = check, copied = copiedAt != null))
         return sheets.map { s ->
             BdRecord(
@@ -226,17 +230,10 @@ data class BdUndo(
     val alsoHidden: Int
 )
 
-data class BdOpenUnit(
-    val unit: String,
-    val status: BdStatus,
-    /** Laporan BD/CONTINUE pertama yang belum ditutup RFU. */
-    val since: Long,
-    val lastAt: Long,
-    val sender: String,
-    val group: String,
-    val text: String,
-    val itemId: Long
-)
+/** Satu grup di halaman Pembaca: dibaca atau tidak, dan berapa pesannya dalam 24 jam terakhir. */
+data class ReaderGroup(val conversationId: Long, val title: String, val selected: Boolean, val read: Int, val hidden: Int, val lastAt: Long) {
+    val choice: BdGroupChoice get() = BdGroupChoice(conversationId, title, "", lastAt, selected)
+}
 
 data class BdBox(
     val groups: List<BdShiftGroup> = emptyList(),
@@ -245,7 +242,8 @@ data class BdBox(
     /** Laporan yang belum disalin per tab (pesan berisi beberapa unit dihitung di tiap tabnya). */
     val counts: Map<BdCategory, Int> = emptyMap(),
     val selectedGroups: Int = 0,
-    val openUnits: List<BdOpenUnit> = emptyList(),
+    /** Unit yang belum ada RFU-nya menurut laporan dua shift terakhir (9.6), yang paling lama berhenti dulu. */
+    val openUnits: List<BdEpisode> = emptyList(),
     val suggestions: List<BdRuleView> = emptyList(),
     val loaded: Boolean = false
 )
@@ -306,6 +304,12 @@ class BdRepository(
     }.flowOn(Dispatchers.Default)
 
     fun observeGroupCount(): Flow<Int> = dao.observeGroupCount()
+
+    /** Semua grup yang dikenali beserta jumlah pesannya dalam 24 jam terakhir, untuk halaman Pembaca. */
+    fun observeReaderGroups(now: Long = System.currentTimeMillis()): Flow<List<ReaderGroup>> = assistant.observeReaderGroups(now - DAY_MS, MonitoredApps.SIMULATION).map { rows ->
+        crypto.ensureReady()
+        rows.map { ReaderGroup(it.id, crypto.decryptOrNull(it.titleEncrypted, Field.CONVERSATION_TITLE) ?: ArchiveRepository.UNREADABLE, it.selected, it.read, it.hidden, it.lastAt ?: 0) }
+    }.flowOn(Dispatchers.Default)
 
     suspend fun isGroupSelected(conversationId: Long): Boolean = withContext(Dispatchers.IO) { dao.isGroupSelected(conversationId) }
 
@@ -417,19 +421,20 @@ class BdRepository(
      * Pesan yang belum pernah tertangkap notifikasi ditambahkan dengan tanda "dari impor"; teks yang terpotong
      * di notifikasi dilengkapi dari ekspor bila lebih panjang. Null bila grupnya tidak dipilih.
      */
-    suspend fun reconcileImport(conversationId: Long, now: Long = System.currentTimeMillis()): BdReconcileResult? =
+    suspend fun reconcileImport(conversationId: Long, now: Long = System.currentTimeMillis(), windowMs: Long = IMPORT_WINDOW_MS): BdReconcileResult? =
         withContext(Dispatchers.IO) {
             if (!selectedOrAuto(conversationId, now)) return@withContext null
             crypto.ensureReady()
-            mutex.withLock { reconcileLocked(conversationId, now, prefs()) }
+            mutex.withLock { reconcileLocked(conversationId, now, prefs(), windowMs) }
         }
 
     /** Pesan impor grup ini sejak [from], dari impor mana pun: berkas yang diimpor ulang tidak menambah baris baru di arsip. */
     private suspend fun importedSince(conversationId: Long, from: Long): List<ArchivedMessageEntity> =
         dao.messagesSince(conversationId, from).filter { it.importedChatId != null }
 
-    private suspend fun reconcileLocked(conversationId: Long, now: Long, prefs: Prefs): BdReconcileResult {
-        val from = now - IMPORT_WINDOW_MS
+    private suspend fun reconcileLocked(conversationId: Long, now: Long, prefs: Prefs, windowMs: Long = IMPORT_WINDOW_MS): BdReconcileResult {
+        val from = now - windowMs
+        val pasted = senderKeyOf(WhatsAppCopyParser.UNKNOWN_SENDER)
         // Pastikan semua pesan notifikasi di rentang ini sudah disaring dulu.
         backfillLocked(conversationId, from - MATCH_TOLERANCE_MS, now, prefs)
         val title = groupTitle(conversationId)
@@ -451,7 +456,9 @@ class BdRepository(
             val key = BdFilter.matchKey(src.text)
             val senderKey = senderKeyOf(src.sender)
             val match = existing.firstOrNull { (item, payload) ->
-                item.senderKey == senderKey && kotlin.math.abs(item.messageTime - m.originalTimestamp) <= MATCH_TOLERANCE_MS &&
+                // Satu pesan yang ditempel tanpa nama dan jam: dicocokkan dari isinya saja.
+                (senderKey == pasted && key.isNotEmpty() && BdFilter.matchKey(payload.text) == key && m.originalTimestamp - item.messageTime in 0..DAY_MS) ||
+                    item.senderKey == senderKey && kotlin.math.abs(item.messageTime - m.originalTimestamp) <= MATCH_TOLERANCE_MS &&
                     (sameOrPrefix(BdFilter.matchKey(payload.text), key) ||
                         // Ekspor "tanpa media" membuang keterangan foto: cocokkan dengan media dari notifikasi.
                         (key.isEmpty() && src.isMedia && payload.isMedia))
@@ -474,7 +481,7 @@ class BdRepository(
                 else -> addedReports++
             }
         }
-        return BdReconcileResult(checked, already, addedReports, addedOther, completed, (IMPORT_WINDOW_MS / 3_600_000L).toInt())
+        return BdReconcileResult(checked, already, addedReports, addedOther, completed, (windowMs / 3_600_000L).toInt())
     }
 
     private fun sameOrPrefix(a: String, b: String): Boolean {
@@ -761,6 +768,13 @@ class BdRepository(
         return changed
     }
 
+    /** "Coba baca": hasil penyaring beserta lembar laporannya, dengan kemampuan asisten yang sedang dipakai; tidak disimpan. */
+    suspend fun tryRead(text: String, now: Long = System.currentTimeMillis()): Pair<BdResult, List<BdSheet>> = withContext(Dispatchers.Default) {
+        val r = tryText(text, now)
+        val how = reading()
+        r to if (r.verdict == BdVerdict.OBROLAN) emptyList() else BdReader.read(text, r.units, r.job, r.status, r.shiftDate, r.shift, how.skill.skill, how.prefixes)
+    }
+
     /** "Coba AI": menilai satu teks dengan aturan, AI, dan pelajaran yang sama seperti pesan sungguhan; tidak disimpan. */
     suspend fun tryText(text: String, now: Long = System.currentTimeMillis()): BdResult = withContext(Dispatchers.Default) {
         crypto.ensureReady()
@@ -1017,6 +1031,24 @@ class BdRepository(
         if (chosen) setUserVerdict(itemId, BdItem.USER_LAPORAN, now)
     }
 
+    /**
+     * Kode unit yang diketik pengguna untuk pesan yang unitnya tidak tertulis. Sama seperti saran unit: ditulis di depan teks
+     * salinannya, dan pesan aslinya tidak berubah. False bila bukan kode unit, atau pesannya sudah punya unit sendiri.
+     */
+    suspend fun chooseUnit(itemId: Long, typed: String, now: Long = System.currentTimeMillis()): Boolean = withContext(Dispatchers.IO) {
+        val code = BdFilter.unitCodeOf(typed, settings.current().bdUnitPrefixes()) ?: return@withContext false
+        crypto.ensureReady()
+        val chosen = mutex.withLock {
+            val item = dao.item(itemId) ?: return@withLock false
+            val payload = payloadOf(item)
+            if (payload.decryptFailed || payload.units.isNotEmpty()) return@withLock false
+            updateItem(item.copy(payloadEncrypted = encryptPayload(payload.copy(chosenUnit = code)), updatedAt = now))
+            true
+        }
+        if (chosen) setUserVerdict(itemId, BdItem.USER_LAPORAN, now)
+        chosen
+    }
+
     /** Memisahkan pesan yang digabung ke laporan ini (bila ternyata kejadian berbeda). */
     suspend fun unmerge(itemId: Long, now: Long = System.currentTimeMillis()): Int =
         withContext(Dispatchers.IO) { mutex.withLock { dao.unmergeChildren(itemId, now) } }
@@ -1065,6 +1097,14 @@ class BdRepository(
     ) { rows, merged ->
         crypto.ensureReady()
         toItems(rows, merged, null)
+    }.flowOn(Dispatchers.Default)
+
+    /** Satu laporan (atau pesan yang disaring) untuk lembar laporannya; null bila sudah dibersihkan. */
+    fun observeItem(id: Long, now: Long = System.currentTimeMillis()): Flow<BdItem?> = combine(
+        dao.observeItem(id), dao.observeMerged(now - MERGED_WINDOW_MS), skills.changes
+    ) { row, merged, _ ->
+        crypto.ensureReady()
+        row?.let { toItems(listOf(it), merged, reading()).first() }
     }.flowOn(Dispatchers.Default)
 
     /** Isi Kotak saat ini (untuk salin & pengingat). */
@@ -1216,28 +1256,7 @@ class BdRepository(
     }
 
     /** Unit dengan laporan BD/CONTINUE tanpa RFU sesudahnya, dalam shift berjalan dan shift sebelumnya (9.6). */
-    fun openUnits(items: List<BdItem>, now: Long): List<BdOpenUnit> {
-        val current = BdFilter.currentShift(now, zone)
-        val previous = BdFilter.previousShift(current.first, current.second)
-        val shifts = setOf(current, previous)
-        val relevant = items
-            .filter { it.effective == BdVerdict.LAPORAN && !it.revokedUnconfirmed && (it.shiftDate to it.shift) in shifts }
-            .sortedBy { it.sentAt }
-        val open = LinkedHashMap<String, BdOpenUnit>()
-        for (item in relevant) {
-            for (u in item.effectiveUnits) {
-                when (u.status) {
-                    BdStatus.BD, BdStatus.CONTINUE -> {
-                        val since = open[u.code]?.since ?: item.sentAt
-                        open[u.code] = BdOpenUnit(u.code, u.status, since, item.sentAt, item.sender, item.group, item.text, item.id)
-                    }
-                    BdStatus.RFU -> open.remove(u.code)
-                    BdStatus.RUNNING, BdStatus.BELUM_TERTULIS -> Unit
-                }
-            }
-        }
-        return open.values.sortedBy { it.since }
-    }
+    fun openUnits(items: List<BdItem>, now: Long): List<BdEpisode> = BdStory.openNow(items.flatMap { it.records() }, now, zone)
 
     // =====================================================================
     // Pembersihan
