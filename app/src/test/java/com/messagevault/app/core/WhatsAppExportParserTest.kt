@@ -155,5 +155,24 @@ class WhatsAppExportParserTest {
         assertEquals("Keluarga", WhatsAppExportParser.titleFromFileName("WhatsApp Chat with Keluarga.txt"))
         assertEquals("Tim A", WhatsAppExportParser.titleFromFileName("WhatsApp Chat - Tim A.zip"))
         assertEquals("catatan", WhatsAppExportParser.titleFromFileName("catatan.txt"))
+        // Hanya nama yang ditulis WhatsApp sendiri yang dianggap pasti.
+        val isi = "20/12/26 13.24 - Budi: Halo"
+        assertTrue(WhatsAppExportParser.parse(isi, "Chat WhatsApp dengan Grup BD.txt").titleCertain)
+        assertFalse(WhatsAppExportParser.parse(isi, "catatan.txt").titleCertain)
+        assertFalse(WhatsAppExportParser.parse(isi, "_chat.txt").titleCertain)
+    }
+
+    @Test
+    fun grupDicocokkanDariNamaBerkasTanpaMenebak() {
+        val grup = listOf("BD/RFU Plant \uD83D\uDD27", "Grup BD", "Grup BD Malam", "Shift (2)")
+        fun cocok(judul: String?) = TextTools.sameTitle(judul, grup) { it }
+        assertEquals(listOf("Grup BD"), cocok("grup  bd"))
+        // Tanda yang tidak boleh ada di nama berkas, dan akhiran berkas yang tersimpan dua kali.
+        assertEquals(listOf("BD/RFU Plant \uD83D\uDD27"), cocok("BD_RFU Plant"))
+        assertEquals(listOf("Grup BD"), cocok("Grup BD (1)"))
+        assertEquals(listOf("Shift (2)"), cocok("Shift (2)"))
+        // Yang sekadar mirip bukan grup yang sama.
+        assertTrue(cocok("Grup BD Siang").isEmpty())
+        assertTrue(cocok(null).isEmpty() && cocok("").isEmpty() && cocok("\uD83D\uDD27").isEmpty())
     }
 }

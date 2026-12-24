@@ -47,11 +47,10 @@ class ReportIntake(
 
     private suspend fun groups(): List<BdGroupChoice> = bd.observeGroupChoices().first()
 
-    /** Grup dengan nama yang sama persis (setelah dirapikan), bila hanya ada satu. */
+    /** Grup dengan nama yang sama; bila ada beberapa, yang sudah dibaca atau yang terakhir ramai. */
     private fun match(title: String?, groups: List<BdGroupChoice>): BdGroupChoice? {
-        val key = TextTools.normalizeKey(title ?: return null)
-        val same = groups.filter { TextTools.normalizeKey(it.title) == key }
-        return same.firstOrNull { it.selected } ?: same.singleOrNull() ?: same.maxByOrNull { it.lastMessageAt }
+        val same = TextTools.sameTitle(title, groups) { it.title }
+        return same.firstOrNull { it.selected } ?: same.maxByOrNull { it.lastMessageAt }
     }
 
     /** Grup tempat para pengirimnya biasa menulis; null bila tidak ada, atau dua grup sama kuatnya. */
@@ -67,7 +66,10 @@ class ReportIntake(
         val file = importer.load(uri)
         val chat = importer.parse(file, null)
         val groups = groups()
-        return Draft(chat, chat.suggestedTitle, match(chat.suggestedTitle, groups) ?: bySenders(chat, groups), groups, file.fileFormat, file.innerFileName ?: file.displayName, importer.fileFingerprint(file))
+        // Nama dari WhatsApp yang belum dikenal berarti grup baru. Anggotanya bisa sama dengan grup lain, jadi grupnya hanya dikenali dari
+        // pengirimnya bila nama berkasnya sudah diganti orang.
+        val group = match(chat.suggestedTitle, groups) ?: if (chat.titleCertain) null else bySenders(chat, groups)
+        return Draft(chat, chat.suggestedTitle, group, groups, file.fileFormat, file.innerFileName ?: file.displayName, importer.fileFingerprint(file))
     }
 
     suspend fun fromCopiedText(text: String, now: Long = System.currentTimeMillis()): Draft = withContext(Dispatchers.Default) {

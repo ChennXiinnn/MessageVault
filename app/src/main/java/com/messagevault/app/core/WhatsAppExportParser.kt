@@ -38,7 +38,9 @@ data class ParsedChat(
     val skippedLines: Int,
     val attachmentCount: Int,
     val systemCount: Int,
-    val editedCount: Int
+    val editedCount: Int,
+    /** true jika [suggestedTitle] memang ditulis WhatsApp di nama berkasnya, bukan nama berkas yang sudah diganti orang. */
+    val titleCertain: Boolean = false
 ) {
     val firstTimestamp: Long? get() = messages.minOfOrNull { it.timestamp }
     val lastTimestamp: Long? get() = messages.maxOfOrNull { it.timestamp }
@@ -111,11 +113,13 @@ object WhatsAppExportParser {
     /** Menebak judul percakapan dari nama file, mis. "WhatsApp Chat with Budi.txt" -> "Budi". */
     fun titleFromFileName(fileName: String?): String? {
         if (fileName.isNullOrBlank()) return null
-        val base = fileName.substringAfterLast('/').substringBeforeLast('.').trim()
+        val base = baseName(fileName)
         if (base.isBlank() || base.equals("_chat", ignoreCase = true)) return null
         val match = TITLE_FROM_FILE.find(base)
         return (match?.groupValues?.get(1) ?: base).trim().ifBlank { null }
     }
+
+    private fun baseName(fileName: String): String = fileName.substringAfterLast('/').substringBeforeLast('.').trim()
 
     /**
      * @param forcedOrder isi jika pengguna memilih urutan tanggal secara manual.
@@ -252,7 +256,8 @@ object WhatsAppExportParser {
             skippedLines = skipped + invalidDates,
             attachmentCount = attachments,
             systemCount = systems,
-            editedCount = edited
+            editedCount = edited,
+            titleCertain = fileName != null && TITLE_FROM_FILE.containsMatchIn(baseName(fileName))
         )
     }
 

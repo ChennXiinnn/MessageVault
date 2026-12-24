@@ -7,10 +7,10 @@ Sesuai permintaan proyek, tidak ada fitur yang dinyatakan "berhasil di HP" sebel
 
 | Lapisan uji | Jumlah | Status (versi 2.0.0) |
 |---|---|---|
-| Unit test JVM, logika inti + pengaturan backup dengan data simulasi (`app/src/test`) | 176 test, termasuk **26 contoh uji bagian 9.10**, 428 soal ujian AI, belajar di HP, cerita unit, dan tanya jawab | ✅ **Lulus di GitHub Actions** (`./gradlew testDebugUnitTest`, Kotlin 2.2.20) dan lokal. |
+| Unit test JVM, logika inti + pengaturan backup dengan data simulasi (`app/src/test`) | 177 test, termasuk **26 contoh uji bagian 9.10**, 428 soal ujian AI, belajar di HP, cerita unit, dan tanya jawab | ✅ **Lulus di GitHub Actions** (`./gradlew testDebugUnitTest`, Kotlin 2.2.20) dan lokal. |
 | Kompilasi asli seluruh aplikasi + APK uji (`assembleDebug`, `assembleDebugAndroidTest`) | 1 build | ✅ **Lulus** di workflow *Periksa kode*. |
 | Validasi SQL Room: setiap `@Query` dijalankan ke SQLite dengan skema identik | 173 query | ✅ **Semua valid**, kolom hasil cocok dengan kelas tujuan. |
-| Instrumented test di **emulator Android 14 (API 34)**: Room + Keystore asli, migrasi 1→2 sampai 4→5, penyaring dan asisten, Story Analytics, pembaca pohon Aksesibilitas, media, dan uji UI semua layar baru dalam tema gelap dan terang, termasuk **Tes baca** dan notifikasi grup dari aplikasi pengirim tiruan | 28 test | HASIL_INSTRUMEN |
+| Instrumented test di **emulator Android 14 (API 34)**: Room + Keystore asli, migrasi 1→2 sampai 4→5, penyaring dan asisten, Story Analytics, pembaca pohon Aksesibilitas, media, dan uji UI semua layar baru dalam tema gelap dan terang, termasuk **Tes baca** dan notifikasi grup dari aplikasi pengirim tiruan | 29 test | HASIL_INSTRUMEN |
 | **Uji pembaruan APK rilis** (`.github/scripts/uji_rilis.py`): v1.3.0 berisi data contoh, v2.0.0 dipasang di atasnya, semuanya diperiksa lewat layar; notifikasi grup saat layar mati; lalu pemasangan baru | Android 14, 15, dan 16 | HASIL_RILIS |
 | **Percobaan isi yang disembunyikan Android 15** (`.github/uji-notif`) | 3 versi Android | ✅ Di Android 15 dengan asisten notifikasi menyala, laporan format operator, greasing, dan Base Control tertutup; ketikan pendek tetap terbaca. Di Android 14 dan emulator Android 16 tidak ada yang tertutup. Belum dipastikan di HP Samsung sungguhan; *Tes baca* di aplikasi menunjukkannya. |
 | Uji mandiri di aplikasi (notifikasi simulasi lewat `NotificationListenerService` sungguhan) | 7 skenario + uji layar mati | HASIL_MANDIRI |

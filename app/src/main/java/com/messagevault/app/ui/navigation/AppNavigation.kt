@@ -140,21 +140,19 @@ class Navigator(private val nav: NavHostController, private val container: AppCo
 
     fun open(route: String) = nav.navigate(route) { launchSingleTop = true }
 
-    // Beranda selalu menjadi dasar tumpukan setelah layar selamat datang, juga pada sesi pertama saat titik awal
-    // grafiknya masih layar selamat datang (yang sudah ditutup).
-    fun openTopLevel(route: String) = nav.navigate(route) {
-        popUpTo(Routes.HOME) { saveState = true }
-        launchSingleTop = true
-        // Menu lain kembali ke halaman terakhirnya; Beranda selalu Beranda, bukan halaman yang tadi dibuka di atasnya.
-        restoreState = route != Routes.HOME
-    }
-
     /**
-     * Dari notifikasi: selalu ke halaman utamanya; sub-halaman yang masih tersimpan di menu itu ditutup. Tetap lewat
-     * [openTopLevel], karena popUpTo tanpa saveState membuat ketukan pada Beranda memulihkan halaman ini lagi.
+     * Membuka satu menu bawah, selalu di halaman utamanya. Saringan dan posisi gulirnya tetap seperti terakhir ditinggalkan, tetapi
+     * sub-halaman yang tertinggal di sana (mis. karena mengetuk notifikasi) ditutup.
      */
-    fun openRoot(route: String) {
-        openTopLevel(route)
+    fun openTopLevel(route: String) {
+        nav.navigate(route) {
+            // Beranda selalu menjadi dasar tumpukan setelah layar selamat datang, juga pada sesi pertama saat titik awal
+            // grafiknya masih layar selamat datang (yang sudah ditutup).
+            popUpTo(Routes.HOME) { saveState = true }
+            launchSingleTop = true
+            // Yang tersimpan atas nama Beranda adalah halaman menu lain, jadi untuk Beranda tidak dipulihkan.
+            restoreState = route != Routes.HOME
+        }
         nav.popBackStack(route, inclusive = false)
     }
 
@@ -171,7 +169,7 @@ class Navigator(private val nav: NavHostController, private val container: AppCo
     fun reports(tab: String, leave: Boolean = false) {
         container.pendingReportTab.value = tab
         if (leave) nav.popBackStack()
-        openRoot(Routes.REPORTS)
+        openTopLevel(Routes.REPORTS)
     }
 
     /** Membuka tujuan apa pun: menu bawah lewat [openTopLevel], halaman lain lewat [open]. */
@@ -207,7 +205,7 @@ fun AppNavHost(container: AppContainer, startWithWelcome: Boolean) {
         // Selama layar selamat datang belum dilewati, permintaannya ditahan dulu.
         if (currentRoute == null || currentRoute == Routes.WELCOME) return@LaunchedEffect
         container.pendingRoute.value = null
-        if (route == Routes.REPORTS) navigator.openRoot(Routes.REPORTS)
+        if (route == Routes.REPORTS) navigator.openTopLevel(Routes.REPORTS)
     }
 
     Scaffold(

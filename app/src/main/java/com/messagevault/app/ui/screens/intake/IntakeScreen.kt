@@ -265,13 +265,16 @@ private fun Ready(vm: IntakeViewModel, ready: IntakeViewModel.Step.Ready, naviga
         SectionHeader("Dari grup mana?")
         PanelCard {
             Column(Modifier.padding(horizontal = 6.dp, vertical = 5.dp)) {
-                // Grup yang cocok dan yang sudah dibaca lebih dulu; sisanya jarang diperlukan.
-                val choices = (listOfNotNull(draft.group) + draft.groups.sortedByDescending { it.selected }).distinctBy { it.conversationId }.take(8)
-                for (g in choices) {
-                    GroupChoice(g.title, if (g.selected) "sudah dibaca otomatis" else null, group?.conversationId == g.conversationId) { vm.group.value = g }
-                    HorizontalDivider(color = panel.line, modifier = Modifier.padding(horizontal = 10.dp))
+                // Yang disarankan paling atas: grup yang dikenali, atau grup baru bila nama di berkasnya belum ada. Lalu yang sudah dibaca.
+                val known = (listOfNotNull(draft.group) + draft.groups.sortedByDescending { it.selected }).distinctBy { it.conversationId }.take(8)
+                val choices: List<BdGroupChoice?> = if (draft.group == null && draft.title != null) listOf(null) + known else known + null
+                choices.forEachIndexed { i, g ->
+                    if (i > 0) HorizontalDivider(color = panel.line, modifier = Modifier.padding(horizontal = 10.dp))
+                    GroupChoice(
+                        g?.title ?: draft.title?.let { "Grup baru: $it" } ?: "Grup lain", if (g?.selected == true) "sudah dibaca otomatis" else null,
+                        group?.conversationId == g?.conversationId
+                    ) { vm.group.value = g }
                 }
-                GroupChoice(draft.title?.let { "Grup baru: $it" } ?: "Grup lain", null, group == null) { vm.group.value = null }
             }
         }
         if (group == null && draft.title == null) {

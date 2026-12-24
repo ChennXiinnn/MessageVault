@@ -1,6 +1,7 @@
 package com.messagevault.app
 
 import android.content.Context
+import android.net.Uri
 import androidx.room.Room
 import androidx.room.testing.MigrationTestHelper
 import androidx.test.core.app.ApplicationProvider
@@ -23,9 +24,15 @@ import com.messagevault.app.data.db.DbMigrations
 import com.messagevault.app.data.repo.ArchiveRepository
 import com.messagevault.app.data.repo.BdItem
 import com.messagevault.app.data.repo.BdRepository
+import com.messagevault.app.data.repo.ChatImportManager
 import com.messagevault.app.data.repo.ImportSources
+import com.messagevault.app.data.repo.ReportIntake
 import com.messagevault.app.data.settings.SettingsRepository
 import com.messagevault.app.security.CryptoManager
+import java.io.File
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -120,6 +127,42 @@ class BdInstrumentedTest {
     }
 
     private suspend fun box(): List<BdItem> = bd.loadBox()
+
+    // ------------------------------------------------------------------ ambil dari chat
+
+    /** Mekanik yang sama menulis di beberapa grup: chat yang dibagikan tidak boleh masuk ke grup lain hanya karena pengirimnya dikenal. */
+    @Test
+    fun chatYangDibagikanMasukKeGrupnyaSendiri() = runBlocking<Unit> {
+        val now = System.currentTimeMillis()
+        val lain = kirim(produksi, "Rudi Uji", "DT 901 BD rem blong", now - 60_000).conversationId
+        kirim(maintenance, "Seno Uji", "selamat pagi", now - 50_000)
+        bd.setGroupSelected(lain, true, now)
+        val intake = ReportIntake(db, archive, ChatImportManager(context, archive, crypto), bd, crypto)
+        val stamp = SimpleDateFormat("dd/MM/yy HH.mm", Locale.ROOT).format(Date(now - 120_000))
+        fun file(name: String) = File(context.cacheDir, name).apply { writeText("$stamp - Rudi Uji: DT 905 BD ban bocor\n$stamp - Rudi Uji: siap pak") }
+
+        // Nama berkas yang sudah diganti orang tidak menyebut grupnya, jadi pengirimnya yang memberi petunjuk.
+        val diganti = file("laporan.txt")
+        assertEquals(lain, intake.fromExport(Uri.fromFile(diganti)).group?.conversationId)
+
+        // Nama dari WhatsApp yang belum dikenal: grup baru, bukan grup lain yang pengirimnya sama.
+        val asing = file("Chat WhatsApp dengan Grup Baru Uji.txt")
+        val draft = intake.fromExport(Uri.fromFile(asing))
+        assertNull(draft.group)
+        assertEquals("Grup Baru Uji", draft.title)
+        val hasil = intake.accept(draft, draft.group, draft.title, 86_400_000L, now)
+        assertEquals("Grup Baru Uji" to 1, hasil.group to hasil.reports)
+        assertTrue(hasil.conversationId != lain)
+        // Dibagikan lagi: sekarang grupnya dikenal, dan tidak ada yang digandakan.
+        val lagi = intake.fromExport(Uri.fromFile(asing))
+        assertEquals(hasil.conversationId, lagi.group?.conversationId)
+        assertEquals(0, intake.accept(lagi, lagi.group, null, 86_400_000L, now).reports)
+
+        // Pengirimnya sekarang ada di dua grup: tidak ditebak, pengguna yang memilih.
+        assertNull(intake.fromExport(Uri.fromFile(diganti)).group)
+        asing.delete()
+        diganti.delete()
+    }
 
     // ------------------------------------------------------------------ migrasi
 
