@@ -362,6 +362,16 @@ def perbarui(apk):
     cek("Beranda memberi tahu bahwa izinnya belum menyala", cari("Siapkan pembaca, tiga langkah") or cari("Izin membaca notifikasi", False))
 
 
+def lewat_versi_antara(apk):
+    """Rilis di antara versi lama dan yang baru: dipasang dan dibuka sekali, seperti pengguna yang selalu memperbarui."""
+    catat("== Versi di antaranya ==")
+    adb("install", "-r", apk)
+    buka()
+    tunggu("unit belum RFU", 90)
+    time.sleep(6)
+    cek("Versi di antaranya terbuka dengan data lama", not crash(), str(versi_terpasang()))
+
+
 def ke_laporan():
     """Halaman Laporan lewat rute yang sama dengan notifikasi pengingat; harus tiba di daftarnya, bukan di sub-halaman."""
     buka("bd")
@@ -651,6 +661,45 @@ def periksa_uji_mandiri():
         catat("\n".join(rinci))
 
 
+def pilih_berkas(nama):
+    """Memilih satu berkas di pemilih berkas Android: dari daftar terbarunya, atau dari folder Download."""
+    try:
+        tunggu(nama, 12)
+    except Gagal:
+        ketuk("Show roots")
+        ketuk("Downloads", bawah=True)
+        tunggu(nama, 20)
+    ketuk(nama)
+
+
+def periksa_pengetahuan():
+    """Berkas pengetahuan (data fiktif) dimasukkan lewat pemilih berkas, lalu dipakai di lembar laporan."""
+    catat("== Pengetahuan Base Control ==")
+    berkas = "pengetahuan-uji.json"
+    adb("push", os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../app/src/test/resources", berkas), f"/sdcard/Download/{berkas}")
+    sh("content call --uri content://media --method scan_volume --arg external_primary", ok=False)
+    ke_laporan()
+    menu("Asisten")
+    ketuk("Menu asisten")
+    ketuk("Pengetahuan Base Control")
+    tunggu("Belum ada pengetahuan")
+    ketuk("Pilih berkas")
+    pilih_berkas(berkas)
+    tunggu("Asisten sekarang mengenal", 40, sama=False)
+    cek("Berkas pengetahuan terbaca", cari("kasus dari log sampai", False), ringkas(500))
+    foto("16-pengetahuan")
+    ke_laporan()
+    saring("BD")
+    ketuk("DT-901")
+    tunggu("Lembar laporan")
+    gulir_ke("Saran untuk Base Control")
+    usap(True)
+    cek("Lembar laporan menyarankan komponen dengan ejaan ketentuan", tunggu("Major Component", 40) and cari("BRAKE", False), ringkas(900))
+    foto("17-saran")
+    kembali()
+    sh(f"rm -f /sdcard/Download/{berkas}", ok=False)
+
+
 def bagikan_ekspor(pesan, menit_lalu):
     """Membagikan file "Ekspor chat" ke versi 2.0: langsung dibaca, tinggal satu tombol."""
     kini = int(sh("date +%s").strip())
@@ -702,6 +751,7 @@ def main():
     global KELUARAN, LEBAR, TINGGI, API
     p = argparse.ArgumentParser()
     p.add_argument("--lama", required=True)
+    p.add_argument("--antara")
     p.add_argument("--baru", required=True)
     p.add_argument("--pengirim", required=True)
     p.add_argument("--keluaran", default="hasil-rilis")
@@ -721,6 +771,8 @@ def main():
     adb("install", "-r", a.pengirim)
     sh("pm grant com.whatsapp android.permission.POST_NOTIFICATIONS", ok=False)
     siapkan_versi_lama(a.lama)
+    if a.antara:
+        lewat_versi_antara(a.antara)
     perbarui(a.baru)
     bagian = {
         "saringan": periksa_saringan,
@@ -732,6 +784,7 @@ def main():
         "notifikasi sungguhan": periksa_notifikasi_sungguhan,
         "disembunyikan": periksa_disembunyikan,
         "uji mandiri": periksa_uji_mandiri,
+        "pengetahuan": periksa_pengetahuan,
         "pasang baru": lambda: periksa_pemasangan_baru(a.baru),
     }
     for nama, jalankan in bagian.items():

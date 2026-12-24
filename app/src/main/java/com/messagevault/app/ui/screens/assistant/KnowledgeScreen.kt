@@ -47,6 +47,7 @@ import com.messagevault.app.ui.screens.bd.MessageEvents
 import com.messagevault.app.ui.theme.LocalPanel
 import com.messagevault.app.ui.theme.PlateNumber
 import java.io.IOException
+import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -80,6 +81,10 @@ class KnowledgeViewModel(private val container: AppContainer) : ViewModel() {
                     e.message ?: "Berkasnya tidak bisa dibaca."
                 } catch (e: SecurityException) {
                     "Izin membaca berkasnya tidak tersedia. Pilih ulang berkasnya."
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    "Gagal memasukkan berkasnya: ${e.message ?: e.javaClass.simpleName}"
                 }
             )
             busy.value = false

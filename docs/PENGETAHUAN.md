@@ -30,7 +30,7 @@ Di **Tanya asisten**: "komponen untuk rem blong?", "komponen DT 901?", "siapa Di
 ## Cara sarannya dibuat
 
 1. **Yang sudah Anda tentukan** untuk laporan serupa selalu menang (dari berkasnya, dan dari pilihan Anda di aplikasi).
-2. **Kasus di log.** Model kecil (regresi softmax di atas kata, potongan huruf, dan aturan yang cocok) dilatih di HP dari kasus log dan pilihan Anda, 1–3 detik saat
+2. **Kasus di log.** Model kecil (regresi softmax di atas kata, potongan huruf, dan aturan yang cocok) dilatih di HP dari kasus log dan pilihan Anda, beberapa detik saat
    halamannya pertama dibuka. Tidak ada bobot yang dikirim dari mana pun.
 3. **Aturan di berkasnya**: AIR CONDITIONING hanya bila laporannya cuma AC; kebanyakan penambahan cairan menjadi TOP UP; kerusakan tidak disarankan sebagai PREVENTIVE
    MAINTENANCE; Sub Component dan Reason dibaca dari bagian laporan yang membuat komponennya dipilih.
@@ -47,7 +47,7 @@ Dilatih dengan kasus sampai 24 November, diuji pada 593 kasus Desember yang belu
 | Major Component, semua | 83% | 92% |
 | Code | 94% | – |
 
-Saran berkeyakinan **Tinggi** (76% dari semua kasus) tepat 93%. Sub Component dan Reason tidak bisa diukur, karena log tidak punya kolomnya. Kode log sendiri tidak selalu
+Saran berkeyakinan **Tinggi** (77% dari semua kasus) tepat 92%. Sub Component dan Reason tidak bisa diukur, karena log tidak punya kolomnya. Kode log sendiri tidak selalu
 seragam untuk problem yang sama, jadi angka 100% memang tidak mungkin.
 
 ## Bentuk berkas

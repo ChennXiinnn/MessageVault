@@ -68,9 +68,11 @@ class BdComponents private constructor(
         val hits = hitsOf(k, p, a)
         val items = itemsOf(main)
         val near = nearest(main, 40)
-        // Belum pernah ada yang mirip di log: aturan yang sudah ditentukan yang dipakai.
+        val usual = near.groupingBy { it.first.major }.eachCount().maxByOrNull { it.value }
+        // Aturan yang sudah ditentukan ikut memutuskan bila log belum punya yang mirip, atau kebanyakan kasus miripnya memang memakainya.
         val bestRule = hits.filter { it.rule.major != PM }.maxWithOrNull(compareBy({ it.at < 1000 }, { if (it.rule.major == AC) 0 else it.rule.weight }, { -it.at }))?.rule
-        val share = if (bestRule != null && near.isEmpty()) RULE_ONLY else 0f
+        val agreed = usual == null || usual.key == bestRule?.major && usual.value * 2 > near.size
+        val share = if (bestRule != null && agreed) RULE_SHARE else 0f
         var ranked = rank(score(p, a, unitType.orEmpty()).let { s -> FloatArray(s.size) { s[it] * (1 - share) + if (labels[it] == bestRule?.major) share else 0f } })
         // Kerusakan bukan pekerjaan terjadwal, walaupun tindakannya sama dengan yang biasa dikerjakan saat service.
         if (job == BdJob.BREAKDOWN && !PLANNED.containsMatchIn(text)) ranked = without(ranked, PM)
@@ -108,13 +110,10 @@ class BdComponents private constructor(
         val alt = if (rule == null) hits.firstNotNullOfOrNull { h -> h.rule.alternatives.firstOrNull { it.major == top } } else null
         if (own[BkPart.MAJOR] == null && planned == null) (rule?.why ?: alt?.why)?.takeIf { it.isNotEmpty() }?.let { why += it }
         val same = near.filter { it.first.major == top }
-        if (planned == null && own[BkPart.MAJOR] == null) {
-            val usual = near.groupingBy { it.first.major }.eachCount().maxByOrNull { it.value }
-            when {
-                usual == null -> why += "Belum ada kasus mirip di log."
-                usual.key == top || same.size * 2 >= usual.value && same.isNotEmpty() -> why += "${same.size} dari ${near.size} kasus mirip di log memakai $top."
-                usual.value >= 2 -> why += "Kasus mirip di log lebih sering memakai ${usual.key} (${usual.value} dari ${near.size})."
-            }
+        if (planned == null && own[BkPart.MAJOR] == null) when {
+            usual == null -> why += "Belum ada kasus mirip di log."
+            usual.key == top || same.size * 2 >= usual.value && same.isNotEmpty() -> why += "${same.size} dari ${near.size} kasus mirip di log memakai $top."
+            usual.value >= 2 -> why += "Kasus mirip di log lebih sering memakai ${usual.key} (${usual.value} dari ${near.size})."
         }
         val confidence = when {
             planned != null || own[BkPart.MAJOR] != null -> BkConfidence.TINGGI
@@ -208,7 +207,7 @@ class BdComponents private constructor(
         for (x in words) out[x] = (out[x] ?: 0f) + 1f
         var norm = 0f
         for (e in out.entries) {
-            e.setValue(e.value * (index["w:" + e.key]?.let { idf[it] } ?: 6f))
+            e.setValue(e.value * (index["w:" + e.key]?.let { idf[it] } ?: UNSEEN))
             norm += e.value * e.value
         }
         val n = sqrt(norm)
@@ -243,7 +242,10 @@ class BdComponents private constructor(
         private const val AC = "AIR CONDITIONING"
         private const val TOP = "TOP UP"
         private const val LESSON_WEIGHT = 3f
-        private const val RULE_ONLY = 0.5f
+        private const val RULE_SHARE = 0.5f
+
+        /** Bobot kata yang tidak pernah ada di log ("blong"): ringan, supaya kata lainnya tetap menemukan kasus yang mirip. */
+        private const val UNSEEN = 2f
 
         private val SCHEDULED = mapOf(
             BdJob.GREASING to ("GREASING" to "B13"), BdJob.INSPEKSI to ("INSPECTION" to "B11"), BdJob.SERVICE to ("SERVICE" to "B9"),

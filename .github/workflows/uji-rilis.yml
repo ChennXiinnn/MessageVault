@@ -41,12 +41,20 @@ jobs:
           gh run download "$RUN" --repo "$GITHUB_REPOSITORY" --name MessageVault-apk --dir baru
           BARU="$(ls baru/*.apk | head -1)"
           VERSI="$(basename "$BARU" .apk | sed 's/^MessageVault-//')"
-          LAMA="$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=30" \
+          # Versi berisi data contoh selalu 1.3.0, karena skripnya hanya mengenal tampilan itu. Rilis terbaru sebelum yang diuji dipasang
+          # di antaranya, jadi jalur 1.3.0 -> rilis sebelumnya -> versi baru ikut terbukti.
+          LAMA="v1.3.0"
+          ANTARA="$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=30" \
             --jq "[.[] | select((.draft or .prerelease) | not) | .tag_name | select(. != \"v$VERSI\")][0]")"
           gh release download "$LAMA" --repo "$GITHUB_REPOSITORY" --pattern '*.apk' --dir lama
-          echo "Baru: $BARU (run $RUN), lama: $LAMA"
           mv "$BARU" baru.apk && mv "$(ls lama/*.apk | head -1)" lama.apk
-          sha256sum baru.apk lama.apk
+          if [ "$ANTARA" != "$LAMA" ]; then
+            gh release download "$ANTARA" --repo "$GITHUB_REPOSITORY" --pattern '*.apk' --dir antara
+            mv "$(ls antara/*.apk | head -1)" antara.apk
+            echo "ANTARA=--antara antara.apk" >> "$GITHUB_ENV"
+          fi
+          echo "Baru: $VERSI (run $RUN), lama: $LAMA, di antaranya: $ANTARA"
+          sha256sum ./*.apk
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: 17 }
       - name: Bangun aplikasi pengirim notifikasi (hanya untuk emulator)
@@ -61,7 +69,7 @@ jobs:
           ram-size: 4096M
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
-          script: python3 .github/scripts/uji_rilis.py --lama lama.apk --baru baru.apk --pengirim "$RUNNER_TEMP/apk-uji/pengirim.apk" --keluaran "$RUNNER_TEMP/rilis" > "$RUNNER_TEMP/uji-rilis.log" 2>&1 || (tail -n 60 "$RUNNER_TEMP/uji-rilis.log"; exit 1)
+          script: python3 .github/scripts/uji_rilis.py --lama lama.apk ${ANTARA:-} --baru baru.apk --pengirim "$RUNNER_TEMP/apk-uji/pengirim.apk" --keluaran "$RUNNER_TEMP/rilis" > "$RUNNER_TEMP/uji-rilis.log" 2>&1 || (tail -n 60 "$RUNNER_TEMP/uji-rilis.log"; exit 1)
       - name: Simpan hasil ke draft release ci-log
         if: always()
         run: |

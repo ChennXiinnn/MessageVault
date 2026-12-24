@@ -109,7 +109,7 @@ private fun PanelColors.toneOf(c: BkConfidence): StatusTone = when (c) {
 fun BkAdvice.asText(problem: String?, action: String?, manPower: String): String = listOfNotNull(
     problem?.let { "PROBLEM: $it" }, "MAJOR COMPONENT: $major", "SUB COMPONENT: $sub", "REASON: $reason", action?.let { "ACTION: $it" },
     code?.let { "CODE: ${it.code} (${it.label})" }, manPower.takeIf { it.isNotEmpty() }?.let { "MAN POWER: $it" },
-    "KEYAKINAN: ${confidence.label.uppercase()}${if (ready) "" else " (perlu konfirmasi)"}"
+    "KEYAKINAN: ${confidence.label.uppercase()}", "STATUS: ${if (ready) "SIAP INPUT" else "PERLU KONFIRMASI"}"
 ).joinToString("\n")
 
 /** "Saran untuk Base Control": komponen, reason, dan code dengan ejaan ketentuan. Tiap baris bisa diganti; pilihan itu dipelajari. */
@@ -128,7 +128,7 @@ fun AdviceCard(known: SheetKnowledge, onChoose: (BkPart) -> Unit, onCopy: () -> 
                 return@Column
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(if (advice.ready) "Siap diinput" else "Perlu konfirmasi", style = MaterialTheme.typography.titleMedium, color = panel.ink, modifier = Modifier.weight(1f))
+                Text(if (advice.ready) "Siap input" else "Perlu konfirmasi", style = MaterialTheme.typography.titleMedium, color = panel.ink, modifier = Modifier.weight(1f))
                 StatusChip(panel.toneOf(advice.confidence), "Yakin ${advice.confidence.label.lowercase()}")
             }
             Spacer(Modifier.height(6.dp))
