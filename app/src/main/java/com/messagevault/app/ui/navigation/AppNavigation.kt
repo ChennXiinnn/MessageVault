@@ -64,6 +64,7 @@ import com.messagevault.app.ui.screens.onboarding.PermissionScreen
 import com.messagevault.app.ui.screens.onboarding.WelcomeScreen
 import com.messagevault.app.ui.screens.permissions.PermissionsHubScreen
 import com.messagevault.app.ui.screens.reader.HiddenContentScreen
+import com.messagevault.app.ui.screens.reader.NotifyAllScreen
 import com.messagevault.app.ui.screens.reader.ReaderScreen
 import com.messagevault.app.ui.screens.reader.SetupScreen
 import com.messagevault.app.ui.screens.recovery.RecoveryScreen
@@ -107,6 +108,7 @@ object Routes {
     const val MORE = "lainnya"
     const val READER = "pembaca"
     const val READER_HIDDEN = "pembaca_tersembunyi"
+    const val READER_ALL = "pembaca_semua"
     const val SETUP = "siapkan"
     const val INTAKE = "ambil"
     const val ARCHIVE_SUMMARY = "ringkasan_arsip"
@@ -279,6 +281,7 @@ fun AppNavHost(container: AppContainer, startWithWelcome: Boolean) {
             composable(Routes.MORE) { MoreScreen(navigator) }
             composable(Routes.READER) { ReaderScreen(navigator) }
             composable(Routes.READER_HIDDEN) { HiddenContentScreen(navigator) }
+            composable(Routes.READER_ALL) { NotifyAllScreen(navigator) }
             composable(Routes.SETUP) { SetupScreen(navigator) }
             composable(Routes.INTAKE) { IntakeScreen(navigator) }
             composable(Routes.ARCHIVE_SUMMARY) { ArchiveSummaryScreen(navigator) }

@@ -263,7 +263,8 @@ object Guides {
         summary = "Laporan hanya bisa dibaca dari notifikasinya",
         intro = "Aplikasi ini membaca notifikasi yang masuk ke HP. Bila WhatsApp tidak mengirim notifikasi untuk sebuah grup, pesannya tidak sampai ke sini.",
         steps = listOf(
-            "Buka grupnya di WhatsApp, ketuk nama grup di atas, lalu Notifikasi. Pastikan grupnya tidak dibisukan.",
+            "Buka grupnya di WhatsApp, ketuk nama grup di atas, lalu Notifikasi. Pilih Semua, bukan Sorotan. Sorotan hanya memberi notifikasi untuk sebutan, balasan, dan pesan dari kontak.",
+            "Di halaman yang sama, pastikan grupnya tidak dibisukan.",
             "Bila tidak ingin berbunyi: pilih nada Hening atau Tidak ada, bukan Bisukan. Notifikasinya tetap masuk tanpa suara.",
             "Pastikan grupnya tidak ada di daftar Diarsipkan. Chat yang diarsipkan umumnya tidak mengirim notifikasi.",
             "Buka Notifikasi WhatsApp lewat tombol di bawah, lalu pastikan izinnya menyala dan kategori pesan grup tidak dimatikan.",
@@ -274,7 +275,7 @@ object Guides {
         actions = listOf(
             GuideAction("Buka notifikasi WhatsApp", GuideActionKind.OPEN_WHATSAPP_NOTIFICATIONS),
             GuideAction("Buka WhatsApp", GuideActionKind.OPEN_WHATSAPP),
-            GuideAction("Ambil laporan dari chat", GuideActionKind.OPEN_INTAKE)
+            GuideAction("Ambil pesan lama dari chat", GuideActionKind.OPEN_INTAKE)
         )
     )
 

@@ -88,6 +88,9 @@ object MonitoredApps {
     const val IMPORT = "import"
     const val MANUAL = "manual"
 
+    /** Percakapan dari notifikasi WhatsApp sungguhan, bukan dari berkas ekspor, tulisan tangan, atau simulasi. */
+    fun isLive(pkg: String): Boolean = pkg == WHATSAPP || pkg == WHATSAPP_BUSINESS
+
     fun label(pkg: String?): String = when (pkg) {
         WHATSAPP -> "WhatsApp"
         WHATSAPP_BUSINESS -> "WhatsApp Business"

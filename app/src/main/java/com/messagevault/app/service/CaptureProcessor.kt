@@ -81,7 +81,7 @@ class CaptureProcessor(
                 // tidak pernah dibaca di sini.
                 if (outcome.insertedIds.isNotEmpty()) {
                     try {
-                        bd.onMessagesCaptured(outcome.conversationId, outcome.insertedIds, now)
+                        bd.onMessagesCaptured(outcome.conversationId, outcome.insertedIds, now, announce = !isSimulation)
                     } catch (e: Exception) {
                         // Penyaring tidak boleh mengganggu pengarsipan; pesan tetap tersimpan dan bisa disaring ulang.
                         diagnostics.recordError(now, "Penyaring BD gagal: ${e.javaClass.simpleName}")

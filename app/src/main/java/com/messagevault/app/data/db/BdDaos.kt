@@ -18,6 +18,19 @@ data class BdGroupChoiceRow(
     @ColumnInfo(name = "selected") val selected: Boolean
 )
 
+/** Judul satu percakapan grup, untuk mencocokkan grup yang sama. */
+data class GroupTitleRow(
+    @ColumnInfo(name = "id") val id: Long,
+    @ColumnInfo(name = "title_encrypted") val titleEncrypted: ByteArray,
+    @ColumnInfo(name = "source_package") val sourcePackage: String
+)
+
+/** [live] = grup terpilih yang notifikasinya sudah pernah masuk; [waiting] = dipilih lewat nama atau Ekspor chat. */
+data class GroupCountsRow(
+    @ColumnInfo(name = "live") val live: Int,
+    @ColumnInfo(name = "waiting") val waiting: Int
+)
+
 /** Satu laporan beserta status pesan aslinya (ditarik/tidak) dan judul grupnya. */
 data class BdItemRow(
     @Embedded val item: BdItemEntity,
@@ -56,6 +69,31 @@ interface BdDao {
 
     @Query("SELECT COUNT(*) FROM bd_groups WHERE excluded = 0")
     fun observeGroupCount(): Flow<Int>
+
+    @Query(
+        """SELECT COALESCE(SUM(c.source_package NOT IN ('import', 'manual')), 0) AS live, COALESCE(SUM(c.source_package IN ('import', 'manual')), 0) AS waiting
+        FROM bd_groups g JOIN conversations c ON c.id = g.conversation_id WHERE g.excluded = 0"""
+    )
+    fun observeGroupCounts(): Flow<GroupCountsRow>
+
+    @Query(
+        """SELECT c.id, c.title_encrypted, c.source_package FROM conversations c JOIN bd_groups g ON g.conversation_id = c.id
+        WHERE g.excluded = 0 AND c.is_group = 1"""
+    )
+    suspend fun chosenTitles(): List<GroupTitleRow>
+
+    @Query("SELECT id, title_encrypted, source_package FROM conversations WHERE is_group = 1")
+    suspend fun groupTitles(): List<GroupTitleRow>
+
+    /** Grup dari notifikasi yang belum pernah dipilih maupun dilepas pengguna. */
+    @Query(
+        """SELECT c.id, c.title_encrypted, c.source_package FROM conversations c WHERE c.is_group = 1 AND c.source_package IN ('com.whatsapp', 'com.whatsapp.w4b')
+        AND NOT EXISTS(SELECT 1 FROM bd_groups g WHERE g.conversation_id = c.id)"""
+    )
+    suspend fun undecidedLiveGroups(): List<GroupTitleRow>
+
+    @Query("SELECT COUNT(*) FROM archived_messages WHERE conversation_id = :conversationId")
+    suspend fun messageCount(conversationId: Long): Int
 
     /** Semua percakapan grup yang belum disaring (untuk "Semua grup"). */
     @Query(

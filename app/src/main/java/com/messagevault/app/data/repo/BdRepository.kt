@@ -2,6 +2,7 @@ package com.messagevault.app.data.repo
 
 import androidx.room.withTransaction
 import com.messagevault.app.core.DeletedStatus
+import com.messagevault.app.core.Fingerprints
 import com.messagevault.app.core.MessageType
 import com.messagevault.app.core.MonitoredApps
 import com.messagevault.app.core.SourceType
@@ -41,6 +42,8 @@ import com.messagevault.app.data.db.BdItemRow
 import com.messagevault.app.data.db.BdLessonEntity
 import com.messagevault.app.data.db.BdMergedRow
 import com.messagevault.app.data.db.BdRuleEntity
+import com.messagevault.app.data.db.ConversationEntity
+import com.messagevault.app.data.db.GroupTitleRow
 import com.messagevault.app.data.settings.AppSettings
 import com.messagevault.app.data.settings.SettingsRepository
 import com.messagevault.app.security.CryptoManager
@@ -232,9 +235,20 @@ data class BdUndo(
 )
 
 /** Satu grup di halaman Pembaca: dibaca atau tidak, dan berapa pesannya dalam 24 jam terakhir. */
-data class ReaderGroup(val conversationId: Long, val title: String, val selected: Boolean, val read: Int, val hidden: Int, val lastAt: Long) {
-    val choice: BdGroupChoice get() = BdGroupChoice(conversationId, title, "", lastAt, selected)
-}
+data class ReaderGroup(
+    val conversationId: Long,
+    val title: String,
+    val selected: Boolean,
+    val read: Int,
+    val hidden: Int,
+    /** Berapa orang yang pesannya masuk. Bila hanya satu dua orang di grup yang ramai, grupnya mungkin masih Sorotan. */
+    val senders: Int,
+    val lastAt: Long,
+    /** Dipilih lewat namanya atau Ekspor chat, dan notifikasinya belum pernah masuk. */
+    val waiting: Boolean = false,
+    /** Percakapan lain dengan nama yang sama (dari Ekspor chat), ikut dilepas bersama grup ini. */
+    val twins: List<Long> = emptyList()
+)
 
 data class BdBox(
     val groups: List<BdShiftGroup> = emptyList(),
@@ -281,6 +295,9 @@ class BdRepository(
     /** Unit bernomor itu di daftar unit yang dimasukkan pengguna; kosong bila daftarnya belum ada. */
     var unitsNumbered: (Int) -> List<String> = { emptyList() }
 
+    /** Dipanggil begitu pesan grup yang baru masuk dinilai laporan (bukan dari impor atau pengisian awal), untuk kabar "laporan baru". */
+    var onNewReports: suspend (List<Long>) -> Unit = {}
+
     private val dao = db.bdDao()
     private val assistant = db.assistantDao()
     private val sheetCache = ConcurrentHashMap<Long, Triple<Long, Long, List<BdSheet>>>()
@@ -312,7 +329,16 @@ class BdRepository(
     /** Semua grup yang dikenali beserta jumlah pesannya dalam 24 jam terakhir, untuk halaman Pembaca. */
     fun observeReaderGroups(now: Long = System.currentTimeMillis()): Flow<List<ReaderGroup>> = assistant.observeReaderGroups(now - DAY_MS, MonitoredApps.SIMULATION).map { rows ->
         crypto.ensureReady()
-        rows.map { ReaderGroup(it.id, crypto.decryptOrNull(it.titleEncrypted, Field.CONVERSATION_TITLE) ?: ArchiveRepository.UNREADABLE, it.selected, it.read, it.hidden, it.lastAt ?: 0) }
+        val all = rows.map { it to (titleOf(it.titleEncrypted) ?: ArchiveRepository.UNREADABLE) }
+        val (live, offline) = all.partition { (row, _) -> MonitoredApps.isLive(row.sourcePackage) }
+        // Grup yang sama bisa tercatat dua kali: dari notifikasinya, dan dari Ekspor chat atau nama yang ditulis lebih dulu.
+        val used = HashSet<Long>()
+        val shown = live.map { (row, title) ->
+            val twins = TextTools.sameTitle(title, offline) { it.second }.map { it.first.id }
+            used += twins
+            ReaderGroup(row.id, title, row.selected, row.read, row.hidden, row.senders, row.lastAt ?: 0, twins = twins)
+        } + offline.filter { it.first.id !in used }.map { (row, title) -> ReaderGroup(row.id, title, row.selected, row.read, row.hidden, row.senders, row.lastAt ?: 0, waiting = true) }
+        shown.sortedWith(compareByDescending<ReaderGroup> { it.selected }.thenByDescending { it.lastAt })
     }.flowOn(Dispatchers.Default)
 
     suspend fun isGroupSelected(conversationId: Long): Boolean = withContext(Dispatchers.IO) { dao.isGroupSelected(conversationId) }
@@ -333,9 +359,11 @@ class BdRepository(
                     fillLocked(conversationId, now, prefs())
                 } else {
                     db.withTransaction {
-                        // Barisnya disimpan sebagai "dilepas", supaya "Semua grup" tidak memasukkannya lagi.
-                        dao.putGroup(BdGroupEntity(conversationId, now, excluded = true))
                         dao.deleteForConversation(conversationId)
+                        // Barisnya disimpan sebagai "dilepas", supaya "Semua grup" tidak memasukkannya lagi. Grup yang baru ditulis namanya
+                        // dan belum punya pesan cukup dihapus.
+                        if (!MonitoredApps.isLive(conversation.sourcePackage) && dao.messageCount(conversationId) == 0) conversations.deleteById(conversationId)
+                        else dao.putGroup(BdGroupEntity(conversationId, now, excluded = true))
                     }
                     0
                 }
@@ -358,15 +386,65 @@ class BdRepository(
         ids.size
     }
 
-    /** Grup baru saat "Semua grup" menyala; grup yang pernah dilepas pengguna tetap tidak disaring. */
-    private suspend fun selectedOrAuto(conversationId: Long, now: Long): Boolean {
+    private enum class Choice { NO, YES, JUST_NOW }
+
+    /**
+     * Grup baru ikut dibaca bila "Semua grup" menyala, atau bila namanya sama dengan grup yang sudah dipilih: grup yang dipilih lewat namanya
+     * atau lewat Ekspor chat baru punya percakapan notifikasi saat pesan pertamanya masuk. Grup yang pernah dilepas pengguna tetap tidak disaring.
+     */
+    private suspend fun selectedOrAuto(conversationId: Long, now: Long): Choice {
         val row = dao.group(conversationId)
-        if (row != null) return !row.excluded
-        if (!settings.current().bdAllGroups) return false
-        val conversation = conversations.getById(conversationId) ?: return false
-        if (!conversation.isGroup || conversation.sourcePackage == MonitoredApps.SIMULATION) return false
+        if (row != null) return if (row.excluded) Choice.NO else Choice.YES
+        val conversation = conversations.getById(conversationId) ?: return Choice.NO
+        if (!conversation.isGroup || conversation.sourcePackage == MonitoredApps.SIMULATION) return Choice.NO
+        if (!settings.current().bdAllGroups) {
+            val chosen = dao.chosenTitles()
+            if (chosen.isEmpty() || !isChosenName(conversation.titleEncrypted, chosen)) return Choice.NO
+        }
         dao.putGroup(BdGroupEntity(conversationId, now))
-        return true
+        return Choice.JUST_NOW
+    }
+
+    private fun titleOf(encrypted: ByteArray): String? = crypto.decryptOrNull(encrypted, Field.CONVERSATION_TITLE)
+
+    private fun isChosenName(title: ByteArray, chosen: List<GroupTitleRow>): Boolean {
+        crypto.ensureReady()
+        return TextTools.sameTitle(titleOf(title), chosen) { titleOf(it.titleEncrypted).orEmpty() }.isNotEmpty()
+    }
+
+    /**
+     * Memilih grup lewat namanya, sebelum ada notifikasinya. Grup itu langsung dibaca begitu pesan pertamanya masuk; bila sudah dikenal dari
+     * notifikasi, grup itulah yang dipilih.
+     */
+    suspend fun addGroupByName(name: String, now: Long = System.currentTimeMillis()): Boolean = withContext(Dispatchers.IO) {
+        val title = TextTools.cleanLabel(name)
+        require(title.isNotBlank()) { "Tulis dulu nama grupnya." }
+        crypto.ensureReady()
+        val known = dao.groupTitles().filter { it.sourcePackage != MonitoredApps.SIMULATION }
+        val same = TextTools.sameTitle(title, known) { titleOf(it.titleEncrypted).orEmpty() }
+        val live = same.filter { MonitoredApps.isLive(it.sourcePackage) }
+        for (g in live.ifEmpty { same.take(1) }) setGroupSelected(g.id, true, now)
+        if (same.isEmpty()) {
+            val source = Fingerprints.importConversation(title)
+            val id = conversations.insert(
+                ConversationEntity(
+                    conversationKey = crypto.fingerprint(source), keySourceEncrypted = crypto.encrypt(source, Field.CONVERSATION_KEY_SOURCE),
+                    titleEncrypted = crypto.encrypt(title, Field.CONVERSATION_TITLE), isGroup = true, sourcePackage = MonitoredApps.IMPORT,
+                    origin = SourceType.IMPORT.name, createdAt = now, lastMessageAt = 0
+                )
+            )
+            if (id > 0) dao.putGroup(BdGroupEntity(id, now))
+        }
+        live.isNotEmpty()
+    }
+
+    /** Menyambungkan grup yang sudah dipilih (lewat nama atau Ekspor chat) dengan percakapan notifikasinya, lalu menyaring 24 jam terakhirnya. */
+    suspend fun linkChosenGroups(now: Long = System.currentTimeMillis()): Int = withContext(Dispatchers.IO) {
+        val chosen = dao.chosenTitles()
+        if (chosen.isEmpty()) return@withContext 0
+        val found = dao.undecidedLiveGroups().filter { isChosenName(it.titleEncrypted, chosen) }
+        for (g in found) setGroupSelected(g.id, true, now)
+        found.size
     }
 
     // =====================================================================
@@ -374,21 +452,30 @@ class BdRepository(
     // =====================================================================
 
     /** Dipanggil setelah notifikasi diarsipkan. Grup yang tidak dipilih langsung dilewati tanpa membaca isinya. */
-    suspend fun onMessagesCaptured(conversationId: Long, messageIds: List<Long>, now: Long = System.currentTimeMillis()): Int =
+    suspend fun onMessagesCaptured(conversationId: Long, messageIds: List<Long>, now: Long = System.currentTimeMillis(), announce: Boolean = true): Int =
         withContext(Dispatchers.IO) {
-            if (messageIds.isEmpty() || !selectedOrAuto(conversationId, now)) return@withContext 0
+            if (messageIds.isEmpty()) return@withContext 0
+            val choice = selectedOrAuto(conversationId, now)
+            if (choice == Choice.NO) return@withContext 0
             crypto.ensureReady()
-            mutex.withLock {
+            val reports = ArrayList<Long>()
+            val made = mutex.withLock {
                 val prefs = prefs()
                 val title = groupTitle(conversationId)
                 var made = 0
                 for (m in dao.messages(messageIds)) {
                     if (m.conversationId != conversationId) continue
                     val src = sourceOf(m) ?: continue
-                    if (processLocked(src, title, prefs, now, fromImport = false) != null) made++
+                    val item = processLocked(src, title, prefs, now, fromImport = false) ?: continue
+                    made++
+                    if (item.verdict == BdVerdict.LAPORAN.name && item.mergedInto == null) reports += item.id
                 }
+                // Baru dikenali sebagai grup pilihan: pesan yang lebih dulu masuk hari ini ikut disaring.
+                if (choice == Choice.JUST_NOW) made += fillLocked(conversationId, now, prefs)
                 made
             }
+            if (announce && reports.isNotEmpty()) onNewReports(reports)
+            made
         }
 
     /** Menyaring ulang pesan notifikasi grup terpilih sejak [from] yang belum pernah disaring. */

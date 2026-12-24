@@ -29,6 +29,7 @@ import com.messagevault.app.service.NotificationSnapshotFactory
 import com.messagevault.app.service.ReaderMonitor
 import com.messagevault.app.service.ReadingProbe
 import com.messagevault.app.service.ReplyRegistry
+import com.messagevault.app.service.ReportAlerts
 import com.messagevault.app.service.SelfTestRunner
 import com.messagevault.app.service.StatusReaderState
 import com.messagevault.app.service.WorkScheduler
@@ -49,6 +50,7 @@ class MessageVaultApp : Application() {
         super.onCreate()
         container = AppContainer(this)
         container.appLock.attachToProcessLifecycle()
+        ReportAlerts.clearWhenOpened(this)
         WorkScheduler.schedulePeriodic(this)
         WorkScheduler.scheduleLearning(this)
         // Layanan pembaca kadang tidak diikat ulang sesudah pembaruan atau penghematan baterai; diperiksa tiap proses dimulai.
@@ -67,6 +69,8 @@ class MessageVaultApp : Application() {
                 container.knowledge.prepare(advice = false)
                 // AI Penyaring BD yang baru menilai ulang laporan terakhir yang belum diputuskan (sekali per pembaruan).
                 container.bd.upgradeEngine()
+                // Grup yang dipilih lewat nama atau Ekspor chat disambungkan dengan notifikasinya, bila sudah pernah masuk.
+                container.bd.linkChosenGroups()
                 // Sekali sesudah pembaruan ke 2.0: pesan lama yang ternyata disembunyikan Android ditandai ulang.
                 if (!container.settings.current().hiddenRepairDone) {
                     container.assistant.markOldHidden(NotificationSnapshotFactory.systemHiddenText, System.currentTimeMillis() - 14 * 24 * 3_600_000L)
@@ -120,11 +124,15 @@ class AppContainer(val app: MessageVaultApp) {
     val bd: BdRepository by lazy {
         BdRepository(database, crypto, settings, skills).apply {
             unitsNumbered = { number -> (knowledge.state.value as? KnowledgeStore.State.Ready)?.knowledge?.unitsNumbered(number).orEmpty() }
+            onNewReports = { ids -> alerts.onNewReports(ids) }
         }
     }
+
+    /** Kabar "laporan baru" beserta tombol Salin-nya. */
+    val alerts: ReportAlerts by lazy { ReportAlerts(app, settings, bd, diagnostics) }
     val knowledge: KnowledgeStore by lazy { KnowledgeStore(app, database, crypto, appScope) }
     val assistant: AssistantRepository by lazy { AssistantRepository(database, crypto, settings, bd, skills, knowledge) }
-    val reader: ReaderMonitor by lazy { ReaderMonitor(app, database, settings, diagnostics, appScope) }
+    val reader: ReaderMonitor by lazy { ReaderMonitor(app, database, crypto, settings, diagnostics, appScope) }
     val readingProbe: ReadingProbe by lazy { ReadingProbe(app) }
     val intake: ReportIntake by lazy { ReportIntake(database, archive, importer, bd, crypto) }
     val capture: CaptureProcessor by lazy { CaptureProcessor(settings, archive, diagnostics, avatars, activityLog, bd) }

@@ -7,7 +7,10 @@ package com.messagevault.app.core.reader
  * Semua kesimpulan berasal dari hal yang tercatat di HP. Yang hanya dugaan ditulis sebagai dugaan ("biasanya karena …").
  */
 enum class ReaderIssue {
-    WHATSAPP_MISSING, PERMISSION, PAUSED, DISCONNECTED, NO_GROUP, HIDDEN, NO_NOTIFICATION, GROUP_SILENT, BATTERY
+    WHATSAPP_MISSING, PERMISSION, PAUSED, DISCONNECTED, NO_GROUP, HIDDEN, NOTIFY_ALL, NO_NOTIFICATION, GROUP_SILENT, BATTERY, ALERTS;
+
+    /** Pembacanya tetap ditulis sedang bekerja; ini hanya saran di bawahnya. */
+    val advice: Boolean get() = this == BATTERY || this == ALERTS
 }
 
 /** Tindakan satu ketukan untuk [ReaderIssue]. */
@@ -17,8 +20,10 @@ enum class ReaderFix(val label: String) {
     RECONNECT("Sambungkan lagi"),
     CHOOSE_GROUPS("Pilih grup"),
     UNHIDE("Cara membukanya"),
+    NOTIFY_ALL("Caranya"),
     CHECK("Periksa"),
-    BATTERY("Izinkan jalan terus")
+    BATTERY("Izinkan jalan terus"),
+    ALERTS("Izinkan")
 }
 
 data class ReaderFacts(
@@ -29,7 +34,10 @@ data class ReaderFacts(
     /** null = aplikasi baru saja dibuka, sambungannya belum bisa dipastikan. */
     val connected: Boolean? = null,
     val batteryUnrestricted: Boolean = true,
+    /** Grup terpilih yang notifikasinya sudah pernah masuk. */
     val groupsSelected: Int = 0,
+    /** Grup yang dipilih lewat namanya atau Ekspor chat dan belum pernah mengirim notifikasi. */
+    val groupsWaiting: Int = 0,
     val groupsKnown: Int = 0,
     val allGroups: Boolean = false,
     /** Notifikasi WhatsApp terakhir dari chat mana pun (0 = belum pernah). */
@@ -42,9 +50,19 @@ data class ReaderFacts(
     /** Pesan yang isinya disembunyikan Android. */
     val lastHiddenAt: Long = 0,
     val hidden24h: Int = 0,
+    /** Pesan grup terpilih yang terbaca sesudah pesan terakhir yang disembunyikan (dalam 24 jam). */
+    val readSinceHidden: Int = 0,
     /** Hasil "Tes baca" terakhir: ada contoh laporan yang disembunyikan Android. */
-    val testHidden: Boolean = false
-)
+    val testHidden: Boolean = false,
+    /** Kapan "Tes baca" terakhir lolos semuanya (0 = belum pernah, atau yang terakhir tidak lolos). */
+    val testPassedAt: Long = 0,
+    /** Pengguna sudah menyetel grupnya ke "Semua" di WhatsApp. */
+    val groupsSetToAll: Boolean = true,
+    /** Kabar laporan baru menyala tetapi izin menampilkan notifikasi belum diberikan. */
+    val alertsBlocked: Boolean = false
+) {
+    val anyGroup: Boolean get() = groupsSelected > 0 || groupsWaiting > 0 || allGroups
+}
 
 data class ReaderReport(
     val issue: ReaderIssue?,
@@ -62,7 +80,7 @@ object ReaderHealth {
 
     /** Tanpa notifikasi WhatsApp selama ini, pengguna diajak memeriksa. */
     const val QUIET_MS = 8 * HOUR
-    const val GROUP_QUIET_MS = 24 * HOUR
+    const val GROUP_QUIET_MS = 8 * HOUR
     const val DAY_MS = 24 * HOUR
 
     /** Masalah paling mendesak, atau keadaan baik. */
@@ -92,7 +110,7 @@ object ReaderHealth {
                 )
             )
         }
-        if (f.permission && f.groupsSelected == 0 && !f.allGroups) {
+        if (f.permission && !f.anyGroup) {
             add(
                 block(
                     ReaderIssue.NO_GROUP, "Belum ada grup yang dibaca",
@@ -103,6 +121,15 @@ object ReaderHealth {
             )
         }
         hiddenNow(f)?.let { add(it) }
+        if (f.permission && f.archiving && f.anyGroup && !f.groupsSetToAll) {
+            add(
+                ReaderReport(
+                    ReaderIssue.NOTIFY_ALL, "Setel grup laporannya ke Semua",
+                    "Grup besar di WhatsApp bisa disetel Sorotan: hanya sebutan, balasan, dan pesan dari kontak yang diberi notifikasi. Laporan orang lain tidak sampai ke sini.",
+                    ReaderFix.NOTIFY_ALL, blocking = false
+                )
+            )
+        }
         if (f.permission && f.archiving && f.connected != false) {
             val reference = maxOf(f.lastNotificationAt, f.listeningSince)
             val quiet = reference > 0 && f.now - reference > QUIET_MS
@@ -122,7 +149,7 @@ object ReaderHealth {
                     add(
                         ReaderReport(
                             ReaderIssue.GROUP_SILENT, "Grup laporan tidak mengirim notifikasi",
-                            "Chat lain masuk, tetapi grup yang dipilih diam selama ${span(f.now - since)}. Biasanya karena grupnya dibisukan atau diarsipkan.",
+                            "Chat lain masuk, tetapi grup yang dipilih diam selama ${span(f.now - since)}. Biasanya karena grupnya dibisukan, diarsipkan, atau disetel Sorotan.",
                             ReaderFix.CHECK, blocking = false
                         )
                     )
@@ -138,14 +165,20 @@ object ReaderHealth {
                 )
             )
         }
+        if (f.permission && f.alertsBlocked) {
+            add(
+                ReaderReport(
+                    ReaderIssue.ALERTS, "Kabar laporan baru belum diizinkan",
+                    "Izinkan notifikasinya, supaya HP memberi tahu begitu ada laporan dan bisa langsung disalin dari sana.", ReaderFix.ALERTS, blocking = false
+                )
+            )
+        }
     }
 
     private fun hiddenNow(f: ReaderFacts): ReaderReport? {
         val recent = f.hidden24h > 0 && f.now - f.lastHiddenAt <= DAY_MS
         if (!recent && !f.testHidden) return null
-        // Sesudah setelannya dibetulkan, pesan yang terbaca lebih baru daripada yang disembunyikan: masalahnya dianggap selesai.
-        val fixed = !f.testHidden && f.lastReadAt > f.lastHiddenAt && f.read24h >= f.hidden24h * 3
-        if (fixed) return null
+        if (!f.testHidden && (f.testPassedAt > f.lastHiddenAt || stopped(f))) return null
         return ReaderReport(
             ReaderIssue.HIDDEN,
             if (recent) "Android menyembunyikan ${f.hidden24h} pesan" else "Android menyembunyikan laporan berangka",
@@ -154,15 +187,24 @@ object ReaderHealth {
         )
     }
 
+    /**
+     * Penyembunyiannya sudah berhenti: sejak yang terakhir, pesan yang terbaca sudah lima kali jarak biasanya. Sekadar ada pesan yang terbaca
+     * sesudahnya bukan bukti, karena di grup ramai obrolan biasa tetap masuk sementara laporan berangka terus tertutup.
+     */
+    private fun stopped(f: ReaderFacts): Boolean {
+        val before = f.read24h - f.readSinceHidden + f.hidden24h
+        return f.readSinceHidden >= 20 && f.readSinceHidden.toLong() * f.hidden24h >= 5L * before
+    }
+
     /** Keadaan baik: sedang membaca grup apa, dan kapan pesan terakhirnya. */
     fun healthy(f: ReaderFacts): ReaderReport {
-        val scope = if (f.allGroups) "semua grup" else "${f.groupsSelected} grup"
+        val scope = if (f.allGroups) "semua grup" else "${if (f.groupsSelected > 0) f.groupsSelected else f.groupsWaiting} grup"
         return ReaderReport(
             null,
             "Membaca otomatis",
             when {
                 f.connected == null -> "Menyambungkan ke $scope…"
-                f.lastReadAt <= 0 -> "Siap membaca $scope. WhatsApp tidak perlu dibuka."
+                f.lastReadAt <= 0 -> "Siap membaca $scope begitu ada pesan baru. WhatsApp tidak perlu dibuka."
                 else -> "Membaca $scope. Pesan terakhir ${ago(f.now - f.lastReadAt)}."
             },
             null, blocking = false

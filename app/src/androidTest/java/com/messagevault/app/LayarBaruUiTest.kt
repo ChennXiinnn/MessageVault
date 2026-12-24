@@ -1,6 +1,8 @@
 package com.messagevault.app
 
 import android.Manifest
+import android.app.Notification
+import android.app.NotificationManager
 import android.graphics.Bitmap
 import android.os.Build
 import androidx.compose.ui.semantics.SemanticsActions
@@ -36,6 +38,7 @@ import com.messagevault.app.core.SnapshotMessage
 import com.messagevault.app.core.status.StatusScreenParser
 import com.messagevault.app.core.status.TimeExpressionParser
 import com.messagevault.app.data.settings.ThemeMode
+import com.messagevault.app.service.ReportAlerts
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Before
@@ -222,19 +225,45 @@ class LayarBaruUiTest {
     private fun kembali() = compose.onNodeWithContentDescription("Kembali").performClick()
     private fun menu(route: String) = compose.onNodeWithTag("nav_$route").performClick()
 
+    private fun laporan(awal: String) = runBlocking { app.container.bd.loadBox() }.firstOrNull { it.text.startsWith(awal) }
+
+    /** Notifikasi "laporan baru" milik aplikasi ini. */
+    private fun kabar(): Notification? = app.getSystemService(NotificationManager::class.java).activeNotifications.firstOrNull { it.id == ReportAlerts.NOTIFICATION_ID }?.notification
+
+    private fun judulKabar(): String = kabar()?.extras?.getCharSequence(Notification.EXTRA_TITLE)?.toString().orEmpty()
+
+    private fun tungguKabar(judul: String) {
+        try {
+            compose.waitUntil(20_000) { judul in judulKabar() }
+        } catch (e: Throwable) {
+            foto("gagal-kabar-${judul.filter { it.isLetterOrDigit() }}")
+            throw AssertionError("Kabar \"$judul\" tidak muncul; yang ada: \"${judulKabar()}\"", e)
+        }
+    }
+
+    private fun tekanKabar(tombol: String) = kabar()!!.actions.first { it.title.startsWith(tombol) }.actionIntent.send()
+
     private fun jumlahLaporan(): Int = runBlocking { app.container.bd.observeBox().first { it.loaded } }.let { it.pendingCount }
 
     @Test
-    fun a_selamatDatangDanTigaLangkah() {
+    fun a_selamatDatangDanEmpatLangkah() {
         runBlocking { app.container.settings.setOnboardingDone(false) }
         ActivityScenario.launch(MainActivity::class.java).use {
-            tunggu("Siapkan, tiga langkah")
+            tunggu("Siapkan, empat langkah")
             foto("01-selamat-datang")
             compose.onNodeWithTag("mulai_siapkan").performClick()
             tunggu("Izinkan membaca notifikasi")
-            foto("02-tiga-langkah")
+            foto("02-empat-langkah")
             compose.onNodeWithTag("siapkan_izin").performClick()
             tunggu("Izin Akses Notifikasi")
+            kembali()
+            tungguTag("siapkan")
+            gulirTag("siapkan", "siapkan_semua")
+            foto("02b-empat-langkah-bawah")
+            compose.onNodeWithTag("siapkan_semua").performClick()
+            tungguTag("setel_semua")
+            tunggu("pilih Semua, bukan Sorotan", sebagian = true)
+            foto("02c-setel-semua")
             kembali()
             tungguTag("siapkan")
             kembali()
@@ -249,6 +278,12 @@ class LayarBaruUiTest {
         izinkanPembaca()
         ActivityScenario.launch(MainActivity::class.java).use {
             tungguTag("jam_shift")
+            // Grupnya baru dipilih: diingatkan sekali untuk menyetelnya ke Semua di WhatsApp, lalu keadaannya ditulis baik.
+            tunggu("Setel grup laporannya ke Semua")
+            foto("04b-ingatkan-semua")
+            compose.onNodeWithTag("perbaiki_NOTIFY_ALL").performClick()
+            tungguTag("sudah_semua")
+            compose.onNodeWithTag("sudah_semua").performClick()
             tunggu("Membaca otomatis")
             tunggu("Salin ${jumlahLaporan()} laporan")
             foto("04-beranda")
@@ -400,20 +435,47 @@ class LayarBaruUiTest {
             gulir("halaman_pembaca", "Grup BD Uji UI")
             foto("21-pembaca-grup")
 
-            // Jalur sungguhan: notifikasi grup dari aplikasi lain masuk sendiri ke Laporan tanpa membuka apa pun.
+            // Jalur sungguhan: grup yang baru ditulis namanya langsung dibaca begitu notifikasi pertamanya masuk dari aplikasi lain, dan HP mengabari.
+            gulirTag("halaman_pembaca", "tambah_grup")
+            compose.onNodeWithTag("tambah_grup").performClick()
+            tungguTag("nama_grup")
+            compose.onNodeWithTag("nama_grup").performTextInput("grup nyata uji")
+            foto("21b-tulis-nama-grup")
+            ketukSampai("tambah_grup_ok", "grup nyata uji")
+            tunggu("Dibaca begitu ada pesan pertamanya", sebagian = true)
+            kirimNotifikasi("nyata", "Grup Nyata Uji", "Wawan Uji", "DT 931 BD oli transmisi rembes di km 8")
+            compose.waitUntil(30_000) { laporan("DT 931") != null }
+            tungguKabar("DT-931 BD")
+            foto("21c-kabar-laporan")
+            // Tombol di notifikasinya menyalin tanpa membuka apa pun, dan bisa dibatalkan.
+            tekanKabar("Salin")
+            tungguKabar("disalin")
+            assertTrue("DT 931 ditandai sudah disalin", laporan("DT 931")?.copiedAt != null)
+            tekanKabar("Batalkan")
+            tungguKabar("DT-931 BD")
+            assertTrue("DT 931 kembali menunggu disalin", laporan("DT 931")?.copiedAt == null)
+            tunggu("Grup Nyata Uji")
+
             compose.onNodeWithTag("halaman_pembaca").performScrollToNode(hasTestTag("semua_grup"))
             compose.onNodeWithTag("semua_grup").performClick()
             tunggu("Baca semua grup?")
             compose.onNodeWithText("Baca semua").performClick()
             tunggu("Semua grup dibaca", sebagian = true)
-            kirimNotifikasi("nyata", "Grup Nyata Uji", "Wawan Uji", "DT 931 BD oli transmisi rembes di km 8")
-            compose.waitUntil(30_000) { runBlocking { app.container.bd.observeBox().first { it.loaded } }.groups.flatMap { it.pending }.any { it.text.startsWith("DT 931") } }
+            kirimNotifikasi("lain", "Grup Lain Uji", "Seno Uji", "EX 932 BD track putus di pit selatan")
+            compose.waitUntil(30_000) { laporan("EX 932") != null }
 
-            // Ambil dari chat: pesan yang ditempel langsung dipilah, yang sudah ada tidak digandakan.
+            // Ringkasan untuk yang membantu: angka saja, tanpa nama grup, nama orang, atau unit.
+            gulirTag("halaman_pembaca", "salin_ringkasan")
+            foto("21d-pembaca-bawah")
+            val ringkasan = runBlocking { app.container.reader.summary(app.container.bd.observeReaderGroups().first()) }
+            assertTrue(ringkasan, ringkasan.contains("Grup 1 (dibaca)") && ringkasan.contains("Izin baca: ya"))
+            for (kata in listOf("Uji", "Wawan", "931", "rembes")) assertTrue("\"$kata\" tidak boleh ada di ringkasan:\n$ringkasan", !ringkasan.substringAfter('\n').contains(kata))
+
+            // Pesan lama: pesan yang ditempel langsung dipilah, yang sudah ada tidak digandakan.
             // Pesan singkat di bawah layar menutupi tombol paling bawah selama beberapa detik.
             compose.waitUntil(20_000) { !ada("Semua grup dibaca", sebagian = true) }
-            gulir("halaman_pembaca", "Ambil dari chat WhatsApp")
-            compose.onNodeWithText("Ambil dari chat WhatsApp").performClick()
+            gulir("halaman_pembaca", "Ambil pesan lama")
+            compose.onNodeWithText("Ambil pesan lama").performClick()
             tungguTag("ambil")
             foto("22-ambil")
             gulirTag("ambil", "tempel_teks")
@@ -435,8 +497,10 @@ class LayarBaruUiTest {
             // Pengingat diketuk saat halaman lain terbuka: yang tampil daftar laporannya, dan Beranda tetap berfungsi.
             compose.onNodeWithTag("menu_laporan").performClick()
             compose.onNodeWithText("Pengaturan laporan").performClick()
+            tunggu("Kabari tiap laporan baru")
             tunggu("Pengingat 06.30 dan 18.30")
             foto("25-pengaturan-laporan")
+            app.container.alerts.cancel()
             app.container.pendingRoute.value = "bd"
             tungguTag("daftar_laporan")
             menu("beranda")

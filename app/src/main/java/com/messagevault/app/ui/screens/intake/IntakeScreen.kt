@@ -175,7 +175,7 @@ fun IntakeScreen(navigator: Navigator) {
         container.appLock.allowExternalTrip()
         picker.launch(arrayOf("text/plain", "application/zip", "application/x-zip-compressed", "application/octet-stream"))
     }
-    VaultScaffold(title = "Ambil dari chat WhatsApp", subtitle = "Yang sudah pernah terbaca tidak digandakan", onBack = navigator::back) { padding ->
+    VaultScaffold(title = "Ambil pesan lama", subtitle = "Yang sudah pernah terbaca tidak digandakan", onBack = navigator::back) { padding ->
         LazyColumn(Modifier.padding(padding).imePadding().testTag("ambil"), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 6.dp, bottom = 32.dp)) {
             when (val s = step) {
                 IntakeViewModel.Step.Start -> item { Start(vm, pick) }

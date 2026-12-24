@@ -179,8 +179,8 @@ fun HomeScreen(navigator: Navigator) {
             }
             val s = settings
             val facts = reader?.facts
-            // Petunjuk "3 langkah" tampil sampai izin dan grupnya beres; setelah itu cukup status pembacanya.
-            val setup = s != null && facts != null && !s.setupDone && (!facts.permission || (facts.groupsSelected == 0 && !facts.allGroups))
+            // Petunjuk "4 langkah" tampil sampai izin dan grupnya beres; setelah itu cukup status pembacanya.
+            val setup = s != null && facts != null && !s.setupDone && (!facts.permission || !facts.anyGroup)
             item(key = "pembaca") {
                 if (setup) SetupCard(navigator, permission = facts?.permission == true) else ReaderStrip(reader, navigator)
             }
@@ -220,9 +220,9 @@ private fun SetupCard(navigator: Navigator, permission: Boolean) {
     val panel = LocalPanel.current
     PanelCard(Modifier.testTag("kartu_siapkan"), highlighted = true, onClick = { navigator.open(Routes.SETUP) }) {
         Column(Modifier.padding(15.dp)) {
-            Text("Siapkan pembaca, tiga langkah", style = MaterialTheme.typography.titleMedium, color = panel.ink)
+            Text("Siapkan pembaca, empat langkah", style = MaterialTheme.typography.titleMedium, color = panel.ink)
             Text(
-                if (permission) "Izinnya sudah menyala. Tinggal memilih grup dan mencoba tes baca." else "Sesudah itu laporan masuk sendiri, tanpa membuka WhatsApp.",
+                if (permission) "Izinnya sudah menyala. Tinggal memilih grup laporannya." else "Sesudah itu laporan masuk sendiri saat itu juga, tanpa membuka WhatsApp.",
                 style = MaterialTheme.typography.bodyMedium, color = panel.ink2, modifier = Modifier.padding(top = 3.dp)
             )
             Spacer(Modifier.height(12.dp))
@@ -276,7 +276,7 @@ private fun Tile(tab: BdTab, count: Int, modifier: Modifier, onClick: () -> Unit
     }
 }
 
-/** Belum ada laporan di shift ini padahal pembacanya sehat: jelaskan kenapa bisa begitu, dan cara mengambil yang sudah lewat. */
+/** Belum ada laporan di shift ini padahal pembacanya sehat: tidak ada yang perlu dilakukan, dan cara memastikannya. */
 @Composable
 private fun EmptyShift(reader: ReaderState?, navigator: Navigator) {
     val panel = LocalPanel.current
@@ -284,13 +284,13 @@ private fun EmptyShift(reader: ReaderState?, navigator: Navigator) {
         Column(Modifier.padding(15.dp)) {
             Text("Belum ada laporan di shift ini", style = MaterialTheme.typography.titleMedium, color = panel.ink)
             Text(
-                "Laporan baru masuk sendiri begitu ada pesan di grup. Yang dikirim sebelum pembaca menyala bisa diambil dari chatnya.",
+                "Begitu ada laporan di grup, langsung masuk ke sini saat itu juga. WhatsApp tidak perlu dibuka.",
                 style = MaterialTheme.typography.bodyMedium, color = panel.ink2, modifier = Modifier.padding(top = 3.dp)
             )
             Spacer(Modifier.height(12.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-                PanelButton("Ambil dari chat", { navigator.open(Routes.INTAKE) }, kind = ButtonKind.OUTLINE, compact = true)
-                if (reader?.problems?.any { it.issue == ReaderIssue.HIDDEN } != true) PanelButton("Tes baca", { navigator.open(Routes.READER) }, kind = ButtonKind.QUIET, compact = true)
+                if (reader?.problems?.any { it.issue == ReaderIssue.HIDDEN } != true) PanelButton("Tes baca", { navigator.open(Routes.READER) }, kind = ButtonKind.OUTLINE, compact = true)
+                PanelButton("Ambil pesan lama", { navigator.open(Routes.INTAKE) }, kind = ButtonKind.QUIET, compact = true)
             }
         }
     }

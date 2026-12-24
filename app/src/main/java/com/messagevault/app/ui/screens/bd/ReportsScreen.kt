@@ -270,7 +270,7 @@ private fun Menu(navigator: Navigator, onSelect: () -> Unit) {
             }
             DropdownMenuItem(text = { Text("Pilih beberapa") }, onClick = pick(onSelect))
             DropdownMenuItem(text = { Text("Unit belum RFU") }, onClick = pick { navigator.open(Routes.BD_OPEN) })
-            DropdownMenuItem(text = { Text("Ambil dari chat WhatsApp") }, onClick = pick { navigator.open(Routes.INTAKE) })
+            DropdownMenuItem(text = { Text("Ambil pesan lama") }, onClick = pick { navigator.open(Routes.INTAKE) })
             DropdownMenuItem(text = { Text("Pesan yang disaring") }, onClick = pick { navigator.open(Routes.BD_FILTERED) })
             DropdownMenuItem(text = { Text("Pengaturan laporan") }, onClick = pick { navigator.open(Routes.BD_SETTINGS) })
         }
@@ -313,13 +313,13 @@ private fun EmptyReports(tab: BdTab, searching: Boolean, reader: ReaderState?, n
                 searching -> "Coba kode unit saja, misalnya 901."
                 tab == BdTab.CEK -> "Pesan masuk ke sini hanya bila asisten ragu atau kode unitnya tidak terbaca."
                 reader?.report?.blocking == true -> "Laporan belum bisa masuk. Perbaiki dulu yang tertulis di atas."
-                else -> "Laporan masuk sendiri begitu ada pesan baru di grup. WhatsApp tidak perlu dibuka. Untuk laporan yang sudah terlanjur dikirim, ambil dari chatnya."
+                else -> "Begitu ada laporan di grup, langsung masuk ke sini saat itu juga. WhatsApp tidak perlu dibuka."
             },
             style = MaterialTheme.typography.bodyMedium, color = panel.ink2, textAlign = TextAlign.Center
         )
         if (!searching && tab != BdTab.CEK) {
             Spacer(Modifier.height(18.dp))
-            PanelButton("Ambil dari chat WhatsApp", { navigator.open(Routes.INTAKE) }, kind = ButtonKind.OUTLINE)
+            PanelButton("Ambil pesan lama", { navigator.open(Routes.INTAKE) }, kind = ButtonKind.QUIET)
         }
     }
 }

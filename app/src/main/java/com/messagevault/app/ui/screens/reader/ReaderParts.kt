@@ -1,6 +1,9 @@
 package com.messagevault.app.ui.screens.reader
 
 import android.Manifest
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -22,12 +25,14 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -62,6 +67,8 @@ import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -76,7 +83,7 @@ sealed interface TestState {
     }
 }
 
-/** Dipakai halaman Pembaca, "3 langkah", dan petunjuk isi yang disembunyikan. */
+/** Dipakai halaman Pembaca, "4 langkah", dan petunjuk setelannya. */
 class ReaderViewModel(private val container: AppContainer) : ViewModel() {
     val state: StateFlow<ReaderState?> = container.reader.state.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
     val groups: StateFlow<List<ReaderGroup>?> = container.bd.observeReaderGroups().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
@@ -119,13 +126,39 @@ class ReaderViewModel(private val container: AppContainer) : ViewModel() {
 
     fun setGroup(group: ReaderGroup, selected: Boolean) = change {
         val n = container.bd.setGroupSelected(group.conversationId, selected)
-        if (selected) "\"${group.title}\" dibaca. $n pesan terakhirnya langsung dipilah."
-        else "\"${group.title}\" tidak dibaca lagi. Laporannya dihapus; arsip pesannya tetap ada."
+        if (selected) {
+            askSetting()
+            "\"${group.title}\" dibaca. $n pesan terakhirnya langsung dipilah."
+        } else {
+            group.twins.forEach { container.bd.setGroupSelected(it, false) }
+            "\"${group.title}\" tidak dibaca lagi. Laporannya dihapus; arsip pesannya tetap ada."
+        }
+    }
+
+    /** Grup yang belum muncul di daftar karena belum ada notifikasinya. */
+    fun addGroup(name: String) = change {
+        val known = container.bd.addGroupByName(name)
+        askSetting()
+        if (known) "\"${name.trim()}\" dibaca." else "\"${name.trim()}\" dibaca begitu ada pesan baru."
+    }
+
+    /** Setelan "Semua" di WhatsApp berlaku per grup, jadi ditanyakan lagi tiap ada grup baru yang dibaca. */
+    private suspend fun askSetting() = container.settings.setGroupsSetToAll(false)
+
+    fun setGroupsSetToAll() {
+        viewModelScope.launch { container.settings.setGroupsSetToAll(true) }
+    }
+
+    fun copySummary() = change {
+        val text = container.reader.summary(groups.value ?: groups.filterNotNull().first())
+        container.app.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("Ringkasan pembaca", text))
+        "Ringkasan disalin. Tidak ada isi pesan atau nama di dalamnya."
     }
 
     /** Semua grup yang ada dan grup baru dibaca; chat pribadi tidak pernah ikut. */
     fun setAllGroups(enabled: Boolean) = change {
         val n = container.bd.setAllGroups(enabled)
+        if (enabled) askSetting()
         when {
             !enabled -> "Grup baru tidak lagi dibaca otomatis. Grup yang sudah menyala tetap dibaca."
             n > 0 -> "Semua grup dibaca, $n grup ditambahkan. Grup baru ikut otomatis."
@@ -143,6 +176,15 @@ class ReaderViewModel(private val container: AppContainer) : ViewModel() {
 fun rememberReaderFixer(navigator: Navigator): (ReaderFix) -> Unit {
     val context = LocalContext.current
     val container = LocalAppContainer.current
+    fun openAlertSettings() {
+        container.appLock.allowExternalTrip()
+        ListenerControl.openAppNotificationSettings(context, context.packageName)
+    }
+    val alerts = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        container.reader.refresh()
+        // Pernah ditolak: Android tidak menampilkan pertanyaannya lagi, jadi halamannya yang dibuka.
+        if (!granted) openAlertSettings()
+    }
     return { fix ->
         when (fix) {
             ReaderFix.OPEN_PERMISSION -> navigator.open(Routes.PERMISSION)
@@ -153,6 +195,8 @@ fun rememberReaderFixer(navigator: Navigator): (ReaderFix) -> Unit {
             }
             ReaderFix.CHOOSE_GROUPS -> navigator.open(Routes.READER)
             ReaderFix.UNHIDE -> navigator.open(Routes.READER_HIDDEN)
+            ReaderFix.NOTIFY_ALL -> navigator.open(Routes.READER_ALL)
+            ReaderFix.ALERTS -> if (needsPostPermission(context)) alerts.launch(Manifest.permission.POST_NOTIFICATIONS) else openAlertSettings()
             ReaderFix.CHECK -> navigator.open(Routes.guide("silent_group"))
             ReaderFix.BATTERY -> {
                 container.appLock.allowExternalTrip()
@@ -168,9 +212,9 @@ fun ReaderStrip(state: ReaderState?, navigator: Navigator, modifier: Modifier = 
     val panel = LocalPanel.current
     val fixer = rememberReaderFixer(navigator)
     val report = state?.report
-    // Penghemat baterai belum tentu mengganggu: pembacanya tetap ditulis sedang bekerja, dengan sarannya di bawahnya.
-    val battery = report?.issue == ReaderIssue.BATTERY
-    if (report == null || report.ok || battery) {
+    // Penghemat baterai belum tentu mengganggu, dan tanpa kabar pun laporannya tetap masuk: pembacanya ditulis sedang bekerja, sarannya di bawahnya.
+    val advice = state?.problems?.filter { it.issue?.advice == true }.orEmpty()
+    if (report == null || report.ok || report.issue?.advice == true) {
         val good = state?.let { ReaderHealth.healthy(it.facts) }
         PanelCard(modifier.testTag("pembaca"), onClick = { navigator.open(Routes.READER) }) {
             Column {
@@ -183,11 +227,15 @@ fun ReaderStrip(state: ReaderState?, navigator: Navigator, modifier: Modifier = 
                     }
                     Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = null, tint = panel.ink3)
                 }
-                if (battery) {
+                for (a in advice) {
+                    val battery = a.issue == ReaderIssue.BATTERY
                     HorizontalDivider(color = panel.line)
                     Row(Modifier.padding(start = 38.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Text("Penghemat baterai bisa menghentikannya", style = MaterialTheme.typography.bodySmall, color = panel.ink2, modifier = Modifier.weight(1f))
-                        PanelButton("Izinkan jalan terus", { fixer(ReaderFix.BATTERY) }, kind = ButtonKind.QUIET, compact = true)
+                        Text(
+                            if (battery) "Penghemat baterai bisa menghentikannya" else "Belum boleh mengabari laporan baru",
+                            style = MaterialTheme.typography.bodySmall, color = panel.ink2, modifier = Modifier.weight(1f)
+                        )
+                        PanelButton(a.fix?.label.orEmpty(), { a.fix?.let(fixer) }, kind = ButtonKind.QUIET, compact = true, modifier = Modifier.testTag("perbaiki_${a.issue?.name}"))
                     }
                 }
             }
@@ -289,10 +337,39 @@ fun ReadTestCard(vm: ReaderViewModel, test: TestState, navigator: Navigator, ena
 fun rememberTestStarter(vm: ReaderViewModel): () -> Unit {
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted -> if (granted) vm.runTest() }
     val context = LocalContext.current
-    return {
-        val needed = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
-            context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED
-        if (needed) launcher.launch(Manifest.permission.POST_NOTIFICATIONS) else vm.runTest()
+    return { if (needsPostPermission(context)) launcher.launch(Manifest.permission.POST_NOTIFICATIONS) else vm.runTest() }
+}
+
+/** Android 13+: menampilkan notifikasi perlu izin tersendiri. */
+fun needsPostPermission(context: Context): Boolean = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+    context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED
+
+/** Memilih grup yang belum pernah mengirim notifikasi, lewat namanya. */
+@Composable
+private fun AddGroup(vm: ReaderViewModel, busy: Boolean) {
+    var open by rememberSaveable { mutableStateOf(false) }
+    var name by rememberSaveable { mutableStateOf("") }
+    if (!open) {
+        PanelButton("Grup lain, tulis namanya", { open = true }, kind = ButtonKind.QUIET, compact = true, modifier = Modifier.padding(vertical = 4.dp).testTag("tambah_grup"))
+        return
+    }
+    Column(Modifier.padding(vertical = 10.dp)) {
+        OutlinedTextField(
+            value = name, onValueChange = { name = it }, label = { Text("Nama grup, sama seperti di WhatsApp") }, singleLine = true,
+            shape = MaterialTheme.shapes.medium, modifier = Modifier.fillMaxWidth().testTag("nama_grup")
+        )
+        Row(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+            PanelButton(
+                "Baca grup ini",
+                {
+                    vm.addGroup(name)
+                    name = ""
+                    open = false
+                },
+                enabled = !busy && name.isNotBlank(), compact = true, modifier = Modifier.testTag("tambah_grup_ok")
+            )
+            PanelButton("Batal", { open = false }, kind = ButtonKind.QUIET, compact = true)
+        }
     }
 }
 
@@ -320,9 +397,10 @@ fun GroupsCard(vm: ReaderViewModel, groups: List<ReaderGroup>?, settings: AppSet
                         Text(g.title, style = MaterialTheme.typography.bodyLarge, color = panel.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         Text(
                             when {
+                                g.waiting && g.selected -> "Dibaca begitu ada pesan pertamanya. Namanya harus sama dengan di WhatsApp."
                                 g.lastAt <= 0 -> "Belum ada pesan"
                                 g.read == 0 && g.hidden == 0 -> "Pesan terakhir ${ReaderHealth.ago(now - g.lastAt)}"
-                                else -> "${g.read} pesan terbaca hari ini, terakhir ${ReaderHealth.ago(now - g.lastAt)}"
+                                else -> "${g.read} pesan dari ${g.senders} orang dalam 24 jam, terakhir ${ReaderHealth.ago(now - g.lastAt)}"
                             },
                             style = MaterialTheme.typography.bodySmall, color = panel.ink2
                         )
@@ -335,10 +413,12 @@ fun GroupsCard(vm: ReaderViewModel, groups: List<ReaderGroup>?, settings: AppSet
             if (groups != null && groups.isEmpty()) {
                 HorizontalDivider(color = panel.line)
                 Text(
-                    "Belum ada grup yang dikenali. Nama grup muncul di sini begitu ada pesan baru di grupnya.",
+                    "Belum ada grup yang dikenali. Nama grup muncul di sini begitu ada notifikasinya, atau tulis namanya sekarang.",
                     style = MaterialTheme.typography.bodyMedium, color = panel.ink2, modifier = Modifier.padding(vertical = 12.dp)
                 )
             }
+            HorizontalDivider(color = panel.line)
+            AddGroup(vm, busy)
         }
     }
     if (confirmAll) ConfirmDialog(

@@ -49,6 +49,10 @@ data class AppSettings(
     val bdExtraUnitPrefixes: String = "",
     /** Pengingat 06.30 & 18.30 berisi jumlah saja (tanpa isi pesan). Bawaan mati. */
     val bdRemindersEnabled: Boolean = false,
+    /** Kabar begitu ada laporan baru, dengan tombol Salin di notifikasinya. */
+    val bdAlertsEnabled: Boolean = true,
+    /** Pengguna sudah menyetel grup laporannya ke "Semua" (bukan "Sorotan") di WhatsApp; tidak bisa diperiksa aplikasi ini. */
+    val groupsSetToAll: Boolean = false,
     /** Laporan yang sudah disalin dihapus dari Kotak Laporan BD setelah N hari. */
     val bdCopiedRetentionDays: Int = 14,
     /** Semua grup disaring otomatis, termasuk grup baru (pilihan pengguna). Chat pribadi tidak pernah ikut. */
@@ -59,7 +63,7 @@ data class AppSettings(
     val assistantLearning: Boolean = true,
     /** Pesan lama yang sebenarnya disembunyikan Android sudah ditandai (sekali, sesudah pembaruan ke 2.0). */
     val hiddenRepairDone: Boolean = false,
-    /** Petunjuk "3 langkah" di Beranda sudah ditutup pengguna. */
+    /** Petunjuk "4 langkah" di Beranda sudah ditutup pengguna. */
     val setupDone: Boolean = false
 ) {
     fun bdProblemWords(): List<String> = splitList(bdExtraProblemWords)

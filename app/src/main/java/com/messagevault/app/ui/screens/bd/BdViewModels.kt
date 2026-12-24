@@ -137,6 +137,7 @@ class ReportActions(private val container: AppContainer, private val scope: Coro
         }
         toClipboard("Laporan BD", batch.text)
         bd.markCopied(batch.ids)
+        container.alerts.cancel()
         _events.emit(BdEvent.Copied(batch.count, batch.ids, batch.adjusted))
     }
 
@@ -349,6 +350,20 @@ class BdSettingsViewModel(private val container: AppContainer) : ViewModel() {
                     !enabled -> "Pengingat dimatikan."
                     !permissionGranted -> "Pengingat aktif, tetapi izin notifikasi ditolak. Izinkan notifikasi MessageVault di Pengaturan Android agar pengingat muncul."
                     else -> "Pengingat aktif: 06.30 dan 18.30."
+                }
+            )
+        }
+    }
+
+    fun setAlerts(enabled: Boolean, permissionGranted: Boolean = true) {
+        viewModelScope.launch {
+            container.settings.setBdAlerts(enabled)
+            if (!enabled) container.alerts.cancel()
+            _events.emit(
+                when {
+                    !enabled -> "Kabar laporan baru dimatikan. Laporannya tetap masuk."
+                    !permissionGranted -> "Izin notifikasinya ditolak. Izinkan notifikasi MessageVault di Pengaturan HP supaya kabarnya muncul."
+                    else -> "HP mengabari begitu ada laporan baru."
                 }
             )
         }

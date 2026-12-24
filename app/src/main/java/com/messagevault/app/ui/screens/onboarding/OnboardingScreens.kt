@@ -67,7 +67,7 @@ import com.messagevault.app.ui.theme.LocalStatusColors
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 
-/** Layar pertama: apa gunanya, apa batasannya, lalu tiga langkah penyiapan. */
+/** Layar pertama: apa gunanya, apa batasannya, lalu empat langkah penyiapan. */
 @Composable
 fun WelcomeScreen(navigator: Navigator) {
     val container = LocalAppContainer.current
@@ -93,17 +93,17 @@ fun WelcomeScreen(navigator: Navigator) {
                     style = MaterialTheme.typography.bodyLarge, color = panel.ink2
                 )
                 Spacer(Modifier.height(24.dp))
-                Feature(Icons.Rounded.NotificationsActive, "WhatsApp tidak perlu dibuka", "Pesan dibaca dari notifikasinya, juga saat layar mati.")
+                Feature(Icons.Rounded.NotificationsActive, "WhatsApp tidak perlu dibuka", "Tiap pesan dibaca saat itu juga dari notifikasinya, juga saat layar mati.")
                 Feature(Icons.Rounded.CloudOff, "Tidak ada yang keluar dari HP", "Tanpa izin internet. Semua pesan disimpan terenkripsi.")
                 Feature(Icons.Rounded.Restore, "Pesan yang ditarik tetap tersimpan", "Selama notifikasinya sempat masuk ke HP ini.")
                 Spacer(Modifier.height(16.dp))
                 Text(
-                    "Yang tidak bisa dibaca: grup yang sedang terbuka di layar, grup yang dibisukan, dan chat terkunci. Laporan yang terlewat bisa diambil dari chatnya.",
+                    "Yang tidak bisa dibaca: grup yang dibisukan atau hanya disetel Sorotan, grup yang sedang terbuka di layar, dan chat terkunci.",
                     style = MaterialTheme.typography.bodyMedium, color = panel.ink2
                 )
                 Spacer(Modifier.height(20.dp))
             }
-            PanelButton("Siapkan, tiga langkah", { finish(true) }, modifier = Modifier.fillMaxWidth().testTag("mulai_siapkan"))
+            PanelButton("Siapkan, empat langkah", { finish(true) }, modifier = Modifier.fillMaxWidth().testTag("mulai_siapkan"))
             PanelButton("Nanti saja", { finish(false) }, kind = ButtonKind.QUIET, modifier = Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 10.dp).testTag("mulai_nanti"))
         }
     }
