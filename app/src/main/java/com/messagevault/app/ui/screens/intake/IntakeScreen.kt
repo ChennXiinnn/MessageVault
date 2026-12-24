@@ -324,7 +324,7 @@ private fun Done(result: ReportIntake.Result, navigator: Navigator, onAgain: () 
             Text(if (result.reports > 0) "laporan baru dari ${result.group}" else "laporan baru. Semua laporan di ${result.group} sudah pernah masuk, atau pesannya bukan laporan.", style = MaterialTheme.typography.titleMedium, color = panel.ink)
             Text("${Format.number(result.read)} pesan diperiksa. Grup ini sekarang dibaca otomatis.", style = MaterialTheme.typography.bodyMedium, color = panel.ink2, modifier = Modifier.padding(top = 4.dp, bottom = 16.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-                PanelButton("Buka Laporan", { navigator.reports(BdTab.SEMUA.name) }, compact = true)
+                PanelButton("Buka Laporan", { navigator.reports(BdTab.SEMUA.name, leave = true) }, compact = true)
                 PanelButton("Ambil lagi", onAgain, kind = ButtonKind.OUTLINE, compact = true)
             }
         }

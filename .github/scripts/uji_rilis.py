@@ -590,12 +590,12 @@ def periksa_disembunyikan():
         tunggu("Buka isi yang disembunyikan")
         foto("11-cara-membuka")
         kembali()
+        menu("Lainnya")
+        ketuk("Pembaca")
     else:
         ketuk("Membaca otomatis")
     # Tes baca harus menemukan hal yang sama.
-    buka()
-    menu("Lainnya")
-    ketuk("Pembaca")
+    tunggu("Grup yang dibaca")
     gulir_ke("Tes baca")
     ketuk("Tes baca", bawah=True)
     batas, kesimpulan = time.time() + 45, None

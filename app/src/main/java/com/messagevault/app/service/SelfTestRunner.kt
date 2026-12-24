@@ -90,7 +90,8 @@ class SelfTestRunner(
 
     suspend fun runAll(onScenario: (Scenario) -> Unit): List<ScenarioResult> {
         ensureChannel()
-        val runId = UUID.randomUUID().toString().take(5)
+        // Huruf saja: Android 15 ke atas mengira campuran huruf dan angka sebagai kode rahasia, lalu menutupi isinya.
+        val runId = UUID.randomUUID().toString().filter { it.isLetterOrDigit() }.take(5).map { 'g' + it.digitToInt(16) }.joinToString("")
         return Scenario.entries.map { scenario ->
             onScenario(scenario)
             val result = try {
@@ -365,7 +366,14 @@ class SelfTestRunner(
     }
 
     private fun result(scenario: Scenario, passed: Boolean, items: List<MessageItem>, detail: String) =
-        ScenarioResult(scenario, passed, if (items.isEmpty() && !passed) "Tidak ada pesan yang tertangkap. $detail" else detail)
+        ScenarioResult(
+            scenario, passed,
+            when {
+                passed || items.isNotEmpty() -> detail
+                Build.VERSION.SDK_INT >= 35 -> "Tidak ada pesan yang tertangkap. $detail Bila Tes baca di halaman Pembaca menulis isinya disembunyikan Android, buka dulu setelan itu."
+                else -> "Tidak ada pesan yang tertangkap. $detail"
+            }
+        )
 
     companion object {
         const val TAG_PREFIX = "mv-selftest"

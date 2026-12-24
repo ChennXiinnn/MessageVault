@@ -143,7 +143,8 @@ class Navigator(private val nav: NavHostController, private val container: AppCo
     fun openTopLevel(route: String) = nav.navigate(route) {
         popUpTo(Routes.HOME) { saveState = true }
         launchSingleTop = true
-        restoreState = true
+        // Menu lain kembali ke halaman terakhirnya; Beranda selalu Beranda, bukan halaman yang tadi dibuka di atasnya.
+        restoreState = route != Routes.HOME
     }
 
     /**
@@ -164,9 +165,10 @@ class Navigator(private val nav: NavHostController, private val container: AppCo
     /** Lembar satu laporan. Lembar lain (dari cerita unit) dibuka di atasnya, jadi Kembali tetap ke yang sebelumnya. */
     fun report(id: Long) = nav.navigate(Routes.report(id))
 
-    /** Halaman Laporan dengan saringan tertentu (nama BdTab). */
-    fun reports(tab: String) {
+    /** Halaman Laporan dengan saringan tertentu (nama BdTab). [leave]: halaman yang sekarang sudah selesai, jadi ditutup dulu. */
+    fun reports(tab: String, leave: Boolean = false) {
         container.pendingReportTab.value = tab
+        if (leave) nav.popBackStack()
         openRoot(Routes.REPORTS)
     }
 

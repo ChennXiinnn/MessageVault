@@ -57,7 +57,7 @@ data class BdEpisode(
 
     /** Kenapa unitnya berhenti, sependek mungkin. */
     val why: String
-        get() = problem ?: waiting?.let { "menunggu $it" } ?: if (job.isScheduled) job.label.lowercase(Locale.ROOT) else "problem tidak tertulis"
+        get() = problem ?: waiting?.let { "menunggu $it" } ?: if (job.isScheduled) job.label.lowercase(Locale.ROOT) else action ?: "problem tidak tertulis"
 
     fun duration(now: Long): Long = ((endedAt ?: now) - startedAt).coerceAtLeast(0)
 }
