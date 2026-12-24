@@ -5,19 +5,19 @@ Sesuai permintaan proyek, tidak ada fitur yang dinyatakan "berhasil di HP" sebel
 
 ## Ringkasan status
 
-| Lapisan uji | Jumlah | Status (versi 2.0.0) |
+| Lapisan uji | Jumlah | Status (versi 2.1.0) |
 |---|---|---|
-| Unit test JVM, logika inti + pengaturan backup dengan data simulasi (`app/src/test`) | 177 test, termasuk **26 contoh uji bagian 9.10**, 428 soal ujian AI, belajar di HP, cerita unit, dan tanya jawab | ✅ **Lulus di GitHub Actions** (`./gradlew testDebugUnitTest`, Kotlin 2.2.20) dan lokal. |
+| Unit test JVM, logika inti + pengaturan backup dengan data simulasi (`app/src/test`) | 187 test, termasuk **26 contoh uji bagian 9.10**, 428 soal ujian AI, belajar di HP, cerita unit, tanya jawab, dan pengetahuan Base Control | ✅ **Lulus di GitHub Actions** (`./gradlew testDebugUnitTest`, Kotlin 2.2.20) dan lokal. |
 | Kompilasi asli seluruh aplikasi + APK uji (`assembleDebug`, `assembleDebugAndroidTest`) | 1 build | ✅ **Lulus** di workflow *Periksa kode*. |
-| Validasi SQL Room: setiap `@Query` dijalankan ke SQLite dengan skema identik | 173 query | ✅ **Semua valid**, kolom hasil cocok dengan kelas tujuan. |
-| Instrumented test di **emulator Android 14 (API 34)**: Room + Keystore asli, migrasi 1→2 sampai 4→5, penyaring dan asisten, Story Analytics, pembaca pohon Aksesibilitas, media, dan uji UI semua layar baru dalam tema gelap dan terang, termasuk **Tes baca** dan notifikasi grup dari aplikasi pengirim tiruan | 29 test | ✅ **Lulus** di workflow *Periksa kode*. |
-| **Uji pembaruan APK rilis** (`.github/scripts/uji_rilis.py`): v1.3.0 berisi data contoh, v2.0.0 dipasang di atasnya, semuanya diperiksa lewat layar; notifikasi grup saat layar mati; lalu pemasangan baru | Android 14, 15, dan 16 | ✅ **Lulus** di ketiganya: data, laporan, dan pengaturan 1.3.0 tetap ada; laporan grup masuk sendiri saat layar mati tanpa membuka aplikasi apa pun; Salin sama persis dengan pesannya. |
+| Validasi SQL Room: setiap `@Query` dijalankan ke SQLite dengan skema identik | 176 query | ✅ **Semua valid**, kolom hasil cocok dengan kelas tujuan. |
+| Instrumented test di **emulator Android 14 (API 34)**: Room + Keystore asli, migrasi 1→2 sampai 4→5, penyaring dan asisten, Story Analytics, pembaca pohon Aksesibilitas, media, dan uji UI semua layar baru dalam tema gelap dan terang, termasuk **Tes baca** dan notifikasi grup dari aplikasi pengirim tiruan, serta pengetahuan Base Control dan cadangan pelajaran asisten | 31 test | HASIL_INSTRUMEN |
+| **Uji pembaruan APK rilis** (`.github/scripts/uji_rilis.py`): v1.3.0 berisi data contoh, v2.0.0 lalu v2.1.0 dipasang di atasnya, semuanya diperiksa lewat layar, termasuk memasukkan berkas pengetahuan (data fiktif); notifikasi grup saat layar mati; lalu pemasangan baru | Android 14, 15, dan 16 | HASIL_RILIS Rilis 2.0.0 ✅ lulus di ketiganya: data, laporan, dan pengaturan 1.3.0 tetap ada; laporan grup masuk sendiri saat layar mati tanpa membuka aplikasi apa pun; Salin sama persis dengan pesannya. |
 | **Percobaan isi yang disembunyikan Android 15** (`.github/uji-notif`) | 3 versi Android | ✅ Di Android 15 dengan asisten notifikasi menyala, laporan format operator, greasing, dan Base Control tertutup; ketikan pendek tetap terbaca. Di Android 14 dan emulator Android 16 tidak ada yang tertutup. Belum dipastikan di HP Samsung sungguhan; *Tes baca* di aplikasi menunjukkannya. |
 | Uji mandiri di aplikasi (notifikasi simulasi lewat `NotificationListenerService` sungguhan) | 7 skenario + uji layar mati | ✅ **7 dari 7** di emulator Android 14, 15, dan 16. Uji layar mati di HP ⏳ belum dijalankan. |
 | Uji manual dengan WhatsApp sungguhan: arsip pesan | 12 skenario | ⏳ **Belum dijalankan.** Butuh HP + pengirim kedua. |
 | Uji manual laporan & asisten dengan grup WhatsApp sungguhan | 14 skenario (bagian 6, B1–B14) | ⏳ **Belum dijalankan.** Butuh HP + grup laporan. |
 | Uji manual dengan WhatsApp sungguhan: Story Analytics & Media Manager | 14 skenario | ⏳ **Belum dijalankan.** Butuh HP + penonton Status + pengirim media. |
-| Build APK release (`assembleRelease`, R8, tanda tangan) | 1 build per rilis | ✅ Lihat halaman Releases (v1.0.0 sampai v2.0.0). |
+| Build APK release (`assembleRelease`, R8, tanda tangan) | 1 build per rilis | ✅ Lihat halaman Releases (v1.0.0 sampai v2.1.0). |
 
 Emulator membuktikan bahwa database, enkripsi, migrasi dari 1.0.0, dan semua layar berjalan di Android
 sungguhan. Emulator **tidak** membuktikan bahwa pembaca layar mengenali tampilan WhatsApp yang asli, karena
@@ -112,7 +112,8 @@ ditandatangani) di Android 14, 15, dan 16, tanpa kode uji di dalamnya: skripnya 
    harus masuk sendiri, dan info RNI tidak.
 5. Di Android 15 dengan asisten notifikasi menyala, laporan format greasing dikirim: bila isinya disembunyikan Android, Beranda dan *Tes baca* harus mengatakannya.
 6. Diagnostik → uji mandiri 7 skenario.
-7. Aplikasi dihapus, versi baru dipasang dari awal: tiga langkah, lalu Ekspor chat dibagikan dan masuk lewat satu tombol.
+7. Berkas pengetahuan fiktif dipilih lewat pemilih berkas Android, lalu lembar laporannya harus menyarankan komponen dengan ejaan ketentuan (sejak 2.1.0).
+8. Aplikasi dihapus, versi baru dipasang dari awal: tiga langkah, lalu Ekspor chat dibagikan dan masuk lewat satu tombol.
 
 Jika ada yang gagal, lihat kartu **Kesehatan layanan pengarsipan** di halaman yang sama. Isinya: izin, status
 terhubung, waktu notifikasi/tangkapan terakhir, jumlah notifikasi dilihat/disimpan/duplikat/dilewati,

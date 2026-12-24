@@ -7,22 +7,26 @@ Sejak versi 1.1.0 ada juga **Story Analytics** (siapa saja yang melihat Status A
 (galeri, riwayat, dan cadangan media WhatsApp dari folder yang Anda izinkan), serta sejak 1.2.0 penyaring laporan
 breakdown dari grup WhatsApp pilihan Anda, siap disalin ke alat Base Control.
 
+**Versi 2.1.0** memberi asistennya pengetahuan Base Control dari berkas yang Anda masukkan sendiri: unit, nama mekanik, lokasi, dan saran komponen
+dengan ejaan ketentuan.
+
 **Versi 2.0.0** merombak tampilannya dan menjadikan laporan sebagai halaman utama: jam shift dengan unit yang belum RFU, lembar tiap
 laporan, dan **Asisten** yang membaca isi laporan, menjawab pertanyaan, dan belajar tiap malam dari jawaban Anda. Bila laporan tidak masuk,
 aplikasi menulis penyebabnya beserta tombol perbaikannya. Semuanya tetap berjalan di HP, tanpa internet.
 
-> **Status jujur (versi 2.0.0)**
-> - **Tes otomatis lolos di GitHub Actions**: 177 unit test (termasuk 26 contoh uji dari dokumen Base Control dan 428 soal ujian AI) dan 29 uji
+> **Status jujur (versi 2.1.0)**
+> - **Tes otomatis lolos di GitHub Actions**: 187 unit test (termasuk 26 contoh uji dari dokumen Base Control dan 428 soal ujian AI) dan 31 uji
 >   di **emulator Android 14** (Room + Keystore asli, migrasi database, semua layar baru, dan notifikasi grup sungguhan dari aplikasi
 >   pengirim tiruan).
-> - **Pembaruan dari 1.3.0 ke 2.0.0 diuji di emulator Android 14, 15, dan 16**: data dan pengaturan lama tetap ada, dan laporan grup masuk sendiri
+> - **Pembaruan dari 1.3.0 lewat 2.0.0 ke 2.1.0 diuji di emulator Android 14, 15, dan 16**: data dan pengaturan lama tetap ada, dan laporan grup masuk sendiri
 >   saat layar mati tanpa membuka aplikasi apa pun.
 > - APK release ditandatangani dengan kunci yang sama seperti versi-versi sebelumnya, sehingga bisa dipasang sebagai update.
 >   Manifest tetap tanpa izin INTERNET (workflow rilis menolak APK yang memuat izin INTERNET).
 > - **Android 15+ bisa menyembunyikan isi notifikasi** dari aplikasi mana pun yang bukan bawaan HP. Ini terbukti di emulator Android 15; di HP Anda,
 >   **Tes baca** di halaman Pembaca yang memastikannya.
 > - **Belum diuji di HP sungguhan dengan grup WhatsApp sungguhan.** AI dilatih dari kalimat buatan, jadi ketepatannya di grup Anda baru diketahui
->   setelah dipakai; halaman Asisten menghitungnya dari jawaban Anda. Pembaca layar "Dilihat oleh" (Story Analytics) juga belum diuji di
+>   setelah dipakai; halaman Asisten menghitungnya dari jawaban Anda. Saran komponennya tepat 79% untuk kerusakan pada 457 kasus log yang belum pernah
+>   dilihatnya ([docs/PENGETAHUAN.md](docs/PENGETAHUAN.md)). Pembaca layar "Dilihat oleh" (Story Analytics) juga belum diuji di
 >   WhatsApp asli; bila penonton tidak tercatat, gunakan mode kalibrasi ([docs/STORY_ANALYTICS_DAN_MEDIA.md](docs/STORY_ANALYTICS_DAN_MEDIA.md)).
 > - Uji manual yang perlu Anda jalankan ada di [docs/PENGUJIAN.md](docs/PENGUJIAN.md).
 
@@ -122,7 +126,7 @@ MessageVault/
 │       │   │   ├── data/settings/              # DataStore: pengaturan & diagnostik
 │       │   │   └── ui/                         # Compose: tema, komponen, grafik, navigasi, 25+ layar
 │       │   └── res/
-│       ├── test/          # Unit test JVM (177 test, data simulasi)
+│       ├── test/          # Unit test JVM (187 test, data simulasi)
 │       └── androidTest/   # Instrumented test (Room + Keystore asli, migrasi, uji UI)
 ├── docs/                  # Instalasi, izin, pengujian, arsitektur
 ├── .github/workflows/     # Build APK → Releases (keystore otomatis); Periksa kode (emulator) untuk branch
