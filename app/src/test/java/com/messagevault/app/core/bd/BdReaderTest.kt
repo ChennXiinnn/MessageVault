@@ -122,4 +122,16 @@ class BdReaderTest {
         assertEquals("10.40", r.finish)
         assertEquals(LocalDate.of(2026, 12, 3), r.shiftDate)
     }
+
+    /** Beberapa unit dalam satu baris: status dan masalahnya milik unitnya sendiri. */
+    @Test fun satuBarisBeberapaUnit() {
+        fun baca(text: String): List<String> {
+            val r = BdFilter.classify(BdInput(text, 1_766_500_000_000L))
+            return BdReader.read(text, r.units, r.job, r.status).map { x -> listOf(x.value(BdPart.UNIT), x.status.name, x.value(BdPart.PROBLEM) ?: x.value(BdPart.TINDAKAN)).joinToString("|") }
+        }
+        assertEquals(listOf("DT-903|BD|kopling slip", "DT-906|RFU|ganti lampu"), baca("DT 903 BD kopling slip, DT 906 RFU ganti lampu"))
+        assertEquals("daftar unit dengan masalah yang sama", listOf("DT-903|BD|ban bocor", "DT-906|BD|ban bocor"), baca("DT 903, DT 906 BD ban bocor"))
+        assertEquals("masalah ditulis di depan unitnya", listOf("DT-903|BD|kopling slip", "DT-906|BD|lampu mati"), baca("kopling slip DT 903, lampu mati DT 906"))
+        assertEquals("kata pembuka berlaku untuk semua", listOf("DT-903|RFU", "DT-906|RFU"), baca("RFU : DT 903 ganti lampu & DT 906 stel rem").map { it.substringBeforeLast('|') })
+    }
 }

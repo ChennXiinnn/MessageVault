@@ -154,7 +154,8 @@ object ReaderHealth {
         )
     }
 
-    private fun healthy(f: ReaderFacts): ReaderReport {
+    /** Keadaan baik: sedang membaca grup apa, dan kapan pesan terakhirnya. */
+    fun healthy(f: ReaderFacts): ReaderReport {
         val scope = if (f.allGroups) "semua grup" else "${f.groupsSelected} grup"
         return ReaderReport(
             null,

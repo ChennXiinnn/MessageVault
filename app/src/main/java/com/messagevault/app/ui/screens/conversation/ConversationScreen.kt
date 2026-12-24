@@ -99,7 +99,7 @@ import com.messagevault.app.ui.common.LocalAppContainer
 import com.messagevault.app.ui.common.Pill
 import com.messagevault.app.ui.common.StatusPill
 import com.messagevault.app.ui.common.VaultScaffold
-import com.messagevault.app.ui.common.colorForName
+import com.messagevault.app.ui.common.nameColor
 import com.messagevault.app.ui.common.highlight
 import com.messagevault.app.ui.common.vaultViewModel
 import com.messagevault.app.ui.navigation.Navigator
@@ -532,7 +532,7 @@ private fun MessageBubble(
                     .padding(horizontal = 12.dp, vertical = 8.dp)
             ) {
                 if (row.showSender) {
-                    Text(m.sender, style = MaterialTheme.typography.labelLarge, color = colorForName(m.sender))
+                    Text(m.sender, style = MaterialTheme.typography.labelLarge, color = nameColor(m.sender))
                     Spacer(Modifier.height(2.dp))
                 }
                 BubbleContent(m, query, textColor, mark)

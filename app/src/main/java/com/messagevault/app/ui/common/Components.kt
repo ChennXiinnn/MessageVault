@@ -60,6 +60,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.AnnotatedString
@@ -316,6 +317,10 @@ private val avatarPalette = listOf(
 )
 
 fun colorForName(name: String): Color = avatarPalette[abs(name.lowercase(Locale.ROOT).hashCode()) % avatarPalette.size]
+
+/** Warna nama pengirim untuk tulisan: dicerahkan di tema gelap supaya tetap terbaca di atas gelembung pesan. */
+@Composable
+fun nameColor(name: String): Color = lerp(colorForName(name), if (LocalPanel.current.dark) Color.White else Color.Black, if (LocalPanel.current.dark) 0.5f else 0.12f)
 
 /** Foto profil (jika pernah tertangkap dari notifikasi) atau inisial nama. */
 @Composable

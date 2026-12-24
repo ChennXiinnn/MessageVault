@@ -64,6 +64,7 @@ import com.messagevault.app.ui.navigation.Navigator
 import com.messagevault.app.ui.navigation.Routes
 import com.messagevault.app.ui.theme.LocalPanel
 import com.messagevault.app.ui.theme.LocalStatusColors
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 
 /** Layar pertama: apa gunanya, apa batasannya, lalu tiga langkah penyiapan. */
@@ -73,7 +74,7 @@ fun WelcomeScreen(navigator: Navigator) {
     val scope = rememberCoroutineScope()
     val panel = LocalPanel.current
     fun finish(setup: Boolean) {
-        scope.launch {
+        scope.launch(Dispatchers.Main) {
             container.settings.setOnboardingDone(true)
             navigator.finishWelcome()
             if (setup) navigator.open(Routes.SETUP)

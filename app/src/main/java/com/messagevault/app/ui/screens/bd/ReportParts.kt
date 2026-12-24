@@ -344,8 +344,9 @@ fun QuestionCard(
             Spacer(Modifier.height(4.dp))
             Text("“${item.text.trim().ifBlank { "Media tanpa keterangan" }}”", style = MaterialTheme.typography.bodyMedium, color = panel.ink, maxLines = maxLines, overflow = TextOverflow.Ellipsis)
             Text("${item.sender} · ${item.group} · ${Format.time(item.sentAt)}", style = MaterialTheme.typography.bodySmall, color = panel.ink2, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 3.dp))
-            item.reasons.lastOrNull()?.takeIf { !revoked }?.let {
-                Text(it.asHeadline(), style = MaterialTheme.typography.bodySmall, color = panel.ink2, modifier = Modifier.padding(top = 3.dp))
+            // Kenapa ditanyakan: yang kurang di pesannya lebih dulu, baru pendapat asistennya.
+            (item.flags.firstOrNull() ?: item.reasons.lastOrNull())?.takeIf { !revoked }?.let {
+                Text(it.asHeadline(), style = MaterialTheme.typography.bodySmall, color = panel.check.text, modifier = Modifier.padding(top = 3.dp))
             }
             Spacer(Modifier.height(12.dp))
             FlowRow(horizontalArrangement = Arrangement.spacedBy(9.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {

@@ -3,6 +3,7 @@ package com.messagevault.app.ui.screens.assistant
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -149,6 +150,9 @@ class AssistantViewModel(private val container: AppContainer) : ViewModel() {
     }
 }
 
+/** Ketepatan, latihan (judul dan isinya), dan judul tanya jawab: bagian daftar sebelum obrolannya. */
+private const val FIXED_ITEMS = 4
+
 private val dayFormat = DateTimeFormatter.ofPattern("EEEE d MMMM", Locale.forLanguageTag("id-ID"))
 private val shortDay = DateTimeFormatter.ofPattern("d MMM", Locale.forLanguageTag("id-ID"))
 
@@ -164,7 +168,12 @@ fun AssistantScreen(navigator: Navigator) {
     val snackbar = remember { SnackbarHostState() }
     val list = rememberLazyListState()
     ReportEvents(vm.actions, snackbar)
-    LaunchedEffect(chat.size) { if (chat.isNotEmpty()) list.animateScrollToItem(maxOf(0, list.layoutInfo.totalItemsCount - 1)) }
+    // Jawaban terbaru beserta pertanyaan lanjutannya selalu terlihat utuh di atas kolom tanya.
+    LaunchedEffect(chat.size, thinking) {
+        if (chat.isEmpty()) return@LaunchedEffect
+        list.animateScrollToItem(FIXED_ITEMS + chat.size - 1)
+        list.animateScrollBy(4_000f)
+    }
 
     VaultScaffold(
         title = "Asisten",
@@ -235,10 +244,12 @@ private fun ProgressCard(progress: AssistantProgress) {
         Column(Modifier.padding(15.dp)) {
             val percent = progress.percent
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(percent?.let { "$it%" } ?: "–", style = MaterialTheme.typography.displayMedium, color = panel.ink)
-                Spacer(Modifier.width(15.dp))
+                if (percent != null) {
+                    Text("$percent%", style = MaterialTheme.typography.displayMedium, color = panel.ink)
+                    Spacer(Modifier.width(15.dp))
+                }
                 Text(
-                    if (percent == null) "Belum ada yang bisa dihitung. Ketepatan muncul setelah Anda menyalin, menghapus, atau menjawab laporan."
+                    if (percent == null) "Ketepatannya dihitung setelah Anda menyalin, menghapus, atau menjawab beberapa laporan."
                     else "tepat, dari ${progress.checked} laporan yang Anda periksa dalam 14 hari",
                     style = MaterialTheme.typography.bodyMedium, color = panel.ink2, modifier = Modifier.weight(1f)
                 )

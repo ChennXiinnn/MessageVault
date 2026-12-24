@@ -98,6 +98,8 @@ jobs:
           ulang() { for i in 1 2 3; do "$@" && return 0; echo "Percobaan $i gagal"; sleep $((i * 60)); done; "$@"; }
           ulang ./gradlew --no-daemon kspDebugKotlin
           ulang ./gradlew --no-daemon assembleDebug assembleDebugAndroidTest
+      - name: Bangun aplikasi pengirim notifikasi (hanya untuk emulator)
+        run: bash .github/uji-notif/bangun.sh "$RUNNER_TEMP/apk-uji"
       - name: Jalankan tes di emulator
         uses: reactivecircus/android-emulator-runner@v2
         with:
@@ -113,6 +115,8 @@ jobs:
             adb shell settings put global hide_error_dialogs 1
             adb shell cmd uimode night yes
             adb shell cmd uimode night no
+            adb install -r "$RUNNER_TEMP/apk-uji/pengirim.apk"
+            adb shell pm grant com.whatsapp android.permission.POST_NOTIFICATIONS
             ./gradlew --no-daemon connectedDebugAndroidTest > "$RUNNER_TEMP/connected.log" 2>&1 || (tail -n 200 "$RUNNER_TEMP/connected.log"; exit 1)
       - name: Kumpulkan hasil
         if: always()

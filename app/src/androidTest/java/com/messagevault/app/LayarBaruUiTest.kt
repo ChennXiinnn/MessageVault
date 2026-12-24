@@ -94,6 +94,7 @@ class LayarBaruUiTest {
 
         // Grup laporan: sepuluh laporan dengan berbagai jenis, satu yang meragukan, dan pesan yang bukan laporan.
         fun m(minutesAgo: Int, sender: String, text: String) = SnapshotMessage(sender, text, now - minutesAgo * 60_000L, false)
+        fun jam(minutesAgo: Int) = com.messagevault.app.ui.common.Format.time(now - minutesAgo * 60_000L)
         val sent = now - 5 * 60_000L
         val group = NotificationSnapshot(
             packageName = MonitoredApps.WHATSAPP, notificationKey = "0|com.whatsapp|1|bd|1", postTime = sent, whenTime = sent,
@@ -106,11 +107,11 @@ class LayarBaruUiTest {
                 m(150, "Rudi Uji", "EX 950 BD hose boom bocor di pit selatan"),
                 m(120, "Dedi Uji", "DT 905 RFU ganti relay retarder di workshop. mp dedi, yoga"),
                 m(110, "Rudi Uji", "EX 950 menunggu part seal kit"),
-                m(95, "Dedi Uji", "DT 904 service PS 3 selesai 09.30"),
+                m(95, "Dedi Uji", "DT 904 service PS 3 selesai ${jam(100)}"),
                 m(80, "Dedi Uji", "EX 960 masih running, bunyi di swing"),
                 m(60, "Budi Uji", "920 ban bocor di km 14"),
                 m(55, "Budi Uji", "Tolong di coaching DT 941 terkait overspeed malam ini"),
-                m(40, "Rudi Uji", "*Shift: 1 (day)*\n\nCode Unit : ST 90\nHM/KM : 12314\nSTART : \nFINISH : 16.15\nLocation : Workshop\nProblem : Schedule greasing\nAction : Greasing, Inspeksi\nStatus : RFU\nMP : Dedi, Yoga"),
+                m(40, "Rudi Uji", "*Shift: 1 (day)*\n\nCode Unit : ST 90\nHM/KM : 12314\nSTART : \nFINISH : ${jam(45)}\nLocation : Workshop\nProblem : Schedule greasing\nAction : Greasing, Inspeksi\nStatus : RFU\nMP : Dedi, Yoga"),
                 m(30, "Rudi Uji", "DT 911 perdana RNI"),
                 m(20, "Tono Uji", "DT 903 BD kopling slip, DT 906 BD lampu mati"),
                 m(6, "Dedi Uji", "siap pak")
@@ -128,8 +129,15 @@ class LayarBaruUiTest {
     /** Izin yang di HP sungguhan dinyalakan sendiri oleh pemiliknya. */
     private fun izinkanPembaca() {
         shell("cmd notification allow_listener ${app.packageName}/com.messagevault.app.service.WhatsAppNotificationListener")
+        shell("cmd deviceidle whitelist +${app.packageName}")
         if (Build.VERSION.SDK_INT >= 33) InstrumentationRegistry.getInstrumentation().uiAutomation.grantRuntimePermission(app.packageName, Manifest.permission.POST_NOTIFICATIONS)
         app.container.reader.refresh()
+    }
+
+    /** Notifikasi grup sungguhan dari aplikasi pengirim uji (paket com.whatsapp di emulator CI, lihat .github/uji-notif). */
+    private fun kirimNotifikasi(chat: String, judul: String, nama: String, teks: String) {
+        fun b64(s: String) = android.util.Base64.encodeToString(s.toByteArray(), android.util.Base64.NO_WRAP)
+        shell("am broadcast -f 32 -n com.whatsapp/.Kirim --es chat $chat --es judul64 ${b64(judul)} --es nama64 ${b64(nama)} --es teks64 ${b64(teks)}")
     }
 
     /** Tangkapan layar untuk pemeriksaan tampilan; diambil CI dari folder keluaran tes. */
@@ -255,6 +263,7 @@ class LayarBaruUiTest {
             gulirTag("lembar", "isian_LOKASI")
             compose.onNodeWithTag("isian_LOKASI").performClick()
             tungguTag("isi_nilai")
+            compose.onNodeWithTag("kata_1").performClick()
             foto("10-betulkan-isian")
             compose.onNodeWithTag("isi_nilai").performTextClearance()
             compose.onNodeWithTag("isi_nilai").performTextInput("workshop")
@@ -334,8 +343,8 @@ class LayarBaruUiTest {
             compose.onNodeWithTag("menu_asisten").performClick()
             compose.onNodeWithText("Yang sudah dipelajari").performClick()
             tunggu("Belajar tiap malam")
-            gulir("pelajaran", "Lokasi: workshop")
             foto("18-dipelajari")
+            gulir("pelajaran", "Riwayat belajar")
             kembali()
             compose.onNodeWithTag("menu_asisten").performClick()
             compose.onNodeWithText("Coba baca pesan").performClick()
@@ -365,6 +374,15 @@ class LayarBaruUiTest {
             gulir("halaman_pembaca", "Grup BD Uji UI")
             foto("21-pembaca-grup")
 
+            // Jalur sungguhan: notifikasi grup dari aplikasi lain masuk sendiri ke Laporan tanpa membuka apa pun.
+            compose.onNodeWithTag("halaman_pembaca").performScrollToNode(hasTestTag("semua_grup"))
+            compose.onNodeWithTag("semua_grup").performClick()
+            tunggu("Baca semua grup?")
+            compose.onNodeWithText("Baca semua").performClick()
+            tunggu("Semua grup dibaca", sebagian = true)
+            kirimNotifikasi("nyata", "Grup Nyata Uji", "Wawan Uji", "DT 931 BD oli transmisi rembes di km 8")
+            compose.waitUntil(30_000) { runBlocking { app.container.bd.observeBox().first { it.loaded } }.groups.flatMap { it.pending }.any { it.text.startsWith("DT 931") } }
+
             // Ambil dari chat: pesan yang ditempel langsung dipilah, yang sudah ada tidak digandakan.
             gulir("halaman_pembaca", "Ambil dari chat WhatsApp")
             compose.onNodeWithText("Ambil dari chat WhatsApp").performClick()
@@ -384,6 +402,7 @@ class LayarBaruUiTest {
             compose.onNodeWithText("Buka Laporan").performClick()
             tungguTag("daftar_laporan")
             gulir("daftar_laporan", "Ban pecah")
+            gulir("daftar_laporan", "Oli transmisi rembes")
 
             // Pengingat diketuk saat halaman lain terbuka: yang tampil daftar laporannya, dan Beranda tetap berfungsi.
             compose.onNodeWithTag("menu_laporan").performClick()

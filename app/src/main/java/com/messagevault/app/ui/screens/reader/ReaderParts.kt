@@ -40,6 +40,7 @@ import androidx.lifecycle.viewModelScope
 import com.messagevault.app.AppContainer
 import com.messagevault.app.core.reader.ReaderFix
 import com.messagevault.app.core.reader.ReaderHealth
+import com.messagevault.app.core.reader.ReaderIssue
 import com.messagevault.app.core.reader.ReaderReport
 import com.messagevault.app.data.repo.ReaderGroup
 import com.messagevault.app.data.settings.AppSettings
@@ -167,16 +168,28 @@ fun ReaderStrip(state: ReaderState?, navigator: Navigator, modifier: Modifier = 
     val panel = LocalPanel.current
     val fixer = rememberReaderFixer(navigator)
     val report = state?.report
-    if (report == null || report.ok) {
+    // Penghemat baterai belum tentu mengganggu: pembacanya tetap ditulis sedang bekerja, dengan sarannya di bawahnya.
+    val battery = report?.issue == ReaderIssue.BATTERY
+    if (report == null || report.ok || battery) {
+        val good = state?.let { ReaderHealth.healthy(it.facts) }
         PanelCard(modifier.testTag("pembaca"), onClick = { navigator.open(Routes.READER) }) {
-            Row(Modifier.padding(horizontal = 14.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                Lamp(panel.rfu.lamp, size = 11.dp, on = report != null)
-                Spacer(Modifier.width(13.dp))
-                Column(Modifier.weight(1f)) {
-                    Text(report?.title ?: "Memeriksa pembaca…", style = MaterialTheme.typography.titleSmall, color = panel.ink)
-                    if (report != null) Text(report.message, style = MaterialTheme.typography.bodySmall, color = panel.ink2)
+            Column {
+                Row(Modifier.padding(horizontal = 14.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Lamp(panel.rfu.lamp, size = 11.dp, on = good != null)
+                    Spacer(Modifier.width(13.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(good?.title ?: "Memeriksa pembaca…", style = MaterialTheme.typography.titleSmall, color = panel.ink)
+                        if (good != null) Text(good.message, style = MaterialTheme.typography.bodySmall, color = panel.ink2)
+                    }
+                    Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = null, tint = panel.ink3)
                 }
-                Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = null, tint = panel.ink3)
+                if (battery) {
+                    HorizontalDivider(color = panel.line)
+                    Row(Modifier.padding(start = 38.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text("Penghemat baterai bisa menghentikannya", style = MaterialTheme.typography.bodySmall, color = panel.ink2, modifier = Modifier.weight(1f))
+                        PanelButton("Izinkan jalan terus", { fixer(ReaderFix.BATTERY) }, kind = ButtonKind.QUIET, compact = true)
+                    }
+                }
             }
         }
     } else ProblemCard(report, fixer, modifier.testTag("pembaca"), more = (state.problems.size - 1).coerceAtLeast(0)) { navigator.open(Routes.READER) }
@@ -196,7 +209,7 @@ fun ProblemCard(report: ReaderReport, onFix: (ReaderFix) -> Unit, modifier: Modi
                     Spacer(Modifier.height(12.dp))
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         report.fix?.let { fix -> PanelButton(fix.label, { onFix(fix) }, kind = if (report.blocking) ButtonKind.PRIMARY else ButtonKind.OUTLINE, compact = true, modifier = Modifier.testTag("perbaiki_${report.issue?.name}")) }
-                        if (more > 0) Text("$more hal lain", style = MaterialTheme.typography.bodySmall, color = panel.ink2, modifier = Modifier.padding(start = 12.dp))
+                        if (more > 0) Text("$more hal lain", style = MaterialTheme.typography.bodySmall, color = panel.ink2, modifier = Modifier.padding(start = if (report.fix != null) 12.dp else 0.dp))
                     }
                 }
             }

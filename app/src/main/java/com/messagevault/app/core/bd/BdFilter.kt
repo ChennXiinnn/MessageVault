@@ -791,6 +791,37 @@ object BdFilter {
         )
     }
 
+    private val LIST_GAP = Regex("[\\s,;/&+\\-]*(?:dan|sama|serta|and|atau)?[\\s,;/&+\\-]*")
+    private val PIECE_END = Regex("[\\s,;/&+\\-]*(?:\\b(?:dan|serta|lalu|sedangkan)\\s*)?$")
+    private val PIECE_START = Regex("^[\\s,;/&+\\-]*(?:(?:dan|serta|lalu|sedangkan)\\b\\s*)?")
+    private val LETTERS = Regex("[a-z]{2,}")
+
+    /**
+     * Beberapa unit di satu baris dengan masalahnya masing-masing dipecah per unit: "DT 903 BD kopling slip, DT 906 RFU ganti lampu".
+     * Unit yang ditulis berderet ("DT 903, DT 906 BD ban bocor") tetap satu, karena masalahnya sama. [line] = baris huruf kecil.
+     */
+    internal fun splitUnits(line: String, prefixes: Collection<String>): List<IntRange> {
+        if (line.isEmpty()) return emptyList()
+        val whole = listOf(line.indices)
+        val groups = ArrayList<IntRange>()
+        for (m in unitPatternFor(prefixes).findAll(line)) {
+            if (unitCodeOf(m.value, prefixes) == null) continue
+            val last = groups.lastOrNull()
+            if (last != null && LIST_GAP.matches(line.substring(last.last + 1, m.range.first))) groups[groups.size - 1] = last.first..m.range.last else groups += m.range
+        }
+        if (groups.size < 2) return whole
+        // "kopling slip DT 903, lampu mati DT 906": masalahnya ditulis sebelum unitnya.
+        val problemFirst = !LETTERS.containsMatchIn(line.substring(groups.last().last + 1)) && LETTERS.containsMatchIn(line.substring(0, groups.first().first))
+        // Kata pembuka sebelum unit pertama ("RFU : DT 903 …, DT 906 …") berlaku untuk semua unit, jadi berdiri sendiri.
+        val cuts = (listOf(0) + (if (problemFirst) groups.dropLast(1).map { it.last + 1 } else groups.map { it.first }) + line.length).distinct()
+        return cuts.zipWithNext { a, b ->
+            val piece = line.substring(a, b)
+            val from = PIECE_START.find(piece)?.value?.length ?: 0
+            val to = PIECE_END.find(piece)?.range?.first ?: piece.length
+            a + minOf(from, to) until a + maxOf(from, to)
+        }.filter { !it.isEmpty() }.ifEmpty { whole }
+    }
+
     private class FreeUnits(val units: List<BdUnit>, val notes: List<String>, val best: Pair<BdFeatures.Prepared, BdOpinion>?)
 
     /**
@@ -800,16 +831,20 @@ object BdFilter {
     private fun unitsFromFreeText(
         lines: List<String>, unitPattern: Regex, job: BdJob, ai: BdOpinion?, prefixes: Collection<String>, skill: BdSkill?
     ): FreeUnits {
-        class Segment(val units: List<UnitHit>, val text: StringBuilder) {
+        /** [whole] = berisi baris utuh; potongan satu baris hanya dipakai untuk status tiap unit, bukan untuk menilai pesannya. */
+        class Segment(val units: List<UnitHit>, val text: StringBuilder, val whole: Boolean) {
             val codes: String get() = units.joinToString(", ") { it.code }
         }
         val segments = ArrayList<Segment>()
         for (line in lines) {
-            val found = findUnits(line, unitPattern)
-            when {
-                found.isNotEmpty() -> segments += Segment(found, StringBuilder(line))
-                segments.isNotEmpty() -> segments.last().text.append('\n').append(line)
-                else -> segments += Segment(emptyList(), StringBuilder(line))
+            val pieces = splitUnits(line, prefixes)
+            for (piece in pieces.map { line.substring(it) }) {
+                val found = findUnits(piece, unitPattern)
+                when {
+                    found.isNotEmpty() -> segments += Segment(found, StringBuilder(piece), pieces.size == 1)
+                    segments.isNotEmpty() -> segments.last().text.append('\n').append(piece)
+                    else -> segments += Segment(emptyList(), StringBuilder(piece), pieces.size == 1)
+                }
             }
         }
         // Teks sebelum unit pertama (mis. "RFU malam ini:\nDT 901 …\nDT 902 …") berlaku untuk semua unit di bawahnya.
@@ -829,7 +864,7 @@ object BdFilter {
             val prepared = BdFeatures.prepare(if (head != null) head + "\n" + own else own, prefixes)
             Part(seg, own, false, prepared, BdBrain.read(prepared, skill))
         }
-        val strongest = parts.filter { it.prepared != null && it.opinion != null }.maxByOrNull { it.opinion!!.report }
+        val strongest = parts.filter { it.segment.whole && it.prepared != null && it.opinion != null }.maxByOrNull { it.opinion!!.report }
         val best = strongest?.takeIf { ai != null && it.opinion!!.report > ai.report }?.let { it.prepared!! to it.opinion!! }
         val top = maxOf(ai?.report ?: 0f, best?.second?.report ?: 0f)
 

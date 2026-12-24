@@ -257,12 +257,15 @@ object BdReader {
 
     private fun segmentsOf(bd: BdText, lines: List<Line>, prefixes: Collection<String>): List<Segment> {
         val out = ArrayList<Segment>()
-        for (line in lines) {
-            val codes = unitsIn(bd.norm.substring(line.from, line.to), prefixes)
-            if (codes.isNotEmpty() || out.isEmpty()) out += Segment(codes, arrayListOf(line)) else out.last().lines += line
+        for (line in lines) for (piece in splitUnits(bd, line, prefixes)) {
+            val codes = unitsIn(bd.norm.substring(piece.from, piece.to), prefixes)
+            if (codes.isNotEmpty() || out.isEmpty()) out += Segment(codes, arrayListOf(piece)) else out.last().lines += piece
         }
         return out
     }
+
+    private fun splitUnits(bd: BdText, line: Line, prefixes: Collection<String>): List<Line> =
+        BdFilter.splitUnits(bd.norm.substring(line.from, line.to), prefixes).map { Line(line.from + it.first, line.from + it.last + 1) }
 
     private fun unitsIn(line: String, prefixes: Collection<String>): Set<String> =
         BdFilter.unitPatternFor(prefixes).findAll(line).mapNotNull { BdFilter.unitCodeOf(it.value, prefixes) }.toSet()
