@@ -3,7 +3,9 @@ package com.messagevault.app
 import android.Manifest
 import android.graphics.Bitmap
 import android.os.Build
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
@@ -18,6 +20,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
 import androidx.test.core.app.ActivityScenario
@@ -160,6 +163,12 @@ class LayarBaruUiTest {
             foto("gagal-${text.filter { it.isLetterOrDigit() }.take(24)}")
             throw AssertionError("Tidak muncul: \"$text\"", e)
         }
+    }
+
+    /** Membuka lembar laporan lewat aksi kartunya, bukan titik di layar: tombol Salin yang mengambang bisa menutupi kartu paling bawah. */
+    private fun bukaLembar(text: String, sebagian: Boolean = false) {
+        compose.onAllNodes(hasText(text, substring = sebagian) and hasClickAction()).onFirst().performSemanticsAction(SemanticsActions.OnClick)
+        tungguTag("lembar")
     }
 
     /** Papan ketik yang sedang naik menggeser tombolnya, jadi ketukannya bisa meleset: diulang sampai [tujuan] tampil. */
@@ -458,8 +467,7 @@ class LayarBaruUiTest {
             menu("bd")
             tungguTag("daftar_laporan")
             gulir("daftar_laporan", "DT-901")
-            compose.onAllNodesWithText("DT-901").onFirst().performClick()
-            tungguTag("lembar")
+            bukaLembar("DT-901")
             gulirTag("lembar", "saran_bc")
             tunggu("BRAKE", sebagian = true)
             foto("35-saran")
@@ -474,8 +482,7 @@ class LayarBaruUiTest {
             // Nama panggilan dicocokkan ke daftar man power; yang kembar dipilih pengguna.
             tungguTag("daftar_laporan")
             compose.onNodeWithTag("daftar_laporan").performScrollToNode(hasText("Ganti relay retarder", substring = true))
-            compose.onAllNodesWithText("Ganti relay retarder", substring = true).onFirst().performClick()
-            tungguTag("lembar")
+            bukaLembar("Ganti relay retarder", sebagian = true)
             gulirTag("lembar", "nama_dedi")
             tunggu("Dedi Kurnia Uji", sebagian = true)
             foto("38-nama-mekanik")
@@ -585,8 +592,7 @@ class LayarBaruUiTest {
             tungguTag("daftar_laporan")
             foto("41-terang-laporan")
             gulir("daftar_laporan", "DT-901")
-            compose.onAllNodesWithText("DT-901").onFirst().performClick()
-            tungguTag("lembar")
+            bukaLembar("DT-901")
             foto("42-terang-lembar")
             kembali()
             menu("asisten")
