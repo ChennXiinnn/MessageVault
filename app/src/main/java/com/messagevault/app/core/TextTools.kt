@@ -9,6 +9,9 @@ object TextTools {
     private val INVISIBLE = Regex("[\\u200B-\\u200F\\u202A-\\u202E\\u2060-\\u2069\\uFEFF]")
     private val WHITESPACE = Regex("\\s+")
 
+    /** Akhiran berkas yang disimpan lebih dari sekali, mis. "Grup BD (1)". */
+    private val COPY_SUFFIX = Regex("\\s*\\(\\d{1,2}\\)$")
+
     /**
      * Akhiran jumlah pesan pada judul notifikasi, mis. "Budi (2 pesan)" atau
      * "Keluarga (5 messages)". Sengaja hanya mencocokkan kata hitungan yang dikenal
@@ -39,6 +42,23 @@ object TextTools {
 
     /** Kunci pembanding yang stabil: huruf kecil, tanpa karakter tak terlihat, spasi tunggal. */
     fun normalizeKey(value: CharSequence?): String = cleanLabel(value).lowercase(Locale.ROOT)
+
+    /**
+     * Yang bernama [title] di antara [items]. Nama berkas "Ekspor chat" tidak bisa memuat tanda seperti "/" dan bisa mendapat akhiran " (1)",
+     * jadi bila tidak ada yang sama persis, yang dibandingkan huruf dan angkanya saja. Tidak pernah menebak dari nama yang sekadar mirip.
+     */
+    fun <T> sameTitle(title: String?, items: List<T>, titleOf: (T) -> String): List<T> {
+        val key = normalizeKey(title)
+        fun letters(value: String) = normalizeKey(value).filter { it.isLetterOrDigit() }
+        for (wanted in listOf(key, key.replace(COPY_SUFFIX, ""))) {
+            if (wanted.isEmpty()) continue
+            val exact = items.filter { normalizeKey(titleOf(it)) == wanted }
+            if (exact.isNotEmpty()) return exact
+            val plain = letters(wanted)
+            if (plain.isNotEmpty()) items.filter { letters(titleOf(it)) == plain }.let { if (it.isNotEmpty()) return it }
+        }
+        return emptyList()
+    }
 
     fun stripCountSuffix(title: String): String = title.replace(COUNT_SUFFIX, "").trim()
 

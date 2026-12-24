@@ -470,6 +470,12 @@ def periksa_salin():
     harap = [isi for _, isi, tab in CONTOH if tab not in (None, "Perlu cek")]
     ketuk(f"Salin {len(harap)} laporan")
     cek("Pesan konfirmasi salin muncul", tunggu(f"{len(harap)} laporan disalin", 15, sama=False))
+    # Pratinjau papan klip Android menutupi menu bawah beberapa detik; ketukan di sana membuka Quick Share.
+    time.sleep(7)
+    for _ in range(8):
+        time.sleep(1)
+        if "ClipboardOverlay" not in sh("dumpsys window windows", ok=False):
+            break
     menu("Asisten")
     ketuk("Menu asisten")
     ketuk("Coba baca pesan")

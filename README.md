@@ -11,18 +11,19 @@ breakdown dari grup WhatsApp pilihan Anda, siap disalin ke alat Base Control.
 laporan, dan **Asisten** yang membaca isi laporan, menjawab pertanyaan, dan belajar tiap malam dari jawaban Anda. Bila laporan tidak masuk,
 aplikasi menulis penyebabnya beserta tombol perbaikannya. Semuanya tetap berjalan di HP, tanpa internet.
 
-> **Status jujur (versi 1.3.0)**
-> - **Build & tes otomatis lolos di GitHub Actions**: kompilasi asli, 139 unit test (JVM, termasuk 26 contoh uji
->   Penyaring BD dari dokumen Base Control dan set ujian AI), dan 23 uji instrumentasi di **emulator Android 14** (Room + Keystore
->   sungguhan, migrasi database 1→2 sampai 3→4, pencatatan penonton Status, pembacaan pohon Aksesibilitas dari tampilan
->   sungguhan, media sekali lihat, kueri media, alur lengkap Penyaring BD, dan uji UI yang membuka semua layar baru).
+> **Status jujur (versi 2.0.0)**
+> - **Tes otomatis lolos di GitHub Actions**: 177 unit test (termasuk 26 contoh uji dari dokumen Base Control dan 428 soal ujian AI) dan 29 uji
+>   di **emulator Android 14** (Room + Keystore asli, migrasi database, semua layar baru, dan notifikasi grup sungguhan dari aplikasi
+>   pengirim tiruan).
+> - **Pembaruan dari 1.3.0 ke 2.0.0 diuji di emulator Android 14, 15, dan 16**: data dan pengaturan lama tetap ada, dan laporan grup masuk sendiri
+>   saat layar mati tanpa membuka aplikasi apa pun.
 > - APK release ditandatangani dengan kunci yang sama seperti versi-versi sebelumnya, sehingga bisa dipasang sebagai update.
 >   Manifest tetap tanpa izin INTERNET (workflow rilis menolak APK yang memuat izin INTERNET).
-> - **Penyaring BD dan AI-nya belum diuji dengan grup WhatsApp sungguhan.** AI dilatih dari kalimat buatan, jadi ketepatannya di
->   grup Anda belum diketahui; lembar uji B1–B14 ada di [docs/PENGUJIAN.md](docs/PENGUJIAN.md).
-> - **Belum diuji di HP sungguhan dengan WhatsApp sungguhan.** Khususnya pembaca layar "Dilihat oleh" (Story
->   Analytics) dibuat dari pola umum karena susunan layar WhatsApp tidak didokumentasikan; bila penonton tidak
->   tercatat, gunakan mode kalibrasi ([docs/STORY_ANALYTICS_DAN_MEDIA.md](docs/STORY_ANALYTICS_DAN_MEDIA.md)).
+> - **Android 15+ bisa menyembunyikan isi notifikasi** dari aplikasi mana pun yang bukan bawaan HP. Ini terbukti di emulator Android 15; di HP Anda,
+>   **Tes baca** di halaman Pembaca yang memastikannya.
+> - **Belum diuji di HP sungguhan dengan grup WhatsApp sungguhan.** AI dilatih dari kalimat buatan, jadi ketepatannya di grup Anda baru diketahui
+>   setelah dipakai; halaman Asisten menghitungnya dari jawaban Anda. Pembaca layar "Dilihat oleh" (Story Analytics) juga belum diuji di
+>   WhatsApp asli; bila penonton tidak tercatat, gunakan mode kalibrasi ([docs/STORY_ANALYTICS_DAN_MEDIA.md](docs/STORY_ANALYTICS_DAN_MEDIA.md)).
 > - Uji manual yang perlu Anda jalankan ada di [docs/PENGUJIAN.md](docs/PENGUJIAN.md).
 
 ---
@@ -108,7 +109,7 @@ MessageVault/
 │       │   │   │   ├── Fingerprints.kt, BackupCrypto.kt, TextTools.kt, ...
 │       │   │   │   ├── status/ (StatusScreenParser, TimeExpressionParser, StatusIdentity, CalibrationDump)
 │       │   │   │   ├── media/ (MediaPathClassifier, SenderMatcher) · stats/ (StatsMath)
-│       │   │   │   ├── bd/ (BdFilter, BdBrain, BdLessons, BdCopy — laporan & asisten, tanpa Android)
+│       │   │   │   ├── bd/ (BdFilter, BdBrain, BdLearner, BdStory, BdAsk — laporan & asisten, tanpa Android)
 │       │   │   ├── service/                    # NotificationListenerService & pendukung
 │       │   │   │   ├── WhatsAppNotificationListener.kt, CaptureProcessor.kt
 │       │   │   │   ├── NotificationSnapshotFactory.kt, ListenerControl.kt
@@ -120,7 +121,7 @@ MessageVault/
 │       │   │   ├── data/settings/              # DataStore: pengaturan & diagnostik
 │       │   │   └── ui/                         # Compose: tema, komponen, grafik, navigasi, 25+ layar
 │       │   └── res/
-│       ├── test/          # Unit test JVM (74 test, data simulasi)
+│       ├── test/          # Unit test JVM (177 test, data simulasi)
 │       └── androidTest/   # Instrumented test (Room + Keystore asli, migrasi, uji UI)
 ├── docs/                  # Instalasi, izin, pengujian, arsitektur
 ├── .github/workflows/     # Build APK → Releases (keystore otomatis); Periksa kode (emulator) untuk branch

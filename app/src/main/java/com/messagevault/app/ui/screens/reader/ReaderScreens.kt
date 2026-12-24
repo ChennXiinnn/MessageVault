@@ -226,7 +226,7 @@ fun SetupScreen(navigator: Navigator) {
     val tested = (test as? TestState.Done)?.ok == true
     val finish = {
         vm.finishSetup()
-        navigator.openRoot(Routes.HOME)
+        navigator.openTopLevel(Routes.HOME)
     }
     VaultScaffold(title = "Siapkan pembaca", subtitle = "Sekali saja, tiga langkah", onBack = navigator::back, snackbarHostState = snackbar) { padding ->
         LazyColumn(Modifier.padding(padding).testTag("siapkan"), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 6.dp, bottom = 32.dp)) {
