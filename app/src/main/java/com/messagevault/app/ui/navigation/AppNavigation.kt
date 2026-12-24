@@ -36,6 +36,7 @@ import com.messagevault.app.ui.common.Dock
 import com.messagevault.app.ui.common.DockItem
 import com.messagevault.app.ui.screens.activity.ActivityScreen
 import com.messagevault.app.ui.screens.assistant.AssistantScreen
+import com.messagevault.app.ui.screens.assistant.KnowledgeScreen
 import com.messagevault.app.ui.screens.assistant.LearnedScreen
 import com.messagevault.app.ui.screens.assistant.TryReadScreen
 import com.messagevault.app.ui.screens.backup.BackupScreen
@@ -102,6 +103,7 @@ object Routes {
     const val ASSISTANT = "asisten"
     const val LEARNED = "asisten_pelajaran"
     const val TRY_READ = "asisten_coba"
+    const val KNOWLEDGE = "asisten_pengetahuan"
     const val MORE = "lainnya"
     const val READER = "pembaca"
     const val READER_HIDDEN = "pembaca_tersembunyi"
@@ -275,6 +277,7 @@ fun AppNavHost(container: AppContainer, startWithWelcome: Boolean) {
             composable(Routes.ASSISTANT) { AssistantScreen(navigator) }
             composable(Routes.LEARNED) { LearnedScreen(navigator) }
             composable(Routes.TRY_READ) { TryReadScreen(navigator) }
+            composable(Routes.KNOWLEDGE) { KnowledgeScreen(navigator) }
             composable(Routes.MORE) { MoreScreen(navigator) }
             composable(Routes.READER) { ReaderScreen(navigator) }
             composable(Routes.READER_HIDDEN) { HiddenContentScreen(navigator) }

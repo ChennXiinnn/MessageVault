@@ -13,6 +13,7 @@ import com.messagevault.app.data.repo.AvatarStore
 import com.messagevault.app.data.repo.BdRepository
 import com.messagevault.app.data.repo.BackupRepository
 import com.messagevault.app.data.repo.ChatImportManager
+import com.messagevault.app.data.repo.KnowledgeStore
 import com.messagevault.app.data.repo.MediaRepository
 import com.messagevault.app.data.repo.ReportIntake
 import com.messagevault.app.data.repo.SettingsTableMirror
@@ -116,6 +117,7 @@ class AppContainer(val app: MessageVaultApp) {
     val media: MediaRepository by lazy { MediaRepository(app, database, crypto, settings, activityLog) }
     val skills: SkillStore by lazy { SkillStore(database, crypto) }
     val bd: BdRepository by lazy { BdRepository(database, crypto, settings, skills) }
+    val knowledge: KnowledgeStore by lazy { KnowledgeStore(app, database, crypto, appScope) }
     val assistant: AssistantRepository by lazy { AssistantRepository(database, crypto, settings, bd, skills) }
     val reader: ReaderMonitor by lazy { ReaderMonitor(app, database, settings, diagnostics, appScope) }
     val readingProbe: ReadingProbe by lazy { ReadingProbe(app) }
@@ -155,6 +157,7 @@ class AppContainer(val app: MessageVaultApp) {
         crypto.ensureReady()
         diagnostics.resetCounters()
         skills.invalidate()
+        knowledge.remove()
         // clearAllTables() ikut mengosongkan app_settings; isi ulang dari pengaturan yang masih berlaku.
         settingsMirror.sync(PortableSettings.encode(settings.current()))
     }
