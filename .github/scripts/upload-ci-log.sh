@@ -1,13 +1,14 @@
 #!/usr/bin/env bash
-# Menyimpan file log CI sebagai lampiran Release DRAFT "ci-log" (hanya terlihat oleh pemilik repo).
+# Menyimpan file log CI sebagai lampiran Release DRAFT "ci-log-2" (hanya terlihat oleh pemilik repo).
+# GitHub membatasi 1.000 lampiran per rilis; bila penuh, naikkan angkanya (yang lama boleh dihapus).
 # Pemakaian: upload-ci-log.sh <awalan-nama> <file>...
 set -uo pipefail
 PREFIX="$1"
 shift
 REPO="$GITHUB_REPOSITORY"
-ID="$(gh api "repos/$REPO/releases?per_page=100" --jq '[.[] | select(.draft and .name == "ci-log") | .id][0] // empty' 2>/dev/null)"
+ID="$(gh api "repos/$REPO/releases?per_page=100" --jq '[.[] | select(.draft and .name == "ci-log-2") | .id][0] // empty' 2>/dev/null)"
 if [ -z "$ID" ]; then
-  ID="$(gh api -X POST "repos/$REPO/releases" -f tag_name=ci-log -f name=ci-log -F draft=true \
+  ID="$(gh api -X POST "repos/$REPO/releases" -f tag_name=ci-log-2 -f name=ci-log-2 -F draft=true \
     -f body='Log CI otomatis untuk membaca kesalahan build/tes. Aman dihapus.' --jq .id)"
 fi
 [ -n "$ID" ] || { echo "::warning::Draft release ci-log tidak dapat dibuat"; exit 0; }

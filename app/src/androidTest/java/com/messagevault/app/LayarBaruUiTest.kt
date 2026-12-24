@@ -653,6 +653,8 @@ class LayarBaruUiTest {
 
     @Test
     fun e_temaTerang() {
+        // "Baca semua grup" di tes sebelumnya menanyakan setelan Semua lagi; di sini yang difoto keadaan baiknya.
+        runBlocking { app.container.settings.setGroupsSetToAll(true) }
         izinkanPembaca()
         runBlocking { app.container.settings.setThemeMode(ThemeMode.LIGHT) }
         ActivityScenario.launch(MainActivity::class.java).use {
