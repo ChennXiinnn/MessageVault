@@ -13,6 +13,7 @@ import com.messagevault.app.core.bd.BdRecord
 import com.messagevault.app.core.bd.BdSkill
 import com.messagevault.app.core.bd.BdTraining
 import com.messagevault.app.core.bd.BdVerdict
+import com.messagevault.app.core.bd.BkAsk
 import com.messagevault.app.data.db.AppDatabase
 import com.messagevault.app.data.db.BdDailyEntity
 import com.messagevault.app.data.db.BdDecisionRow
