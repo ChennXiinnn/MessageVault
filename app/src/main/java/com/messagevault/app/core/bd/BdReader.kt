@@ -139,10 +139,16 @@ object BdReader {
             }
             shiftDate?.let { found[BdPart.TANGGAL] = BdEntry(BdPart.TANGGAL, dateText(it), if (BdPart.TANGGAL in found) BdOrigin.TERTULIS else BdOrigin.HITUNG, range = found[BdPart.TANGGAL]?.range) }
             shift?.let { found[BdPart.SHIFT] = BdEntry(BdPart.SHIFT, if (it == BdShift.DAY) "1 (DAY)" else "2 (NIGHT)", if (BdPart.SHIFT in found) BdOrigin.TERTULIS else BdOrigin.HITUNG) }
-            for ((part, value) in edits) if (value.isBlank()) found.remove(part) else found[part] = BdEntry(part, value, BdOrigin.ANDA, range = found[part]?.range)
-
-            BdSheet(unit, st, jb, found.values.sortedBy { it.part.ordinal }, missingOf(found.keys, st, jb))
+            withEdits(BdSheet(unit, st, jb, found.values.sortedBy { it.part.ordinal }, missingOf(found.keys, st, jb)), edits)
         }
+    }
+
+    /** Isian yang dibetulkan pengguna selalu menang; nilai kosong = isiannya memang tidak ada. */
+    fun withEdits(sheet: BdSheet, edits: Map<BdPart, String>): BdSheet {
+        if (edits.isEmpty()) return sheet
+        val found = sheet.entries.associateBy { it.part }.toMutableMap()
+        for ((part, value) in edits) if (value.isBlank()) found.remove(part) else found[part] = BdEntry(part, value, BdOrigin.ANDA, range = found[part]?.range)
+        return sheet.copy(entries = found.values.sortedBy { it.part.ordinal }, missing = missingOf(found.keys, sheet.status, sheet.job))
     }
 
     /** Isian yang dibutuhkan alat Base Control agar barisnya siap disalin (7.8). */

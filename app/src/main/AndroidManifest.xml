@@ -53,12 +53,20 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
 
-            <!-- Terima file hasil "Ekspor chat" WhatsApp (dan teks) lewat menu Bagikan. -->
+            <!-- Terima file hasil "Ekspor chat" WhatsApp (dan teks) lewat menu Bagikan. Tergantung versinya, WhatsApp mengirim
+                 satu berkas (SEND) atau beberapa berkas sekaligus (SEND_MULTIPLE). -->
             <intent-filter android:label="@string/share_target_label">
                 <action android:name="android.intent.action.SEND" />
                 <category android:name="android.intent.category.DEFAULT" />
-                <data android:mimeType="text/plain" />
+                <data android:mimeType="text/*" />
                 <data android:mimeType="application/zip" />
+                <data android:mimeType="application/x-zip-compressed" />
+                <data android:mimeType="application/octet-stream" />
+            </intent-filter>
+            <intent-filter android:label="@string/share_target_label">
+                <action android:name="android.intent.action.SEND_MULTIPLE" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="*/*" />
             </intent-filter>
         </activity>
 
@@ -71,6 +79,15 @@
                 <action android:name="android.service.notification.NotificationListenerService" />
             </intent-filter>
         </service>
+
+        <!-- Menyambungkan lagi layanan di atas sesudah aplikasi diperbarui. -->
+        <receiver
+            android:name=".service.UpdateReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
 
         <!-- Story Analytics: membaca daftar penonton Status milik pengguna (lihat res/xml/status_reader_config.xml). -->
         <service

@@ -480,5 +480,64 @@ data class BdLessonEntity(
     /** true = "ini laporan"; false = "bukan laporan". */
     @ColumnInfo(name = "is_report") val isReport: Boolean,
     @ColumnInfo(name = "text_encrypted") val textEncrypted: ByteArray,
+    @ColumnInfo(name = "created_at") val createdAt: Long,
+    /** Jenis yang dipilih pengguna (nama BdIntent: BD, CONT, RFU, RUN, SERV, GREAS); NULL = hanya "laporan" atau "bukan". */
+    @ColumnInfo(name = "intent") val intent: String? = null
+)
+
+// =====================================================================
+// v5: Asisten yang belajar di HP — lihat docs/ASISTEN.md
+// =====================================================================
+
+/** Satu isian yang dibetulkan pengguna (mis. lokasinya "CE3"). Teks dan nilainya terenkripsi. */
+@Entity(
+    tableName = "bd_field_lessons",
+    indices = [Index(value = ["text_hash", "part"], unique = true), Index(value = ["created_at"])]
+)
+data class BdFieldLessonEntity(
+    @PrimaryKey(autoGenerate = true) @ColumnInfo(name = "id") val id: Long = 0,
+    @ColumnInfo(name = "text_hash") val textHash: String,
+    /** Nama BdPart: PROBLEM, TINDAKAN, LOKASI, … */
+    @ColumnInfo(name = "part") val part: String,
+    @ColumnInfo(name = "value_encrypted") val valueEncrypted: ByteArray,
+    @ColumnInfo(name = "text_encrypted") val textEncrypted: ByteArray,
     @ColumnInfo(name = "created_at") val createdAt: Long
+)
+
+/**
+ * Hitungan per hari untuk menilai ketepatan asisten: hanya angka, tanpa isi pesan. Hari yang laporannya masih lengkap
+ * dihitung langsung dari bd_items; hari yang lebih lama memakai angka yang disimpan di sini.
+ */
+@Entity(tableName = "bd_daily")
+data class BdDailyEntity(
+    /** yyyy-MM-dd */
+    @PrimaryKey @ColumnInfo(name = "day") val day: String,
+    /** Pesan grup yang dibaca. */
+    @ColumnInfo(name = "read_count") val read: Int = 0,
+    @ColumnInfo(name = "reports") val reports: Int = 0,
+    /** Keputusan asisten yang sudah diperiksa pengguna, dan yang ternyata benar. */
+    @ColumnInfo(name = "checked") val checked: Int = 0,
+    @ColumnInfo(name = "right_count") val right: Int = 0
+)
+
+/** Rapor satu kali belajar, termasuk yang hasilnya dibuang karena tidak lulus ujian. */
+@Entity(tableName = "bd_trainings", indices = [Index(value = ["created_at"]), Index(value = ["active"])])
+data class BdTrainingEntity(
+    @PrimaryKey(autoGenerate = true) @ColumnInfo(name = "id") val id: Long = 0,
+    @ColumnInfo(name = "created_at") val createdAt: Long,
+    @ColumnInfo(name = "accepted") val accepted: Boolean,
+    /** Kemampuan yang sedang dipakai; paling banyak satu baris. */
+    @ColumnInfo(name = "active") val active: Boolean,
+    @ColumnInfo(name = "own") val own: Int,
+    @ColumnInfo(name = "own_before") val ownBefore: Int,
+    @ColumnInfo(name = "own_after") val ownAfter: Int,
+    @ColumnInfo(name = "exam") val exam: Int,
+    @ColumnInfo(name = "exam_before") val examBefore: Int,
+    @ColumnInfo(name = "exam_after") val examAfter: Int,
+    @ColumnInfo(name = "fields") val fields: Int,
+    @ColumnInfo(name = "fields_before") val fieldsBefore: Int,
+    @ColumnInfo(name = "fields_after") val fieldsAfter: Int,
+    @ColumnInfo(name = "note") val note: String,
+    /** Bobot hasil belajar (BdSkill), terenkripsi; NULL bila tidak dipakai atau sudah lama. */
+    @ColumnInfo(name = "skill_encrypted") val skillEncrypted: ByteArray?
 )

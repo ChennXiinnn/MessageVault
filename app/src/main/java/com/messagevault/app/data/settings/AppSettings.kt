@@ -54,7 +54,13 @@ data class AppSettings(
     /** Semua grup disaring otomatis, termasuk grup baru (pilihan pengguna). Chat pribadi tidak pernah ikut. */
     val bdAllGroups: Boolean = false,
     /** Versi AI yang terakhir dipakai menilai laporan (lihat BdBrain.VERSION). */
-    val bdEngineVersion: Int = 0
+    val bdEngineVersion: Int = 0,
+    /** Asisten belajar sendiri tiap malam dari jawaban pengguna. */
+    val assistantLearning: Boolean = true,
+    /** Pesan lama yang sebenarnya disembunyikan Android sudah ditandai (sekali, sesudah pembaruan ke 2.0). */
+    val hiddenRepairDone: Boolean = false,
+    /** Petunjuk "3 langkah" di Beranda sudah ditutup pengguna. */
+    val setupDone: Boolean = false
 ) {
     fun bdProblemWords(): List<String> = splitList(bdExtraProblemWords)
     fun bdUnitPrefixes(): List<String> = splitList(bdExtraUnitPrefixes)

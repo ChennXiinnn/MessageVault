@@ -13,6 +13,8 @@ import com.messagevault.app.MessageVaultApp
 import com.messagevault.app.core.bd.BdSchedule
 import com.messagevault.app.core.media.MediaCategory
 import com.messagevault.app.data.repo.MediaRepository
+import java.time.Duration
+import java.time.LocalTime
 import java.time.ZonedDateTime
 import java.util.concurrent.TimeUnit
 
@@ -43,6 +45,8 @@ class MaintenanceWorker(appContext: Context, params: WorkerParameters) : Corouti
         } catch (_: Exception) {
         }
         try {
+            // Hitungan ketepatan disimpan sebelum pesan lamanya dibersihkan.
+            container.assistant.freezeDaily(now)
             container.bd.prune(now)
         } catch (e: Exception) {
             container.diagnostics.recordError(now, "Pembersihan Kotak BD gagal: ${e.javaClass.simpleName}")
@@ -51,6 +55,24 @@ class MaintenanceWorker(appContext: Context, params: WorkerParameters) : Corouti
             if (container.database.mediaDao().getTrees().isNotEmpty()) container.media.scanAll(budgetMillis = 3 * 60_000L)
         } catch (e: Exception) {
             container.diagnostics.recordError(now, "Pindai media gagal: ${e.javaClass.simpleName}")
+        }
+        return Result.success()
+    }
+}
+
+/**
+ * Belajar malam: melatih asisten dari jawaban pengguna hari itu, lalu mengujinya. Berjalan sekali sehari sekitar pukul 02.30;
+ * bila HP sedang hemat daya, Android menjalankannya begitu memungkinkan.
+ */
+class LearningWorker(appContext: Context, params: WorkerParameters) : CoroutineWorker(appContext, params) {
+    override suspend fun doWork(): Result {
+        val container = (applicationContext as MessageVaultApp).container
+        val now = System.currentTimeMillis()
+        try {
+            container.assistant.freezeDaily(now)
+            if (container.settings.current().assistantLearning) container.assistant.learn(now = now)
+        } catch (e: Exception) {
+            container.diagnostics.recordError(now, "Belajar malam gagal: ${e.javaClass.simpleName}")
         }
         return Result.success()
     }
@@ -119,6 +141,18 @@ object WorkScheduler {
     private const val MEDIA_SCAN = "messagevault-media-scan"
     private const val MEDIA_BACKUP = "messagevault-media-backup"
     private const val BD_REMINDER = "messagevault-bd-reminder"
+    private const val LEARNING = "messagevault-learning"
+    private val LEARNING_TIME: LocalTime = LocalTime.of(2, 30)
+
+    /** Belajar tiap malam sekitar 02.30 waktu HP. */
+    fun scheduleLearning(context: Context, now: ZonedDateTime = ZonedDateTime.now()) {
+        val today = now.toLocalDate().atTime(LEARNING_TIME).atZone(now.zone)
+        val first = if (today.isAfter(now)) today else today.plusDays(1)
+        val request = PeriodicWorkRequestBuilder<LearningWorker>(24, TimeUnit.HOURS)
+            .setInitialDelay(Duration.between(now, first).toMillis(), TimeUnit.MILLISECONDS)
+            .build()
+        WorkManager.getInstance(context).enqueueUniquePeriodicWork(LEARNING, ExistingPeriodicWorkPolicy.KEEP, request)
+    }
 
     fun scanMediaNow(context: Context) {
         WorkManager.getInstance(context)

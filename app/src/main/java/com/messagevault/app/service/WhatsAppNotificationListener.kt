@@ -55,7 +55,7 @@ class WhatsAppNotificationListener : NotificationListenerService() {
             } catch (_: Exception) {
                 null
             }
-            active?.filter { isRelevant(it) }?.forEach { safeProcess(it) }
+            active?.filter { isRelevant(it) && !isProbe(it) }?.forEach { safeProcess(it) }
         }
     }
 
@@ -73,6 +73,10 @@ class WhatsAppNotificationListener : NotificationListenerService() {
 
     override fun onNotificationPosted(sbn: StatusBarNotification?) {
         if (sbn == null || !isRelevant(sbn)) return
+        if (isProbe(sbn)) {
+            scope.launch { container.readingProbe.onReceived(sbn) }
+            return
+        }
         scope.launch { safeProcess(sbn) }
     }
 
@@ -81,7 +85,7 @@ class WhatsAppNotificationListener : NotificationListenerService() {
         rankingMap: NotificationListenerService.RankingMap?,
         reason: Int
     ) {
-        if (sbn == null || !isRelevant(sbn)) return
+        if (sbn == null || !isRelevant(sbn) || isProbe(sbn)) return
         val key = sbn.key
         scope.launch {
             try {
@@ -102,7 +106,11 @@ class WhatsAppNotificationListener : NotificationListenerService() {
     private fun isRelevant(sbn: StatusBarNotification): Boolean =
         sbn.packageName == MonitoredApps.WHATSAPP ||
             sbn.packageName == MonitoredApps.WHATSAPP_BUSINESS ||
-            isSimulation(sbn)
+            isSimulation(sbn) || isProbe(sbn)
+
+    /** Contoh laporan dari "Tes baca": hanya dilihat apakah isinya sampai, tidak pernah diarsipkan. */
+    private fun isProbe(sbn: StatusBarNotification): Boolean =
+        sbn.packageName == packageName && sbn.tag?.startsWith(ReadingProbe.TAG_PREFIX) == true
 
     /** Notifikasi simulasi dari fitur Uji Mandiri (dikirim aplikasi ini sendiri dengan tag khusus). */
     private fun isSimulation(sbn: StatusBarNotification): Boolean =

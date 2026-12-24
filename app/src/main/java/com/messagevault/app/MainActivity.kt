@@ -83,10 +83,29 @@ class MainActivity : FragmentActivity() {
         intent.removeExtra(BdReminder.EXTRA_OPEN_ROUTE)
     }
 
+    /** Berkas chat di antara yang dibagikan: .txt atau .zip bila ada, selain itu berkas pertama. */
+    private fun sharedChatFile(intent: Intent): Uri? {
+        val uris = buildList {
+            if (intent.action == Intent.ACTION_SEND) IntentCompat.getParcelableExtra(intent, Intent.EXTRA_STREAM, Uri::class.java)?.let { add(it) }
+            else IntentCompat.getParcelableArrayListExtra(intent, Intent.EXTRA_STREAM, Uri::class.java)?.let { addAll(it) }
+            if (isEmpty()) intent.clipData?.let { clip -> for (i in 0 until clip.itemCount) clip.getItemAt(i).uri?.let { add(it) } }
+        }
+        fun isChat(uri: Uri): Boolean {
+            val type = try {
+                contentResolver.getType(uri)
+            } catch (_: Exception) {
+                null
+            }.orEmpty()
+            val name = uri.lastPathSegment.orEmpty().lowercase()
+            return type.startsWith("text/") || type.contains("zip") || name.endsWith(".txt") || name.endsWith(".zip")
+        }
+        return uris.firstOrNull { isChat(it) } ?: uris.firstOrNull()
+    }
+
     /** File "Ekspor chat" atau teks yang dibagikan dari aplikasi lain. */
     private fun handleShareIntent(intent: Intent?) {
-        if (intent?.action != Intent.ACTION_SEND) return
-        val stream: Uri? = IntentCompat.getParcelableExtra(intent, Intent.EXTRA_STREAM, Uri::class.java)
+        if (intent == null || (intent.action != Intent.ACTION_SEND && intent.action != Intent.ACTION_SEND_MULTIPLE)) return
+        val stream: Uri? = sharedChatFile(intent)
         val text = intent.getStringExtra(Intent.EXTRA_TEXT)
         container.pendingShare.value = when {
             stream != null -> IncomingShare.ChatFile(stream)

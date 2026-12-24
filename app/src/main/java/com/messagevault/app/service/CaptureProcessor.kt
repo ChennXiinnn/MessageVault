@@ -34,6 +34,9 @@ class CaptureProcessor(
 ) {
     private val detector = RevocationDetector()
 
+    /** Grup → kapan terakhir isinya disembunyikan Android. */
+    private val hiddenAt = HashMap<String, Long>()
+
     suspend fun process(sbn: StatusBarNotification, isSimulation: Boolean) {
         val now = System.currentTimeMillis()
         val prefs = settings.current()
@@ -45,6 +48,12 @@ class CaptureProcessor(
         when (val interpretation = NotificationInterpreter.interpret(snapshot, prefs.monitoredPackages())) {
             is Interpretation.Skip -> diagnostics.recordSkip(now, interpretation.reason.label)
             is Interpretation.Capture -> {
+                if (interpretation.messages.any { it.type == MessageType.REDACTED } && !isSimulation) {
+                    // Notifikasi yang sama sering dikirim ulang; ulangan dalam hitungan detik bukan pesan baru.
+                    val last = hiddenAt.put(interpretation.conversation.keySource, now) ?: 0L
+                    if (now - last < REPEAT_MS) return
+                    diagnostics.recordHidden(now, 1)
+                }
                 val capture = if (prefs.recordHiddenNotifications) interpretation else interpretation.copy(
                     messages = interpretation.messages.filter { it.type != MessageType.HIDDEN }
                 )
@@ -118,6 +127,7 @@ class CaptureProcessor(
     }.also { Log.d(TAG, "Notifikasi dihapus: $it") }
 
     private companion object {
+        const val REPEAT_MS = 2_500L
         const val TAG = "CaptureProcessor"
     }
 }

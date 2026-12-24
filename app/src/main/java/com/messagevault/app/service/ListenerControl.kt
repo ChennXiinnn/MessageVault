@@ -98,6 +98,29 @@ object ListenerControl {
         )
     }
 
+    /**
+     * Setelan yang menyembunyikan isi notifikasi: halaman asisten notifikasi bila HP-nya menyediakan, atau halaman Notifikasi.
+     * Di Samsung: Notifikasi → Pengaturan lanjutan → "Sarankan tindakan dan balasan untuk notifikasi".
+     */
+    fun openHiddenContentSettings(context: Context): Boolean = startFirstAvailable(
+        context,
+        listOf(
+            Intent("android.settings.NOTIFICATION_ASSISTANT_SETTINGS"),
+            Intent("android.settings.NOTIFICATION_SETTINGS"),
+            Intent("android.settings.ALL_APPS_NOTIFICATION_SETTINGS"),
+            Intent(Settings.ACTION_SETTINGS)
+        )
+    )
+
+    /** Notifikasi WhatsApp di setelan HP, untuk memeriksa apakah dimatikan. */
+    fun openAppNotificationSettings(context: Context, packageName: String): Boolean = startFirstAvailable(
+        context,
+        listOf(
+            Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, packageName),
+            Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", packageName, null))
+        )
+    )
+
     fun isAppInstalled(context: Context, packageName: String): Boolean = try {
         context.packageManager.getPackageInfo(packageName, 0)
         true

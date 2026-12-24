@@ -52,7 +52,8 @@ class CryptoManager(context: Context) {
         ACTIVITY_TEXT("mv:activity_text"),
         BD_PAYLOAD("mv:bd_payload"),
         BD_RULE("mv:bd_rule"),
-        BD_LESSON("mv:bd_lesson");
+        BD_LESSON("mv:bd_lesson"),
+        BD_SKILL("mv:bd_skill");
 
         val aad: ByteArray = aadText.toByteArray(Charsets.UTF_8)
     }

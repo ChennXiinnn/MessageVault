@@ -8,12 +8,14 @@ import coil3.video.VideoFrameDecoder
 import com.messagevault.app.data.db.AppDatabase
 import com.messagevault.app.data.repo.ActivityRepository
 import com.messagevault.app.data.repo.ArchiveRepository
+import com.messagevault.app.data.repo.AssistantRepository
 import com.messagevault.app.data.repo.AvatarStore
 import com.messagevault.app.data.repo.BdRepository
 import com.messagevault.app.data.repo.BackupRepository
 import com.messagevault.app.data.repo.ChatImportManager
 import com.messagevault.app.data.repo.MediaRepository
 import com.messagevault.app.data.repo.SettingsTableMirror
+import com.messagevault.app.data.repo.SkillStore
 import com.messagevault.app.data.repo.StatusRepository
 import com.messagevault.app.data.settings.DiagnosticsRepository
 import com.messagevault.app.data.settings.PortableSettings
@@ -21,6 +23,9 @@ import com.messagevault.app.data.settings.SettingsRepository
 import com.messagevault.app.security.AppLockManager
 import com.messagevault.app.security.CryptoManager
 import com.messagevault.app.service.CaptureProcessor
+import com.messagevault.app.service.NotificationSnapshotFactory
+import com.messagevault.app.service.ReaderMonitor
+import com.messagevault.app.service.ReadingProbe
 import com.messagevault.app.service.ReplyRegistry
 import com.messagevault.app.service.SelfTestRunner
 import com.messagevault.app.service.StatusReaderState
@@ -43,6 +48,9 @@ class MessageVaultApp : Application() {
         container = AppContainer(this)
         container.appLock.attachToProcessLifecycle()
         WorkScheduler.schedulePeriodic(this)
+        WorkScheduler.scheduleLearning(this)
+        // Layanan pembaca kadang tidak diikat ulang sesudah pembaruan atau penghematan baterai; diperiksa tiap proses dimulai.
+        container.appScope.launch { container.reader.refresh() }
         // Pengingat Kotak Laporan BD (hanya bila diaktifkan pengguna); dijadwalkan ulang setelah pembaruan aplikasi.
         container.appScope.launch {
             try {
@@ -56,6 +64,11 @@ class MessageVaultApp : Application() {
                 container.crypto.ensureReady()
                 // AI Penyaring BD yang baru menilai ulang laporan terakhir yang belum diputuskan (sekali per pembaruan).
                 container.bd.upgradeEngine()
+                // Sekali sesudah pembaruan ke 2.0: pesan lama yang ternyata disembunyikan Android ditandai ulang.
+                if (!container.settings.current().hiddenRepairDone) {
+                    container.assistant.markOldHidden(NotificationSnapshotFactory.systemHiddenText, System.currentTimeMillis() - 14 * 24 * 3_600_000L)
+                    container.settings.setHiddenRepairDone()
+                }
             } catch (_: Exception) {
                 // Status kegagalan ditampilkan oleh UI lewat CryptoManager.status.
             }
@@ -97,7 +110,11 @@ class AppContainer(val app: MessageVaultApp) {
     val activityLog: ActivityRepository by lazy { ActivityRepository(database, crypto) }
     val status: StatusRepository by lazy { StatusRepository(database, crypto, avatars, activityLog) }
     val media: MediaRepository by lazy { MediaRepository(app, database, crypto, settings, activityLog) }
-    val bd: BdRepository by lazy { BdRepository(database, crypto, settings) }
+    val skills: SkillStore by lazy { SkillStore(database, crypto) }
+    val bd: BdRepository by lazy { BdRepository(database, crypto, settings, skills) }
+    val assistant: AssistantRepository by lazy { AssistantRepository(database, crypto, settings, bd, skills) }
+    val reader: ReaderMonitor by lazy { ReaderMonitor(app, database, settings, diagnostics, appScope) }
+    val readingProbe: ReadingProbe by lazy { ReadingProbe(app) }
     val capture: CaptureProcessor by lazy { CaptureProcessor(settings, archive, diagnostics, avatars, activityLog, bd) }
 
     /** Pemuat gambar galeri media: hanya cache memori (tidak ada salinan gambar di disk), plus bingkai video. */
@@ -129,6 +146,7 @@ class AppContainer(val app: MessageVaultApp) {
         crypto.destroyKeys()
         crypto.ensureReady()
         diagnostics.resetCounters()
+        skills.invalidate()
         // clearAllTables() ikut mengosongkan app_settings; isi ulang dari pengaturan yang masih berlaku.
         settingsMirror.sync(PortableSettings.encode(settings.current()))
     }

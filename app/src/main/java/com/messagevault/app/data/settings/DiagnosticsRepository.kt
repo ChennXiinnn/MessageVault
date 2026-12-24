@@ -37,7 +37,13 @@ data class Diagnostics(
     val lastMaintenanceAt: Long = 0,
     val lastRetentionDeleted: Long = 0,
     val delayedTestTag: String? = null,
-    val delayedTestScheduledAt: Long = 0
+    val delayedTestScheduledAt: Long = 0,
+    /** Pesan yang isinya disembunyikan Android: jumlah seluruhnya dan kapan terakhir. */
+    val hiddenBySystem: Long = 0,
+    val lastHiddenAt: Long = 0,
+    /** "Tes baca" terakhir: kapan, dan apakah ada contoh laporan yang disembunyikan. */
+    val readTestAt: Long = 0,
+    val readTestHidden: Boolean = false
 )
 
 class DiagnosticsRepository(context: Context) {
@@ -65,6 +71,10 @@ class DiagnosticsRepository(context: Context) {
         val RETENTION_DELETED = longPreferencesKey("last_retention_deleted")
         val DELAYED_TAG = stringPreferencesKey("delayed_test_tag")
         val DELAYED_AT = longPreferencesKey("delayed_test_scheduled_at")
+        val HIDDEN = longPreferencesKey("hidden_by_system")
+        val HIDDEN_AT = longPreferencesKey("last_hidden_at")
+        val READ_TEST_AT = longPreferencesKey("read_test_at")
+        val READ_TEST_HIDDEN = longPreferencesKey("read_test_hidden")
     }
 
     val diagnostics: Flow<Diagnostics> = store.data
@@ -91,7 +101,11 @@ class DiagnosticsRepository(context: Context) {
                 lastMaintenanceAt = p[K.MAINTENANCE] ?: 0L,
                 lastRetentionDeleted = p[K.RETENTION_DELETED] ?: 0L,
                 delayedTestTag = p[K.DELAYED_TAG],
-                delayedTestScheduledAt = p[K.DELAYED_AT] ?: 0L
+                delayedTestScheduledAt = p[K.DELAYED_AT] ?: 0L,
+                hiddenBySystem = p[K.HIDDEN] ?: 0L,
+                lastHiddenAt = p[K.HIDDEN_AT] ?: 0L,
+                readTestAt = p[K.READ_TEST_AT] ?: 0L,
+                readTestHidden = (p[K.READ_TEST_HIDDEN] ?: 0L) > 0
             )
         }
 
@@ -122,6 +136,16 @@ class DiagnosticsRepository(context: Context) {
         if (possiblyRevoked > 0) it[K.POSSIBLE] = (it[K.POSSIBLE] ?: 0L) + possiblyRevoked
     }
 
+    suspend fun recordHidden(now: Long, count: Int) = store.edit {
+        it[K.HIDDEN] = (it[K.HIDDEN] ?: 0L) + count
+        it[K.HIDDEN_AT] = now
+    }
+
+    suspend fun recordReadTest(now: Long, hidden: Int) = store.edit {
+        it[K.READ_TEST_AT] = now
+        it[K.READ_TEST_HIDDEN] = hidden.toLong()
+    }
+
     suspend fun recordError(now: Long, message: String) = store.edit {
         it[K.ERRORS] = (it[K.ERRORS] ?: 0L) + 1
         it[K.ERROR] = message.take(300)
@@ -139,7 +163,7 @@ class DiagnosticsRepository(context: Context) {
     }
 
     suspend fun resetCounters() = store.edit {
-        listOf(K.SEEN, K.SAVED, K.DUPLICATES, K.SKIPPED, K.REVOKED, K.POSSIBLE, K.ERRORS).forEach { key -> it.remove(key) }
+        listOf(K.SEEN, K.SAVED, K.DUPLICATES, K.SKIPPED, K.REVOKED, K.POSSIBLE, K.ERRORS, K.HIDDEN, K.HIDDEN_AT, K.READ_TEST_HIDDEN).forEach { key -> it.remove(key) }
         it.remove(K.ERROR)
         it.remove(K.SKIP_REASON)
     }
