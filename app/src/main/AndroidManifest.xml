@@ -86,6 +86,16 @@
             </intent-filter>
         </service>
 
+        <!--
+            Model bahasa bawaan asisten. isolatedProcess: prosesnya tidak punya izin apa pun (termasuk INTERNET) dan tidak bisa membaca berkas
+            aplikasi; yang diterimanya hanya berkas APK ini dan soal dari halaman Asisten.
+        -->
+        <service
+            android:name=".otak.OtakService"
+            android:exported="false"
+            android:isolatedProcess="true"
+            android:process=":otak" />
+
         <!-- Tombol "Salin" dan "Batalkan" di notifikasi laporan baru. -->
         <receiver
             android:name=".service.ReportAlertReceiver"

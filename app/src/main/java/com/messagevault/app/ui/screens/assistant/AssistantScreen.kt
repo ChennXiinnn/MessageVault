@@ -45,6 +45,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.ArrowUpward
 import androidx.compose.material.icons.rounded.MoreVert
+import androidx.compose.material.icons.rounded.Stop
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
@@ -87,6 +88,7 @@ import com.messagevault.app.core.chat.ChatReader
 import com.messagevault.app.core.chat.ChatReply
 import com.messagevault.app.core.chat.ChatSelf
 import com.messagevault.app.data.repo.AssistantProgress
+import com.messagevault.app.otak.OtakClient
 import com.messagevault.app.ui.common.Lamp
 import com.messagevault.app.ui.common.UnitPlate
 import com.messagevault.app.ui.common.VaultScaffold
@@ -113,6 +115,10 @@ class AssistantViewModel(container: AppContainer) : ViewModel() {
     private val chat = container.chat
     val entries: StateFlow<List<ChatEntry>?> = chat.entries
     val busy: StateFlow<Boolean> = chat.busy
+
+    /** Jawaban yang sedang ditulis otak bawaan; kosong = masih berpikir, null = tidak sedang menulis. */
+    val writing: StateFlow<String?> = chat.writing
+    val otak: StateFlow<OtakClient.State?> = container.otak.state
     val open: SharedFlow<ChatAction.Page> = chat.open
 
     /** Ditampung selama halamannya terlihat, jadi pertanyaan soal grup dan ketepatan juga langsung terjawab. */
@@ -121,6 +127,7 @@ class AssistantViewModel(container: AppContainer) : ViewModel() {
 
     fun opened() = chat.prepare()
     fun send(text: String) = chat.send(text)
+    fun stop() = chat.stopWriting()
 }
 
 private val dayLabel = DateTimeFormatter.ofPattern("EEEE d MMMM", Locale.forLanguageTag("id-ID"))
@@ -134,6 +141,8 @@ fun AssistantScreen(navigator: Navigator) {
     val vm = vaultViewModel { AssistantViewModel(it) }
     val entries by vm.entries.collectAsStateWithLifecycle()
     val busy by vm.busy.collectAsStateWithLifecycle()
+    val writing by vm.writing.collectAsStateWithLifecycle()
+    val otak by vm.otak.collectAsStateWithLifecycle()
     val around by vm.around.collectAsStateWithLifecycle()
     val progress by vm.progress.collectAsStateWithLifecycle()
     val list = rememberLazyListState()
@@ -142,7 +151,7 @@ fun AssistantScreen(navigator: Navigator) {
 
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { vm.opened() }
     LaunchedEffect(vm) { vm.open.collect { navigator.go(routeOf(it)) } }
-    FollowChat(list, shown, busy, typing)
+    FollowChat(list, shown, busy, typing, writing?.length ?: 0)
 
     val reader = around?.first
     VaultScaffold(
@@ -153,7 +162,7 @@ fun AssistantScreen(navigator: Navigator) {
             else -> "Membaca ${reader.groups.count { it.selected }} grup, ${reader.read24h} pesan dalam 24 jam"
         },
         topLevel = true,
-        actions = { Menu(navigator, vm::send) }
+        actions = { Menu(navigator, otak != null && otak != OtakClient.State.Absent, vm::send) }
     ) { padding ->
         Column(Modifier.padding(padding).fillMaxSize().imePadding()) {
             // Saat mengetik, ruangnya untuk obrolan.
@@ -171,9 +180,12 @@ fun AssistantScreen(navigator: Navigator) {
                         e.reply?.let { Reply(it, latest = i == shown.lastIndex && !busy, onAsk = vm::send, onOpen = navigator::report) }
                     }
                 }
-                if (busy) item(key = "berpikir") { Thinking() }
+                if (busy) item(key = "berpikir") {
+                    val text = writing
+                    if (text.isNullOrBlank()) Thinking(waking = text != null && otak == OtakClient.State.Waking) else Writing(text)
+                }
             }
-            Composer(vm::send, enabled = !busy)
+            Composer(vm::send, enabled = !busy, onStop = if (writing != null) vm::stop else null)
         }
     }
 }
@@ -195,8 +207,17 @@ private fun routeOf(page: ChatAction.Page): String = when (page) {
  * awal; saat papan ketik muncul, yang terakhir tetap terlihat.
  */
 @Composable
-private fun FollowChat(list: LazyListState, entries: List<ChatEntry>, busy: Boolean, typing: Boolean) {
+private fun FollowChat(list: LazyListState, entries: List<ChatEntry>, busy: Boolean, typing: Boolean, written: Int) {
     var seen by remember { mutableIntStateOf(-1) }
+    // Tulisan yang bertambah panjang diikuti ke bawah, tetapi pertanyaannya tidak sampai terdorong keluar layar.
+    LaunchedEffect(written) {
+        if (written == 0) return@LaunchedEffect
+        val info = list.layoutInfo
+        val last = info.visibleItemsInfo.lastOrNull() ?: return@LaunchedEffect
+        val hidden = last.offset + last.size + info.afterContentPadding - info.viewportEndOffset
+        val room = info.visibleItemsInfo.firstOrNull { it.index == entries.indexOfLast { e -> e.question != null } }?.offset ?: 0
+        if (hidden > 0 && room > 0) list.animateScrollBy(minOf(hidden, room).toFloat())
+    }
     LaunchedEffect(entries.size, busy) {
         if (entries.isEmpty()) return@LaunchedEffect
         val question = entries.indexOfLast { it.question != null }
@@ -235,7 +256,7 @@ private fun FollowChat(list: LazyListState, entries: List<ChatEntry>, busy: Bool
 private const val FAR = 100_000f
 
 @Composable
-private fun Menu(navigator: Navigator, onAsk: (String) -> Unit) {
+private fun Menu(navigator: Navigator, otak: Boolean, onAsk: (String) -> Unit) {
     var open by remember { mutableStateOf(false) }
     @Composable
     fun entry(label: String, action: () -> Unit) = DropdownMenuItem(text = { Text(label) }, onClick = {
@@ -248,6 +269,7 @@ private fun Menu(navigator: Navigator, onAsk: (String) -> Unit) {
             entry("Perkembangan") { navigator.open(Routes.PROGRESS) }
             entry("Yang sudah dipelajari") { navigator.open(Routes.LEARNED) }
             entry("Pengetahuan Base Control") { navigator.open(Routes.KNOWLEDGE) }
+            if (otak) entry("Otak bawaan") { navigator.open(Routes.OTAK) }
             entry("Posisi dan HM unit") { navigator.open(Routes.UNITS) }
             entry("Coba baca pesan") { navigator.open(Routes.TRY_READ) }
             entry("Bagikan aplikasi") { navigator.open(Routes.SHARE_APP) }
@@ -363,7 +385,7 @@ private fun Suggestions(texts: List<String>, onAsk: (String) -> Unit) {
 
 /** Tiga titik yang berkedip bergantian. Jawaban yang cepat tidak sempat memunculkannya. */
 @Composable
-private fun Thinking() {
+private fun Thinking(waking: Boolean = false) {
     var late by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) {
         delay(180)
@@ -376,12 +398,25 @@ private fun Thinking() {
             val alpha by pulse.animateFloat(0.25f, 1f, infiniteRepeatable(tween(460, easing = LinearEasing), RepeatMode.Reverse, StartOffset(i * 150)), label = "titik$i")
             Box(Modifier.size(8.dp).graphicsLayer { this.alpha = alpha }.clip(CircleShape).background(panel.accent))
         }
+        if (late && waking) Text("Menyiapkan otaknya, sekali di awal", style = MaterialTheme.typography.bodySmall, color = panel.ink3, modifier = Modifier.padding(start = 6.dp))
+    }
+}
+
+/** Jawaban yang masih ditulis; kalimatnya bertambah satu per satu. */
+@Composable
+private fun Writing(text: String) {
+    val panel = LocalPanel.current
+    val pulse = rememberInfiniteTransition(label = "menulis")
+    val alpha by pulse.animateFloat(0.25f, 1f, infiniteRepeatable(tween(520, easing = LinearEasing), RepeatMode.Reverse), label = "kursor")
+    Column(Modifier.fillMaxWidth().padding(bottom = 16.dp).testTag("sedang_menulis")) {
+        Text(text, style = MaterialTheme.typography.bodyLarge.copy(lineHeight = 24.sp), color = panel.ink)
+        Box(Modifier.padding(top = 9.dp).size(8.dp).graphicsLayer { this.alpha = alpha }.clip(CircleShape).background(panel.accent))
     }
 }
 
 /** Kolom tulis. Boleh beberapa baris, karena pesan grup sering ditempel di sini. */
 @Composable
-private fun Composer(onSend: (String) -> Unit, enabled: Boolean) {
+private fun Composer(onSend: (String) -> Unit, enabled: Boolean, onStop: (() -> Unit)? = null) {
     val panel = LocalPanel.current
     var text by rememberSaveable { mutableStateOf("") }
     val ready = enabled && text.isNotBlank()
@@ -402,7 +437,10 @@ private fun Composer(onSend: (String) -> Unit, enabled: Boolean) {
                 }
             }
         )
-        Box(
+        if (onStop != null) Box(
+            Modifier.size(48.dp).clip(CircleShape).background(panel.accent).clickable(onClickLabel = "Berhenti", onClick = onStop).testTag("berhenti_menulis"), contentAlignment = Alignment.Center
+        ) { Icon(Icons.Rounded.Stop, contentDescription = "Berhenti", tint = panel.onAccent, modifier = Modifier.size(24.dp)) }
+        else Box(
             Modifier.size(48.dp).clip(CircleShape).background(if (ready) panel.accent else panel.groove).clickable(enabled = ready, onClickLabel = "Kirim") {
                 onSend(text)
                 text = ""

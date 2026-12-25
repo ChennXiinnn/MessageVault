@@ -20,6 +20,7 @@ import com.messagevault.app.data.repo.BackupRepository
 import com.messagevault.app.data.repo.ChatImportManager
 import com.messagevault.app.data.repo.KnowledgeStore
 import com.messagevault.app.data.repo.MediaRepository
+import com.messagevault.app.data.repo.OtakWriter
 import com.messagevault.app.data.repo.ReportIntake
 import com.messagevault.app.data.repo.SettingsTableMirror
 import com.messagevault.app.data.repo.SkillSharing
@@ -31,6 +32,7 @@ import com.messagevault.app.data.send.SendStore
 import com.messagevault.app.data.settings.DiagnosticsRepository
 import com.messagevault.app.data.settings.PortableSettings
 import com.messagevault.app.data.settings.SettingsRepository
+import com.messagevault.app.otak.OtakClient
 import com.messagevault.app.security.AppLockManager
 import com.messagevault.app.security.CryptoManager
 import com.messagevault.app.service.CaptureProcessor
@@ -58,12 +60,19 @@ class MessageVaultApp : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        // Proses model bahasa terkurung dan hanya menjalankan OtakService: tidak ada yang perlu disiapkan di sana.
+        if (OtakClient.isHere()) return
         container = AppContainer(this)
         container.appLock.attachToProcessLifecycle()
         ReportAlerts.clearWhenOpened(this)
         // Laporan yang belum sampai di alat Base Control dikirim lagi; tidak berbuat apa-apa selama belum disambungkan pengguna.
         container.sender.start()
-        ProcessLifecycleOwner.get().lifecycle.addObserver(LifecycleEventObserver { _, event -> if (event == Lifecycle.Event.ON_START) container.sender.onOpened() })
+        ProcessLifecycleOwner.get().lifecycle.addObserver(LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_START) {
+                container.sender.onOpened()
+                container.otak.onForeground()
+            } else if (event == Lifecycle.Event.ON_STOP) container.otak.onBackground()
+        })
         WorkScheduler.schedulePeriodic(this)
         WorkScheduler.scheduleLearning(this)
         // Yang baru dibetulkan pengguna dipelajari saat itu juga, tidak menunggu malam.
@@ -188,7 +197,11 @@ class AppContainer(val app: MessageVaultApp) {
     val knowledge: KnowledgeStore by lazy { KnowledgeStore(app, database, crypto, appScope).apply { onImported = { bd.reclassifyRecent() } } }
     val assistant: AssistantRepository by lazy { AssistantRepository(database, crypto, settings, bd, skills) }
     val reader: ReaderMonitor by lazy { ReaderMonitor(app, database, crypto, settings, diagnostics, appScope) }
-    val chat: AssistantChat by lazy { AssistantChat(app, database, crypto, settings, bd, assistant, knowledge, unitBook, intake, reader, appScope, onCopied = { alerts.cancel() }) }
+    val chat: AssistantChat by lazy { AssistantChat(app, database, crypto, settings, bd, assistant, knowledge, unitBook, intake, reader, appScope, onCopied = { alerts.cancel() }, otak = writer) }
+
+    /** Model bahasa bawaan: ditanam di dalam berkas APK, berjalan di proses terkurung tanpa internet. */
+    val otak: OtakClient by lazy { OtakClient(app, appScope) }
+    private val writer: OtakWriter by lazy { OtakWriter(otak, settings) }
     val readingProbe: ReadingProbe by lazy { ReadingProbe(app) }
     val intake: ReportIntake by lazy { ReportIntake(database, archive, importer, bd, crypto) }
     val capture: CaptureProcessor by lazy { CaptureProcessor(settings, archive, diagnostics, avatars, activityLog, bd) }

@@ -9,6 +9,7 @@ import com.messagevault.app.core.bd.BdStory
 import com.messagevault.app.core.bd.BdTokenKind
 import com.messagevault.app.core.bd.BdUnitSense
 import com.messagevault.app.core.bd.BdVerdict
+import com.messagevault.app.core.otak.OtakNotes
 
 /** Kalimat yang maksudnya pernah dipilihkan pengguna; kalimat yang mirip langsung dimengerti. */
 class ChatPhrases(items: List<Pair<String, ChatIntent>> = emptyList()) {
@@ -38,14 +39,14 @@ class ChatEngine(private val phrases: ChatPhrases = ChatPhrases(), private val j
 
     fun reply(input: String, memory: ChatMemory, f: ChatFacts): ChatReply {
         val typed = input.trim()
-        val r = respond(typed, memory.copy(turn = memory.turn + 1, before = memory.asked, asked = typed), f)
+        val r = respond(typed, memory.copy(turn = memory.turn + 1, before = memory.asked, asked = typed, written = false), f)
         return if (r.text.isEmpty()) r else r.copy(memory = r.memory.copy(said = r.text, saidLines = r.lines, saidTalk = r.talk))
     }
 
     private fun respond(typed: String, m: ChatMemory, f: ChatFacts): ChatReply {
         val text = ChatWords.read(typed, f.prefixes)
         val talk = ChatTalk(f, m)
-        if (ChatTalk.DISTRESS.containsMatchIn(text.plain) || ChatTalk.DISTRESS.containsMatchIn(typed.lowercase())) return talk.distress()
+        if (ChatTalk.DISTRESS.containsMatchIn(text.plain) || ChatTalk.DISTRESS.containsMatchIn(typed.lowercase())) return talk.distress().let { it.copy(memory = it.memory.copy(careTurn = it.memory.turn)) }
         if (text.words.none { it != "?" && it != ":" }) return EMOJI.firstOrNull { (signs, _) -> signs.any { it in typed } }?.let { ChatBank.topic(it.second) }?.let { ChatCompanion(f, m, talk).answer(it).copy(talk = true) }
             ?: ChatReply("Tulis saja pertanyaannya, atau tempel pesan grup di sini.", memory = m, understood = false)
         // Yang ditempel saat diminta contoh adalah contohnya, bukan laporan yang harus dimasukkan.
@@ -73,7 +74,10 @@ class ChatEngine(private val phrases: ChatPhrases = ChatPhrases(), private val j
         delete(text, asked, clean, f)?.let { return it }
         // Kalimat yang praktis sama dengan salah satu contohnya, atau lanjutan topik yang baru saja dijawab.
         val hit = if (asked.units.isEmpty()) ChatBank.find(text, clean.topic.takeIf { clean.turn - clean.topicTurn <= 1 }) else null
-        if (hit != null && (hit.topic.parent != null || hit.score >= ChatBank.STRONG)) return bank(hit.topic, clean, f, talk)
+        if (hit != null && (hit.topic.parent != null || hit.score >= ChatBank.STRONG)) return bank(hit, clean, f, talk)
+        // "low power dicek apanya dulu?", "apa bedanya turbo dan supercharger?": jawabannya sudah ada di catatan.
+        val note = if (asked.units.isEmpty() && asked.range == null) OtakNotes.find(text, 1).firstOrNull() else null
+        if (note != null && note.score >= OtakNotes.STRONG) return ChatReply(note.text, memory = clean.copy(written = true))
         ChatUnits(f, typed, asked, clean).answer()?.let { return it }
         followUp(typed, text, clean, f, talk)?.let { return it }
         ChatMath.answer(typed)?.let { a -> if (ChatBrain.guess(text)?.let { it[ChatIntent.HITUNG] > 0.2f } != false) return ChatReply(a, memory = clean) }
@@ -92,19 +96,23 @@ class ChatEngine(private val phrases: ChatPhrases = ChatPhrases(), private val j
         named(typed, f)?.let { return act(ChatIntent.ORANG, ChatQuery.of(text, f, personHint = true).let { q -> ChatQuery(q.text, emptyList(), q.ranges, q.rest, null, emptyList(), it, null) }, clean, f, talk) }
         phrases.find(text)?.let { return act(it, ChatQuery.of(text, f, personHint = it == ChatIntent.ORANG), clean, f, talk) }
         // "apakah yang saya ajari akan hilang kalau aplikasinya dibagikan atau di-update?", sepanjang apa pun kalimatnya.
-        if (TAUGHT.containsMatchIn(typed) && LOST.containsMatchIn(typed)) return talk.kept()
+        if (TAUGHT.containsMatchIn(typed) && LOST.containsMatchIn(typed) && !SELF.containsMatchIn(typed)) return talk.kept()
         // "unit mana yang harus saya perhatikan?": yang belum RFU, paling lama dulu.
         val q = asked
         // "laporan DT 901 sudah lengkap belum?"
         if (q.units.isNotEmpty() && text.has("lengkap") && !text.has("salin")) return act(ChatIntent.BELUM_LENGKAP, q, clean, f, talk)
         if (q.units.isEmpty() && text.matches(URGENT) && text.has("unit", "apa", "mana", "alat") && !YOU.containsMatchIn(typed.lowercase()) && ':' !in typed) return act(ChatIntent.MASIH_BD, q, clean, f, talk)
         val guess = ChatBrain.guess(if (q.types.isEmpty()) text else ChatWords.read(q.general(typed), f.prefixes)) ?: return talk.outside()
-        return decide(guess, text, clean, f, talk, hit)
+        return decide(guess, text, clean, f, talk, hit, note)
     }
 
     /** Dijawab dengan pengetahuan membalas. */
-    private fun bank(topic: ChatBank.Topic, m: ChatMemory, f: ChatFacts, talk: ChatTalk): ChatReply =
-        if (topic.live == ChatBank.Live.KELUHAN) complaint(m, f) else ChatCompanion(f, m, talk).answer(topic).copy(talk = topic.live == null)
+    private fun bank(hit: ChatBank.Hit, m: ChatMemory, f: ChatFacts, talk: ChatTalk): ChatReply {
+        val topic = hit.topic
+        if (topic.live == ChatBank.Live.KELUHAN) return complaint(m, f)
+        val exact = topic.parent != null || hit.score >= ChatBank.STRONG || hit.score >= ChatBank.LIKELY && (topic.name in AS_IS || topic.name.startsWith("cara-")) || topic.live != null && hit.score >= (if (topic.live in ABOUT_ME) ChatBank.LIKELY else 0.75)
+        return ChatCompanion(f, m, talk).answer(topic).copy(talk = topic.live == null, loose = !exact)
+    }
 
     // ------------------------------------------------------------------ diajari menjawab, dan mengenal pengguna
 
@@ -143,7 +151,7 @@ class ChatEngine(private val phrases: ChatPhrases = ChatPhrases(), private val j
         return name.takeIf { f.knowledge?.name(name)?.let { it.person != null || it.options.isNotEmpty() } == true || words.all { it in f.names } }
     }
 
-    private fun decide(guess: ChatGuess, text: ChatText, m: ChatMemory, f: ChatFacts, talk: ChatTalk, hit: ChatBank.Hit?): ChatReply {
+    private fun decide(guess: ChatGuess, text: ChatText, m: ChatMemory, f: ChatFacts, talk: ChatTalk, hit: ChatBank.Hit?, note: OtakNotes.Note?): ChatReply {
         var intent = guess.best
         var share = guess.share
         val q = ChatQuery.of(text, f, personHint = intent == ChatIntent.ORANG)
@@ -183,11 +191,13 @@ class ChatEngine(private val phrases: ChatPhrases = ChatPhrases(), private val j
         // Obrolan biasa, atau pertanyaan data yang tidak menyebut satu pun hal dari laporan: dicocokkan dengan pengetahuan membalas.
         val aboutData = q.units.isNotEmpty() || q.types.isNotEmpty() || q.category != null || q.range != null || q.person != null || text.words.any { it in DATA_WORDS }
         // "cara menyalin laporan gimana": yang ditanyakan caranya, jadi dijelaskan dan tidak langsung disalin.
-        if (text.has("salin") && text.has("cara", "caranya", "bagaimana")) ChatBank.topic("cara-salin")?.let { return bank(it, m, f, talk) }
+        if (text.has("salin") && text.has("cara", "caranya", "bagaimana")) ChatBank.topic("cara-salin")?.let { return bank(ChatBank.Hit(it, 1.0), m, f, talk) }
         // "salin laporan rfu" adalah perintah, bukan pertanyaan tentang bentuk laporannya. "Makasih ya" dan "sudah pintar belum" punya jawabannya sendiri,
         // jadi topik yang hanya agak mirip tidak mengambil alih.
         val command = intent == ChatIntent.SALIN && share >= 0.8f && !text.has("kenapa", "lupa") || intent in OWN && share >= 0.9f && (hit?.score ?: 0.0) < ChatBank.STRONG
-        if (hit != null && !command && (intent in TALK || intent in LOOSE || share < SURE || !aboutData) && hit.score >= (if (intent in TALK || !aboutData) ChatBank.LIKELY - 0.08 else ChatBank.LIKELY)) return bank(hit.topic, m, f, talk)
+        if (hit != null && !command && (intent in TALK || intent in LOOSE || share < SURE || !aboutData) && hit.score >= (if (intent in TALK || !aboutData) ChatBank.LIKELY - 0.08 else ChatBank.LIKELY)) return bank(hit, m, f, talk)
+        // Pertanyaan bengkel atau kantor yang tidak menyebut hal dari laporan: catatan yang paling dekat.
+        if (note != null && !command && note.score >= ChatBank.LIKELY && (!aboutData || intent in TALK || intent in LOOSE || share < SURE)) return ChatReply(note.text, memory = m.copy(written = true), loose = true)
         if (share < SURE && intent !in TALK) {
             val options = guess.ranked.map { it.first }.filter { it.ask != null }.take(3)
             return ChatReply(
@@ -195,7 +205,12 @@ class ChatEngine(private val phrases: ChatPhrases = ChatPhrases(), private val j
                 after = "Pilih yang paling dekat, nanti saya ingat."
             )
         }
-        return act(intent, q, m, f, talk)
+        // Tidak menyebut satu pun hal dari laporan, jadi maksud yang dikenali hanya tebakan: boleh dijawab lebih bebas.
+        val stranger = intent == ChatIntent.ORANG && q.person?.let { p -> p.lowercase().split(' ').none { it in f.names } && f.knowledge?.name(p)?.person == null } == true
+        // Menyebut hal dari laporan, tetapi bercerita atau meminta pendapat: "lebih baik kerja shift malam atau siang?".
+        val story = q.units.isEmpty() && (intent in STORY || intent == ChatIntent.CARA_AJAR && !TAUGHT.containsMatchIn(text.original) || OPINION.containsMatchIn(text.original.lowercase()))
+        val exact = intent in EXACT && share >= CLEAR
+        return act(intent, q, m, f, talk).let { if (!exact && (stranger || story || !aboutData)) it.copy(loose = true) else it }
     }
 
     // ------------------------------------------------------------------ menjawab satu maksud
@@ -577,6 +592,27 @@ class ChatEngine(private val phrases: ChatPhrases = ChatPhrases(), private val j
             "menunggu", "lengkap", "disalin", "breakdown", "running"
         )
         const val TEACH_IT = "Ajari jawabannya"
+        const val COPY = ChatDraft.COPY
+
+        private const val CLEAR = 0.8f
+
+        /** Maksud untuk cerita dan obrolan, bukan pertanyaan tentang laporan. */
+        private val STORY = setOf(ChatIntent.PESAN, ChatIntent.CURHAT, ChatIntent.CANDA, ChatIntent.LUAR, ChatIntent.KABAR)
+        private val OPINION = Regex(
+            "\\b(?:menurut (?:kamu|anda|mu)|menurutmu|lebih baik|mending|enakan|enaknya|sebaiknya|bagusnya|saran(?:nya)?|pendapat(?:mu)?|(?:bagaimana|gimana|cara) (?:supaya|agar)|harus (?:saya|aku|kita) (?:lakukan|bilang|jawab|buat|jelaskan)|(?:saya|aku) harus (?:bagaimana|gimana))\\b"
+        )
+
+        /** Maksud yang jawabannya pasti walaupun tidak menyebut hal dari laporan. */
+        private val EXACT = setOf(ChatIntent.HITUNG, ChatIntent.WAKTU, ChatIntent.TERIMA_KASIH, ChatIntent.OKE, ChatIntent.PAMIT, ChatIntent.SAPA, ChatIntent.MAU_TANYA, ChatIntent.SIAPA_KAMU, ChatIntent.LUPAKAN, ChatIntent.SALIN, ChatIntent.KELUHAN, ChatIntent.BISA_APA)
+
+        /** Tentang asistennya sendiri dan obrolan ini: hanya jawaban yang disusun aplikasi yang benar. */
+        private val ABOUT_ME = setOf(ChatBank.Live.BISA_APA, ChatBank.Live.SIAPA, ChatBank.Live.ULANGI, ChatBank.Live.TENTANG_SAYA, ChatBank.Live.PAHAM)
+
+        /** Topik yang balasannya selalu dipakai apa adanya: tentang aplikasinya, dan saat pengguna sedang susah. */
+        private val AS_IS = setOf(
+            "sedih", "marah", "stres", "takut", "sendiri", "sakit", "duka", "musibah", "ngantuk", "siapa-kamu", "nama-kamu", "pembuat", "ai-apa", "manusia", "rahasia", "internet", "arsip", "ingat-apa", "belum-dibaca", "baterai", "ajar-balasan", "belajar-edit",
+            "presiden", "berita", "bola", "harga", "jadwal-sholat", "cuaca", "input-benar", "format-bd", "format-rfu", "format-continue"
+        )
         private val COPY_IT = Regex("^(?:oke |iya |tolong )*salin(?: (?:itu|ini|saja|balasan|jawab|pesan|teks|kalimat))*$")
         private val FORGET_NOTES = Regex("^(?:tolong )?(?:hapus|lupa|bersih) (?:semua )?catat")
         private val EMOJI: List<Pair<List<String>, String>> = listOf(
@@ -591,6 +627,8 @@ class ChatEngine(private val phrases: ChatPhrases = ChatPhrases(), private val j
         private val PANTUN = Regex("\\bpantun", RegexOption.IGNORE_CASE)
         private val TAUGHT = Regex("\\b(?:ajari|ajarkan|ajarin|diajari|diajarkan|mengajari|pelajaran|pelajarannya|dipelajari|mempelajari|latihannya|belajar)\\b", RegexOption.IGNORE_CASE)
         private val LOST = Regex("\\b(?:hilang|menghilang|terhapus|lenyap|dari awal|dari nol|mengulang|ulang lagi)\\b", RegexOption.IGNORE_CASE)
+        /** "saya mau belajar excel dari nol": penggunanya yang belajar, bukan asistennya. */
+        private val SELF = Regex("\\b(?:saya|aku|gue|gw) (?:mau|ingin|pengen|pingin|lagi|sedang|baru|harus|mulai|masih)? ?(?:belajar|latihan)\\b", RegexOption.IGNORE_CASE)
         private val DAMAGE = Regex("\\b(?:kerusakan|masalah|problem|trouble|keluhan)", RegexOption.IGNORE_CASE)
         private val URGENT = Regex("\\b(?:(?:di)?perhatikan|prioritas(?:kan)?|(?:di)?(?:dahulu|dulu)kan|urgent|genting|mendesak)\\b")
         private val DOUBTED = Regex("^(?:yakin|kamu yakin|serius|masa|masa sih|benar kah|benarkah|beneran|apa benar|dari ?mana (?:kamu |anda )?(?:tahu|tau|dapat|datanya)|(?:kamu |anda )?(?:tahu|tau) dari ?mana|sumbernya|datanya dari ?mana)\\b")

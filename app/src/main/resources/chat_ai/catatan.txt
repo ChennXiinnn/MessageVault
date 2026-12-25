@@ -1,0 +1,448 @@
+# Catatan pengetahuan bengkel, tambang, dan kantor untuk asisten (OtakNotes). Ditulis sendiri dari pengetahuan umum; tidak memuat data, nama, atau
+# unit asli. Bentuknya sama dengan balasan.txt: nama, "?" contoh pertanyaan, "=" isi catatan (dijawab apa adanya, atau dijadikan dasar jawaban model bahasa).
+
+# ================================================================== mesin
+
+oli-hitam
+? kenapa oli mesin jadi hitam | oli mesin hitam apakah harus diganti | oli cepat hitam | oli warna hitam wajar tidak | oli mesin menghitam
+= Oli mesin diesel yang menghitam itu wajar: tugasnya memang membawa jelaga sisa pembakaran supaya tidak menempel di mesin. Warna saja bukan tanda harus diganti; patokannya HM servis dan hasil sampel oli. Yang tidak wajar: oli seperti susu (tercampur air), berbau solar, atau jumlahnya bertambah.
+
+oli-bau-solar
+? oli bau solar kenapa | oli mesin bertambah sendiri | oli mesin encer bau solar | solar masuk ke oli
+= Oli yang berbau solar atau jumlahnya bertambah berarti solar masuk ke oli, biasanya karena injector menetes, sil pompa solar bocor, atau mesin terlalu lama idle. Olinya jadi encer dan tidak melumasi dengan baik, jadi sebaiknya segera diganti dan sumbernya dicari.
+
+turbo-supercharger
+? apa bedanya turbo dan supercharger | beda turbocharger dan supercharger | turbo dengan supercharger bedanya apa
+= Keduanya memampatkan udara masuk supaya tenaga mesin lebih besar; bedanya di pemutarnya. Turbo diputar gas buang, jadi lebih hemat tetapi ada jeda sebelum tenaganya keluar. Supercharger diputar langsung oleh mesin lewat sabuk atau gigi, jadi tenaganya langsung terasa tetapi memakan sebagian tenaga mesin. Dump truck dan excavator umumnya memakai turbo.
+
+turbo
+? apa itu turbocharger | apa itu turbo | fungsi turbo | cara kerja turbo | turbo itu buat apa
+= Turbo memanfaatkan gas buang untuk memutar kipas yang mendorong lebih banyak udara ke ruang bakar. Udaranya lebih banyak, solarnya bisa terbakar lebih banyak, jadi tenaganya naik tanpa memperbesar mesin.
+
+turbo-rusak
+? ciri turbo rusak | tanda turbo rusak | turbo bunyi siul | suara turbo kasar | turbo bocor oli | turbo jebol
+= Tanda turbo bermasalah: tenaga turun, asap hitam atau biru, bunyi siul atau gesekan, dan ada oli di selang udaranya. Penyebabnya sering oli mesin kotor atau kurang, atau mesin langsung dimatikan sesudah kerja berat. Kalau bunyinya kasar, unit sebaiknya dihentikan karena pecahan turbo bisa masuk ke mesin.
+
+low-power
+? low power kenapa | unit low power penyebabnya | tenaga mesin lemah | dump truck tidak kuat nanjak | unit tidak bertenaga | mesin tidak ada tenaga | low power dicek apanya dulu
+= Low power biasanya karena udara atau solarnya kurang. Urutan ceknya dari yang mudah: filter udara, filter solar dan water separator, selang turbo yang lepas atau bocor, lalu tekanan solar, turbo, dan injector. Kode di monitor dan warna asapnya paling membantu mekanik, jadi minta dicatat.
+
+overheat
+? engine overheat kenapa | mesin panas kenapa | temperatur mesin tinggi | penyebab overheat | suhu mesin naik terus | mesin overheat dicek apa
+= Overheat paling sering karena air radiator kurang atau bocor, kisi radiator tertutup debu, fan belt kendur atau putus, thermostat macet, atau water pump lemah. Unit diparkir dan mesinnya dibiarkan idle sebentar. Tutup radiator jangan dibuka selagi panas karena airnya bisa menyembur.
+
+radiator-bocor
+? radiator bocor ditambal pakai apa | radiator bocor sementara diapakan | cara menambal radiator bocor | radiator bocor kenapa
+= Radiator bocor sebaiknya tidak ditambal sendiri: tunggu dingin, tambah air secukupnya supaya unit bisa bergeser ke tempat aman, lalu serahkan ke mekanik. Kisi yang bocor biasanya dipatri atau dilas, sedangkan selang cukup diganti atau klemnya dikencangkan. Cairan penambal hanya untuk darurat, karena bisa ikut menyumbat kisinya.
+
+asap-hitam
+? asap hitam kenapa | knalpot keluar asap hitam | unit asap hitam pekat
+= Asap hitam berarti solarnya tidak terbakar habis: filter udara kotor, turbo lemah atau selangnya bocor, injector rusak, atau beban terlalu berat. Biasanya disertai tenaga turun dan boros solar.
+
+asap-putih
+? asap putih kenapa | knalpot asap putih | unit keluar asap putih terus
+= Asap putih sebentar saat mesin dingin itu wajar. Kalau terus menerus, artinya solar tidak terbakar atau ada air masuk ruang bakar; periksa injector, dan bila air radiator ikut berkurang, curigai gasket atau kepala silinder.
+
+asap-biru
+? asap biru kenapa | knalpot asap biru | oli ikut terbakar
+= Asap biru berarti oli ikut terbakar: ring piston, sil klep, atau sil turbo aus. Oli mesinnya biasanya juga cepat berkurang, jadi catat berapa liter yang ditambah tiap shift.
+
+susah-start
+? unit tidak bisa start kenapa | mesin susah hidup | mesin tidak mau hidup | tidak bisa starting dicek apa | starter tidak putar | engine tidak bisa hidup
+= Bedakan dulu dua hal. Kalau starternya tidak berputar atau lemah, arahnya ke aki, kabel, relay, atau motor starter. Kalau starternya berputar tetapi mesin tidak hidup, arahnya ke solar: tangki, filter tersumbat, angin di saluran, atau solenoid. Tanyakan itu ke operator supaya problemnya tertulis jelas.
+
+alternator
+? aki tekor terus kenapa | alternator tidak mengisi | lampu charging menyala | aki cepat habis | fungsi alternator
+= Aki tekor terus biasanya karena alternator tidak mengisi, fan belt kendur, terminal kotor, atau ada alat listrik yang tetap menyala saat mesin mati. Unit alat berat umumnya bersistem 24 volt; saat mesin hidup tegangannya yang sehat sekitar 27 sampai 28 volt.
+
+tekanan-oli
+? tekanan oli rendah | oil pressure low | lampu oli menyala | indikator oli mesin menyala | alarm oli bunyi
+= Lampu atau alarm tekanan oli menyala berarti mesin harus segera dimatikan, karena tanpa tekanan oli bagian dalamnya bisa rusak dalam hitungan menit. Yang dicek: jumlah oli, kebocoran, filter oli, sensornya, lalu pompa oli. Jangan dijalankan lagi sebelum mekanik memastikan.
+
+oli-air
+? oli seperti susu | oli campur air | air radiator campur oli | oli mesin putih seperti susu | radiator ada olinya
+= Oli yang seperti susu berarti tercampur air. Jalurnya biasanya oil cooler bocor, gasket kepala silinder, atau liner retak. Mesinnya jangan dihidupkan dulu, karena oli yang tercampur air tidak melumasi dan kerusakannya cepat membesar.
+
+oli-kurang
+? oli mesin cepat berkurang | oli habis terus kenapa | oli mesin rembes | konsumsi oli tinggi
+= Oli yang cepat berkurang artinya bocor keluar atau ikut terbakar. Lihat dulu rembesan di sekitar mesin dan bawah unit; kalau kering tetapi asapnya kebiruan, kemungkinan ring, sil klep, atau sil turbo aus. Catat jumlah yang ditambah tiap hari supaya mekanik punya angkanya.
+
+solar-air
+? solar campur air | ada air di solar | fungsi water separator | akibat air di solar | solar kotor akibatnya apa
+= Water separator memisahkan air dari solar sebelum sampai ke mesin. Air di solar membuat mesin pincang, susah hidup, dan merusak injector. Airnya dibuang tiap hari lewat keran di bawah separator, dan tangki sebaiknya diisi penuh di akhir shift supaya tidak berembun.
+
+filter-solar
+? filter solar tersumbat tandanya | filter solar kotor akibatnya | kapan filter solar diganti
+= Filter solar yang tersumbat membuat mesin low power, tersendat, atau mati saat beban berat. Biasanya diganti pada servis berkala; kalau cepat sekali tersumbat, periksa kebersihan solar dan tangkinya.
+
+filter-udara
+? filter udara kotor akibatnya | fungsi filter udara | kapan filter udara diganti | indikator filter udara merah
+= Filter udara menahan debu supaya tidak masuk ke mesin. Kalau tersumbat, mesin low power, asap hitam, dan boros solar. Patokannya indikator filter: kalau merah, dibersihkan atau diganti. Membukanya terlalu sering juga tidak baik, karena debu bisa ikut masuk.
+
+injector
+? injector rusak tandanya | fungsi injector | ciri injector rusak | mesin pincang kenapa | mesin brebet
+= Injector menyemprotkan solar ke ruang bakar dalam bentuk kabut halus. Kalau rusak, mesin pincang atau bergetar, asapnya banyak, dan boros solar. Penyebab tersering solar kotor atau tercampur air.
+
+fan-belt
+? fan belt putus | vanbelt putus akibatnya | fan belt kendur | tali kipas putus
+= Fan belt memutar kipas, water pump, dan alternator. Kalau putus, mesin cepat overheat dan aki tidak terisi, jadi unit harus segera berhenti. Belt yang retak, mengkilap, atau berdecit sebaiknya diganti sebelum putus.
+
+thermostat
+? fungsi thermostat | thermostat rusak tandanya | thermostat macet
+= Thermostat mengatur kapan air mengalir ke radiator supaya suhu mesin pas. Kalau macet tertutup, mesin overheat; kalau macet terbuka, mesin lama panas dan boros solar.
+
+water-pump
+? water pump bocor | fungsi water pump | water pump rusak tandanya
+= Water pump mengalirkan air pendingin ke seluruh mesin. Tandanya rusak: air menetes di sekitar pompanya, bunyi kasar, dan suhu mesin naik. Kalau dibiarkan mesin bisa overheat, jadi catat tetesannya sejak awal.
+
+idle-mati
+? kenapa mesin harus idle dulu sebelum dimatikan | kenapa tidak boleh langsung matikan mesin | cooling down mesin | berapa lama idle sebelum mesin dimatikan
+= Sesudah kerja berat, mesin dibiarkan idle 3 sampai 5 menit supaya turbo dan ruang bakarnya dingin perlahan. Kalau langsung dimatikan, oli berhenti mengalir selagi turbo masih berputar panas, dan poros turbonya cepat aus.
+
+panaskan-mesin
+? kenapa mesin harus dipanaskan dulu | memanaskan mesin berapa menit | warming up unit
+= Mesin dipanaskan sekitar 5 menit supaya oli sudah sampai ke semua bagian dan suhunya naik sebelum diberi beban. Selama itu operator bisa sekalian mengecek kebocoran, bunyi yang aneh, dan panel instrumennya.
+
+kode-error
+? kode error di monitor | muncul fault code | check engine menyala | kode kerusakan di panel | ada kode di layar unit
+= Kode di monitor menunjukkan bagian mana yang terbaca tidak normal oleh sensor unit. Tulis kodenya persis seperti di layar beserta jamnya, atau minta difoto; dari situ mekanik bisa langsung mencari artinya di buku manual. Kalau lampunya merah atau alarmnya berbunyi terus, unit dihentikan dulu.
+
+mesin-bunyi
+? mesin bunyi kasar | suara mesin ngelitik | mesin knocking | bunyi aneh di mesin
+= Bunyi mesin yang tiba-tiba kasar atau mengetuk perlu dihentikan dan diperiksa, karena bisa dari bearing, klep, injector, atau oli yang kurang. Di laporannya, tulis kapan bunyinya muncul: saat dingin, saat digas, atau saat ada beban.
+
+mesin-mati-sendiri
+? mesin mati sendiri | unit tiba tiba mati | mesin mati saat jalan
+= Mesin yang mati sendiri paling sering karena solar terputus (habis, filter tersumbat, ada angin) atau pengaman mesinnya bekerja, misalnya suhu atau tekanan oli tidak normal. Cek dulu lampu dan kode di panel sebelum dicoba dihidupkan lagi.
+
+boros-solar
+? unit boros solar | konsumsi solar tinggi kenapa | fuel boros
+= Boros solar biasanya karena filter udara kotor, injector rusak, turbo lemah, tekanan ban kurang, rem yang seret, atau terlalu lama idle. Bandingkan liter per jam unit itu dengan unit sejenis di pekerjaan yang sama.
+
+# ================================================================== rem, kemudi, dan penggerak
+
+rem-blong
+? rem blong kenapa | penyebab rem blong | rem tidak pakem | rem kurang pakem kenapa | rem blong harus bagaimana
+= Rem tidak pakem paling sering karena kampas habis atau terlalu panas di turunan panjang, angin rem kurang karena bocor, atau minyak remnya bocor. Unitnya harus langsung berhenti beroperasi dan rodanya diganjal; jangan dicoba jalan sendiri ke workshop sebelum mekanik memastikan.
+
+angin-rem
+? angin rem tidak naik | tekanan angin rem rendah | angin rem bocor | alarm angin bunyi terus
+= Angin rem yang tidak naik biasanya karena selang atau sambungan bocor, kompresor lemah, atau tangki anginnya penuh air. Unit tidak boleh jalan sebelum tekanannya normal, karena rem parkirnya bisa mengunci sendiri dan rem utamanya tidak penuh.
+
+retarder
+? fungsi retarder | apa itu retarder | retarder rusak akibatnya | relay retarder
+= Retarder adalah rem bantu yang menahan laju di turunan tanpa memakai kampas, jadi rem utama tidak cepat panas. Kalau retardernya mati, unit masih bisa berhenti tetapi rem utamanya bekerja lebih berat, dan itu berbahaya di turunan panjang bermuatan.
+
+rem-parkir
+? rem parkir tidak berfungsi | parking brake rusak | hand brake tidak nahan
+= Rem parkir yang tidak menahan berarti unit tidak boleh ditinggal di tempat miring. Parkir di tempat datar, pasang ganjal di kedua sisi roda, turunkan vessel atau attachment, lalu laporkan sebagai BD.
+
+setir-berat
+? setir berat kenapa | steering berat | kemudi berat penyebabnya
+= Setir berat biasanya karena oli power steering kurang atau bocor, pompanya lemah, ban depan kurang angin, atau kingpin dan tie rod kurang grease. Kalau mendadak berat saat jalan, unit harus segera berhenti.
+
+setir-goyang
+? setir goyang | ban depan goyang | kingpin oblak | tie rod oblak | setir narik ke satu sisi
+= Setir goyang atau menarik ke satu sisi biasanya karena tie rod atau kingpin aus, tekanan ban kiri dan kanan berbeda, baut roda kendur, atau bearing roda rusak. Periksa baut rodanya lebih dulu, karena itu yang paling cepat membahayakan.
+
+per-patah
+? per patah | leaf spring patah | baut u kendur | u bolt patah | suspensi patah
+= Per patah membuat unit miring dan ban bisa bergesekan dengan bak, jadi muatannya diturunkan dan unit tidak dipakai dulu. Penyebabnya muatan berlebih, jalan berlubang, atau baut U yang kendur. Tulis posisinya, misalnya per belakang kiri lembar kedua.
+
+propeller-shaft
+? propeller shaft bunyi | kopel bunyi | cross joint aus | as kopel lepas | kopel getar
+= Kopel yang bunyi atau bergetar biasanya cross joint-nya aus atau kurang grease, atau baut flange-nya kendur. Jangan dipaksa jalan, karena kopel yang lepas bisa menghantam saluran rem dan tangki.
+
+gardan
+? gardan bunyi | differential bunyi | gardan bocor | oli gardan rembes | fungsi differential
+= Gardan (differential) membagi tenaga ke roda kiri dan kanan supaya bisa berputar beda saat menikung. Bunyi mendengung atau kasar biasanya karena olinya kurang atau gigi dan bearingnya aus. Rembes di sil roda perlu cepat ditangani karena olinya bisa mengenai kampas rem.
+
+kopling-slip
+? kopling slip kenapa | kopling selip tandanya | kampas kopling habis | bau hangus kopling
+= Kopling slip terasa saat putaran mesin naik tetapi unit tidak ikut melaju, kadang disertai bau hangus. Penyebabnya kampas aus, setelan tidak pas, atau kampasnya terkena oli. Kalau dipaksa, plat dan flywheel-nya ikut rusak sehingga perbaikannya lebih lama.
+
+transmisi
+? gigi susah masuk | transmisi bermasalah | gigi loncat | gigi netral sendiri | perseneling keras
+= Gigi susah masuk bisa karena kopling tidak bebas penuh, oli transmisi kurang, kabel atau linkage-nya berubah, atau synchronizer aus. Pada transmisi otomatis, periksa jumlah oli dan kode di monitor lebih dulu.
+
+final-drive
+? final drive bocor | fungsi final drive | final drive bunyi
+= Final drive adalah gigi terakhir yang menurunkan putaran dan memperbesar tenaga sebelum ke roda atau sprocket. Bocor biasanya dari silnya. Karena olinya sedikit, bocor kecil pun cepat membuat giginya rusak, jadi jangan ditunda.
+
+baut-roda
+? baut roda patah | baut roda kendur | mur roda lepas
+= Baut roda yang kendur atau patah harus dianggap berbahaya: unit berhenti saat itu juga karena rodanya bisa lepas. Sesudah ban diganti, bautnya dikencangkan lagi setelah unit berjalan sebentar.
+
+# ================================================================== ban
+
+ban-kawat
+? ban keluar kawat | ban sobek kelihatan kawat | tayer keluar kawat | ban sobek masih boleh dipakai tidak | cut separation
+= Ban yang kawatnya sudah terlihat harus diganti, karena air dan batu merusak kawatnya dan ban bisa meletus. Penyebabnya biasanya batu tajam, tekanan angin kurang, atau muatan berlebih. Tulis nomor posisi bannya supaya tyreman langsung membawa yang benar.
+
+ban-bocor
+? ban bocor halus | ban kempes terus | ban kurang angin akibatnya | jalan dengan ban kempes
+= Ban yang jalan dalam keadaan kurang angin cepat panas dan lapisan dalamnya rusak, walaupun kemudian diisi lagi. Kalau kempes terus, periksa pentil dan tutupnya, lalu bibir ban dan veleknya. Isi angin hanya saat ban dingin.
+
+ban-meletus
+? ban meletus kenapa | penyebab ban pecah | ban pecah harus bagaimana
+= Ban pecah biasanya karena tekanan angin kurang, muatan atau kecepatan berlebih, atau luka lama yang membesar. Jaga jarak dari ban yang sangat panas atau berasap dan jangan berdiri di sampingnya; tunggu tyreman.
+
+posisi-ban
+? urutan nomor ban dump truck | ban nomor 5 yang mana | nomor posisi ban | cara menghitung nomor ban | ban no 5 di sebelah mana
+= Di dump truck 10 roda, nomornya umumnya dihitung dari kiri depan: 1 dan 2 ban depan, 3 sampai 6 sumbu tengah dari kiri luar ke kanan luar, 7 sampai 10 sumbu belakang dengan urutan yang sama. Jadi nomor 5 biasanya ban tengah kanan bagian dalam. Tiap tambang bisa berbeda, cocokkan dengan patokan tyreman di sana.
+
+# ================================================================== hidrolik dan alat gali
+
+hose-pecah
+? hose pecah kenapa | hose hidrolik bocor | penyebab hose bocor | selang hidrolik pecah | hose sering pecah
+= Hose pecah biasanya karena sudah getas, bergesekan dengan rangka, terjepit, atau tekanannya berlebih. Sebelum dibuka, attachment diturunkan ke tanah dan tekanannya dibuang, karena semburan oli hidrolik bisa menembus kulit. Di laporannya sebut letaknya, misalnya hose boom atau hose arm, supaya hose yang dibawa sesuai.
+
+hidrolik-lemah
+? hidrolik lemah | gerakan excavator lambat | boom lambat naik | arm lemah | tenaga hidrolik kurang
+= Kalau semua gerakan lambat, arahnya ke oli hidrolik kurang, filter tersumbat, atau pompanya lemah. Kalau hanya satu gerakan yang lemah, arahnya ke silinder, hose, atau katup gerakan itu. Tanyakan ke operator yang mana, karena itu mempersempit pemeriksaan.
+
+silinder-bocor
+? silinder bocor | sil silinder bocor | boom turun sendiri | bucket turun sendiri | cylinder rembes
+= Boom atau bucket yang turun sendiri berarti oli lolos di dalam silinder atau katupnya. Kalau batang silindernya basah oli, silnya yang rusak. Jangan ada orang di bawah attachment, dan turunkan ke tanah bila unit ditinggal.
+
+hidrolik-panas
+? oli hidrolik panas | hydraulic overheat | suhu hidrolik tinggi
+= Oli hidrolik terlalu panas biasanya karena oil cooler tertutup debu, olinya kurang, filternya kotor, atau unit terus menahan beban sampai mentok. Bersihkan kisi pendinginnya dulu, itu penyebab tersering di tempat berdebu.
+
+swing
+? swing berat | swing tidak mau berputar | swing bunyi | excavator tidak bisa swing
+= Swing berat atau berbunyi bisa karena swing circle kurang grease, oli swing motor kurang, atau rem swing-nya menahan. Kalau gerakan lain normal, masalahnya memang di bagian swing, bukan di pompa.
+
+travel
+? excavator tidak bisa jalan | travel berat | excavator jalan miring | track tidak mau jalan
+= Kalau hanya satu sisi yang berat, periksa travel motor, final drive, dan kekencangan track sisi itu. Kalau dua sisi sama-sama berat, arahnya ke pompa atau katup utamanya. Batu yang terselip di antara track dan rangka juga sering jadi penyebab.
+
+undercarriage
+? apa itu undercarriage | bagian undercarriage apa saja | track shoe lepas | rantai excavator lepas | track kendur
+= Undercarriage adalah kaki-kaki alat yang berjalan dengan rantai: track link, shoe, roller atas dan bawah, idler, dan sprocket. Track yang kendur mudah lepas saat belok, yang terlalu kencang cepat aus; setelannya lewat grease di track adjuster. Lumpur yang mengering sebaiknya dibersihkan tiap akhir shift.
+
+kuku-bucket
+? kuku bucket lepas | tooth bucket hilang | bucket teeth aus | adapter bucket patah
+= Kuku bucket yang lepas harus dicari, karena kalau ikut termuat bisa merusak crusher atau ban. Kuku yang aus membuat gali lebih berat dan boros solar. Pin dan pengunci kukunya dicek tiap awal shift.
+
+pin-bushing
+? pin bushing oblak | pin bucket aus | bucket goyang | pin arm bunyi | pin seret
+= Pin dan bushing yang oblak membuat bucket goyang dan berbunyi, biasanya karena kurang grease. Kalau dibiarkan lubangnya ikut lonjong dan harus dilas lalu dibor ulang, jauh lebih lama daripada mengganti pin.
+
+greasing
+? kenapa harus greasing | fungsi grease | akibat kurang greasing | greasing itu buat apa | grease berapa kali sehari
+= Grease melapisi pin dan bushing supaya logamnya tidak bergesekan langsung dan debu tidak masuk. Bagian yang bergerak berat, seperti bucket dan arm, umumnya digrease tiap 10 jam kerja; yang lain mengikuti buku manualnya. Grease dipompa sampai yang lama terdorong keluar.
+
+# ================================================================== kenal unit
+
+dozer
+? fungsi dozer | bulldozer untuk apa | dozer itu alat apa | kerja bulldozer
+= Dozer mendorong dan meratakan material dengan blade di depannya, misalnya di disposal, front, dan pembukaan lahan. Yang memakai ripper di belakang juga bisa membongkar tanah keras. Jalannya dengan track, jadi tidak punya ban.
+
+grader
+? fungsi grader | motor grader untuk apa | grader itu alat apa
+= Motor grader membentuk dan meratakan jalan dengan blade di bawah badannya. Di hauling, grader menjaga jalan tetap rata dan miringnya pas supaya air mengalir ke parit. Jalan yang rata membuat ban dan suspensi dump truck lebih awet.
+
+compactor
+? fungsi compactor | vibro untuk apa | vibro roller itu apa
+= Compactor atau vibro memadatkan tanah dan batuan jalan dengan roda besi yang bergetar. Jalan yang padat tidak mudah bergelombang dan tidak cepat becek.
+
+water-truck
+? fungsi water truck | water truck untuk apa | kenapa jalan disiram
+= Water truck menyiram jalan supaya debunya tidak menutup pandangan dan tidak masuk ke filter udara unit. Siramannya secukupnya, karena jalan yang terlalu basah menjadi licin.
+
+excavator
+? fungsi excavator | excavator itu alat apa | kerja excavator
+= Excavator menggali dan memuat material ke dump truck. Bagian utamanya boom, arm, bucket, kabin yang bisa berputar (swing), dan kaki-kaki track. Semua gerakannya memakai tenaga hidrolik.
+
+dump-truck
+? fungsi dump truck | beda hd dan dt | beda dump truck dan adt | apa itu articulated dump truck
+= Dump truck mengangkut material dari front ke disposal atau stockpile. Yang rangkanya kaku cepat di jalan keras, sedangkan articulated dump truck (ADT) rangkanya bisa menekuk di tengah sehingga lebih lincah di jalan becek dan berlumpur.
+
+tower-lamp
+? fungsi tower lamp | tower lamp mati | lampu tower tidak nyala
+= Tower lamp menerangi front, disposal, dan persimpangan saat shift malam. Kalau mati, area kerjanya kurang terang dan pekerjaan bisa dihentikan, jadi laporkan sejak sebelum gelap. Yang dicek: solar gensetnya, MCB, lalu lampunya.
+
+genset
+? genset tidak keluar listrik | genset hidup tapi listrik tidak keluar | fungsi genset | genset mati
+= Genset yang mesinnya hidup tetapi listriknya tidak keluar biasanya MCB-nya turun, AVR-nya rusak, atau putaran mesinnya kurang. Matikan bebannya dulu, naikkan MCB, lalu nyalakan beban satu per satu untuk mencari yang bermasalah.
+
+# ================================================================== listrik dan kabin
+
+lampu-mati
+? lampu unit mati kenapa | lampu depan mati | lampu kerja mati | lampu sein mati
+= Lampu mati paling sering karena bohlam putus, sekring putus, atau soketnya berkarat. Kalau satu sisi saja, periksa bohlam dan soketnya; kalau semuanya, periksa sekring dan relay. Untuk shift malam lampu wajib menyala, jadi unitnya jangan dipakai dulu.
+
+sekring
+? sekring putus terus | fuse putus terus | kabel korslet | korsleting di unit
+= Sekring yang putus terus berarti ada kabel yang korslet atau alat yang menarik arus terlalu besar. Jangan diganti dengan ukuran lebih besar atau disambung kawat, karena kabelnya bisa terbakar. Cari dulu kabel yang terkelupas atau terjepit.
+
+ac-panas
+? ac tidak dingin | ac unit panas | ac kabin tidak dingin | ac mati kenapa
+= AC tidak dingin biasanya karena freon kurang akibat bocor, filter kabin dan kondensor tertutup debu, belt kompresor kendur, atau kipasnya mati. Bersihkan filter kabinnya dulu karena itu paling mudah. Kabin yang panas membuat operator cepat lelah, jadi tetap perlu dilaporkan.
+
+radio
+? radio tidak bisa melempar | radio tidak bisa bicara | radio bisa dengar tidak bisa kirim | radio unit mati | radio komunikasi rusak
+= Radio yang bisa mendengar tetapi tidak bisa "melempar" biasanya mic atau tombol PTT-nya rusak, antena atau kabelnya lepas, atau tegangannya kurang. Coba mic dari unit lain dulu, itu yang paling cepat. Tanpa radio unit sebaiknya tidak masuk front atau hauling.
+
+alarm-mundur
+? alarm mundur mati | buzzer mundur tidak bunyi | klakson mati | klakson tidak bunyi
+= Alarm mundur dan klakson adalah alat keselamatan, jadi unit tidak boleh dipakai kalau mati. Yang dicek: sekring, sakelar di tuas mundur atau tombolnya, kabel, lalu alarmnya sendiri.
+
+wiper
+? wiper mati | wiper tidak jalan | wiper rusak
+= Wiper mati saat hujan berarti unit harus berhenti dulu karena pandangannya tertutup. Penyebabnya biasanya sekring, motor wiper, atau tuasnya lepas; karetnya diganti kalau menyisakan garis air.
+
+# ================================================================== perawatan
+
+servis-berkala
+? service 250 itu apa | beda service 250 500 1000 | jadwal service unit | service 500 ganti apa saja | service 2000 apa saja
+= Servis berkala mengikuti HM. Umumnya 250 jam ganti oli mesin dan filternya; 500 jam ditambah filter solar; 1000 jam ditambah oli transmisi, gardan, dan final drive; 2000 jam ditambah oli hidrolik dan setelan klep. Rincian tiap unit mengikuti buku manualnya.
+
+p2h
+? apa itu p2h | kenapa p2h penting | p2h apa saja yang dicek | pemeriksaan harian unit
+= P2H adalah pemeriksaan dan perawatan harian sebelum unit dipakai: oli, air radiator, solar, ban atau track, rem, lampu, klakson, alarm mundur, kebocoran, dan baut. Temuan kecil yang dilaporkan di P2H biasanya jauh lebih murah daripada BD di tengah shift.
+
+backlog
+? apa itu backlog | backlog itu apa | contoh backlog
+= Backlog adalah kerusakan kecil yang sudah ditemukan tetapi belum dikerjakan karena unitnya masih bisa jalan, menunggu part, waktu, atau mekanik. Dicatat supaya dikerjakan sekalian saat servis berikutnya, sebelum menjadi BD.
+
+sampel-oli
+? apa itu oil sampling | sampel oli untuk apa | kenapa oli diambil sampelnya | apa itu pap
+= Sampel oli diperiksa di laboratorium untuk melihat isi logam, air, debu, dan solarnya. Dari situ kelihatan bagian mana yang mulai aus sebelum rusak, seperti pemeriksaan darah pada orang. Diambil saat oli masih hangat, sebelum diganti.
+
+overhaul
+? apa itu overhaul | general overhaul itu apa | beda midlife dan overhaul
+= Overhaul adalah membongkar komponen besar seperti mesin atau transmisi, mengganti bagian yang aus, lalu merakitnya lagi sampai mendekati kondisi baru. Midlife adalah perbaikan di tengah umur komponennya supaya umurnya sampai ke jadwal overhaul.
+
+kanibal
+? apa itu kanibal part | kanibal unit | ambil part dari unit lain
+= Kanibal adalah mengambil part dari unit yang sedang berhenti untuk unit lain supaya cepat jalan. Harus dicatat dua-duanya: part apa, dari unit mana ke unit mana, dan jam berapa, karena unit yang diambil jadi bertambah BD-nya.
+
+terjadwal
+? beda schedule dan unschedule breakdown | breakdown terjadwal | apa itu unscheduled breakdown
+= Terjadwal (schedule) berarti unit berhenti karena sudah direncanakan, misalnya servis atau midlife. Tidak terjadwal (unschedule) berarti rusak mendadak. Yang mendadak lebih merugikan, jadi biasanya itu yang disorot atasan.
+
+downtime
+? cara hitung downtime | cara menghitung lama bd | menghitung lama breakdown | rumus downtime
+= Lama BD dihitung dari jam unit berhenti sampai jam RFU, bukan dari jam mekanik datang. Kalau melewati tengah malam, tambahkan 24 jam ke jam selesainya: mulai 22.30, RFU 02.00, berarti 26.00 dikurangi 22.30, jadi 3 jam 30 menit.
+
+ma
+? rumus ma | mechanical availability itu apa | beda pa dan ma | cara hitung ma
+= MA (mechanical availability) = jam kerja dibagi (jam kerja + jam BD), dikali 100 persen. PA memasukkan jam standby, MA tidak. Contoh dalam 24 jam: kerja 16, standby 5, BD 3. MA = 16 dibagi 19 = 84,2 persen, PA = 21 dibagi 24 = 87,5 persen.
+
+ua
+? rumus ua | use of availability | utilisasi unit | cara hitung ua
+= UA (use of availability) = jam kerja dibagi (jam kerja + jam standby), dikali 100 persen. Artinya, dari waktu unit siap pakai, berapa persen yang benar-benar dipakai. Contoh kerja 16 jam dan standby 5 jam: 16 dibagi 21 = 76,2 persen.
+
+mtbf
+? apa itu mtbf | rumus mtbf | cara hitung mtbf
+= MTBF = jam kerja dibagi jumlah kejadian BD, artinya rata-rata berapa jam unit bekerja sebelum rusak lagi. Makin besar makin baik. Contoh 480 jam kerja dengan 6 kali BD: MTBF 80 jam.
+
+hm-km
+? beda hm dan km | apa itu hour meter | kenapa pakai hm bukan km
+= HM (hour meter) menghitung lama mesin hidup, KM menghitung jarak. Alat seperti excavator dan dozer sering bekerja di tempat, jadi umurnya diukur dari jam mesinnya. Dump truck biasanya mencatat keduanya.
+
+# ================================================================== tambang dan operasi
+
+overburden
+? apa itu ob | overburden itu apa | ob removal
+= Overburden (OB) adalah tanah dan batuan penutup di atas bahan tambang. OB harus digali dan dipindahkan ke disposal dulu supaya bahan tambangnya bisa diambil.
+
+istilah-lokasi
+? apa itu disposal | apa itu front | beda front dan disposal | apa itu rom | apa itu stockpile | apa itu pit
+= Pit adalah lubang tambangnya, front adalah tempat excavator sedang menggali dan memuat, disposal tempat membuang tanah penutup, ROM tempat menumpuk hasil tambang yang baru datang, dan stockpile tempat penimbunannya sebelum dikirim.
+
+ritase
+? apa itu ritase | cara hitung ritase | satu rit itu apa
+= Satu ritase (rit) adalah satu kali jalan pulang pergi membawa muatan. Hasil angkutnya = jumlah rit dikali muatan sekali angkut. Kalau unit BD, ritase yang hilang bisa dikira dari lama BD dibagi waktu satu putaran.
+
+cycle-time
+? apa itu cycle time | cycle time dump truck | waktu satu putaran dt
+= Cycle time dump truck adalah waktu satu putaran: antre, dimuat, jalan ke tujuan, membuang, lalu kembali. Kalau naik, biasanya karena jalan rusak, antre di front, atau jaraknya bertambah.
+
+match-factor
+? satu excavator butuh berapa dt | hitung jumlah dump truck per excavator | match factor itu apa | fleet matching
+= Jumlah dump truck yang pas = waktu satu putaran dump truck dibagi waktu excavator memuat satu dump truck. Contoh putaran 20 menit dan memuat 4 menit: 5 dump truck. Lebih dari itu DT-nya antre, kurang dari itu excavatornya menunggu.
+
+overspeed
+? overspeed itu apa | bahaya overspeed | kenapa dt dilarang ngebut
+= Overspeed berarti melebihi batas kecepatan jalan tambang. Dump truck bermuatan butuh jarak berhenti jauh lebih panjang, remnya cepat panas, dan bannya cepat rusak. Urusan pembinaannya ada di pengawas operasi, bukan Base Control.
+
+# ================================================================== pekerjaan Base Control
+
+minta-jam
+? saya salah tidak minta jam mulai terus ke mekanik | tidak enak menagih laporan terus | mekanik kesal ditanya terus | cara menagih laporan ke mekanik
+= Minta jam mulai tidak salah, karena itu dasar hitungan lama BD. Supaya tidak terkesan menagih, kirim format singkatnya sekali di awal shift, lalu tanyakan yang spesifik: "DT 901 mulai berhenti jam berapa?" lebih mudah dijawab daripada "laporannya belum lengkap".
+
+mekanik-lambat
+? mekanik lambat kirim laporan | mekanik jarang lapor | laporan mekanik telat terus | mekanik tidak pernah tulis jam
+= Laporan yang telat biasanya karena tangan mekanik sedang kotor atau sinyalnya jelek. Coba minta kabar singkat dulu lewat radio atau pesan suara (unit, jam, masalahnya), rinciannya menyusul. Kalau tetap berulang, bicarakan dengan pengawasnya, bukan di grup.
+
+data-beda
+? data saya beda dengan mekanik | jam bd beda dengan operator | data bd tidak cocok | laporan beda beda
+= Kalau jamnya beda, pegang yang tertulis paling awal di grup, lalu tanyakan ke operator dan mekaniknya jam berapa unit benar-benar berhenti. Tulis sumbernya di catatan, supaya kalau ditanya atasan Anda bisa menunjukkan dari mana angkanya.
+
+serah-terima
+? isi serah terima shift apa saja | handover shift yang bagus | apa yang harus dicatat sebelum ganti shift
+= Serah terima yang baik memuat: unit yang masih BD beserta jam mulai dan masalahnya, yang menunggu part, yang sudah RFU, laporan yang belum diinput, dan pesan khusus dari pengawas. Tulis yang paling mendesak di paling atas.
+
+prioritas-unit
+? unit mana yang harus didahulukan | cara menentukan prioritas unit | unit bd mana dulu yang dikerjakan
+= Yang didahulukan biasanya unit yang menghentikan unit lain, misalnya excavator (dump truck-nya ikut menganggur), lalu yang menghalangi jalan, lalu yang perbaikannya cepat selesai. Yang masih menunggu part tidak bisa dipercepat mekanik, jadi yang dikejar part-nya. Keputusan akhirnya di pengawas.
+
+# ================================================================== keselamatan
+
+ganjal-ban
+? kenapa ban harus diganjal | fungsi wheel chock | ganjal ban buat apa
+= Ganjal menahan roda supaya unit tidak bergerak sendiri saat rem parkirnya gagal atau dibuka mekanik. Dipasang di kedua sisi roda, di tempat datar, sebelum orang masuk ke bawah unit.
+
+unit-terbakar
+? unit terbakar harus bagaimana | kebakaran di unit | keluar api dari mesin | unit berasap mau terbakar
+= Hentikan unit, matikan mesin, dan semua orang menjauh ke arah datangnya angin. Lapor lewat radio saluran darurat dengan nomor unit dan lokasinya. APAR hanya dipakai kalau apinya masih kecil dan jalan keluarnya aman; kalau membesar atau dekat ban dan tangki, tinggalkan dan tunggu tim tanggap darurat.
+
+petir
+? hujan petir di tambang | ada petir harus bagaimana | petir saat kerja
+= Saat ada petir, orang di luar masuk ke kabin unit atau bangunan dan menjauh dari tiang, pohon, dan tower lamp. Operator tetap di kabin dengan pintu tertutup dan tidak menyentuh bagian logam sampai dinyatakan aman.
+
+jarak-aman
+? jarak aman dari excavator | area blind spot | titik buta dump truck | bahaya di dekat unit
+= Jangan berada di dalam jangkauan putaran excavator atau di titik buta dump truck: tepat di depan, di belakang, dan di sisi yang jauh dari operator. Mendekat hanya sesudah kontak mata atau radio dengan operator, dan attachment-nya sudah di tanah.
+
+bawah-unit
+? kerja di bawah unit | bekerja di bawah vessel | vessel naik harus bagaimana | dongkrak unit yang aman
+= Sebelum bekerja di bawah unit atau vessel yang terangkat, pasang penyangganya (safety pin atau stand), jangan hanya mengandalkan dongkrak atau hidrolik. Kunci mesinnya dicabut dan dipasangi LOTO.
+
+# ================================================================== komputer dan kantor
+
+excel-selisih-jam
+? rumus excel hitung selisih jam | excel jam lewat tengah malam | menghitung lama jam di excel | selisih waktu di excel minus
+= Pakai =MOD(B2-A2;1) dengan A2 jam mulai dan B2 jam selesai, lalu format selnya [h]:mm. MOD membuat jam yang melewati tengah malam tetap benar: 22:30 ke 02:00 menjadi 3:30. Kalau rumusnya ditolak, ganti titik koma dengan koma.
+
+excel-vlookup
+? rumus vlookup | cara pakai vlookup | vlookup itu buat apa | vlookup error n/a
+= VLOOKUP mencari nilai di kolom pertama tabel lalu mengambil data di sebelahnya: =VLOOKUP(A2;Tabel!A:C;3;FALSE) mencari isi A2 dan mengambil kolom ke-3. FALSE artinya harus persis sama. Kalau hasilnya #N/A, biasanya datanya tidak ada atau ada spasi berlebih; bungkus dengan TRIM.
+
+excel-countif
+? rumus countif | menghitung jumlah bd per unit di excel | cara hitung berapa kali unit bd di excel | rumus sumif
+= COUNTIF menghitung berapa kali sesuatu muncul: =COUNTIF(B:B;"DT-901"). SUMIF menjumlahkan yang cocok: =SUMIF(B:B;"DT-901";E:E) menjumlahkan kolom E untuk unit itu. Kalau syaratnya lebih dari satu, pakai COUNTIFS dan SUMIFS.
+
+excel-pivot
+? cara buat pivot table | pivot table itu apa | rekap otomatis di excel
+= Pivot table merangkum tabel panjang tanpa rumus. Klik satu sel di tabelnya, pilih Sisipkan lalu PivotTable, kemudian seret "Unit" ke Baris dan "Jam BD" ke Nilai. Kalau datanya bertambah, klik kanan lalu Refresh.
+
+excel-duplikat
+? hapus data dobel di excel | cari data ganda di excel | duplikat di excel
+= Untuk melihat yang ganda: blok kolomnya, Format Bersyarat, Aturan Sorotan Sel, Nilai Duplikat. Untuk menghapusnya: menu Data, Hapus Duplikat. Simpan salinannya dulu, karena yang dihapus tidak ditanya satu per satu.
+
+excel-dropdown
+? cara buat dropdown di excel | data validation excel | pilihan di sel excel
+= Blok selnya, buka menu Data lalu Validasi Data, pilih Daftar, dan isi sumbernya dengan rentang berisi pilihannya. Di Google Sheets: Data, Validasi data, lalu pilih Dropdown dari rentang.
+
+excel-beku
+? baris judul tidak ikut scroll di excel | freeze panes | membekukan baris excel
+= Klik sel di bawah baris judul, buka menu Tampilan (View), lalu Bekukan Panel (Freeze Panes). Untuk satu baris pertama saja, pilih Bekukan Baris Teratas.
+
+pesan-sopan
+? cara menulis pesan sopan ke atasan | cara menegur teman dengan sopan | bahasa sopan ke pengawas
+= Susunannya: salam singkat, langsung ke maksudnya dalam satu kalimat, alasannya kalau perlu, lalu terima kasih. Contohnya "Selamat siang pak, izin menanyakan jam RFU DT 901 untuk laporan shift. Terima kasih." Pesan yang pendek dan jelas justru terasa lebih sopan daripada yang panjang.

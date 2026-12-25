@@ -20,3 +20,7 @@ keystore.properties
 # Python (tools/bd-ai)
 __pycache__/
 *.pyc
+
+# Mesin dan model bahasa bawaan: diambil tools/otak/ambil.py menurut tools/otak/pakai.txt
+app/src/main/jniLibs/
+*.gguf

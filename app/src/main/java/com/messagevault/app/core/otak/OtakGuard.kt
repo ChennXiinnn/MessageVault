@@ -3,60 +3,118 @@ package com.messagevault.app.core.otak
 import java.util.Locale
 
 /**
- * Memeriksa tulisan model bahasa sebelum ditampilkan. Model kecil kadang salah sebut unit atau jam, atau berjanji mengerjakan sesuatu yang tidak
- * bisa dilakukannya; yang seperti itu tidak pernah ditampilkan, dan jawaban dari laporan yang dipakai.
+ * Memeriksa tulisan model bahasa, kalimat demi kalimat, sebelum terlihat pengguna. Model kecil kadang salah sebut unit atau jam, atau berjanji
+ * mengerjakan sesuatu yang tidak bisa dilakukannya. Kalimat seperti itu tidak pernah ditampilkan: tulisannya berhenti di kalimat sebelumnya, atau
+ * jawaban dari laporan yang dipakai.
  */
-object OtakGuard {
-    /** [text] null = tidak layak ditampilkan, karena [why]. */
-    class Verdict(val text: String?, val why: String? = null)
+class OtakGuard(private val ask: OtakAsk) {
+    private val knownUnits: Set<String>
+    private val knownNumbers: Set<String>
+    private val raw = StringBuilder()
 
-    /** [open] dan [closed] = unit yang masih berhenti dan yang sudah RFU, dalam bentuk "DT 901". [cut] = tulisannya terpotong batas panjang. */
-    fun check(raw: String, ask: OtakAsk, open: Set<String> = emptySet(), closed: Set<String> = emptySet(), cut: Boolean = false): Verdict {
-        val text = tidy(raw, cut)
-        if (text.length < 2 || text.none(Char::isLetter)) return Verdict(null, "kosong")
-        val given = (listOf(ask.data, ask.message) + ask.history.flatMap { listOf(it.question, it.answer) }).joinToString("\n")
-        val knownUnits = units(given)
-        val knownNumbers = numbers(given)
-        for (s in sentences(text)) {
-            val mentioned = units(s)
-            (mentioned - knownUnits).firstOrNull()?.let { return Verdict(null, "menyebut unit yang tidak ada: $it") }
-            if (mentioned.isNotEmpty()) {
-                val rest = UNIT.replace(s, " ")
-                (numbers(rest) - knownNumbers).firstOrNull()?.let { return Verdict(null, "angka yang tidak ada di laporan: $it") }
-                val low = rest.lowercase(Locale.ROOT)
-                if (mentioned.any { it in open } && mentioned.none { it in closed } && READY.containsMatchIn(low) && !UNSURE.containsMatchIn(low)) return Verdict(null, "unit yang masih BD disebut sudah selesai")
-                if (mentioned.any { it in closed } && mentioned.none { it in open } && STILL.containsMatchIn(low)) return Verdict(null, "unit yang sudah RFU disebut masih BD")
+    /** Bagian [raw] yang kalimatnya sudah utuh dan sudah diperiksa. */
+    private var checked = 0
+    private val accepted = StringBuilder()
+
+    /** Kenapa tulisannya dihentikan; null = belum ada yang salah. */
+    var why: String? = null
+        private set
+
+    /** Yang boleh terlihat sekarang. */
+    val shown: String get() = tidy(accepted.toString(), cut = false)
+
+    init {
+        val given = (listOf(ask.data, ask.notes.joinToString("\n"), ask.message) + ask.history.flatMap { listOf(it.question, it.answer) }).joinToString("\n")
+        knownUnits = units(given)
+        knownNumbers = numbers(given)
+    }
+
+    /** Menambahkan potongan tulisan; false = hentikan, kalimat terakhirnya tidak layak. */
+    fun add(piece: String): Boolean {
+        raw.append(piece)
+        while (true) {
+            val end = END.find(raw, checked)?.range?.last ?: break
+            if (!accept(raw.substring(checked, end + 1))) return false
+            checked = end + 1
+        }
+        return true
+    }
+
+    /** Tulisan akhirnya, atau null bila tidak layak ditampilkan. [cut] = terpotong batas panjang, jadi kalimat terakhirnya dibuang. */
+    fun finish(cut: Boolean): String? {
+        if (why == null && !cut && checked < raw.length) accept(raw.substring(checked))
+        val text = tidy(accepted.toString(), cut = false)
+        if (text.length < 2 || text.none(Char::isLetter)) {
+            why = why ?: "kosong"
+            return null
+        }
+        // Berhenti di tengah hanya layak bila yang sudah terbaca bisa berdiri sendiri.
+        return text.takeIf { why == null || text.length >= MIN_ALONE && !text.endsWith(":") }
+    }
+
+    private fun accept(sentence: String): Boolean {
+        why = fault(sentence)
+        if (why != null) return false
+        accepted.append(sentence)
+        return true
+    }
+
+    /** Yang salah di satu kalimat, atau null. */
+    private fun fault(s: String): String? {
+        val low = s.lowercase(Locale.ROOT)
+        if ("<|" in s || "|>" in s) return "tanda percakapan"
+        val mentioned = units(s)
+        (mentioned - knownUnits).firstOrNull()?.let { return "menyebut unit yang tidak ada: $it" }
+        if (mentioned.isNotEmpty()) {
+            val rest = UNIT.replace(low, " ")
+            (numbers(rest) - knownNumbers).firstOrNull()?.let { return "angka yang tidak ada di laporan: $it" }
+            if (mentioned.any { it in ask.open } && mentioned.none { it in ask.closed } && READY.containsMatchIn(rest) && !UNSURE.containsMatchIn(rest)) return "unit yang masih BD disebut sudah selesai"
+            if (mentioned.any { it in ask.closed } && mentioned.none { it in ask.open } && STILL.containsMatchIn(rest)) return "unit yang sudah RFU disebut masih BD"
+        }
+        // Jam dan jumlah laporan yang disebut tanpa unitnya juga harus ada di faktanya.
+        if (!ask.writing && ask.data.isNotBlank()) COUNT.findAll(low).firstOrNull { m -> numbers(m.value).any { it !in knownNumbers } }?.let { return "jumlah yang tidak ada di laporan: ${it.value}" }
+        if (!ask.writing && PROMISE.containsMatchIn(low) && !CANNOT.containsMatchIn(low)) return "menjanjikan yang tidak bisa dikerjakan"
+        return null
+    }
+
+    companion object {
+        private const val MIN_ALONE = 24
+
+        /** Akhir kalimat: tanda baca yang diikuti spasi, atau baris baru. "10.25" dan "No. 5" bukan akhir kalimat. */
+        private val END = Regex("(?<!\\b(?:no|mis|dll|dsb|dst|hal|jl|tgl|bpk|sdr))[.!?…]+[\"”')]*(?=\\s)|\\n", RegexOption.IGNORE_CASE)
+
+        /** Tanda markdown dan pembuka kosong dibuang; yang terpotong dirapikan. */
+        fun tidy(raw: String, cut: Boolean): String {
+            var s = raw.replace("\r", "").replace(Regex("[*_`]{1,3}(?=\\S)|(?<=\\S)[*_`]{1,3}"), "").replace(Regex("(?m)^#+\\s+"), "").replace(Regex("(?m)^\\s*[*•]\\s+"), "- ")
+            s = s.replace(Regex("[ \\t]+\\n"), "\n").replace(Regex("\\n{3,}"), "\n\n").trim()
+            s = s.replace(Regex("^(?:asisten|balasan|jawaban|pesan)\\s*:\\s*", RegexOption.IGNORE_CASE), "")
+            // "Anda bisa kirim pesan ini: "..."": yang diminta hanya isinya.
+            Regex("^[^\n\"“:]{0,90}:\\s*[\"“]([^\"“”]{8,})[\"”]\\.?$").find(s)?.let { s = it.groupValues[1].trim() }
+            if (s.length > 2 && s.first() in "\"“" && s.last() in "\"”" && s.drop(1).dropLast(1).none { it in "\"“”" }) s = s.substring(1, s.length - 1).trim()
+            if (cut) {
+                val end = s.indexOfLast { it in ".!?\n" }
+                if (end > s.length / 3) s = s.substring(0, end + 1).trim()
             }
-            if (!ask.writing && PROMISE.containsMatchIn(s.lowercase(Locale.ROOT)) && !CANNOT.containsMatchIn(s.lowercase(Locale.ROOT))) return Verdict(null, "menjanjikan yang tidak bisa dikerjakan")
+            return s
         }
-        return Verdict(text)
+
+        /** "DT 901", "dt-901", dan "DT0901" adalah unit yang sama. */
+        internal fun units(s: String): Set<String> = UNIT.findAll(s).map { "${it.groupValues[1].uppercase(Locale.ROOT)} ${it.groupValues[2].trimStart('0')}" }.filter { it.substringBefore(' ') !in NOT_UNIT }.toSet()
+
+        /** Angka dan jam, dengan titik dua disamakan dengan titik. */
+        internal fun numbers(s: String): Set<String> = NUMBER.findAll(s).map { it.value.replace(':', '.').trimEnd('.').trimStart('0').ifEmpty { "0" } }.toSet()
+
+        private val UNIT = Regex("\\b([A-Za-z]{1,3})[- ]?(\\d{2,4})\\b(?![.:,]\\d)")
+        private val NOT_UNIT = setOf(
+            "JAM", "KM", "HM", "NO", "SHI", "RP", "TGL", "BD", "RFU", "KE", "DI", "ADA", "DAN", "PS", "PM", "OLI", "TOP", "LOG", "KIT", "BAR", "PSI", "CM", "MM", "KG", "TON", "SAE", "HP", "API", "ISO", "V", "A", "R", "Q", "NM", "CC", "RPM", "W",
+            "ATF", "TO", "CI", "CK", "CF", "SOS", "PER", "KW", "KVA", "SMA", "SMK", "JL", "RT", "RW", "BAB", "HAL", "DES", "JAN", "FEB", "MAR", "APR", "MEI", "JUN", "JUL", "AGU", "SEP", "OKT", "NOV", "DEC", "L", "X", "Y", "C", "B"
+        )
+        private val NUMBER = Regex("\\d+(?:[.:]\\d+)*")
+        private val COUNT = Regex("\\b\\d+ (?:unit|laporan)\\b|\\bjam \\d{1,2}[.:]\\d{2}\\b|\\btinggal (?:sekitar )?\\d+ jam\\b|\\bshift [12]\\b")
+        private val READY = Regex("\\b(?:sudah|telah|udah|kini|sekarang) (?:di)?(?:rfu|ready|selesai|beres|normal|siap|jadi|bisa (?:dipakai|jalan|digunakan)|diperbaiki)\\b")
+        private val STILL = Regex("\\b(?:masih (?:bd|rusak|dikerjakan|diperbaiki|berhenti|menunggu)|belum (?:rfu|ready|selesai|siap))\\b")
+        private val UNSURE = Regex("\\b(?:belum|kalau|bila|jika|nanti|setelah|sesudah|sampai|semoga|apakah|begitu|supaya|agar|jam mulai)\\b")
+        private val PROMISE = Regex("\\bsaya (?:akan |segera |sudah |langsung |bantu |nanti |bisa )*(?:ingatkan|kirim|kirimkan|catat|catatkan|hubungi|telepon|telpon|jadwalkan|pasang|pasangkan|setel|sampaikan ke|teruskan|laporkan ke|ubah|hapus|simpan|input|masukkan|carikan di internet|pantau terus)\\b|\\bsaya (?:akan|segera|nanti|bantu) (?:cek|periksa|cari tahu|tanyakan|urus|pantau)\\b")
+        private val CANNOT = Regex("\\b(?:tidak bisa|belum bisa|tidak dapat|tak bisa|bukan)\\b")
     }
-
-    /** Tanda baca markdown, kalimat pengantar kosong, dan kalimat terakhir yang terpotong dibuang. */
-    fun tidy(raw: String, cut: Boolean): String {
-        var s = raw.replace("\r", "").replace(Regex("[*_#`]{1,3}(?=\\S)|(?<=\\S)[*_`]{1,3}"), "").replace(Regex("(?m)^#+\\s*"), "").replace(Regex("(?m)^\\s*[*•]\\s+"), "- ")
-        s = s.replace(Regex("[ \\t]+\\n"), "\n").replace(Regex("\\n{3,}"), "\n\n").trim()
-        s = s.replace(Regex("^(?:asisten|balasan|jawaban|pesan)\\s*:\\s*", RegexOption.IGNORE_CASE), "")
-        if (s.length > 2 && s.first() in "\"“" && s.last() in "\"”" && s.drop(1).dropLast(1).none { it in "\"“”" }) s = s.substring(1, s.length - 1).trim()
-        if (cut) {
-            val end = s.indexOfLast { it in ".!?\n" }
-            if (end > s.length / 3) s = s.substring(0, end + 1).trim()
-        }
-        return s
-    }
-
-    private fun sentences(s: String): List<String> = s.split(Regex("(?<=[.!?])\\s+|\\n")).filter { it.isNotBlank() }
-    private fun units(s: String): Set<String> = UNIT.findAll(s).map { "${it.groupValues[1].uppercase(Locale.ROOT)} ${it.groupValues[2].trimStart('0')}" }.filter { it.substringBefore(' ') !in NOT_UNIT }.toSet()
-
-    /** Angka dan jam, dengan titik dua disamakan dengan titik. */
-    private fun numbers(s: String): Set<String> = NUMBER.findAll(s).map { it.value.replace(':', '.').trimEnd('.').trimStart('0').ifEmpty { "0" } }.toSet()
-
-    private val UNIT = Regex("\\b([A-Za-z]{2,3})[- ]?(\\d{2,4})\\b")
-    private val NOT_UNIT = setOf("JAM", "KM", "HM", "NO", "SHI", "RP", "TGL", "BD", "RFU", "KE", "DI", "ADA", "DAN", "PS", "PM", "OLI", "TOP", "LOG", "KIT", "BAR", "PSI", "CM", "MM", "KG", "TON", "SAE", "HP")
-    private val NUMBER = Regex("\\d+(?:[.:]\\d+)*")
-    private val READY = Regex("\\b(?:sudah|telah|udah|kini|sekarang) (?:di)?(?:rfu|ready|selesai|beres|normal|siap|jadi|bisa (?:dipakai|jalan|digunakan)|diperbaiki)\\b")
-    private val STILL = Regex("\\b(?:masih (?:bd|rusak|dikerjakan|diperbaiki|berhenti|menunggu)|belum (?:rfu|ready|selesai|siap))\\b")
-    private val UNSURE = Regex("\\b(?:belum|kalau|bila|jika|nanti|setelah|sesudah|sampai|semoga|apakah|begitu|supaya|agar|jam mulai)\\b")
-    private val PROMISE = Regex("\\bsaya (?:akan |segera |sudah |langsung |bantu |nanti )*(?:ingatkan|kirim|kirimkan|catat|catatkan|hubungi|telepon|telpon|jadwalkan|pasang|pasangkan|setel|sampaikan ke|teruskan|laporkan ke|ubah|hapus|simpan|input|masukkan|carikan di internet)\\b")
-    private val CANNOT = Regex("\\b(?:tidak bisa|belum bisa|tidak dapat|tak bisa|bukan)\\b")
 }

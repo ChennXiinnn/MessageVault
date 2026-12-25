@@ -847,3 +847,16 @@ zona-waktu
 nikel
 ? apa itu nikel | nikel dipakai untuk apa | apa itu tambang | apa itu batu bara | apa itu overburden | apa itu ore
 = Ore adalah batuan yang mengandung mineral berharga. Overburden adalah tanah penutup yang harus digali dulu. Nikel banyak dipakai untuk baja tahan karat dan baterai, sedangkan batu bara untuk pembangkit listrik.
+
+jadwal-shift
+? besok saya shift apa | jadwal shift saya | saya masuk shift berapa besok | saya libur kapan | besok saya masuk malam atau siang | jadwal kerja saya
+= Jadwal Anda belum saya ketahui, yang saya baca hanya laporan di grup. Kalau mau, tulis misalnya "ingat: saya masuk malam sampai tanggal 28", nanti saya simpan.
+
+kecelakaan
+? teman saya jatuh dari unit | ada yang jatuh dari tangga | ada kecelakaan di pit | operator terluka | tangan mekanik terjepit | teman saya kecelakaan | ada yang pingsan | kaki teman saya bengkak
+= Semoga tidak parah. Lapor pengawas dan tim medis atau klinik site sekarang lewat radio, sebut lokasinya. Jangan digeser, dipijat, atau disuruh berjalan dulu; kalau berdarah, tekan dengan kain bersih. Amankan sekitarnya sampai petugas datang.
+= Turut prihatin. Yang pertama hubungi klinik site atau tim tanggap darurat, lalu pengawasnya. Selama menunggu, jangan dipaksa bergerak dan jangan ditinggal sendirian. Sekarang keadaannya bagaimana?
+
+unit-terbalik
+? unit terbalik harus bagaimana | dt terbalik | apa yang harus dilakukan kalau unit terbalik | unit nyungsep | unit masuk parit
+= Yang pertama orangnya: pastikan operator selamat, panggil tim tanggap darurat dan pengawas lewat radio, dan jauhkan yang lain karena solar bisa bocor. Unitnya jangan digeser sebelum diizinkan, karena posisinya dibutuhkan untuk penyelidikan. Di Base Control, catat jam kejadian, nomor unit, dan lokasinya.

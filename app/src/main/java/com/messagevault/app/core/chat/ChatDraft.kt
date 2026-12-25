@@ -46,7 +46,7 @@ internal class ChatDraft(private val f: ChatFacts, private val typed: String, pr
             asked.has("laporan") && asked.has("mana", "belum", "lengkap", "kirim") -> "laporannya sedang saya rapikan, segera saya kirim."
             else -> return ChatReply(
                 "Pesannya tidak menyebut unit atau hal yang ada di laporan, jadi saya hanya bisa membuat balasan umum:", listOf(ChatLine("Balasan", "Siap pak, saya cek dulu lalu saya kabari.", plate = false)),
-                listOf(COPY), memory = m.copy(draft = "Siap pak, saya cek dulu lalu saya kabari.")
+                listOf(COPY), memory = m.copy(draft = "Siap pak, saya cek dulu lalu saya kabari."), loose = true
             )
         }
         return draft("Balasannya bisa begini:", if (polite.isEmpty()) body.replaceFirstChar { it.uppercase() } else polite + body, "Isinya dari laporan yang tersimpan. Periksa dulu sebelum dikirim.", units)
@@ -90,7 +90,7 @@ internal class ChatDraft(private val f: ChatFacts, private val typed: String, pr
     private fun leave(): ChatReply = draft(
         "Pesannya bisa begini:", "Selamat ${part()} pak. Mohon izin, ${if ("besok" in lower) "besok" else "hari ini"} saya tidak bisa masuk kerja karena ${if ("sakit" in lower) "sakit" else "ada keperluan keluarga"}. Pekerjaan saya sudah saya serahkan ke rekan satu shift. Terima kasih.",
         "Sesuaikan alasannya sebelum dikirim.", emptyList()
-    )
+    ).copy(loose = true)
 
     private fun greeting(): ChatReply {
         val time = Regex("selamat (pagi|siang|sore|malam)").find(lower)?.groupValues?.get(1) ?: part()
@@ -98,7 +98,7 @@ internal class ChatDraft(private val f: ChatFacts, private val typed: String, pr
             "Selamat $time rekan-rekan. Semoga hari ini lancar dan semua pulang dengan selamat. Mohon laporan unitnya ditulis lengkap: jam, problem, dan mekaniknya. Terima kasih.",
             "Selamat $time semuanya. Tetap semangat, jaga jarak aman, dan jangan lupa pakai APD. Laporan BD dan RFU mohon langsung dikirim ke grup ya."
         )
-        return draft("Ucapannya bisa begini:", list[Math.floorMod(m.turn, list.size)], null, emptyList())
+        return draft("Ucapannya bisa begini:", list[Math.floorMod(m.turn, list.size)], null, emptyList()).copy(loose = true)
     }
 
     private fun part() = when (clock.hour) {

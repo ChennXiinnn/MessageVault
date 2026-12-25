@@ -29,6 +29,8 @@ import com.messagevault.app.core.chat.ChatMemory
 import com.messagevault.app.core.chat.ChatReader
 import com.messagevault.app.core.chat.ChatReply
 import com.messagevault.app.core.chat.ChatSelf
+import com.messagevault.app.core.otak.OtakChoice
+import com.messagevault.app.core.otak.OtakTurn
 import com.messagevault.app.data.db.AppDatabase
 import com.messagevault.app.data.db.ReportsStamp
 import com.messagevault.app.data.settings.SettingsRepository
@@ -78,6 +80,8 @@ class AssistantChat(
     private val scope: CoroutineScope,
     /** Laporannya sudah disalin dari sini, jadi kabar "laporan baru" tidak perlu lagi. */
     private val onCopied: () -> Unit = {},
+    /** Model bahasa bawaan untuk obrolan bebas dan permintaan menulis; null = tidak dipakai. */
+    private val otak: OtakWriter? = null,
     private val zoneProvider: () -> ZoneId = { ZoneId.systemDefault() }
 ) {
     private class Undo(val what: String, val run: suspend () -> Unit)
@@ -97,6 +101,18 @@ class AssistantChat(
     /** Null selama obrolan tersimpannya masih dibuka. */
     val entries: StateFlow<List<ChatEntry>?> = _entries.asStateFlow()
     val busy: StateFlow<Boolean> = _busy.asStateFlow()
+
+    /** Jawaban yang sedang ditulis model bahasa bawaan, kalimat demi kalimat; kosong = sedang dipikirkan, null = tidak sedang menulis. */
+    val writing: StateFlow<String?> get() = _writing
+    private val _writing = MutableStateFlow<String?>(null)
+
+    @Volatile
+    private var stopping = false
+
+    /** Cukup sampai di situ: kalimat yang sudah utuh menjadi jawabannya. */
+    fun stopWriting() {
+        stopping = true
+    }
 
     /** Halaman yang diminta dibuka lewat obrolan. */
     val open: SharedFlow<ChatAction.Page> = _open.asSharedFlow()
@@ -129,6 +145,7 @@ class AssistantChat(
     /** Dipanggil saat halamannya dibuka: obrolan lama ditampilkan, disapa bila sudah berganti shift, dan laporannya disiapkan. */
     fun prepare() {
         knowledge.prepare()
+        if (otak != null) scope.launch { runCatching { otak.prepare() } }
         scope.launch(Dispatchers.Default) {
             try {
                 val list = load()
@@ -253,7 +270,35 @@ class AssistantChat(
             withTimeoutOrNull(20_000) { knowledge.state.first { (it as? KnowledgeStore.State.Ready)?.components != null } }
             r = engine.reply(text, memory, facts(now))
         }
-        return perform(r, now)
+        return write(text, perform(r, now), memory, now)
+    }
+
+    /**
+     * Obrolan bebas, pertanyaan umum, dan permintaan menulis disusun model bahasa bawaan, dengan fakta dari laporan. Pertanyaan tentang isi laporan tetap
+     * dijawab dengan hitungan pasti ([OtakChoice]). Bila modelnya tidak ada atau tulisannya tidak layak, [r] yang dipakai.
+     */
+    private suspend fun write(text: String, r: ChatReply, before: ChatMemory, now: Long): ChatReply {
+        if (otak == null) return r
+        val ask = OtakChoice.of(text, r, before, facts(now), turns(now)) ?: return r
+        if (!otak.available()) return r
+        stopping = false
+        _writing.value = ""
+        val written = try {
+            otak.write(ask, { stopping }) { _writing.value = it }
+        } finally {
+            _writing.value = null
+        } ?: return r
+        val chips = if (ask.writing) listOf(ChatEngine.COPY) else if (r.understood) emptyList() else r.chips.filter { ask.data.isNotBlank() || it == ChatEngine.TEACH_IT }
+        return ChatReply(
+            written, chips = chips, talk = true,
+            memory = r.memory.copy(said = written, saidTalk = true, saidLines = emptyList(), written = true, draft = if (ask.writing) written else r.memory.draft)
+        )
+    }
+
+    /** Percakapan terakhir, untuk melanjutkan yang sedang dibahas. */
+    private fun turns(now: Long): List<OtakTurn> {
+        val list = _entries.value.orEmpty().filter { !it.greeting && now - it.at < TALK_MS }
+        return list.mapIndexedNotNull { i, e -> e.question?.let { q -> list.getOrNull(i + 1)?.reply?.text?.takeIf { it.isNotBlank() }?.let { OtakTurn(q, it) } } }.takeLast(4)
     }
 
     private fun judged(text: String, read: Pair<BdResult, List<BdSheet>>): ChatJudged {
@@ -437,5 +482,10 @@ class AssistantChat(
         if (added.isNotEmpty()) last = Undo("Laporan yang tadi dimasukkan") { bd.delete(added, wrongReport = true) }
         val done = ChatEngine.inserted(result.read, added.size, result.group)
         return done.copy(lines = r.lines, chips = if (added.isEmpty()) done.chips else done.chips + "Batalkan yang tadi", memory = r.memory.copy(pending = null))
+    }
+
+    private companion object {
+        /** Obrolan yang lebih lama dari ini dianggap sudah selesai. */
+        const val TALK_MS = 3 * 3_600_000L
     }
 }

@@ -149,6 +149,10 @@ data class ChatMemory(
     val topicTurn: Int = 0,
     /** Kalimat yang disusunkan untuk dikirim pengguna, menunggu disalin. */
     val draft: String? = null,
+    /** [said] ditulis model bahasa bawaan, jadi lanjutannya ("kenapa begitu?") juga untuknya. */
+    val written: Boolean = false,
+    /** Giliran terakhir pengguna menulis hal yang mengkhawatirkan; sesudahnya hanya dijawab kalimat yang sudah disiapkan. */
+    val careTurn: Int = -100,
     val turn: Int = 0
 ) {
     fun about(text: String): ChatMemory = copy(message = text, messageTurn = turn)
@@ -236,8 +240,10 @@ data class ChatReply(
     val memory: ChatMemory = ChatMemory(), val understood: Boolean = true,
     /** Kalimat tambahan sesudah daftarnya. */
     val after: String? = null,
-    /** Obrolan biasa, bukan jawaban dari laporan: boleh dijawab dengan kalimat lain yang lebih pas. */
-    val talk: Boolean = false
+    /** Obrolan biasa, bukan jawaban dari laporan. */
+    val talk: Boolean = false,
+    /** Kecocokannya tidak pasti, jadi boleh ditulis ulang supaya lebih sesuai dengan pesannya. */
+    val loose: Boolean = false
 )
 
 internal fun ZoneId.shiftOf(now: Long) = BdFilter.currentShift(now, this)

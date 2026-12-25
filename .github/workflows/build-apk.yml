@@ -45,7 +45,7 @@ jobs:
   build:
     name: Unit test + APK + Release
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 60
     env:
       GH_TOKEN: ${{ github.token }}
       MV_VERSION_CODE: ${{ github.run_number }}
@@ -156,21 +156,34 @@ jobs:
           echo "MV_KEYSTORE_PATH=$KS" >> "$GITHUB_ENV"
           echo "SIGNED=true" >> "$GITHUB_ENV"
 
+      - name: Ambil mesin dan model bahasa bawaan
+        run: |
+          set -euo pipefail
+          df -h / | tail -1
+          python3 tools/otak/ambil.py mesin
+          python3 tools/otak/ambil.py model "$RUNNER_TEMP/otak.gguf"
+
       - name: Build APK
         run: |
           set -euo pipefail
           mkdir -p dist
+          BT="$(ls -d "${ANDROID_HOME:-$ANDROID_SDK_ROOT}"/build-tools/* | sort -V | tail -1)"
           if [ "$SIGNED" = "true" ]; then
             ./gradlew --no-daemon --stacktrace assembleRelease
             OUT="dist/MessageVault-$MV_VERSION_NAME.apk"
-            cp app/build/outputs/apk/release/app-release.apk "$OUT"
+            # Modelnya ditanam sesudah APK-nya jadi, lalu ditandatangani lagi dengan kunci yang sama: satu berkas, tanpa unduhan kedua.
+            python3 tools/otak/tanam.py app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/otak.gguf" "$RUNNER_TEMP/tanam.apk"
+            "$BT/apksigner" sign --ks "$MV_KEYSTORE_PATH" --ks-key-alias "$MV_KEY_ALIAS" --ks-pass env:MV_KEYSTORE_PASSWORD --key-pass env:MV_KEY_PASSWORD \
+              --min-sdk-version 29 --v4-signing-enabled false --alignment-preserved true --in "$RUNNER_TEMP/tanam.apk" --out "$OUT"
+            rm "$RUNNER_TEMP/tanam.apk"
+            python3 tools/otak/tanam.py --periksa "$OUT" "$RUNNER_TEMP/otak.gguf"
+            for ABI in arm64-v8a x86_64; do unzip -l "$OUT" "lib/$ABI/*" | grep -q "libotak.so" || { echo "::error::Mesin otak untuk $ABI tidak ada di APK."; exit 1; }; done
           else
             ./gradlew --no-daemon --stacktrace assembleDebug
             OUT="dist/MessageVault-$MV_VERSION_NAME-UJI-debug.apk"
             cp app/build/outputs/apk/debug/app-debug.apk "$OUT"
           fi
-          BT="$(ls -d "${ANDROID_HOME:-$ANDROID_SDK_ROOT}"/build-tools/* | sort -V | tail -1)"
-          "$BT/apksigner" verify --print-certs "$OUT" | tee "$RUNNER_TEMP/cert.txt"
+          "$BT/apksigner" verify --verbose --print-certs "$OUT" | tee "$RUNNER_TEMP/cert.txt"
           # Daftar izin dicatat di Release. Izinnya harus persis seperti yang dijanjikan: izin lain (misalnya bawaan pustaka baru) membatalkan rilis.
           # INTERNET hanya untuk "Kirim ke Base Control"; NetworkGuardTest memastikan hanya satu berkas yang membuka sambungan.
           "$BT/aapt2" dump permissions "$OUT" > "$RUNNER_TEMP/perms.txt" 2>&1 || true
@@ -203,7 +216,8 @@ jobs:
             echo "## MessageVault $MV_VERSION_NAME"
             echo
             if [ "$SIGNED" = "true" ]; then
-              echo "Unduh **$(basename "$APK_FILE")** di bawah dari HP Android (10 ke atas), lalu ketuk untuk memasang."
+              echo "Unduh **$(basename "$APK_FILE")** ($(numfmt --to=si --format=%.1f "$(stat -c %s "$APK_FILE")")B) di bawah dari HP Android (10 ke atas), lalu ketuk untuk memasang."
+              echo "Model bahasanya sudah ada di dalamnya, tidak ada unduhan lain. Sediakan ruang kosong sekitar 5 GB saat memasang."
               echo "Versi baru dari workflow ini bisa dipasang langsung di atas versi lama. Arsip tetap aman."
             else
               echo "⚠️ **APK UJI (debug).** Secret \`MV_KEYSTORE_PASSWORD\` belum dibuat, jadi versi berikutnya tidak bisa"
@@ -240,6 +254,8 @@ jobs:
           name: MessageVault-apk
           path: dist/*.apk
           if-no-files-found: error
+          compression-level: 0 # isinya sudah padat
+          retention-days: 3
 
       - name: Unggah skema database Room
         uses: actions/upload-artifact@v4

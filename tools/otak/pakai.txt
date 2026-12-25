@@ -1,0 +1,4 @@
+# Model bahasa dan mesinnya yang ditanam di APK rilis: jenis, nama lampiran di Release DRAFT "otak", sidik SHA-256, dan ukurannya.
+# Model dibuat workflow "Siapkan otak", mesin oleh workflow "Siapkan mesin otak". Sidiknya diperiksa tiap kali dipakai.
+model otak-31f339cae329.gguf 31f339cae32973ec0a7268b80630ba3e683dcb7048ae21bbc27be28542399d0d 1623301440
+mesin mesin-d33ed310dfdf.zip d33ed310dfdf059296667de595a81e7ed8f28c2d3ecb0c65b6a63219dbf00b45 16249496
