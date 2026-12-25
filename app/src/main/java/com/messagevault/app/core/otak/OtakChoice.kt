@@ -72,6 +72,7 @@ object OtakChoice {
             notes = notes,
             history = if (writing || typed.length > LONG_TEXT) emptyList() else turns.takeLast(if (follow) 3 else 2).map { OtakTurn(it.question.take(300), it.answer.take(400)) },
             writing = writing,
+            listing = writing && !rework && LISTING.containsMatchIn(low),
             faithful = writing && (rework || REWRITE.containsMatchIn(low)),
             // Salamnya hanya untuk pesan yang baru; tulisan yang diubah mengikuti aslinya.
             time = if (rework || REWRITE.containsMatchIn(low)) null else when (java.time.Instant.ofEpochMilli(f.now).atZone(f.zone).hour) {
@@ -106,6 +107,8 @@ object OtakChoice {
     /** "shift ini gimana" tentang laporannya; "lebih enak shift malam atau siang" bukan. */
     private val THIS_SHIFT = Regex("\\bshift (?:ini|tadi|kemarin|sebelumnya|malam ini|malam tadi|semalam)\\b")
     private const val PLEASE = "(?:tolong |coba |bisa |bisakah |mohon |boleh |bantu |minta |saya mau |saya minta )*"
+    private val LISTING = Regex("^$PLEASE(?:buat|buatkan|buatin|bikin|bikinkan|bikinin|tulis|tuliskan|susun|susunkan)(?: \\S+){0,3} (?:daftar|jadwal|checklist|langkah|langkah-langkah|rencana|agenda|menu)\\b")
+
     /** Mengubah kalimat yang diberikan, bukan mengarang yang baru. */
     private val REWRITE = Regex("^$PLEASE(?:rapikan|rapihkan|rapiin|benerin|betulkan|perbaiki|koreksi|ringkas|ringkaskan|persingkat|singkatkan|panjangkan|ubah|ganti|terjemahkan|terjemahin|translate|artikan|(?:apa )?bahasa )")
 

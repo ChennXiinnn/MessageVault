@@ -125,8 +125,9 @@ internal class ChatDraft(private val f: ChatFacts, private val typed: String, pr
         private const val WISH = "(?:tolong |coba |bisa |bisakah |mohon |boleh |bantu |minta |saya mau |saya minta )*"
         private val WRITING = Regex(
             "^$WISH(?:(?:rapikan|rapihkan|rapiin|benerin|betulkan|perbaiki|koreksi|ringkas|ringkaskan|persingkat|singkatkan|panjangkan|ubah|ganti)(?: \\S+){0,3} (?:kalimat|kata|kata-kata|tulisan|pesan|teks|bahasa|ejaan)\\b|" +
+                "(?:contoh )?(?:kalimat|kata kata|kata-kata|pesan|ucapan|caption|balasan) (?:untuk|buat|ke|yang|minta|izin|nanya|tanya|menolak)\\b|" +
                 "(?:rapikan|rapihkan|ringkas|ringkaskan|persingkat|terjemahkan|terjemahin|translate|artikan)\\b|(?:koreksi|betulkan|benerin|perbaiki|edit) ?:|(?:apa )?bahasa (?:inggris|indonesia|jawa|bugis|makassar|mandarin|cina)(?:nya)?\\b|" +
-                "(?:buat|buatkan|buatin|bikin|bikinkan|bikinin|tulis|tuliskan|tulisin|susun|susunkan|karang|karangkan)(?: \\S+){0,4} (?:pesan|kalimat|ucapan|surat|caption|pengumuman|puisi|cerita|email|balasan|status|judul|teks|kata|pantun|pidato|sambutan|undangan|permintaan|izin|contoh|daftar|jadwal)\\b)"
+                "(?:buat|buatkan|buatin|bikin|bikinkan|bikinin|tulis|tuliskan|tulisin|susun|susunkan|karang|karangkan)(?: \\S+){0,4} (?:pesan|kalimat|ucapan|surat|caption|pengumuman|puisi|cerita|email|balasan|status|judul|teks|kata|pantun|pidato|sambutan|undangan|permintaan|izin|contoh|daftar|jadwal|checklist|rencana|agenda|menu|langkah|langkah-langkah|lamaran|proposal|notulen|slogan|motto|yel-yel)\\b)"
         )
         /** Yang dikabarkan keadaan unitnya; "buatkan pesan ke pengawas minta mekanik tambahan" meminta hal lain. */
         private val REPORTING = Regex("lapor|kondisi|keadaan|rekap|serah terima|\\bunit|\\bbd\\b|\\brfu\\b|shift ini|status|update")

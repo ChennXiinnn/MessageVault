@@ -182,7 +182,7 @@ tidur-kamu
 = Tidak. Walaupun layarnya mati, pesan grup tetap saya baca.
 
 kamu-capek
-? kamu capek | kamu tidak capek | kamu capek tidak kerja terus | apa kamu lelah | kamu tidak bosan | kamu bosan tidak | kamu kerja terus
+? kamu capek | kamu capek tidak | kamu tidak capek | kamu capek tidak kerja terus | apa kamu lelah | kamu tidak bosan | kamu bosan tidak | kamu kerja terus
 = Tidak, saya tidak bisa capek. Yang perlu istirahat itu Anda{,nama}.
 = Belum pernah capek. Kalau Anda capek, istirahat sebentar, saya yang baca grupnya.
 
@@ -427,7 +427,7 @@ pulang
 @ PAMIT
 
 kapan-pulang
-? kapan pulang | berapa lama lagi pulang | jam berapa saya pulang | masih lama pulangnya | kapan ganti shift | berapa lama lagi selesai shift | sisa berapa jam lagi
+? kapan pulang | berapa lama lagi pulang | jam berapa saya pulang | masih lama pulangnya | kapan ganti shift | berapa lama lagi selesai shift | sisa berapa jam lagi | berapa jam lagi pulang
 = Shift ini tinggal {sisa} lagi{,nama}. Ganti shift pukul 07.00 dan 19.00.
 + Rekap shift ini
 
@@ -493,7 +493,7 @@ contoh
 @ BISA_APA
 
 lambat
-? kamu lambat | kok lama jawabnya | kenapa lama | lama sekali balasnya | kok lemot | lemot | kenapa kamu jawabnya lama | jawabnya lama sekali
+? kamu lambat | kok lama jawabnya | kenapa lama | lama sekali balasnya | kok lemot | lemot | kenapa kamu jawabnya lama | jawabnya lama sekali | kenapa aplikasi ini lambat | aplikasinya lemot
 = Maaf. Pertanyaan pertama sesudah aplikasi dibuka memang sedikit lebih lama, karena laporannya sedang saya siapkan. Berikutnya lebih cepat.
 ~ Maaf. Yang saya tulis sendiri memang perlu beberapa detik, karena dikerjakan prosesor HP ini tanpa internet. Pertanyaan tentang laporan lebih cepat. Kalau mengganggu, matikan di menu Asisten, Otak bawaan.
 
@@ -682,7 +682,7 @@ laporan-lengkap
 + Laporan yang belum lengkap
 
 handover
-? serah terima shift | cara serah terima | apa yang harus diserahkan ke shift berikutnya | tips serah terima shift | handover shift
+? serah terima shift | cara serah terima | apa yang harus diserahkan ke shift berikutnya | tips serah terima shift | handover shift | apa yang harus saya tulis kalau ganti shift | apa yang ditulis saat ganti shift
 = Yang diserahkan: unit yang masih BD atau Continue dan yang ditunggunya, laporan yang belum lengkap, dan janji selesai dari mekanik. Rekapnya bisa saya siapkan.
 + Rekap shift ini | Laporan yang belum lengkap
 
@@ -721,8 +721,8 @@ cara-grup
 + Buka Pembaca
 
 cara-kabar
-? cara mematikan notifikasi | cara matikan kabar laporan | cara menyalakan notifikasi laporan | kenapa hp bunyi terus | notifikasi laporan terlalu banyak | cara atur notifikasi
-= Buka Lainnya, Pengaturan laporan, lalu Kabari tiap laporan baru. Bunyi dan getarnya diatur di setelan notifikasi Android untuk MessageVault.
+? cara mematikan notifikasi | cara matikan kabar laporan | cara menyalakan notifikasi laporan | kenapa hp bunyi terus | notifikasi laporan terlalu banyak | cara atur notifikasi | kasih tau saya kalau ada bd baru | kabari saya kalau ada laporan baru | ingatkan kalau ada bd baru
+= HP mengabari sendiri tiap ada laporan baru selama Kabari tiap laporan baru menyala, di Lainnya, Pengaturan laporan. Bunyi dan getarnya diatur di setelan notifikasi Android untuk MessageVault.
 + Buka pengaturan laporan
 
 cara-pengingat
@@ -733,6 +733,21 @@ cara-pengingat
 cara-kunci
 ? cara pasang pin | cara mengunci aplikasi | cara kunci aplikasi | cara pakai sidik jari | cara ganti pin | cara mematikan pin | lupa pin
 = Buka Lainnya, Pengaturan, bagian kunci aplikasi. Di sana PIN bisa dipasang, diganti, atau dimatikan, dan sidik jari dinyalakan.
+
+cara-otomatis
+! cara | bagaimana | apakah | supaya | biar
+? cara supaya laporan masuk otomatis | bagaimana laporan bisa masuk sendiri | apakah laporan masuk otomatis | biar laporan masuk sendiri gimana | cara agar aplikasi membaca grup sendiri
+= Tiga hal saja: izin membaca notifikasi menyala, grupnya dipilih di halaman Pembaca, dan di WhatsApp notifikasi grup itu disetel Semua serta tidak dibisukan. Sesudah itu laporan masuk sendiri begitu pesannya datang, tanpa membuka WhatsApp.
++ Buka Pembaca | Kenapa laporan tidak masuk?
+
+hp-hilang
+? kalau hp saya hilang datanya gimana | hp hilang apakah data aman | kalau hp rusak datanya hilang tidak | kalau ganti hp datanya pindah tidak
+= Datanya hanya ada di HP ini dan terenkripsi, jadi orang lain tidak bisa membacanya, tetapi tidak bisa dipulihkan tanpa cadangan. Buat cadangan di Lainnya, Cadangan arsip, simpan berkasnya di luar HP ini, dan ingat passwordnya. Di HP baru, berkas itu tinggal dipulihkan.
+
+mekanik-tercepat
+? mekanik siapa yang paling cepat kerjanya | siapa mekanik tercepat | siapa mekanik yang paling lambat | mekanik terbaik siapa
+= Itu tidak saya hitung, karena lama perbaikan lebih ditentukan jenis kerusakan dan partnya daripada orangnya. Yang bisa: siapa yang paling banyak mengerjakan, dan rata-rata lama perbaikan per kejadian.
++ Mekanik yang paling banyak mengerjakan | Rata-rata lama perbaikan
 
 cara-cadangan
 ? cara backup | cara backup data | cara mencadangkan | cara membuat cadangan | cara pindah hp | cara memindahkan data ke hp baru | cara restore data | cara memulihkan data

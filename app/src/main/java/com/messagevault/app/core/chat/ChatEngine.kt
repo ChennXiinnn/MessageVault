@@ -628,7 +628,7 @@ class ChatEngine(private val phrases: ChatPhrases = ChatPhrases(), private val j
         /** Topik yang balasannya selalu dipakai apa adanya: tentang aplikasinya, dan saat pengguna sedang susah. */
         private val AS_IS = setOf(
             "sedih", "marah", "stres", "takut", "sendiri", "sakit", "duka", "musibah", "ngantuk", "siapa-kamu", "nama-kamu", "pembuat", "ai-apa", "manusia", "rahasia", "internet", "arsip", "ingat-apa", "belum-dibaca", "baterai", "ajar-balasan", "belajar-edit",
-            "presiden", "berita", "bola", "harga", "jadwal-sholat", "cuaca", "input-benar", "format-bd", "format-rfu", "format-continue"
+            "presiden", "berita", "bola", "harga", "jadwal-sholat", "cuaca", "input-benar", "format-bd", "format-rfu", "format-continue", "kapan-pulang", "hp-hilang", "lambat", "kamu-capek", "mekanik-tercepat"
         )
         private val COPY_IT = Regex("^(?:oke |iya |tolong )*salin(?: (?:itu|ini|saja|balasan|jawab|pesan|teks|kalimat))*$")
         private val FORGET_NOTES = Regex("^(?:tolong )?(?:hapus|lupa|bersih) (?:semua )?catat")

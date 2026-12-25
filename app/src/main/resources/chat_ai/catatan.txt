@@ -417,6 +417,22 @@ bawah-unit
 ? kerja di bawah unit | bekerja di bawah vessel | vessel naik harus bagaimana | dongkrak unit yang aman
 = Sebelum bekerja di bawah unit atau vessel yang terangkat, pasang penyangganya (safety pin atau stand), jangan hanya mengandalkan dongkrak atau hidrolik. Kunci mesinnya dicabut dan dipasangi LOTO.
 
+hm-penting
+? kenapa harus catat hm | kenapa hm penting | gunanya mencatat hm | kalau hm salah tulis akibatnya apa
+= HM menentukan kapan unit diservis dan kapan komponennya diganti, dan dipakai menghitung ketersediaan unit. Salah satu digit saja bisa membuat servis terlewat atau terlalu cepat, jadi bandingkan dengan HM sebelumnya: harus naik, dan tidak lebih cepat daripada jamnya.
+
+bd-lama
+? kalau unit bd lebih dari 2 jam harus gimana | unit bd lama harus bagaimana | bd tidak selesai selesai harus apa | apa yang dilakukan kalau unit bd terlalu lama
+= Minta tiga hal ke mekaniknya: penyebabnya, part yang ditunggu, dan perkiraan RFU. Kabari pengawas supaya unit penggantinya bisa diatur, dan pastikan laporannya memuat jam mulai dan yang ditunggu. Kalau pindah shift, tulis sebagai Continue.
+
+tidur-di-unit
+? apakah boleh tidur di unit saat istirahat | tidur di kabin boleh tidak | tidur di bawah unit
+= Jangan pernah tidur di bawah atau di dekat unit. Di dalam kabin pun hanya bila aturan site mengizinkan, dengan unit terparkir di tempat aman, mesin mati, dan rem parkir aktif. Yang paling aman pakai tempat istirahat yang disediakan.
+
+menolak-sopan
+? cara menolak permintaan teman dengan sopan | cara bilang tidak ke teman kerja | menolak lembur dengan sopan
+= Ucapkan terima kasih dulu, sebut alasannya singkat, lalu tolak dengan jelas. Contohnya "Terima kasih sudah minta ke saya, tapi laporan shift ini belum selesai, jadi hari ini belum bisa bantu." Kalau memang mau, tawarkan waktu lain.
+
 jam-tidak-ditulis
 ? kalau mekanik tidak tulis jam selesai gimana | jam mulai tidak ditulis bagaimana | laporan tidak ada jamnya gimana | jam selesai tidak ditulis di laporan | boleh tidak jam selesai dikira kira
 = Jangan dikira-kira, karena lama BD dihitung dari jam itu. Tanyakan di grup ke mekanik atau pengawasnya, dan biarkan laporannya bertanda belum lengkap sampai dijawab. Kalimatnya bisa saya susunkan: tulis "buatkan pesan minta laporan dilengkapi".

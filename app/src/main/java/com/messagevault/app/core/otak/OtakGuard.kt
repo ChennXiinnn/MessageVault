@@ -21,7 +21,7 @@ class OtakGuard(private val ask: OtakAsk) {
         private set
 
     /** Yang boleh terlihat sekarang. */
-    val shown: String get() = tidy(accepted.toString(), cut = false)
+    val shown: String get() = tidy(accepted.toString(), cut = false).let { if (ask.writing) bare(it) else it }
 
     init {
         val given = (listOf(ask.data, ask.notes.joinToString("\n"), ask.message) + ask.history.flatMap { listOf(it.question, it.answer) }).joinToString("\n")
@@ -43,7 +43,7 @@ class OtakGuard(private val ask: OtakAsk) {
     /** Tulisan akhirnya, atau null bila tidak layak ditampilkan. [cut] = terpotong batas panjang, jadi kalimat terakhirnya dibuang. */
     fun finish(cut: Boolean): String? {
         if (why == null && !cut && checked < raw.length) accept(raw.substring(checked))
-        val text = tidy(accepted.toString(), cut = false)
+        val text = shown
         if (text.length < 2 || text.none(Char::isLetter)) {
             why = why ?: "kosong"
             return null
@@ -83,6 +83,24 @@ class OtakGuard(private val ask: OtakAsk) {
 
         /** Akhir kalimat: tanda baca yang diikuti spasi, atau baris baru. "10.25" dan "No. 5" bukan akhir kalimat. */
         private val END = Regex("(?<!\\b(?:no|mis|dll|dsb|dst|hal|jl|tgl|bpk|sdr))[.!?…]+[\"”')]*(?=\\s)|\\n", RegexOption.IGNORE_CASE)
+
+        /** "Tentu, ini daftarnya:", "Berikut pesannya:", "Saya akan buatkan sekarang.": pengantar yang tidak diminta. */
+        internal fun bare(s: String): String {
+            var t = s.replace(SURE, "")
+            repeat(3) {
+                val lead = LEAD.find(t)?.value ?: return t
+                val low = lead.lowercase(Locale.ROOT)
+                if (!lead.trimEnd().endsWith(":") && "anda" !in low && !low.startsWith("saya")) return t
+                t = t.removePrefix(lead).trim()
+            }
+            return t
+        }
+
+        private val SURE = Regex("^(?:tentu(?: saja)?|baiklah|baik|oke|siap)[,!.]\\s+(?=(?:ini|berikut|saya)\\b)", RegexOption.IGNORE_CASE)
+        private val LEAD = Regex(
+            "^(?:(?:ini(?:lah)?|berikut(?: ini)?)\\b(?: \\S+){0,3} ?(?:daftar|pesan|contoh|kalimat|versi|hasil|tulisan|jadwal|ucapan|terjemahan|ringkasan|rencana|checklist|undangan|caption|surat)\\w*\\b|saya (?:akan |bisa |coba )?(?:buatkan|bantu|susunkan|tuliskan)\\b)[^\\n.!?:]{0,90}[.:!]\\s*",
+            RegexOption.IGNORE_CASE
+        )
 
         /** Tanda markdown dan pembuka kosong dibuang; yang terpotong dirapikan. */
         fun tidy(raw: String, cut: Boolean): String {

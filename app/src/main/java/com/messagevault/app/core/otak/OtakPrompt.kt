@@ -13,6 +13,8 @@ data class OtakAsk(
     val history: List<OtakTurn> = emptyList(),
     /** Diminta membuatkan tulisan: hasilnya isi tulisannya saja. */
     val writing: Boolean = false,
+    /** Yang diminta daftar atau jadwal, bukan pesan. */
+    val listing: Boolean = false,
     /** Mengubah kalimat yang sudah ada: angka yang tidak ada di sana tidak boleh muncul. */
     val faithful: Boolean = false,
     /** "pagi", "siang", "sore", atau "malam", untuk salam di pesan yang ditulis. */
@@ -32,6 +34,9 @@ object OtakPrompt {
     private const val MODEL = "<|turn>model\n"
     private const val END = "<turn|>\n"
     private const val WRITE = "Tulis isinya saja, dari pengirimnya langsung kepada penerimanya dan siap dikirim, tanpa kalimat pengantar."
+
+    /** Daftar, jadwal, dan langkah bukan pesan untuk orang lain. */
+    private const val LIST = "Tulis isinya langsung sampai selesai, satu hal satu baris, tanpa kalimat pengantar."
 
     private val ROLE = """
         Kamu asisten di aplikasi MessageVault, teman kerja seorang petugas Base Control di tambang. Kamu berjalan di HP-nya sendiri, tanpa internet.
@@ -75,7 +80,7 @@ object OtakPrompt {
         append(USER)
         if (ask.data.isNotBlank()) append("LAPORAN: ").append(clean(ask.data)).append("\n\n")
         if (ask.notes.isNotEmpty()) append("CATATAN: ").append(ask.notes.joinToString("\n") { clean(it) }).append("\n\n")
-        if (ask.writing) append(WRITE).append(ask.time?.let { " Sekarang $it." }.orEmpty()).append("\n\n")
+        if (ask.writing && ask.listing) append(LIST).append("\n\n") else if (ask.writing) append(WRITE).append(ask.time?.let { " Sekarang $it." }.orEmpty()).append("\n\n")
         append("Pesan: ").append(clean(ask.message)).append(END).append(MODEL)
     }
 

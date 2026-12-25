@@ -50,14 +50,15 @@ internal class ChatTalk(private val f: ChatFacts, private val m: ChatMemory) {
 
     /** Kalimat pertama sebelum pernah mengobrol. */
     fun welcome(): ChatReply = r(
-        "$greeting! Saya asisten Anda. Tulis saja seperti mengobrol biasa: tanya unit atau shift, minta rekap, atau tempel pesan grup untuk saya pilah. ${state()}",
+        "$greeting! Saya asisten Anda. Tulis saja seperti mengobrol biasa: tanya unit atau shift, minta rekap, atau tempel pesan grup untuk saya pilah. " +
+            (if (f.brain) "Obrolan bebas dan menulis juga bisa, misalnya \"rapikan: ...\" atau \"buatkan pesan izin telat\". " else "") + state(),
         starters.take(2) + "Kamu bisa apa saja?"
     )
 
     fun hello(): ChatReply {
         val doubt = f.all.count { it.check && f.now - it.sentAt < 24 * 3_600_000L }
         if (doubt > 0) return r("$greeting! ${state()} Ada $doubt pesan yang belum saya yakini. Mau dibahas sekarang?", listOf("Ayo latihan") + starters.take(2))
-        return r(pick("$greeting! ${state()} Ada yang mau ditanyakan?", "$greeting. ${state()} Mau mulai dari mana?", "Halo, ${greeting.lowercase()}! ${state()}"), starters)
+        return r(pick("$greeting! ${state()} Ada yang mau ditanyakan?", "$greeting. ${state()} Mau mulai dari mana?", "Halo, ${greeting.lowercase()}! ${state()}"), if (f.brain) starters.take(2) + "Kamu bisa apa saja?" else starters)
     }
 
     fun ask(): ChatReply = r(pick("Silakan, tanya saja. ${held()} Mau soal unit, shift, atau mekaniknya?", "Boleh. ${held()} Mau tanya apa?", "Tentu, silakan. ${held()}"), starters)

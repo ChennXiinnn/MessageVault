@@ -175,6 +175,8 @@ class OtakTest {
             "buatkan pesan untuk grup: mulai besok laporan wajib tulis jam mulai dan jam selesai", "rapikan kalimat ini: unit td sdh di cek mekanik tp blm bs jalan krn nunggu part dr site sebelah",
             "buatkan pesan ke pengawas minta tambahan mekanik malam ini", "tulis pengumuman kerja bakti di mess hari minggu jam 7 pagi"
         )) choose(q).let { (r, a) -> assertTrue("$q: ${r.action} $a", r.action == null && a != null && a.writing) }
+        for (q in listOf("kalimat untuk nanya jam rfu ke mekanik", "pesan untuk istri: saya lembur malam ini", "buatkan checklist sebelum ganti shift", "tolong buatkan daftar belanja bulanan")) assertTrue(q, ask(q)!!.writing)
+        assertTrue(ask("tolong buatkan daftar belanja bulanan")!!.listing && !ask("pesan untuk istri: saya lembur malam ini")!!.listing)
         // Yang isinya memang dari laporan tetap disusun aplikasinya sendiri.
         for (q in listOf("buatkan pesan minta laporan dilengkapi", "buatkan laporan kondisi unit untuk pengawas", "balas pesan ini: pak dt 901 sudah ready?")) assertNull(q, ask(q))
         assertTrue(choose("bukan laporan: DT 911 perdana RNI").first.action is ChatAction.Teach)
@@ -200,6 +202,14 @@ class OtakTest {
         assertTrue(choose("kalau mekanik tidak tulis jam selesai gimana").first.text.startsWith("Jangan dikira-kira"))
         assertTrue("tidak bisa mengirim" in choose("kamu bisa kirim laporan ke grup tidak").first.text)
         assertTrue("19 liter" in choose("1 galon berapa liter").first.text)
+        for ((q, part) in listOf(
+            "kasih tau saya kalau ada bd baru" to "mengabari sendiri", "cara supaya laporan masuk otomatis" to "tanpa membuka WhatsApp", "kalau hp saya hilang datanya gimana" to "cadangan", "berapa jam lagi pulang" to "tinggal 4 j",
+            "kalau unit bd lebih dari 2 jam harus gimana" to "perkiraan RFU", "apa itu stripping ratio" to "tanah penutup", "bedanya mine permit dan simper" to "Surat Izin Mengemudi Perusahaan", "apa yang harus saya tulis kalau ganti shift" to "unit yang masih BD"
+        )) choose(q).let { (r, a) ->
+            assertNull(q, a)
+            assertTrue(q + ": " + r.text, part in r.text)
+        }
+        assertTrue("catatan satu daerah tidak dipakai untuk daerah lain", ask("apa makanan khas makassar")!!.notes.isEmpty())
         assertTrue("binte biluhuta" in choose("apa makanan khas gorontalo").first.text)
         assertTrue("20 ton" in choose("apa bedanya excavator pc200 sama pc300").first.text)
         assertTrue("jenis unitnya saja, tanpa catatan: tidak ditanya unit yang mana", ask("apa fungsi grader sama dozer di tambang") != null || "grader" in choose("apa fungsi grader sama dozer di tambang").first.text.lowercase())
@@ -295,6 +305,9 @@ class OtakTest {
         assertEquals("rumus tidak dirusak", "Tulis =IF(logical_test;A2*24;0) di sel C2.", guard("Tulis `=IF(logical_test;A2*24;0)` di *sel* __C2__.", free).first)
         assertEquals("kalimat terakhir yang terpotong dibuang", "Kalimat utuh ini cukup panjang.", guard("Kalimat utuh ini cukup panjang. Yang ini terpot", free, cut = true).first)
         assertNull(guard("   ", free).first)
+        assertEquals("pengantar yang tidak diminta dibuang", "- Beras\n- Telur", guard("Tentu, ini daftarnya:\n- Beras\n- Telur", free).first)
+        assertNull("hanya pengantar", guard("Tentu, ini daftar belanja bulanan yang bisa Anda gunakan. Saya akan buatkan daftarnya sekarang.", free).first)
+        assertEquals("Ini hari terakhir saya di sini. Terima kasih semuanya.", guard("Ini hari terakhir saya di sini. Terima kasih semuanya.", free).first)
         assertEquals("emoji dan huruf beraksen utuh", "Mantap 👍", guard("Mantap 👍", free).first)
     }
 
