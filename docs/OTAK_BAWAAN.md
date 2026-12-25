@@ -9,7 +9,7 @@ tidak ada internet, dan obrolan Anda tidak dikirim ke mana pun. Karena itu berka
 |---|---|
 | "unit apa yang masih BD?", "DT 901 kenapa?", rekap, hitungan, posisi, HM | **Tetap dihitung dari laporan**, seperti versi sebelumnya. Model tidak pernah menulis jawaban ini |
 | "ubah DT 901 jadi RFU", "bukan laporan: ...", "salin semua laporan", "hapus laporan ..." | **Tetap perintah pasti**. Model tidak bisa mengubah, menghapus, atau mengirim apa pun |
-| Istilah, penyebab umum, dan sekitar 110 catatan bengkel, tambang, dan kantor yang sudah diperiksa | Dijawab dari catatannya; bila pertanyaannya agak lain, catatannya menjadi dasar jawaban model |
+| Istilah, penyebab umum, dan sekitar 160 catatan bengkel, tambang, dan kantor yang sudah diperiksa | Dijawab dari catatannya; bila pertanyaannya agak lain, catatannya menjadi dasar jawaban model |
 | Keadaan darurat ("teman saya terjepit") dan pesan yang mengkhawatirkan | **Selalu** kalimat yang sudah disiapkan, tidak pernah model |
 | "apa bedanya hidrolik dan pneumatik", "resep nasi goreng", "saya dimarahi atasan, harus bilang apa" | Model bahasa |
 | "rapikan: ...", "terjemahkan ke bahasa Inggris: ...", "buatkan pesan izin telat", "lebih sopan" | Model bahasa; hasilnya tinggal disalin |
@@ -44,7 +44,7 @@ layak, jawaban cara lama yang dipakai.
 | Bagian | Asal |
 |---|---|
 | Model | Gemma 4 E2B dari Google DeepMind (lisensi Apache 2.0, berkas 4-bit dikemas Unsloth), versi 4-bit yang memang dilatih untuk itu (QAT). Kosakatanya dikurangi dari 262.144 menjadi 94.901 token (bahasa yang tidak dipakai dibuang) supaya muat di bawah batas 2 GB per berkas milik GitHub dan WhatsApp |
-| Mesin | llama.cpp `b13710` (lisensi MIT), dibangun untuk `arm64-v8a` dalam beberapa versi menurut generasi prosesornya; yang paling cocok dipilih saat dimuat |
+| Mesin | llama.cpp `b13710` (lisensi MIT), dibangun untuk `arm64-v8a` dalam empat versi menurut generasi prosesornya; yang paling cocok dipilih saat dimuat. Versi ARMv9 sengaja tidak ikut: di prosesor yang sama ia membaca soal 3,5 kali lebih lambat |
 | Jembatan | `app/src/main/cpp/otak.cpp` dan `com.messagevault.app.otak` |
 
 Modelnya ditaruh **tanpa dimampatkan** di `assets/otak.gguf` dan sejajar 64 KB, jadi dipetakan langsung dari berkas APK yang terpasang (`mmap`). Ia tidak disalin ke penyimpanan, dan ruang
@@ -57,5 +57,5 @@ kunci yang sama. Modelnya disiapkan workflow *Siapkan otak*, mesinnya *Siapkan m
 | Ukuran | Hasil |
 |---|---|
 | Emulator Android 14 (4 inti, tanpa AVX2), dari APK rilis | dimuat 3 detik; menulis 4 kata per detik, membaca 16 kata per detik; memori proses 1,4 GB |
-| Server ARM sekelas prosesor HP (4 utas) | menulis 29 token per detik, membaca 435 token per detik |
+| Mesin dari APK-nya, di lingkungan Android pada server ARMv9 (Neoverse N2, 4 utas) | dimuat 0,7 detik; menulis 22 token (sekitar 13 kata) per detik, membaca 370 token per detik; 10 dari 12 jawabannya persis sama dengan di komputer, dua lainnya hanya beda kalimat |
 | HP sungguhan | **belum diukur**; angkanya tampil di *Otak bawaan* sesudah dipakai |

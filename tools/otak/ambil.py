@@ -11,9 +11,14 @@ import hashlib
 import json
 import os
 import pathlib
+import re
 import subprocess
 import sys
 import zipfile
+
+# Versi ARMv9 (SVE2 dan SME) tidak ikut. Skornya paling tinggi, jadi HP baru akan memilihnya, padahal di prosesor ARMv9 yang sama ia membaca soal
+# 106 token per detik sedangkan versi ARMv8.6 370, dengan kecepatan menulis dan jawaban yang sama (diukur dengan berkas dari APK, 26 Desember 2026).
+LEWATI = re.compile(r"libggml-cpu-android_armv9")
 
 SINI = pathlib.Path(__file__).resolve().parent
 AKAR = SINI.parent.parent
@@ -59,8 +64,9 @@ def main():
         for n in z.namelist():
             if not n.endswith(".so") or ".." in n or n.startswith("/"):
                 sys.exit(f"isi yang tidak dikenal: {n}")
-        z.extractall(tujuan)
-        print(f"{len(z.namelist())} pustaka ke {tujuan.relative_to(AKAR)}")
+        pakai = [n for n in z.namelist() if not LEWATI.search(n)]
+        z.extractall(tujuan, pakai)
+        print(f"{len(pakai)} pustaka ke {tujuan.relative_to(AKAR)}, dilewati: {', '.join(sorted(pathlib.Path(n).name for n in set(z.namelist()) - set(pakai))) or 'tidak ada'}")
 
 
 if __name__ == "__main__":
