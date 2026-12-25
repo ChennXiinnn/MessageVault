@@ -9,8 +9,12 @@ class BdLesson(
     val isReport: Boolean,
     val text: String,
     val createdAt: Long,
-    extraUnitPrefixes: Collection<String> = emptyList()
+    extraUnitPrefixes: Collection<String> = emptyList(),
+    /** Jenis yang dipilih pengguna untuk laporan ini ("sebenarnya RFU"); null bila hanya laporan atau bukan. */
+    val intent: BdIntent? = null
 ) {
+    /** Kata status yang tertulis di pesannya: jenis pilihan pengguna hanya berlaku untuk pesan yang menulis status yang sama. */
+    internal val written: BdStatus? by lazy { BdFilter.statusIn(BdFilter.normalize(text).lowercase()) }
     internal val bag: Map<String, Float> = BdLikeness.bag(BdFeatures.prepare(text, extraUnitPrefixes))
 }
 

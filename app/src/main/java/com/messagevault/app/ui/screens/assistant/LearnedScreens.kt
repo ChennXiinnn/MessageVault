@@ -47,6 +47,7 @@ import com.messagevault.app.core.bd.BdOrigin
 import com.messagevault.app.core.bd.BdPart
 import com.messagevault.app.core.bd.BdResult
 import com.messagevault.app.core.bd.BdSheet
+import com.messagevault.app.core.bd.BdUnitSense
 import com.messagevault.app.core.bd.BdVerdict
 import com.messagevault.app.data.repo.BdLessonView
 import com.messagevault.app.data.repo.FieldLessonView
@@ -121,7 +122,7 @@ class LearnedViewModel(private val container: AppContainer) : ViewModel() {
 
     fun setNightly(on: Boolean) = run {
         container.settings.setAssistantLearning(on)
-        if (on) "Asisten belajar sendiri tiap malam." else "Asisten hanya belajar bila Anda menekan Belajar sekarang."
+        if (on) "Pembetulan Anda langsung dipelajari." else "Asisten hanya belajar bila Anda menekan Belajar sekarang."
     }
 
     fun forget(lesson: BdLessonView) = run {
@@ -134,7 +135,7 @@ class LearnedViewModel(private val container: AppContainer) : ViewModel() {
         if (field.component) {
             container.knowledge.retrain()
             "Dilupakan."
-        } else if (field.phrase) "Dilupakan." else "Dilupakan. Berlaku penuh sesudah belajar berikutnya."
+        } else if (field.phrase || field.reply) "Dilupakan." else "Dilupakan. Berlaku penuh sesudah belajar berikutnya."
     }
 
     fun forgetSpelling(entry: String) = run {
@@ -166,7 +167,9 @@ fun LearnedScreen(navigator: Navigator) {
     val panel = LocalPanel.current
     var allLessons by rememberSaveable { mutableStateOf(false) }
     var allFields by rememberSaveable { mutableStateOf(false) }
-    val (phrases, corrections) = fields.partition { it.phrase }
+    val phrases = fields.filter { it.phrase }
+    val replies = fields.filter { it.reply }
+    val corrections = fields.filter { !it.phrase && !it.reply }
     var confirmForget by remember { mutableStateOf(false) }
     MessageEvents(vm.events, snackbar)
 
@@ -177,8 +180,8 @@ fun LearnedScreen(navigator: Navigator) {
                     Column(Modifier.padding(15.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Column(Modifier.weight(1f)) {
-                                Text("Belajar tiap malam", style = MaterialTheme.typography.titleMedium, color = panel.ink)
-                                Text("Sekitar pukul 02.30, dari jawaban dan pembetulan Anda.", style = MaterialTheme.typography.bodyMedium, color = panel.ink2)
+                                Text("Belajar sendiri", style = MaterialTheme.typography.titleMedium, color = panel.ink)
+                                Text("Langsung sesudah Anda menjawab atau membetulkan laporan, dan sekali lagi sekitar pukul 02.30.", style = MaterialTheme.typography.bodyMedium, color = panel.ink2)
                             }
                             Switch(checked = settings?.assistantLearning == true, enabled = settings != null, onCheckedChange = { vm.setNightly(it) })
                         }
@@ -195,12 +198,16 @@ fun LearnedScreen(navigator: Navigator) {
             }
             more("pesan-lagi", lessons.size, allLessons) { allLessons = !allLessons }
 
-            item(key = "unit-judul") { SectionHeader("Ejaan unit · ${spellings.size}") }
-            if (spellings.isEmpty()) note("unit-kosong", "Belum ada. Bila jenis unitnya salah ketik dan belum dikenal, asisten bertanya sekali, lalu ejaan itu diingat di sini.")
+            item(key = "unit-judul") { SectionHeader("Tulisan unit · ${spellings.size}") }
+            if (spellings.isEmpty()) note("unit-kosong", "Belum ada. Unit yang Anda pilih atau ganti di laporan diingat di sini, dan langsung dipakai untuk pesan lain yang menulisnya sama.")
             items(spellings, key = { "u-$it" }) { s ->
                 val type = s.substringAfter('=').uppercase()
+                val left = BdUnitSense.shown(s)
                 val detail = when {
-                    type.any(Char::isDigit) -> "unit yang Anda pastikan benar"
+                    BdUnitSense.SENDER in s.substringBefore('=') -> "langsung diganti untuk pengirim yang sama; dari orang lain ditanyakan"
+                    left != s.substringBefore('=') -> if ('/' in type) "nomor tanpa jenis unit; dilihat dari isi laporannya" else "nomor tanpa jenis unit"
+                    BdUnitSense.squash(left) == BdUnitSense.squash(type) -> "unit yang Anda pastikan benar"
+                    type.any(Char::isDigit) -> "tulisan yang Anda ganti"
                     '/' in type -> "jenisnya dilihat dari daftar unit"
                     else -> "misalnya \"${s.substringBefore('=')} 901\" dibaca $type-901"
                 }
@@ -211,15 +218,19 @@ fun LearnedScreen(navigator: Navigator) {
             if (phrases.isEmpty()) note("tanya-kosong", "Belum ada. Bila asisten salah mengerti pertanyaan Anda dan Anda memilih maksudnya, cara bertanya itu diingat di sini.")
             items(phrases, key = { "t-${it.id}" }) { f -> Learned("“${f.text.replace('\n', ' ')}”", "artinya: ${f.value.replaceFirstChar { it.lowercase() }}") { vm.forget(f) } }
 
+            item(key = "balas-judul") { SectionHeader("Balasan yang diajarkan · ${replies.size}") }
+            if (replies.isEmpty()) note("balas-kosong", "Belum ada. Di obrolan tulis misalnya: kalau saya tulis \"oke gas\" jawab \"siap komandan\".")
+            items(replies, key = { "b-${it.id}" }) { f -> Learned("“${f.text.replace('\n', ' ')}”", "dijawab: ${f.value.replace('\n', ' ')}") { vm.forget(f) } }
+
             item(key = "isian-judul") { SectionHeader("Isian yang dibetulkan · ${corrections.size}") }
-            if (corrections.isEmpty()) note("isian-kosong", "Belum ada. Betulkan isian di lembar laporan, lalu asisten belajar mengenalinya di pesan lain.")
+            if (corrections.isEmpty()) note("isian-kosong", "Belum ada. Betulkan isian di lembar laporan, lalu asisten langsung belajar mengenalinya di pesan lain.")
             items(if (allFields) corrections else corrections.take(PREVIEW), key = { "i-${it.id}" }) { f ->
                 Learned("${f.label}: ${f.value}", "dari “${f.text.replace('\n', ' ')}”") { vm.forget(f) }
             }
             more("isian-lagi", corrections.size, allFields) { allFields = !allFields }
 
             item(key = "riwayat-judul") { SectionHeader("Riwayat belajar") }
-            if (trainings.isEmpty()) note("riwayat-kosong", "Belum pernah belajar. Diperlukan sedikitnya 5 jawaban atau pembetulan.")
+            if (trainings.isEmpty()) note("riwayat-kosong", "Belum pernah belajar. Dimulai begitu ada isian yang Anda betulkan, atau 5 jawaban laporan atau bukan.")
             items(trainings.take(14), key = { "r-${it.id}" }) { Training(it) }
 
             item(key = "hapus") {
@@ -260,7 +271,7 @@ private fun Learned(title: String, detail: String, onForget: () -> Unit) {
         Row(Modifier.padding(start = 15.dp, end = 4.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text(title, style = MaterialTheme.typography.bodyMedium, color = panel.ink, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                Text(detail, style = MaterialTheme.typography.bodySmall, color = panel.ink2, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(detail, style = MaterialTheme.typography.bodySmall, color = panel.ink2, maxLines = 2, overflow = TextOverflow.Ellipsis)
             }
             IconButton(onClick = onForget) { Icon(Icons.Outlined.DeleteOutline, contentDescription = "Lupakan", tint = panel.ink3, modifier = Modifier.size(21.dp)) }
         }

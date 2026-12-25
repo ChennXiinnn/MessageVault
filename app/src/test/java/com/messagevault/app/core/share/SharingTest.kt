@@ -93,7 +93,7 @@ class SharingTest {
 
     private val pack = SkillPack(
         createdAt = 1_798_000_000_000, appVersion = "2.2.0", lessons = listOf(PackLesson("DT 911 perdana RNI", false, "INFO", 5), PackLesson("DT 903 kopling \"slip\"\nmp dedi", true, null, 6)),
-        fields = listOf(PackField("LOKASI", "DT 901 di CE3", "CE3", 7)), words = "ngadat", prefixes = "merah=ex, hjp", groups = listOf("Grup BD Uji"), checked = 48, right = 44, knowledge = """{"units":{}}""".toByteArray()
+        fields = listOf(PackField("LOKASI", "DT 901 di CE3", "CE3", 7)), words = "ngadat", prefixes = "merah=ex, xkz", groups = listOf("Grup BD Uji"), checked = 48, right = 44, knowledge = """{"units":{}}""".toByteArray()
     )
 
     @Test
@@ -104,7 +104,7 @@ class SharingTest {
             val got = SkillPack.decode(bytes, password?.toCharArray())
             assertEquals(pack.lessons, got.lessons)
             assertEquals(pack.fields, got.fields)
-            assertEquals(listOf("ngadat", "merah=ex, hjp", "2.2.0"), listOf(got.words, got.prefixes, got.appVersion))
+            assertEquals(listOf("ngadat", "merah=ex, xkz", "2.2.0"), listOf(got.words, got.prefixes, got.appVersion))
             assertEquals(listOf("Grup BD Uji") to (48 to 44), got.groups to (got.checked to got.right))
             assertArrayEquals(pack.knowledge, got.knowledge)
             assertFalse(got.isEmpty)

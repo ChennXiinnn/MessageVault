@@ -106,7 +106,7 @@ fun ProgressScreen(navigator: Navigator) {
     ReportEvents(vm.actions, snackbar)
     VaultScaffold(
         title = "Perkembangan asisten",
-        subtitle = last?.let { "Belajar terakhir ${Format.relative(it.at).lowercase()}" } ?: "Belajar tiap malam dari jawaban Anda",
+        subtitle = last?.let { "Belajar terakhir ${Format.relative(it.at).lowercase()}" } ?: "Belajar dari jawaban dan pembetulan Anda",
         onBack = navigator::back,
         snackbarHostState = snackbar
     ) { padding ->
@@ -132,7 +132,7 @@ fun ProgressScreen(navigator: Navigator) {
             }
             item(key = "bekal-judul") { SectionHeader("Bekalnya") }
             item(key = "bekal") {
-                val taught = progress.lessons + progress.fieldLessons + progress.phrases
+                val taught = progress.lessons + progress.fieldLessons + progress.phrases + progress.replies
                 LinkRow("Yang sudah dipelajari", if (taught == 0) "Belum ada pelajaran dari Anda" else "${Format.number(taught)} pelajaran dari Anda", "baris_pelajaran") { navigator.open(Routes.LEARNED) }
                 KnowledgeRow(knowledge) { navigator.open(Routes.KNOWLEDGE) }
                 LinkRow("Bagikan aplikasi", "Kirim aplikasinya beserta yang sudah dipelajari", "baris_bagikan") { navigator.open(Routes.SHARE_APP) }

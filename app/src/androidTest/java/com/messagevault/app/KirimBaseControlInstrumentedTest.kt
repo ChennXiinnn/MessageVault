@@ -66,7 +66,11 @@ class KirimBaseControlInstrumentedTest {
         crypto = CryptoManager(context)
         crypto.ensureReady()
         settings = SettingsRepository(context)
-        runBlocking { settings.setBdAllGroups(false) }
+        runBlocking {
+            settings.setBdAllGroups(false)
+            // Pengaturannya milik aplikasi, jadi unit yang dibetulkan di satu tes tidak boleh terbawa ke tes berikutnya.
+            settings.setBdExtraUnitPrefixes("")
+        }
         db = Room.inMemoryDatabaseBuilder(context, AppDatabase::class.java).build()
         archive = ArchiveRepository(db, crypto)
         File(context.filesDir, FOLDER).deleteRecursively()
@@ -83,6 +87,7 @@ class KirimBaseControlInstrumentedTest {
 
     @After
     fun tearDown() {
+        runBlocking { settings.setBdExtraUnitPrefixes("") }
         scope.cancel()
         server.close()
         db.close()
@@ -129,7 +134,8 @@ class KirimBaseControlInstrumentedTest {
         val exa = server.isi.values.last()
         assertEquals("Exa 950 BD hose bocor" to "Wira Uji", exa["asli"] to exa["pengirim"])
         assertEquals("BD" to GRUP, exa["status"] to exa["grup"])
-        for (kata in listOf("RNI", "terima kasih", "selamat", "903", "904", "Grup Lain")) assertFalse(kata, server.permintaan.any { kata in it.isi })
+        // Angkanya saja tidak dicari: "904" bisa kebetulan ada di id pesannya, yang berupa kode acak.
+        for (kata in listOf("RNI", "terima kasih", "selamat", "ban bocor", "DT 903", "DT-903", "DT 904", "DT-904", "Grup Lain")) assertFalse(kata, server.permintaan.any { kata in it.isi })
 
         // Di HP: tidak perlu disalin lagi.
         val box = bd.observeBox().first { it.loaded }

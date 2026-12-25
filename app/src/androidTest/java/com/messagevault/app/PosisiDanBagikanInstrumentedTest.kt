@@ -209,6 +209,7 @@ class PosisiDanBagikanInstrumentedTest {
         assertTrue(penerima.bd.observeGroupChoices().first().none { it.selected })
         assertEquals("ejaan HP ini tidak diganti artinya", listOf("merah=ex/dt", "kuning=dt"), settings.current().bdUnitSpellings())
         assertTrue("ngadat" in settings.current().bdProblemWords())
+        assertEquals("yang baru di sini disebutkan: kuning dan ngadat", 2, hasil.terms)
         assertTrue(hasil.knowledge)
         assertEquals(BdKnowledge.parse(isi.toString(Charsets.UTF_8)).units.keys, (penerima.knowledge.state.first { it is KnowledgeStore.State.Ready } as KnowledgeStore.State.Ready).knowledge.units.keys)
         assertEquals(1, penerima.retrained)

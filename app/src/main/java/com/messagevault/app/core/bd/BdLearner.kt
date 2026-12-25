@@ -27,15 +27,23 @@ data class BdTraining(
 )
 
 /**
- * Belajar di HP: melatih penyesuaian kecil ([BdSkill]) di atas model bawaan dari jawaban pengguna. Dijalankan tiap malam.
+ * Belajar di HP: melatih penyesuaian kecil ([BdSkill]) di atas model bawaan dari jawaban pengguna. Dijalankan beberapa detik sesudah ada yang
+ * dibetulkan, dan sekali lagi tiap malam.
  *
  * Supaya tidak salah belajar, tiap hasil diuji dulu: pada contoh pengguna yang tidak ikut dilatih, dan pada soal ujian
  * bawaan. Bila hasil ujian turun, kemampuan barunya dibuang dan yang lama tetap dipakai.
  */
 object BdLearner {
-    /** Contoh paling sedikit sebelum belajar dimulai. Sebelum itu koreksi tetap dipakai lewat pesan yang mirip. */
+    /**
+     * Contoh paling sedikit sebelum penilaian laporan atau bukan ikut dilatih. Sebelum itu koreksinya tetap dipakai lewat pesan yang mirip.
+     * Isian yang dibetulkan dipelajari sejak yang pertama.
+     */
     const val MIN_EXAMPLES = 5
+
+    /** Sesudah belajar, paling banyak sekian bagian kata di kalimat lain yang perannya boleh berubah. */
+    private const val DRIFT = 0.01
     private const val MAX_EXAMPLES = 400
+    private const val ANCHORS = 120
     private const val FOLDS = 5
     private const val EPOCHS = 24
     private const val LIMIT = 5f
@@ -63,28 +71,31 @@ object BdLearner {
             skill.takeIf { accepted }, accepted, own.size, before, after, exam.size, examBase, examAfter, sheets.size, fb, fa, note
         )
         if (!BdBrain.available) return result(false, null, 0, 0, examBase, 0, 0, "Model AI tidak terbaca di HP ini.")
-        if (own.size < MIN_EXAMPLES && sheets.size < MIN_EXAMPLES) {
-            return result(false, null, 0, 0, examBase, 0, 0, "Baru ${max(own.size, sheets.size)} contoh. Belajar dimulai sesudah $MIN_EXAMPLES contoh.")
+        if (own.size < MIN_EXAMPLES && sheets.isEmpty()) {
+            return result(false, null, 0, 0, examBase, 0, 0, "Baru ${own.size} contoh. Untuk pesan yang mirip sudah berlaku; belajar yang lebih luas dimulai sesudah $MIN_EXAMPLES contoh.")
         }
 
-        val replayItems = replay.map { item(it, null, null, 0.25f, prefixes) }
+        val replayItems = if (own.size < MIN_EXAMPLES) emptyList() else replay.map { item(it, null, null, 0.25f, prefixes) }
         val before = own.count { right(it, null, prefixes) }
         val fieldsBefore = sheets.count { rightField(it, null, prefixes) }
         var note = ""
         // Dari yang paling kuat; bila merusak soal ujian, dicoba lagi dengan langkah lebih kecil.
         for (strength in listOf(1f, 0.5f, 0.25f)) {
             val intent = if (own.size < MIN_EXAMPLES) emptyMap() else fit(own.map { item(it.text, it.report, it.intent, weightOf(it, own), prefixes) } + replayItems, strength, seed)
-            val tags = if (sheets.size < MIN_EXAMPLES) emptyMap() else fitTags(sheets, prefixes, strength, seed)
+            val tags = if (sheets.isEmpty()) emptyMap() else fitTags(sheets, prefixes, strength, seed)
             val skill = BdSkill(intent, tags)
             val examAfter = examScore(skill)
             val after = if (intent.isEmpty()) before else crossCheck(own, replayItems, prefixes, strength, seed)
-            val fieldsAfter = if (tags.isEmpty()) fieldsBefore else crossCheckFields(sheets, prefixes, strength, seed)
+            // Contohnya baru satu dua: dinilai pada contohnya sendiri, dan pada kalimat lain yang tidak boleh berubah.
+            val fieldsAfter = if (tags.isEmpty()) fieldsBefore else if (sheets.size < MIN_EXAMPLES) sheets.count { rightField(it, skill, prefixes) } else crossCheckFields(sheets, prefixes, strength, seed)
             val examOk = examAfter >= examBase - 1
-            if (examOk && after >= before && fieldsAfter >= fieldsBefore) {
+            val steady = tags.isEmpty() || drift(skill) <= DRIFT
+            if (examOk && steady && after >= before && fieldsAfter >= fieldsBefore) {
                 return result(true, skill, before, after, examAfter, fieldsBefore, fieldsAfter, "Lulus ujian dan langsung dipakai.")
             }
             note = when {
                 !examOk -> "Hasil belajar menurunkan nilai ujian ($examBase → $examAfter dari ${exam.size}), jadi tidak dipakai."
+                !steady -> "Hasil belajar mengubah bacaan pesan lain, jadi tidak dipakai."
                 else -> "Hasil belajar belum lebih baik dari sebelumnya, jadi tidak dipakai."
             }
         }
@@ -214,7 +225,7 @@ object BdLearner {
         val n = BdTagger.TAGS
         val own = fields.mapNotNull { sentence(it, prefixes) }
         val trained = own.flatMap { s -> s.features.flatMap { it.asIterable() } }.toSet()
-        val anchors = replay.take(120).mapNotNull { text ->
+        val anchors = replay.take(ANCHORS).mapNotNull { text ->
             val tokens = BdTokens.split(BdText.of(text))
             val guess = BdTagger.tag(tokens)?.tags ?: return@mapNotNull null
             Sentence(tokens, BdTagger.features(tokens), { i, y -> y == guess[i].ordinal }, 0.3f)
@@ -238,6 +249,23 @@ object BdLearner {
             }
         }
         return rows.filterValues { r -> r.any { kotlin.math.abs(it) > 0.01f } }
+    }
+
+    /** Kalimat lain yang tidak ikut dilatih, untuk memastikan bacaannya tidak ikut berubah. */
+    private val others: List<Pair<List<BdToken>, Array<BdTag>>> by lazy {
+        replay.drop(ANCHORS).take(160).mapNotNull { text -> BdTokens.split(BdText.of(text)).let { t -> BdTagger.tag(t)?.let { t to it.tags } } }
+    }
+
+    /** Bagian kata di kalimat lain yang perannya berubah karena [skill]. */
+    private fun drift(skill: BdSkill): Double {
+        var words = 0
+        var changed = 0
+        for ((tokens, was) in others) {
+            val now = BdTagger.tag(tokens, skill)?.tags ?: continue
+            words += tokens.size
+            changed += tokens.indices.count { now[it] != was[it] }
+        }
+        return if (words == 0) 0.0 else changed.toDouble() / words
     }
 
     private fun rightField(e: BdFieldExample, skill: BdSkill?, prefixes: Collection<String>): Boolean {

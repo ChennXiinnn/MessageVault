@@ -66,6 +66,8 @@ class MessageVaultApp : Application() {
         ProcessLifecycleOwner.get().lifecycle.addObserver(LifecycleEventObserver { _, event -> if (event == Lifecycle.Event.ON_START) container.sender.onOpened() })
         WorkScheduler.schedulePeriodic(this)
         WorkScheduler.scheduleLearning(this)
+        // Yang baru dibetulkan pengguna dipelajari saat itu juga, tidak menunggu malam.
+        container.appScope.launch { container.assistant.learnFromCorrections() }
         // Layanan pembaca kadang tidak diikat ulang sesudah pembaruan atau penghematan baterai; diperiksa tiap proses dimulai.
         container.appScope.launch { container.reader.refresh() }
         // Pengingat Kotak Laporan BD (hanya bila diaktifkan pengguna); dijadwalkan ulang setelah pembaruan aplikasi.
@@ -151,6 +153,7 @@ class AppContainer(val app: MessageVaultApp) {
             unitBook = this@AppContainer.unitBook
             deliveries = this@AppContainer.send.marks
             onNewReports = { ids -> alerts.onNewReports(ids) }
+            onCorrected = { assistant.learnSoon() }
         }
     }
 

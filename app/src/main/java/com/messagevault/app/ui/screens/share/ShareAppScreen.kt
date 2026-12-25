@@ -206,7 +206,7 @@ fun ShareAppScreen(navigator: Navigator) {
 
 private fun taughtNote(c: ShareContents): String {
     val parts = listOfNotNull(
-        c.lessons.takeIf { it > 0 }?.let { "$it contoh pesan" }, c.fields.takeIf { it > 0 }?.let { "$it isian yang dibetulkan" }, c.phrases.takeIf { it > 0 }?.let { "$it cara bertanya" }, c.words.takeIf { it > 0 }?.let { "$it istilah" }
+        c.lessons.takeIf { it > 0 }?.let { "$it contoh pesan" }, c.fields.takeIf { it > 0 }?.let { "$it isian yang dibetulkan" }, c.phrases.takeIf { it > 0 }?.let { "$it cara bertanya" }, c.replies.takeIf { it > 0 }?.let { "$it balasan" }, c.words.takeIf { it > 0 }?.let { "$it istilah" }
     )
     return if (parts.isEmpty()) "Belum ada pelajaran dari Anda" else parts.joinToString(", ") + (c.percent?.let { ". Ketepatannya $it% dari ${c.checked} laporan" } ?: "")
 }
@@ -284,10 +284,13 @@ fun SharedSkillCard(navigator: Navigator, modifier: Modifier = Modifier) {
                 }
             }
         }
-        is SharedSkill.Applied -> if (!r.seen && r.lessons + r.fields + r.groups.size > 0 || !r.seen && r.knowledge) PanelCard(modifier.testTag("bekal_diterima"), highlighted = true) {
+        is SharedSkill.Applied -> if (!r.seen && (r.taught > 0 || r.groups.isNotEmpty() || r.knowledge)) PanelCard(modifier.testTag("bekal_diterima"), highlighted = true) {
             Column(Modifier.padding(15.dp)) {
                 Text("Asistennya sudah dibekali", style = MaterialTheme.typography.titleMedium, color = panel.ink)
-                val parts = listOfNotNull(r.lessons.takeIf { it > 0 }?.let { "$it contoh pesan" }, r.fields.takeIf { it > 0 }?.let { "$it pembetulan" }, "pengetahuan Base Control".takeIf { r.knowledge })
+                val parts = listOfNotNull(
+                    r.lessons.takeIf { it > 0 }?.let { "$it contoh pesan" }, r.fields.takeIf { it > 0 }?.let { "$it isian yang dibetulkan" }, r.talk.takeIf { it > 0 }?.let { "$it cara bertanya dan balasan" },
+                    r.terms.takeIf { it > 0 }?.let { "$it istilah" }, "pengetahuan Base Control".takeIf { r.knowledge }
+                )
                 Text(
                     (if (parts.isEmpty()) "" else "Dari pengirim aplikasi ini: ${parts.joinToString(", ")}. Langsung dipakai mulai sekarang.") +
                         (if (r.checked > 0) " Di HP pengirim ketepatannya ${r.right * 100 / r.checked}% dari ${r.checked} laporan." else "") +
@@ -297,7 +300,7 @@ fun SharedSkillCard(navigator: Navigator, modifier: Modifier = Modifier) {
                 Spacer(Modifier.height(12.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(9.dp)) {
                     PanelButton("Mengerti", vm::close, compact = true, modifier = Modifier.testTag("bekal_mengerti"))
-                    if (r.lessons + r.fields > 0) PanelButton("Lihat isinya", { navigator.open(Routes.LEARNED) }, kind = ButtonKind.QUIET, compact = true)
+                    if (r.taught > 0) PanelButton("Lihat isinya", { navigator.open(Routes.LEARNED) }, kind = ButtonKind.QUIET, compact = true)
                 }
             }
         }

@@ -21,6 +21,17 @@ enum class BdIntent(val label: String, val isReport: Boolean) {
     TUGAS("permintaan, jadwal, atau pertanyaan", false),
     OBROLAN("obrolan", false);
 
+    /** Status dan pekerjaan sesudah pengguna memilih jenis ini untuk laporan yang tadinya [status] dan [job]. */
+    fun applyTo(status: BdStatus, job: BdJob): Pair<BdStatus, BdJob> = when (this) {
+        BD -> BdStatus.BD to BdJob.BREAKDOWN
+        CONT -> BdStatus.CONTINUE to if (job == BdJob.GREASING || job == BdJob.INSPEKSI) BdJob.BREAKDOWN else job
+        RFU -> BdStatus.RFU to BdJob.BREAKDOWN
+        RUN -> BdStatus.RUNNING to BdJob.BREAKDOWN
+        SERV -> (if (status == BdStatus.RUNNING || status == BdStatus.BELUM_TERTULIS) BdStatus.BD else status) to if (job.isScheduled && job != BdJob.GREASING && job != BdJob.INSPEKSI) job else BdJob.SERVICE
+        GREAS -> BdStatus.RFU to if (job == BdJob.INSPEKSI) job else BdJob.GREASING
+        else -> status to job
+    }
+
     companion object {
         fun fromName(name: String?): BdIntent? = entries.firstOrNull { it.name == name }
     }

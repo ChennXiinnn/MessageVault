@@ -31,12 +31,12 @@ import kotlinx.coroutines.withContext
 
 /** Yang bisa ikut saat aplikasi dibagikan; semuanya hitungan sungguhan dari HP ini. */
 data class ShareContents(
-    val lessons: Int, val fields: Int, val phrases: Int, val words: Int,
+    val lessons: Int, val fields: Int, val phrases: Int, val replies: Int, val words: Int,
     /** Null = pengetahuan Base Control belum dimasukkan. */
     val knowledge: String?,
     val groups: List<String>, val checked: Int, val percent: Int?, val appBytes: Long
 ) {
-    val taught: Int get() = lessons + fields + phrases + words
+    val taught: Int get() = lessons + fields + phrases + replies + words
 }
 
 /** Pilihan pengguna di halaman Bagikan aplikasi. [password] null atau kosong = tidak dikunci. */
@@ -48,7 +48,16 @@ sealed interface SharedSkill {
     data object Locked : SharedSkill
 
     /** Sudah dipakai. [groups] = grup yang disarankan pengirim dan belum dipilih di sini; [seen] = pemberitahuannya sudah ditutup. */
-    data class Applied(val at: Long, val lessons: Int, val fields: Int, val knowledge: Boolean, val groups: List<String>, val checked: Int, val right: Int, val seen: Boolean) : SharedSkill
+    data class Applied(
+        val at: Long, val lessons: Int, val fields: Int,
+        /** Ejaan unit dan kata masalah yang baru di sini. */
+        val terms: Int,
+        /** Cara bertanya dan balasan asisten yang baru di sini. */
+        val talk: Int,
+        val knowledge: Boolean, val groups: List<String>, val checked: Int, val right: Int, val seen: Boolean
+    ) : SharedSkill {
+        val taught: Int get() = lessons + fields + terms + talk
+    }
 }
 
 /**
@@ -90,7 +99,8 @@ class SkillSharing(
         knowledge.prepare(advice = false)
         val known = (knowledge.state.first { it != KnowledgeStore.State.Loading } as? KnowledgeStore.State.Ready)?.knowledge
         ShareContents(
-            lessons = db.bdDao().lessons().size, fields = fields.count { it.part != AssistantRepository.PHRASE }, phrases = fields.count { it.part == AssistantRepository.PHRASE },
+            lessons = db.bdDao().lessons().size, fields = fields.count { it.part != AssistantRepository.PHRASE && it.part != AssistantRepository.REPLY }, phrases = fields.count { it.part == AssistantRepository.PHRASE },
+            replies = fields.count { it.part == AssistantRepository.REPLY },
             words = s.bdProblemWords().size + s.bdUnitPrefixes().size,
             knowledge = known?.let { "${it.units.size} unit, ${it.people.size} nama, ${it.cases.size} kasus dari log" },
             groups = chosenGroups(), checked = p.checked, percent = p.percent, appBytes = installed.length()
@@ -155,7 +165,7 @@ class SkillSharing(
             Saved(
                 o["seen"] as String, o["locked"] == true,
                 if (number("at") == 0L) null else SharedSkill.Applied(
-                    number("at"), number("lessons").toInt(), number("fields").toInt(), o["withKnowledge"] == true, (o["groups"] as? List<*>).orEmpty().filterIsInstance<String>(), number("checked").toInt(), number("right").toInt(), o["closed"] == true
+                    number("at"), number("lessons").toInt(), number("fields").toInt(), number("terms").toInt(), number("talk").toInt(), o["withKnowledge"] == true, (o["groups"] as? List<*>).orEmpty().filterIsInstance<String>(), number("checked").toInt(), number("right").toInt(), o["closed"] == true
                 ),
                 o["knowledge"] as? String
             )
@@ -168,7 +178,8 @@ class SkillSharing(
         val a = s.applied
         val json = Json.write(
             mapOf(
-                "seen" to s.seen, "locked" to s.locked, "knowledge" to s.knowledge, "at" to (a?.at ?: 0L), "lessons" to (a?.lessons ?: 0), "fields" to (a?.fields ?: 0), "withKnowledge" to (a?.knowledge == true),
+                "seen" to s.seen, "locked" to s.locked, "knowledge" to s.knowledge, "at" to (a?.at ?: 0L), "lessons" to (a?.lessons ?: 0), "fields" to (a?.fields ?: 0), "terms" to (a?.terms ?: 0), "talk" to (a?.talk ?: 0),
+                "withKnowledge" to (a?.knowledge == true),
                 "groups" to a?.groups.orEmpty(), "checked" to (a?.checked ?: 0), "right" to (a?.right ?: 0), "closed" to (a?.seen == true)
             )
         )
@@ -229,14 +240,17 @@ class SkillSharing(
         }
         if (lessons > 0) bdDao.trimLessons(BdRepository.MAX_LESSONS)
         var fields = 0
+        var talk = 0
         val knownFields = dao.fieldLessons().map { it.textHash to it.part }.toHashSet()
         for (f in pack.fields) {
             val hash = if (f.part.startsWith(KnowledgeStore.PREFIX)) KnowledgeStore.textHash(crypto, f.text) else BdRepository.textHash(crypto, f.text)
             if (!knownFields.add(hash to f.part)) continue
             dao.putFieldLesson(BdFieldLessonEntity(textHash = hash, part = f.part, valueEncrypted = crypto.encrypt(f.value, Field.BD_LESSON), textEncrypted = crypto.encrypt(f.text, Field.BD_LESSON), createdAt = f.at.coerceIn(1, now)))
-            fields++
+            if (f.part == AssistantRepository.PHRASE || f.part == AssistantRepository.REPLY) talk++ else fields++
         }
         val s = settings.current()
+        val ownUnits = s.bdUnitPrefixes().map { it.substringBefore('=') }
+        val terms = splitList(pack.words).count { it !in s.bdProblemWords() } + splitList(pack.prefixes).count { it.substringBefore('=') !in ownUnits }
         if (pack.words.isNotBlank()) settings.setBdExtraProblemWords(s.bdExtraProblemWords + ", " + pack.words)
         // Ejaan unit yang sudah diajarkan di HP ini tidak diganti artinya.
         if (pack.prefixes.isNotBlank()) settings.setBdExtraUnitPrefixes(splitList(pack.prefixes).fold(s.bdUnitPrefixes()) { own, e -> if (own.any { it.substringBefore('=') == e.substringBefore('=') }) own else own + e }.joinToString(", "))
@@ -251,10 +265,10 @@ class SkillSharing(
             // Pengetahuannya rusak: pelajarannya tetap dipakai.
         }
         val chosen = chosenGroups().toSet()
-        val applied = SharedSkill.Applied(now, lessons, fields, replace && from != knowledgeBefore, pack.groups.filter { it !in chosen }, pack.checked, pack.right, seen = false)
+        val applied = SharedSkill.Applied(now, lessons, fields, terms, talk, replace && from != knowledgeBefore, pack.groups.filter { it !in chosen }, pack.checked, pack.right, seen = false)
         save(Saved(seen, locked = false, applied = applied, knowledge = from))
         _received.value = applied
-        if (lessons + fields > 0 || pack.words.isNotBlank() || pack.prefixes.isNotBlank()) onReceived()
+        if (applied.taught > 0) onReceived()
     }
 
     /** Pemberitahuannya sudah dibaca. */

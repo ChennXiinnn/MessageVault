@@ -67,7 +67,7 @@
    Alat melatih & menguji model: `tools/bd-ai/`.
 10. (2.0.0) `BdReader` membaca isi laporan ke isian (`BdSheet`): format berlabel dari labelnya, kalimat bebas lewat `BdTagger` (rantai CRF, `isian.bin`).
     `BdStory` merangkai laporan per unit menjadi kejadian BD sampai RFU, `BdRecap` merangkum shift, dan `ChatEngine` menjawab pertanyaan. `BdLearner` melatih
-    `BdSkill` (penyesuaian di atas kedua model) dari jawaban pengguna; dijalankan `LearningWorker` tiap malam dan diuji sebelum dipakai. Lihat [ASISTEN.md](ASISTEN.md).
+    `BdSkill` (penyesuaian di atas kedua model) dari jawaban pengguna; dijalankan beberapa detik sesudah pembetulan (`AssistantRepository.learnSoon`, sejak 2.4.0) dan oleh `LearningWorker` tiap malam, dan diuji sebelum dipakai. Lihat [ASISTEN.md](ASISTEN.md).
 11. (2.1.0) `KnowledgeStore` menyimpan berkas pengetahuan Base Control yang dimasukkan pengguna (gzip, AES-GCM, `files/knowledge/base-control.bin`, field
     `mv:bd_knowledge`). `BdKnowledge` mencocokkan unit, nama, dan lokasi; `BdComponents` melatih saran komponennya di HP dari kasus log di berkas itu dan
     pilihan pengguna. Lihat [PENGETAHUAN.md](PENGETAHUAN.md).
@@ -77,7 +77,11 @@
     `files/assistant/obrolan.bin` (field `mv:chat`).
 14. (2.2.0) `SkillSharing` membuat dan menerima berkas aplikasi yang membawa pelajaran (`core/share`: `ApkPack` menitipkan bekal di *APK Signing Block*, `SkillPack` isinya).
     Catatan penerimaannya di `files/assistant/bekal.bin` (field `mv:pack`). Lihat [BAGIKAN_APLIKASI.md](BAGIKAN_APLIKASI.md).
-15. (2.3.0) `ReportSender` mengirim laporan ke kotak masuk alat Base Control, hanya sesudah disambungkan pengguna. Tidak ada antrean yang disimpan: tiap kali laporan berubah
+15. (2.4.0) Obrolan biasa dijawab `ChatBank` (`resources/chat_ai/balasan.txt`, topik dengan contoh kalimat dan balasannya, dicocokkan dengan bobot kata). `ChatEdit` membaca pembetulan laporan,
+    `ChatDraft` menyusun pesan dari laporan, dan `ChatTeach` balasan yang diajarkan (`bd_field_lessons`, bagian `CHAT_REPLY`). Nama dan catatan pengguna di `files/assistant/pengguna.bin` (field `mv:chat`).
+    Tulisan unit yang diganti pengguna disimpan di daftar awalan unit: "exka=ex", "#904=dt-904", "dt 950=ex-950", dan "dt 950@tanda=ex-950" yang hanya pasti untuk satu pengirim
+    (tandanya sidik HMAC, bukan namanya).
+16. (2.3.0) `ReportSender` mengirim laporan ke kotak masuk alat Base Control, hanya sesudah disambungkan pengguna. Tidak ada antrean yang disimpan: tiap kali laporan berubah
     (`observeReportsStamp`), `SendPlan` menghitung ulang apa yang belum sampai dari laporannya sendiri dan catatan kirimannya, jadi yang gagal menyusul dengan sendirinya dan kiriman ulang aman.
     `BaseControlClient` satu-satunya kelas yang membuka sambungan. Sambungan dan catatannya di `files/kirim/` (field `mv:send-link`, `mv:send-marks`). Lihat [KIRIM_BASE_CONTROL.md](KIRIM_BASE_CONTROL.md).
 

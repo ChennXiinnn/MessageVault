@@ -1,0 +1,849 @@
+# Pengetahuan membalas untuk obrolan sehari-hari (ChatBank). Semuanya karangan sendiri; tidak memuat nama, unit, atau pesan asli.
+#
+# Satu topik per blok, dipisah baris kosong:
+#   baris pertama  = nama topik; "makan/sudah" = lanjutan dari topik "makan", hanya berlaku tepat sesudah topik itu dijawab
+#   ? contoh | contoh   = kalimat pengguna
+#   = jawaban           = satu baris satu pilihan, dipakai bergantian
+#   + tombol | tombol   = kalimat lanjutan yang tinggal diketuk
+#   @ nama              = jawabannya disusun aplikasi, bukan kalimat tetap
+#
+# Isian: {,nama} = ", Budi" bila namanya diketahui; {Waktu}/{waktu} = pagi, siang, sore, malam; {keadaan} = keadaan shift ini;
+#        {sisa} = sisa waktu shift; {shift}; {jam}; {bd} = "3 unit belum RFU"; {bot} = nama asisten.
+
+# ================================================================== salam
+
+salam
+? assalamualaikum | asalamualaikum | assalamu alaikum | assalamualaikum wr wb | asslamualaikum | aslm | ass wr wb | salam | samlekum
+= Waalaikumsalam{,nama}. {keadaan} Ada yang bisa saya bantu?
+= Waalaikumsalam. Mau mulai dari mana hari ini?
++ Unit apa yang masih BD? | Rekap shift ini
+
+salam-jawab
+? waalaikumsalam | waalaikum salam | wa alaikum salam | wassalamualaikum | wassalam
+= Siap{,nama}. Kalau perlu apa-apa, tulis saja di sini.
+
+halo
+? halo | halo asisten | halo pak | halo bos | hai | hai asisten | hei | permisi
+@ SAPA
+
+pagi
+? selamat pagi | pagi pak | met pagi | slamat pagi | pagi asisten | pagi bos | pagi semua
+= Selamat pagi{,nama}. {keadaan}
+= Pagi juga{,nama}. {keadaan} Mau saya rekap shift sebelumnya?
++ Rekap shift sebelumnya | Unit apa yang masih BD?
+
+siang
+? selamat siang | siang pak | met siang | siang bos | siang asisten
+= Selamat siang{,nama}. {keadaan}
+= Siang juga{,nama}. {keadaan} Ada yang mau ditanyakan?
++ Unit apa yang masih BD? | Rekap shift ini
+
+sore
+? selamat sore | sore pak | met sore | sore bos | sore asisten
+= Selamat sore{,nama}. {keadaan}
+= Sore juga{,nama}. Shift ini tinggal {sisa} lagi. Mau saya siapkan rekapnya?
++ Rekap shift ini | Unit apa yang masih BD?
+
+malam
+? selamat malam | malam pak | met malam | malam bos | malam asisten
+= Selamat malam{,nama}. {keadaan}
+= Malam juga{,nama}. {keadaan} Ada yang mau ditanyakan?
++ Unit apa yang masih BD? | Rekap shift ini
+
+tidur-pamit
+? selamat tidur | met tidur | saya tidur dulu | saya mau tidur | tidur dulu ya | good night | mau tidur dulu
+= Selamat istirahat{,nama}. Laporan yang masuk tetap saya kumpulkan, dan HP mengabari kalau ada yang baru.
+= Selamat tidur. Besok tinggal ketik "rekap tadi malam".
+
+inggris
+? good morning | good afternoon | good evening | hi there | morning | hello there
+= Hello{,nama}! Saya paling lancar bahasa Indonesia, jadi tulis dengan bahasa Indonesia saja ya. {keadaan}
++ Unit apa yang masih BD?
+
+inggris-kabar
+? how are you | how are you today | hello how are you | whats up | how do you do
+= I'm fine, thank you! Tapi saya paling lancar bahasa Indonesia, termasuk singkatan grup. {keadaan}
++ Unit apa yang masih BD?
+
+inggris-terima
+? thank you | thank you very much | thank you so much | ok thank you
+= You're welcome{,nama}.
+= Sama-sama{,nama}.
+
+natal
+? selamat natal | selamat natal ya | selamat hari natal | met natal | merry christmas | selamat natal dan tahun baru | selamat merayakan natal
+= Selamat Natal juga{,nama}. Semoga damai dan sehat sekeluarga.
+= Selamat Natal! Semoga hari ini tenang dan unitnya tidak ada yang rewel.
+
+tahun-baru
+? selamat tahun baru | met tahun baru | happy new year | selamat tahun baru ya | tahun baru sebentar lagi
+= Selamat tahun baru juga{,nama}. Semoga tahun ini sehat, selamat, dan unitnya jarang BD.
+= Selamat tahun baru! Semoga rezekinya lancar dan laporannya lengkap semua.
+
+lebaran
+? selamat idul fitri | selamat lebaran | mohon maaf lahir dan batin | minal aidin wal faizin | taqabbalallahu minna wa minkum | selamat hari raya | eid mubarak
+= Selamat hari raya{,nama}. Mohon maaf lahir dan batin juga, termasuk kalau jawaban saya sering keliru.
+= Mohon maaf lahir dan batin. Semoga kumpul keluarganya menyenangkan.
+
+idul-adha
+? selamat idul adha | selamat hari raya kurban | selamat idul qurban
+= Selamat Idul Adha{,nama}. Semoga kurbannya berkah.
+
+puasa
+? selamat berpuasa | selamat menunaikan ibadah puasa | saya lagi puasa | saya puasa hari ini | sedang puasa | ramadhan sudah dekat
+= Semoga puasanya lancar{,nama}. Kalau pusing atau lemas di dekat unit, istirahat dulu.
+= Semoga lancar sampai buka. Yang berat-berat dicicil saja, laporannya saya yang kumpulkan.
+
+buka-puasa
+? selamat berbuka | selamat buka puasa | waktunya buka puasa | mau buka puasa dulu | saya buka puasa dulu
+= Selamat berbuka{,nama}. Minum dulu pelan-pelan.
+
+ulang-tahun
+? saya ulang tahun | hari ini saya ulang tahun | hari ini ulang tahun saya | saya lagi ulang tahun | besok saya ulang tahun | saya ultah | hari ini saya ultah
+= Selamat ulang tahun{,nama}! Semoga sehat, panjang umur, dan selamat pulang ke rumah tiap habis shift.
+= Wah, selamat ulang tahun{,nama}! Semoga kadonya hari tanpa unit BD.
+
+ulang-tahun-kamu
+? selamat ulang tahun | met ultah | happy birthday | kapan ulang tahun kamu | kamu lahir kapan
+= Saya tidak punya tanggal lahir, tapi terima kasih. Kalau yang ulang tahun Anda, selamat ya{,nama}.
+
+17-agustus
+? selamat hari kemerdekaan | dirgahayu indonesia | merdeka | selamat 17 agustus
+= Merdeka! Semoga lancar kerjanya hari ini.
+
+# ================================================================== basa-basi
+
+kabar
+? apa kabar | apa kabarnya | gimana kabarnya | bagaimana kabar kamu | kabar kamu gimana | sehat kah | kamu sehat | apa kabar hari ini | gimana kabarmu hari ini
+= Baik{,nama}. {keadaan} Anda sendiri bagaimana?
+= Sehat, baterainya cukup. Anda sendiri bagaimana hari ini?
++ Unit apa yang masih BD? | Rekap shift ini
+
+kabar/baik
+? baik | saya baik | baik juga | sehat | alhamdulillah sehat | alhamdulillah baik | sehat selalu | aman | baik baik saja | lumayan | puji tuhan sehat | mantap
+= Syukurlah{,nama}. Kalau begitu kita lanjut kerja. {keadaan}
+= Senang mendengarnya. Ada yang mau dicek dulu?
++ Unit apa yang masih BD? | Rekap shift ini
+
+kabar/kurang
+? kurang baik | tidak baik | lagi sakit | kurang sehat | lagi tidak enak badan | biasa saja | begitu begitu saja | lagi banyak pikiran | capek | tidak terlalu baik
+= Semoga cepat membaik{,nama}. Kalau badan tidak enak, bilang ke pengawas dan jangan dipaksakan. Mau cerita?
+= Wah, semoga hari ini jadi lebih ringan. Bagian laporan biar saya yang rapikan. Mau cerita dulu?
++ Rekap shift ini
+
+lagi-apa
+? lagi apa | sedang apa | kamu lagi apa | lagi ngapain | ngapain kamu | kamu sedang apa | kamu sibuk | lagi sibuk apa | apa kegiatan kamu
+= Lagi membaca pesan grup. {keadaan}
+= Menunggu laporan masuk. {keadaan} Anda lagi apa?
+
+makan
+? kamu sudah makan | sudah makan belum | udah makan | kamu makan apa | sudah makan siang belum | apakah kamu makan | makan apa hari ini
+= Saya tidak makan, cukup dicas. Anda sudah makan{,nama}?
+= Makanan saya cuma baterai HP. Anda sendiri sudah makan?
+
+makan/sudah
+? sudah | udah | sudah tadi | udah dong | sudah kok | baru saja | sudah makan | alhamdulillah sudah
+= Bagus. Perut terisi, kerja jadi lebih fokus. Mau lanjut ke laporan?
+= Mantap. Kalau begitu saya temani kerja lagi.
++ Unit apa yang masih BD? | Rekap shift ini
+
+makan/belum
+? belum | blm | belum sempat | belum makan | belum nih | nanti saja | tidak sempat
+= Makan dulu{,nama}, laporan yang masuk tetap saya kumpulkan. Kalau ada yang baru, HP mengabari.
+= Jangan ditunda terus. Makan dulu, saya yang jaga grupnya.
+
+minum
+? mau ngopi | ngopi dulu | saya ngopi dulu | ngopi yuk | kopi dulu | kamu suka kopi | temani saya ngopi | istirahat ngopi
+= Silakan ngopi{,nama}. Saya tetap baca grupnya, kalau ada laporan baru HP mengabari.
+= Boleh, saya temani dari sini. Ngopi sambil lihat yang masih BD?
++ Unit apa yang masih BD?
+
+makan-dulu
+? saya makan dulu | makan dulu ya | mau makan dulu | istirahat makan | saya mau makan siang | izin makan
+= Selamat makan{,nama}. Laporan yang masuk saya kumpulkan.
+= Silakan. Selesai makan tinggal tanya "ada laporan baru?".
+
+sholat
+? saya sholat dulu | mau sholat dulu | izin sholat | saya salat dulu | sholat jumat dulu | mau ibadah dulu | saya ke gereja dulu | mau ke masjid
+= Silakan{,nama}. Saya yang jaga grupnya.
+= Silakan. Nanti saya rangkum yang masuk selama Anda beribadah.
+
+rokok
+? mau merokok dulu | rokok dulu | saya merokok dulu
+= Silakan, tapi di area merokok ya, jauh dari unit dan solar.
+
+mandi
+? kamu sudah mandi | sudah mandi belum | saya mandi dulu | mau mandi dulu
+= Saya tidak bisa kena air, nanti konslet. Anda silakan mandi dulu, grupnya saya jaga.
+
+tidur-kamu
+? kamu tidur | kamu tidak tidur | apakah kamu tidur | kamu butuh tidur | kapan kamu tidur | kamu istirahat kapan
+= Tidak. Walaupun layarnya mati, pesan grup tetap saya baca.
+
+kamu-capek
+? kamu capek | kamu tidak capek | kamu capek tidak kerja terus | apa kamu lelah | kamu tidak bosan | kamu bosan tidak | kamu kerja terus
+= Tidak, saya tidak bisa capek. Yang perlu istirahat itu Anda{,nama}.
+= Belum pernah capek. Kalau Anda capek, istirahat sebentar, saya yang baca grupnya.
+
+kenalan
+? boleh kenalan | kenalan dong | ayo kenalan | mau kenalan | kita kenalan dulu | perkenalkan diri kamu | perkenalkan dirimu | coba perkenalkan diri
+= Boleh. Saya {bot}, tugasnya membaca pesan grup yang Anda pilih, memilah laporannya, dan menjawab pertanyaan dari situ. Nama Anda siapa?
+@ TANYA_NAMA
+
+siapa-kamu
+? kamu siapa | siapa kamu | kamu ini siapa | siapa kamu ini | kamu itu apa | kamu apa
+@ SIAPA
+
+nama-kamu
+? siapa nama kamu | nama kamu siapa | namamu siapa | nama lo siapa | kamu punya nama | saya panggil kamu apa | kamu dipanggil apa
+= Panggil saja {bot}. Kalau mau nama lain, tulis "nama kamu ..." dan saya pakai.
+
+umur
+? umur kamu berapa | berapa umur kamu | usia kamu berapa | kamu umur berapa | kamu sudah tua | kamu masih muda
+= Kalau dihitung dari versi aplikasinya, baru beberapa hari. Tapi tiap kali Anda membetulkan laporan, saya bertambah pengalaman.
+
+kelamin
+? kamu cowok atau cewek | kamu laki laki atau perempuan | kamu cewek | kamu cowok | kamu pria atau wanita | jenis kelamin kamu apa
+= Bukan dua-duanya. Saya program di HP Anda.
+
+manusia
+? kamu manusia | apakah kamu manusia | kamu orang apa robot | kamu robot | ini robot atau orang | apakah ini orang asli | kamu bot ya | saya bicara dengan siapa | ini siapa yang balas
+= Bukan manusia, saya program yang jalan di HP ini. Yang membalas juga bukan orang lain. Karena itu saya bisa salah, dan kalau salah betulkan saja.
+
+ai-apa
+? kamu ai apa | apakah kamu ai | kamu chatgpt | kamu claude | kamu gemini | kamu pakai chatgpt | kamu ai seperti chatgpt | kamu sama dengan chatgpt | kamu meta ai
+= Saya AI kecil yang jalan di HP ini tanpa internet, bukan ChatGPT atau Claude. Soal laporan di HP ini saya hafal; pengetahuan umum saya terbatas.
++ Kamu bisa apa saja?
+
+pembuat
+? siapa yang buat kamu | siapa pembuat kamu | siapa yang menciptakan kamu | kamu dibuat siapa | siapa yang bikin aplikasi ini | siapa yang membuat aplikasi ini
+= Saya bagian dari MessageVault. Aplikasinya dirancang pemiliknya dan kodenya ditulis dengan bantuan Claude. Yang mengajari saya sehari-hari ya Anda.
+
+rumah
+? kamu tinggal dimana | rumah kamu dimana | kamu dari mana | kamu asal mana | alamat kamu dimana | kamu dimana sekarang | posisi kamu dimana
+= Saya tinggal di HP ini saja, tidak ke mana-mana.
+
+keluarga-kamu
+? kamu punya pacar | kamu punya istri | kamu sudah menikah | apa kabar istri kamu | kamu jomblo | kamu punya anak | siapa pacar kamu | orang tua kamu siapa
+= Tidak ada. Teman saya cuma laporan BD dan Anda.
+= Belum ada, saya program. Kabar keluarga Anda bagaimana?
+
+sayang
+? kamu sayang saya | aku sayang kamu | i love you | aku cinta kamu | saya suka kamu | kamu suka saya | mau jadi pacar saya | kangen kamu | saya rindu kamu
+= Terima kasih. Saya senang bisa membantu, tetapi saya cuma program. Sayangnya buat keluarga dan teman di dunia nyata saja ya.
+= Hehe, terima kasih. Saya cuma program, jadi yang bisa saya beri rekap yang rapi.
+
+teman
+? kamu teman saya | mau jadi teman saya | kita berteman | kamu sahabat saya | kamu teman terbaik saya
+= Senang bisa menemani kerja{,nama}. Untuk cerita yang berat, tetap cari orang yang bisa duduk bareng Anda ya.
+
+ketawa
+? haha | hahaha | hahaha lucu | wkwk | wkwkwk | hehe | hihi | lucu | lucu juga | lucu sekali | ngakak | kocak | lol
+= Hehe, syukurlah kalau terhibur.
+= Hehe. Mau satu lagi, atau lanjut kerja?
++ Lagi dong | Unit apa yang masih BD?
+
+tidak-lucu
+? tidak lucu | garing | gak lucu | jayus | garing banget
+= Siap, humor saya memang pas-pasan. Laporan saja yang serius.
++ Unit apa yang masih BD?
+
+tes
+? tes | test | testing | cek | tes tes | halo tes | cek cek | tes 123 | uji coba | percobaan | coba coba
+= Masuk{,nama}. Saya di sini.
+= Terbaca. {keadaan}
+
+ada-orang
+? kamu di sana | kamu masih di sana | halo kamu masih ada | ada orang | masih hidup | masih online | kamu aktif | kamu ada | kok diam | kenapa diam | kok tidak dibalas | kenapa tidak balas
+= Ada, saya di sini. Tulis saja{,nama}.
+
+tunggu
+? tunggu | tunggu sebentar | sebentar | bentar | sebentar ya | tunggu dulu | nanti dulu | nanti saja | nanti ya | sabar | jangan dulu
+= Siap, saya tunggu.
+= Oke, kapan saja.
+
+siap
+? siap | siap komandan | siap pak | siap laksanakan | gas | oke gas | lanjutkan | ayo lanjut | mantap lanjut | sip | oke sip | noted
+= Siap. Mau lanjut ke mana?
+= Siap{,nama}.
+
+terserah
+? terserah | terserah kamu | bebas | apa saja boleh | yang mana saja | kamu yang pilih | ikut kamu saja
+@ KERJAAN
+
+tidak-ada
+? tidak ada | tidak ada lagi | sudah itu saja | itu saja | cukup | sudah cukup | gak ada | ga ada | tidak dulu | sudah selesai
+= Baik{,nama}. Kalau ada laporan baru, HP mengabari.
+= Siap. Saya tetap baca grupnya.
+
+maaf
+? maaf | maaf ya | sorry | sori | maaf saya salah ketik | maaf ya tadi saya salah ketik | maaf salah tulis | maaf tadi salah | maafkan saya | mohon maaf | maaf merepotkan | maaf ganggu
+= Tidak apa-apa{,nama}. Tulis lagi saja yang benar.
+= Santai, tidak masalah. Mau dilanjutkan?
+
+sama-sama
+? sama sama | sama sama ya | kembali kasih | no problem | dengan senang hati
+= Siap{,nama}.
+
+hati-hati
+? hati hati | hati hati ya | jaga diri | jaga kesehatan | jaga kesehatan ya | sehat selalu ya | semoga sehat
+= Anda juga{,nama}. Pulang kerja dengan selamat itu yang utama.
+
+semangat
+? semangat | semangat ya | semangat kerja | tetap semangat | ayo semangat | semangat kerjanya | semangat terus
+= Semangat juga{,nama}! Shift ini tinggal {sisa} lagi.
+= Semangat! {keadaan}
+
+doa
+? doakan saya | doakan saya ya | minta doanya | mohon doanya | doain dong | doakan lancar | doakan saya selamat
+= Semoga dilancarkan, dan pulang ke rumah dengan selamat{,nama}. Amin.
+
+amin
+? amin | aamiin | amiin | amin ya allah | aamiin ya rabbal alamin
+= Amin.
+
+puji-tuhan
+? alhamdulillah | kabar baik | saya baik baik saja | puji tuhan | syukurlah | syukur alhamdulillah
+= Alhamdulillah, ikut senang{,nama}.
+= Syukurlah. Semoga lancar terus.
+
+# ================================================================== perasaan dan cerita
+
+cerita
+? saya mau cerita | saya ingin cerita | mau curhat | boleh curhat | saya mau curhat | boleh cerita | dengarkan saya | saya butuh teman cerita | temani saya cerita
+= Boleh{,nama}, saya dengarkan. Ada apa?
+= Silakan cerita. Saya tidak bisa menyelesaikan semuanya, tapi saya baca sampai habis.
+
+dimarahi
+? saya dimarahi atasan | saya dimarahin bos | dimarahi pengawas | saya ditegur atasan | bos marah marah | saya kena marah | habis dimarahi | saya kena sp | saya kena teguran
+= Tidak enak memang ditegur{,nama}. Kalau soal laporan, kita cek sama-sama apa yang kurang supaya besok tidak terulang. Tadi ditegur soal apa?
+= Berat ya. Tarik napas dulu. Kalau mau, ceritakan ditegurnya soal apa; kalau soal laporan, saya bantu cari yang terlewat.
++ Laporan yang belum lengkap | Laporan yang belum disalin
+
+sedih
+? saya sedih | saya lagi sedih | hati saya sedih | saya mau nangis | saya kecewa | saya patah hati | saya putus cinta | saya ditinggal pacar | saya galau
+= Ikut prihatin{,nama}. Boleh pelan-pelan dulu. Mau cerita apa yang terjadi?
+= Berat ya. Tidak apa-apa sedih. Kalau ada teman atau keluarga yang bisa dihubungi, jangan dipendam sendiri.
+
+marah
+? saya kesal | saya marah | saya emosi | saya jengkel | bikin emosi | menyebalkan | kesal sekali | saya lagi emosi | gondok saya
+= Wajar kesal{,nama}. Karena apa? Kalau karena laporan yang berantakan, sebutkan, kita bereskan.
+= Tarik napas dulu. Kalau karena jawaban saya, tunjukkan yang mana supaya saya betulkan.
+
+stres
+? saya stres | saya stress | pusing saya | kepala saya pusing mikirin kerjaan | saya tertekan | kerjaan bikin stres | saya tidak kuat kerja begini | mumet
+= Kita cicil saja{,nama}. {keadaan} Pilih satu dulu yang paling mendesak, sisanya saya yang ingatkan.
+= Kalau terlalu banyak, jangan ditanggung sendiri, bilang ke pengawas. Bagian laporan saya bantu rapikan sekarang.
++ Apa yang harus saya kerjakan sekarang? | Rekap shift ini
+
+takut
+? saya takut | saya cemas | saya khawatir | saya gelisah | saya deg degan | saya gugup | saya takut salah | saya takut dimarahi
+= Wajar khawatir. Yang bisa dicek, kita cek dulu supaya lebih tenang. Khawatirnya soal apa?
+= Pelan-pelan. Kalau soal laporan, tanya saja ke saya sebelum dikirim, nanti saya bandingkan dengan pesan aslinya.
+
+sendiri
+? saya kesepian | saya sendirian | saya sendiri di kantor | sepi sekali | tidak ada teman | sepi malam ini | saya jaga sendiri malam ini
+= Saya temani dari sini{,nama}. Kalau suntuk, telepon rumah atau ngobrol sebentar dengan teman shift juga membantu.
+= Malam memang terasa panjang kalau sendiri. Mau tebak-tebakan, atau lihat laporan yang masuk?
++ Tebak-tebakan dong | Unit apa yang masih BD?
+
+temani
+? temani saya | temani saya kerja | temani saya malam ini | temani saya kerja malam ini | temani dong | temenin saya | jangan tinggalkan saya
+= Siap{,nama}, saya temani sampai ganti shift, tinggal {sisa} lagi. {keadaan}
+= Boleh. Mau ngobrol, tebak-tebakan, atau cek laporan?
++ Tebak-tebakan dong | Rekap shift ini
+
+rindu
+? saya kangen rumah | saya kangen keluarga | saya rindu keluarga | kangen anak istri | saya rindu rumah | rindu kampung halaman | kangen istri | kangen anak saya
+= Itu yang berat dari kerja di site{,nama}. Kalau sempat, telepon atau video call sebentar. Laporannya saya jaga.
+= Semoga cepat cuti. Sementara itu, kabari mereka kalau Anda sehat.
+
+bingung
+? saya bingung | saya lagi bingung | bingung saya | bingung | saya tidak tahu harus apa | bingung harus apa | bingung mau apa | saya bingung mau mulai dari mana | mulai dari mana ya
+@ KERJAAN
+
+sakit
+? saya sakit | saya sakit kepala | saya demam | saya tidak enak badan | kepala saya pusing | badan saya panas | saya flu | saya batuk | perut saya sakit | saya meriang
+= Semoga cepat sembuh{,nama}. Lapor ke pengawas dan periksa ke klinik di site. Kalau pusing atau lemas, jangan bekerja di dekat unit dulu.
+= Istirahat dulu, jangan dipaksakan. Kalau makin berat, segera ke klinik. Bagian laporannya saya kumpulkan sampai Anda kembali.
+
+ngantuk
+? saya ngantuk | ngantuk berat | mata saya berat | ngantuk sekali | saya kurang tidur | saya tidak tidur semalam | tadi malam saya tidak tidur | saya begadang
+= Jangan menyetir atau berdiri di dekat unit kalau sudah mengantuk{,nama}. Tidur 15 sampai 20 menit lebih menolong daripada kopi. Shift ini tinggal {sisa} lagi.
+= Cuci muka, jalan sebentar, minum air. Kalau tetap berat, bilang ke pengawas. Ngantuk di tambang itu soal keselamatan.
++ Tebak-tebakan dong
+
+ngantuk-tips
+? tips supaya tidak ngantuk | cara menghilangkan ngantuk | cara supaya tidak ngantuk shift malam | gimana biar tidak ngantuk | tips shift malam | tips kerja malam
+= Untuk shift malam: tidur 6 sampai 7 jam di siang hari dengan kamar gelap, makan secukupnya, minum air, dan kopi hanya di paruh pertama shift. Kalau sudah mengantuk berat, tidur singkat 15 sampai 20 menit di tempat aman, dan jangan menyetir.
+
+capek
+? saya capek | capek sekali | saya lelah | badan saya pegal | capek kerja | saya kecapekan | lelah sekali hari ini | hari ini capek sekali
+= Istirahat sebentar{,nama}, minum dulu. Shift ini tinggal {sisa} lagi. Mau rekapnya saya siapkan supaya serah terimanya cepat?
+= Kerja lapangan memang menguras tenaga. Yang bisa ditunda, tunda; laporannya saya rapikan.
++ Rekap shift ini | Cerita lucu dong
+
+bosan
+? saya bosan | bosan sekali | bosen | gabut | saya gabut | tidak ada kerjaan | sepi laporan | jenuh | suntuk
+= Mau tebak-tebakan, atau kita latihan mengenali laporan supaya saya makin pintar?
+= Boleh, saya hibur. Pilih saja:
++ Tebak-tebakan dong | Cerita lucu dong | Ayo latihan
+
+senang
+? saya senang | saya senang sekali | hari ini saya senang | hari ini saya senang sekali | saya bahagia | hari ini menyenangkan | saya lagi happy | good mood
+= Ikut senang{,nama}! Ada kabar baik apa?
+= Mantap. Semoga berlanjut sampai pulang.
+
+gajian
+? saya gajian | hari ini gajian | baru gajian | saya dapat bonus | saya naik gaji | alhamdulillah gajian
+= Wah, selamat{,nama}! Jangan lupa sisihkan dulu sebelum jajan.
+
+naik-jabatan
+? saya naik jabatan | saya diangkat | saya lulus | saya diterima kerja | saya lulus ujian | saya dapat penghargaan | saya dipuji atasan
+= Selamat{,nama}! Itu hasil kerja Anda sendiri.
+
+keluarga-baik
+? anak saya lahir | istri saya melahirkan | saya baru menikah | saya mau menikah | saya punya anak | istri saya hamil
+= Selamat{,nama}! Semoga sehat semua sekeluarga.
+
+duka
+? keluarga saya meninggal | orang tua saya meninggal | ayah saya meninggal | ibu saya meninggal | teman saya meninggal | saya sedang berduka | nenek saya meninggal
+= Turut berduka cita{,nama}. Semoga Anda dan keluarga diberi kekuatan. Kabari pengawas, dan jangan pikirkan laporan dulu.
+
+musibah
+? saya kecelakaan | ada kecelakaan | teman saya kecelakaan | ada orang terluka | ada unit terbakar | ada kebakaran | keadaan darurat
+= Utamakan orangnya. Hubungi tim tanggap darurat (ERT) atau pengawas lewat radio sekarang, amankan lokasi, dan jangan menggeser korban kecuali ada bahaya. Laporannya belakangan.
+
+cerita/terus
+? terus | iya | jadi begini | jadi gini | begini ceritanya | boleh | oke
+= Saya dengarkan, tulis saja semuanya.
+
+# ================================================================== pulang, libur, cuaca
+
+pulang
+? saya pulang dulu | saya mau pulang | pulang dulu ya | saya pamit | pamit dulu | saya balik dulu | cabut dulu | waktunya pulang | sampai besok | sampai jumpa | sampai nanti | bye | dadah
+@ PAMIT
+
+kapan-pulang
+? kapan pulang | berapa lama lagi pulang | jam berapa saya pulang | masih lama pulangnya | kapan ganti shift | berapa lama lagi selesai shift | sisa berapa jam lagi
+= Shift ini tinggal {sisa} lagi{,nama}. Ganti shift pukul 07.00 dan 19.00.
++ Rekap shift ini
+
+libur
+? besok saya libur | saya libur | saya cuti | saya mau cuti | besok saya cuti | saya off besok | hari ini saya libur | libur dulu
+= Selamat istirahat{,nama}. Selama libur grupnya tetap saya baca; nanti tinggal ketik "rekap kemarin".
+= Selamat libur. Lupakan unit BD dulu, saya yang catat.
+
+masuk-malam
+? besok saya masuk malam | saya masuk malam | saya shift malam | besok saya masuk siang | saya shift pagi besok | saya masuk shift 2 | saya masuk shift 1 | malam ini saya masuk
+= Siap{,nama}. Shift 1 mulai 07.00 dan shift 2 mulai 19.00. Sebelum masuk, ketik "rekap shift sebelumnya" supaya langsung tahu keadaannya.
+
+lembur
+? saya lembur | hari ini lembur | saya disuruh lembur | lembur lagi
+= Semangat{,nama}. Jaga badan, dan kalau mengantuk jangan menyetir. Laporannya saya bantu.
+
+hujan
+? hujan | hari ini hujan | di sini hujan | hujan deras | lagi hujan | kamu tahu tidak kalau hari ini hujan | hujan terus
+= Hati-hati{,nama}, jalan hauling licin dan jarak pandang berkurang. Biasanya ada unit standby karena hujan; itu bukan BD, jadi saya saring.
+= Semoga cepat reda. Kalau ada unit yang berhenti karena hujan, itu standby, bukan BD.
+
+panas
+? panas sekali | hari ini panas | cuacanya panas | di sini panas | panas banget
+= Minum yang cukup{,nama}. Hari panas begini unit juga gampang overheat, jadi perhatikan laporan soal coolant dan radiator.
+
+cuaca
+? cuaca hari ini | bagaimana cuaca hari ini | apakah hari ini hujan | besok hujan tidak | prakiraan cuaca | cuaca besok gimana
+= Prakiraan cuaca harus dari internet, dan saya tidak tersambung ke internet. Lihat di aplikasi Cuaca di HP Anda.
+
+# ================================================================== pujian, keluhan, tentang kemampuan
+
+pujian
+? kamu pintar | kamu hebat | kamu keren | pintar juga kamu | mantap kamu | bagus | bagus sekali | kerja bagus | good job | top | jempol | kamu memang bisa diandalkan | kamu makin pintar
+= Terima kasih{,nama}. Itu berkat Anda yang rajin membetulkan.
+= Senang mendengarnya. Kalau ada yang salah baca, betulkan saja, langsung saya ingat.
+
+hina
+? kamu bodoh | kamu bodoh sekali | kamu tidak pintar | kamu payah | kamu goblok | kamu tidak berguna | dasar bodoh | bego kamu | kamu tolol | asisten bodoh | kamu kurang cerdas | kamu belum pintar
+@ KELUHAN
+
+kasar
+? anjing | bangsat | brengsek | sialan | kampret | tai | bajingan | setan kamu
+= Saya mengerti Anda sedang kesal. Tunjukkan jawaban yang salah, nanti saya betulkan.
+
+jawaban-salah
+? jawabanmu salah | jawaban kamu salah | salah | bukan itu | bukan itu maksud saya | tidak nyambung | gak nyambung | kok begitu jawabannya | kok jawabanmu begitu | jawab yang benar | jawabannya tidak sesuai | saya tidak suka jawabanmu | bukan begitu | ngaco | ngawur | kamu salah paham | bukan itu yang saya tanya | apa hubungannya | apaan sih | maksudnya apa sih
+@ KELUHAN
+
+paham
+? kamu paham | kamu mengerti | kamu paham tidak yang saya maksud | ngerti gak | paham tidak | kamu tahu maksud saya | sudah paham
+@ PAHAM
+
+ulangi
+? ulangi | ulangi lagi | bisa diulang | coba ulangi | apa tadi | tadi apa | tadi jawabannya apa | ulang dong
+@ ULANGI
+
+bisa-apa
+? kamu bisa apa saja | kamu bisa apa | bisa apa saja kamu | apa saja yang bisa kamu lakukan | kemampuan kamu apa saja | fungsi kamu apa | kamu bisa bantu apa saja | tugas kamu apa | kamu buat apa
+@ BISA_APA
+
+contoh
+? contohnya | contohnya apa | beri contoh | kasih contoh | misalnya apa | contoh pertanyaan
+@ BISA_APA
+
+lambat
+? kamu lambat | kok lama jawabnya | kenapa lama | lama sekali balasnya | kok lemot | lemot
+= Maaf. Pertanyaan pertama sesudah aplikasi dibuka memang sedikit lebih lama, karena laporannya sedang saya siapkan. Berikutnya lebih cepat.
+
+salah-baca
+? kenapa kamu salah baca unit | kenapa unitnya salah | kok unitnya salah baca | kenapa salah baca laporan | kenapa laporannya salah | kenapa kamu sering salah | kok salah terus bacanya
+= Biasanya karena unitnya salah ketik, atau di pesannya hanya tertulis nomornya. Buka laporannya, ketuk unitnya, lalu tulis yang benar. Tulisan itu langsung saya ingat, jadi laporan lain yang menulisnya sama ikut dibetulkan.
+= Biasanya tulisannya tidak baku. Betulkan lewat lembar laporannya, atau tulis di sini, misalnya "DT 901 seharusnya DT 910". Langsung saya pelajari.
++ Yang sudah dipelajari
+
+belajar-edit
+? kamu bisa belajar dari laporan yang saya edit | apa kamu belajar dari edit saya | kalau saya edit laporan kamu belajar tidak | apakah unit yang saya edit kamu ingat | kamu ingat yang saya betulkan | apakah kamu belajar kalau saya betulkan | kamu belajar dari kesalahan
+= Ya, langsung. Unit yang Anda ganti diingat tulisannya, jenis yang Anda ganti berlaku untuk laporan serupa, dan isian yang Anda betulkan saya latih beberapa detik sesudahnya. Laporan lain yang salah dengan cara yang sama ikut dibetulkan.
++ Yang sudah dipelajari
+
+ingat-apa
+? apa yang kamu ingat tentang saya | kamu ingat apa tentang saya | apa saja yang kamu ingat | kamu kenal saya | kamu tahu siapa saya | kamu tahu nama saya | siapa saya | siapa nama saya | nama saya siapa | sebut nama saya
+@ TENTANG_SAYA
+
+rahasia
+? apakah pesan saya aman | datanya dikirim ke mana | apakah data saya aman | apakah obrolan ini rahasia | apa ada yang bisa baca chat ini | apakah kamu menyebarkan data saya | privasi saya bagaimana | apakah pesan grup dikirim ke internet
+= Semuanya tersimpan terenkripsi di HP ini. Obrolan kita, arsip pesan, dan yang saya pelajari tidak pernah dikirim. Yang bisa keluar hanya laporan dari grup yang Anda pilih, dan itu pun hanya kalau Anda sendiri menyambungkan Kirim ke Base Control.
+
+internet
+? kamu tersambung internet | kamu pakai internet | kamu bisa buka google | kamu bisa cari di internet | coba cari di google | searching dong | googling dong | kamu online
+= Tidak, saya tidak mencari di internet. Jawaban saya dari laporan di HP ini, istilah alat berat, dan yang Anda ajarkan.
+
+bahasa
+? kamu bisa bahasa inggris | bisa bahasa inggris | bisa bahasa daerah | bisa bahasa jawa | bisa bahasa gorontalo | bisa bahasa manado | bisa bahasa makassar | kamu bisa bahasa apa saja | kamu mengerti bahasa gaul
+! bahasa
+= Paling lancar bahasa Indonesia, termasuk singkatan dan bahasa grup. Bahasa daerah dan Inggris belum. Kalau ada kata yang tidak saya kenal, ajari saja, misalnya "exka itu EX".
+
+suara
+? kamu bisa bicara | kamu bisa ngomong | kamu bisa dengar suara saya | bisa pakai suara | kirim voice note bisa | kamu bisa baca suara
+= Belum, baru lewat tulisan. Kalau malas mengetik, pakai tombol mikrofon di keyboard HP Anda, nanti jadi tulisan.
+
+gambar
+? kamu bisa baca foto | bisa kirim gambar | kamu bisa lihat gambar | bisa baca gambar | saya kirim foto bisa | kamu bisa buat gambar
+= Belum bisa. Yang saya baca hanya tulisannya. Foto di grup tetap tercatat, tetapi isinya tidak saya baca.
+
+nyanyi
+? nyanyi dong | bisa nyanyi | nyanyikan lagu | putar musik | putar lagu | setel lagu
+= Suara saya cuma getar notifikasi. Untuk lagu, pakai aplikasi musik saja.
+
+telepon
+? tolong telepon | telepon mekanik | kirim pesan ke grup | kirimkan pesan ke | tolong kirim wa | balas grup | kirim ke grup sekarang | chat mekaniknya
+= Saya tidak bisa mengirim pesan WhatsApp sendiri. Yang bisa: saya susunkan kalimatnya, lalu Anda salin dan kirim.
++ Buatkan pesan minta laporan dilengkapi
+
+alarm
+? ingatkan saya | setel alarm | pasang alarm | ingatkan saya jam 5 | bangunkan saya | buatkan pengingat | ingatkan saya untuk kirim laporan | alarm jam 6
+= Saya belum bisa memasang alarm. Yang ada: pengingat pukul 06.30 dan 18.30 supaya laporan disalin sebelum ganti shift. Nyalakan di Lainnya, Pengaturan laporan. Untuk jam lain, pakai aplikasi Jam di HP.
++ Buka pengaturan laporan
+
+buka-wa
+? buka whatsapp | buka wa | bukakan wa | tolong buka wa
+= Saya tidak bisa membuka aplikasi lain dari sini. Grupnya tetap saya baca walaupun WhatsApp tidak dibuka.
+
+game
+? main game yuk | ayo main | main yuk | tebak tebakan | tebak tebakan dong | tebakan dong | kasih tebakan | lagi tebakannya | tebakan lagi | teka teki
+@ TEBAKAN
+
+motivasi
+? motivasi | kasih motivasi | beri saya motivasi | kata kata semangat | kata kata bijak | kata bijak hari ini | kata motivasi kerja | quote hari ini | kata mutiara
+= Unit yang dirawat hari ini tidak perlu didorong besok. Begitu juga badan dan pikiran.
+= Laporan yang rapi hari ini menyelamatkan satu shift besok.
+= Tidak semua hari harus luar biasa. Cukup selamat, jujur, dan selesai.
+= Pelan tidak apa-apa, asal tidak berhenti. Kecuali unitnya memang BD.
+= Pekerjaan besar selalu selesai dari satu baut dulu.
+
+lucu-minta
+? cerita lucu | cerita lucu dong | cerita yang lucu | kasih lelucon | lelucon dong | bercanda dong | hibur saya | buat saya tertawa | bikin saya ketawa | humor dong | stand up dong
+@ LUCU
+
+jam-sekarang
+? jam berapa | jam berapa sekarang | sekarang jam berapa | hari apa sekarang | hari ini hari apa | tanggal berapa sekarang | hari ini tanggal berapa | sekarang shift berapa | shift berapa sekarang
+@ JAM
+
+pantun
+? pantun | buat pantun | pantun dong | bikinin pantun | kasih pantun | pantun lagi dong
+@ PANTUN
+
+fakta-unik
+? fakta unik | ceritakan sesuatu | cerita dong | kasih tahu sesuatu yang menarik | ada cerita apa | dongeng dong | cerita yang menarik
+= Ban dump truck tambang terbesar tingginya sekitar 4 meter, lebih tinggi dari pintu rumah. Beratnya bisa lebih dari 5 ton per buah.
+= Kata "hour meter" dipakai karena mesin alat berat lebih banyak bekerja di tempat daripada berjalan. Kalau dihitung kilometer, excavator akan kelihatan selalu baru.
+= Mesin diesel dinamai dari penemunya, Rudolf Diesel, yang mematenkannya tahun 1890-an. Di pameran Paris tahun 1900 ada mesin diesel yang dijalankan dengan minyak kacang tanah.
+= Oli mesin tidak hanya melumasi. Ia juga membawa panas dan kotoran, karena itu warnanya cepat hitam, dan itu tanda ia bekerja.
+
+# ================================================================== yang butuh internet atau bukan bidangnya
+
+presiden
+? siapa presiden indonesia | presiden indonesia siapa | siapa wakil presiden | siapa gubernur | siapa menteri | siapa presiden amerika
+= Soal pejabat bisa berganti, dan saya tidak tersambung ke internet, jadi saya tidak mau salah sebut. Cek di browser ya.
+
+berita
+? berita hari ini | ada berita apa | berita terbaru | info terkini | apa yang viral | trending hari ini
+= Berita dari luar tidak saya ketahui, saya tidak tersambung ke internet. Kalau berita unit, ada:
+@ KEADAAN
+
+bola
+? skor bola | hasil bola tadi malam | jadwal bola | siapa menang bola | timnas main kapan | jadwal liga | siapa juara piala dunia
+= Skor dan jadwal bola harus dari internet, dan saya tidak tersambung. Kalau skor unit, ada: {bd}.
+
+harga
+? harga emas hari ini | harga solar | harga batu bara | kurs dolar | harga hp | berapa harga | harga bensin | harga nikel hari ini
+= Harga berubah tiap hari dan saya tidak tersambung ke internet. Cek di browser ya.
+
+jadwal-sholat
+? jadwal sholat | jam berapa maghrib | jam berapa adzan | waktu sholat hari ini | jam berapa buka puasa | jam berapa subuh
+= Waktu sholat berbeda tiap daerah dan tanggal, dan saya tidak punya datanya. Pakai aplikasi jadwal sholat di HP.
+
+gaji
+? kapan gajian | gaji saya berapa | berapa gaji saya | umr berapa | slip gaji saya | tanya soal gaji
+= Soal gaji tanyakan ke HRD atau admin{,nama}. Yang saya tahu hanya laporan di grup.
+
+pinjam
+? pinjam uang | bisa pinjam uang | saya butuh uang | kasih saya uang
+= Dompet saya kosong, isinya cuma laporan.
+
+resep
+? resep nasi goreng | resep masakan | cara masak | masak apa hari ini | resep mie goreng | makan apa ya enaknya | rekomendasi makanan
+= Nasi goreng sederhana: tumis 3 siung bawang putih dan 5 bawang merah, masukkan 1 telur, lalu 2 piring nasi dingin, kecap manis, garam, dan cabai sesuai selera. Aduk di api besar sampai nasinya terpisah.
+= Yang gampang: telur dadar dengan daun bawang dan cabai, nasi hangat, dan sambal. Untuk resep lain saya kurang hafal.
+
+film
+? rekomendasi film | film bagus apa | nonton apa ya | film terbaru | drama korea
+= Film saya tidak hafal, saya tidak tersambung ke internet. Kalau sedang senggang, saya bisa tebak-tebakan.
++ Tebak-tebakan dong
+
+# ================================================================== pekerjaan Base Control
+
+kerjaan
+? apa yang harus saya kerjakan | apa yang harus saya kerjakan sekarang | apa tugas saya sekarang | saya harus ngapain | saya kerja apa dulu | apa yang perlu saya kerjakan | apa yang belum saya kerjakan | ada kerjaan apa | apa yang mendesak | prioritas saya apa | mulai kerja apa dulu | apa yang harus dibereskan
+@ KERJAAN
+
+terbaru
+? ada yang baru | ada kabar apa | ada info baru | ada update | update dong | ada laporan baru | ada yang masuk | apa yang baru masuk | ada laporan masuk tidak | ada kabar terbaru | bacakan laporan terakhir | laporan terakhir apa | laporan paling baru
+@ TERBARU
+
+parah
+? unit mana yang paling parah | mana yang paling parah | unit yang paling bermasalah | unit paling parah apa | unit mana yang paling mengkhawatirkan
+@ TERPARAH
+
+saya-bc
+? saya kerja di base control | saya base control | saya petugas base control | saya admin base control | saya bertugas di base control | saya kerja sebagai base control
+= Berarti kita satu urusan{,nama}. Yang paling sering berguna: "rekap shift ini", "laporan yang belum lengkap", dan "salin semua laporan". Kalau ada pertanyaan di grup, tempel di sini, saya buatkan balasannya.
++ Rekap shift ini | Laporan yang belum lengkap | Laporan yang belum disalin
+
+saya-mekanik
+? saya mekanik | saya kerja sebagai mekanik | saya operator | saya pengawas | saya admin | saya planner | saya driver
+= Siap{,nama}. Tanya saja unit yang mau dicek, misalnya "DT 901 kenapa?" atau "kalau low power cek apa dulu".
++ Unit apa yang masih BD?
+
+tugas-bc
+? apa tugas base control | tugas base control apa saja | kerja base control itu apa | base control itu apa | fungsi base control | apa itu base control
+= Base Control mencatat unit yang berhenti (BD), yang masih dikerjakan (Continue), dan yang sudah siap (RFU) dari laporan di grup, lengkap dengan jam, problem, dan mekaniknya, lalu memasukkannya ke spreadsheet. Dari situ dihitung lama unit berhenti dan kerusakan yang berulang.
+
+format-bd
+? contoh laporan bd | contoh laporan bd yang benar | format laporan bd | cara lapor bd | bagaimana cara melaporkan bd | cara menulis laporan bd | contoh laporan breakdown | laporan bd yang lengkap seperti apa
+= Yang perlu ada: unit, jam mulai, problem, dan lokasinya. Contoh:\n\nDT 901 BD jam 08.15\nProblem : rem blong\nLokasi : km 12\nHM : 14023\n\nKalau jam mulainya tidak ditulis, terpaksa dihitung dari jam pesannya dikirim.
+
+format-rfu
+? contoh laporan rfu | format laporan rfu | cara lapor rfu | contoh laporan ready | cara lapor unit ready | laporan rfu yang benar | contoh laporan unit selesai
+= Yang perlu ada: unit, jam selesai, tindakan, dan mekaniknya. Contoh:\n\nDT 901 RFU jam 13.05\nTindakan : ganti kampas rem\nMP : Dedi, Yoga\n\nJam selesai dipakai untuk menghitung lama BD-nya.
+
+format-continue
+? contoh laporan continue | format laporan continue | cara lapor continue | contoh laporan lanjut | laporan lanjutan seperti apa
+= Yang perlu ada: unit, yang sudah dikerjakan, dan yang ditunggu. Contoh:\n\nDT 901 CONTINUE\nTindakan : kampas rem sudah dilepas\nMenunggu : kampas rem baru, perkiraan datang 20.00\nMP : Dedi
+
+input-benar
+! cara | bagaimana
+? cara input laporan yang benar | bagaimana cara input laporan | cara memasukkan laporan ke sheet | cara input ke spreadsheet | cara isi sheet base control | cara mengisi laporan
+= Di halaman Laporan ketuk Salin, lalu tempel di alat Base Control di komputer; alatnya yang menyusun kolomnya, dan Anda memeriksa sebelum disalin ke sheet. Isian yang belum tertulis ditandai, jadi tanyakan dulu ke pelapornya.
++ Laporan yang belum lengkap | Laporan yang belum disalin
+
+laporan-lengkap
+? laporan yang lengkap itu apa saja | apa saja isi laporan | laporan harus ada apa saja | isian wajib laporan apa saja | syarat laporan lengkap
+= Untuk BD: unit, jam mulai, problem, dan lokasi. Untuk RFU ditambah jam selesai, tindakan, dan mekanik. Untuk Continue ditambah yang ditunggu. HM sebaiknya selalu ditulis.
++ Laporan yang belum lengkap
+
+handover
+? serah terima shift | cara serah terima | apa yang harus diserahkan ke shift berikutnya | tips serah terima shift | handover shift
+= Yang diserahkan: unit yang masih BD atau Continue dan yang ditunggunya, laporan yang belum lengkap, dan janji selesai dari mekanik. Rekapnya bisa saya siapkan.
++ Rekap shift ini | Laporan yang belum lengkap
+
+lama-bd
+? bagaimana menghitung lama bd | cara hitung lama bd | lama bd dihitung dari mana | cara menghitung downtime | rumus downtime | cara hitung durasi bd
+= Lama BD = jam selesai (RFU) dikurangi jam mulai. Kalau melewati tengah malam, tambahkan 24 jam ke jam selesainya. Contoh: mulai 21.00, selesai 01.20 berarti 4 jam 20 menit. Tulis saja "dari 21.00 sampai 01.20 berapa lama", saya hitungkan.
+
+pa
+? cara menghitung pa | rumus pa | rumus physical availability | bagaimana menghitung availability | cara hitung ketersediaan unit
+= Physical Availability = (jam kerja + jam standby) dibagi (jam kerja + jam standby + jam perbaikan), dikali 100%. Contoh: 20 jam siap dipakai dan 4 jam BD dalam sehari berarti 20/24 = 83,3%.
+
+mttr
+? rumus mttr | cara menghitung mttr | cara hitung mttr | rumus mtbf | cara menghitung mtbf | bedanya mttr dan mtbf
+= MTTR = total jam perbaikan dibagi jumlah kerusakan. MTBF = total jam kerja dibagi jumlah kerusakan. MTTR kecil berarti cepat diperbaiki; MTBF besar berarti jarang rusak.
+
+# ================================================================== memakai aplikasi
+
+cara-edit
+? cara edit laporan | bagaimana cara mengedit laporan | cara ganti unit di laporan | cara membetulkan laporan | cara ubah unit | laporan salah cara betulkannya | cara mengubah status laporan | cara ganti jenis laporan
+= Ketuk laporannya, lalu ketuk isian yang salah: unit, jam, problem, atau yang lain. Jenisnya (BD, RFU, dan lainnya) diganti lewat label berwarna di samping kode unitnya. Lewat obrolan juga bisa, misalnya "DT 901 seharusnya DT 910" atau "ubah DT 907 jadi RFU".
++ Buka Laporan
+
+cara-hapus
+? cara hapus laporan | bagaimana menghapus laporan | cara membuang laporan | cara menghapus yang bukan laporan | laporan yang salah cara hapusnya
+= Ketuk tempat sampah di kartunya, lalu pilih "Bukan laporan" supaya saya ingat untuk pesan serupa, atau "Laporannya salah" kalau cukup dihapus. Lewat obrolan: "hapus laporan DT 901".
++ Buka Laporan
+
+cara-salin
+? cara menyalin laporan | cara copy laporan | cara salin semua laporan | bagaimana cara menyalin ke sheet | cara copas laporan
+= Di halaman Laporan ketuk tombol Salin di bawah untuk semuanya, atau Salin di satu kartu. Lalu tempel di alat Base Control. Lewat obrolan: "salin semua laporan".
++ Salin semua laporan
+
+cara-grup
+? cara menambah grup | cara pilih grup | cara menambahkan grup | bagaimana cara memilih grup | cara ganti grup yang dibaca | cara melepas grup | tambah grup baru
+= Buka Lainnya, Pembaca, lalu Grup yang dibaca. Pilih grupnya, atau tulis namanya persis seperti di WhatsApp kalau belum muncul. Pastikan notifikasi grup itu disetel Semua dan tidak dibisukan.
++ Buka Pembaca
+
+cara-kabar
+? cara mematikan notifikasi | cara matikan kabar laporan | cara menyalakan notifikasi laporan | kenapa hp bunyi terus | notifikasi laporan terlalu banyak | cara atur notifikasi
+= Buka Lainnya, Pengaturan laporan, lalu Kabari tiap laporan baru. Bunyi dan getarnya diatur di setelan notifikasi Android untuk MessageVault.
++ Buka pengaturan laporan
+
+cara-pengingat
+? cara menyalakan pengingat | pengingat salin laporan | cara mengaktifkan pengingat
+= Buka Lainnya, Pengaturan laporan, lalu nyalakan Pengingat 06.30 dan 18.30. HP mengingatkan kalau masih ada laporan yang belum disalin.
++ Buka pengaturan laporan
+
+cara-kunci
+? cara pasang pin | cara mengunci aplikasi | cara kunci aplikasi | cara pakai sidik jari | cara ganti pin | cara mematikan pin | lupa pin
+= Buka Lainnya, Pengaturan, bagian kunci aplikasi. Di sana PIN bisa dipasang, diganti, atau dimatikan, dan sidik jari dinyalakan.
+
+cara-cadangan
+? cara backup | cara backup data | cara mencadangkan | cara membuat cadangan | cara pindah hp | cara memindahkan data ke hp baru | cara restore data | cara memulihkan data
+= Buka Lainnya, Cadangan arsip, lalu simpan berkasnya dengan password. Di HP baru, buka halaman yang sama dan pilih berkas itu. Pelajaran saya ikut di dalamnya.
+
+cara-update
+? cara update aplikasi | bagaimana cara memperbarui aplikasi | cara pasang versi baru | kalau diupdate datanya hilang | cara download versi terbaru | versi terbaru dimana
+= Pasang APK versi baru di atas yang lama, jangan dihapus dulu aplikasinya. Laporan, pengaturan, dan semua yang sudah Anda ajarkan tetap ada.
+
+cara-kirim
+? cara kirim ke base control | cara menyambungkan ke base control | bagaimana supaya laporan langsung masuk komputer | cara sinkron ke komputer | supaya tidak perlu salin tempel | cara mengirim laporan ke komputer
+= Buka Lainnya, Kirim ke Base Control, isi alamat server, ID, dan password, lalu setujui. Sesudah itu laporan dari grup yang Anda pilih muncul sendiri di alat Base Control. Kotak masuknya harus sudah dipasang di servernya dulu.
+
+cara-posisi
+? cara lihat posisi unit | cara melihat hm unit | dimana melihat posisi unit | cara tahu posisi unit
+= Tanya saja, misalnya "DT 901 di mana?" atau "HM DT 901 berapa?". Daftar lengkapnya ada di Lainnya, Posisi dan HM unit.
++ Buka posisi unit
+
+cara-pengetahuan
+? cara memasukkan pengetahuan | cara menambah daftar unit | cara memasukkan data man power | cara isi pengetahuan base control | cara menambah pengetahuan kamu
+= Buka tab Asisten, lalu Pengetahuan Base Control, dan pilih berkasnya. Sesudah itu saya mengenal daftar unit, nama mekanik, tempat, dan ketentuan komponennya.
++ Buka Pengetahuan
+
+belum-dibaca
+! buka | tutup | mati | layar
+? kenapa whatsapp harus dibuka | apa harus buka wa dulu | apakah harus buka whatsapp | kalau wa ditutup tetap jalan | kalau hp mati layar tetap jalan
+= Tidak perlu membuka WhatsApp. Pesannya saya baca dari notifikasi, juga saat layar mati. Yang penting grupnya tidak dibisukan dan notifikasinya disetel Semua.
++ Kenapa laporan tidak masuk?
+
+baterai
+? aplikasi ini boros baterai | kenapa baterai cepat habis | hp saya panas | aplikasi ini berat | memori penuh | hp saya lemot
+= Saya hanya bekerja saat ada pesan grup masuk, jadi pemakaian baterainya kecil. Kalau HP terasa berat, mulai ulang HP dan pastikan ruang kosongnya cukup.
+
+arsip
+? pesan yang dihapus bisa dibaca | cara melihat pesan yang ditarik | pesan yang ditarik ada dimana | cara lihat pesan yang dihapus | lihat pesan terhapus
+= Buka Lainnya, Pesan ditarik dan dihapus. Yang ada di sana hanya pesan yang sempat masuk ke notifikasi sebelum ditarik.
+
+ajar-balasan
+? cara mengajari kamu membalas | cara mengajarkan balasan | bagaimana supaya kamu jawab sesuai keinginan saya | cara mengajari kamu menjawab | saya mau mengajari kamu | ajari kamu bicara
+= Gampang. Tulis: kalau saya tulis "oke gas" jawab "siap komandan". Atau sesudah jawaban yang salah, tulis: harusnya jawab "...". Mulai saat itu saya pakai jawaban Anda, dan ikut terbawa kalau aplikasinya dibagikan.
++ Yang sudah dipelajari
+
+# ================================================================== pengetahuan alat berat dan bengkel
+
+diesel
+? jelaskan cara kerja mesin diesel | cara kerja mesin diesel | bagaimana mesin diesel bekerja | prinsip kerja diesel | bagaimana cara kerja engine
+= Mesin diesel membakar solar tanpa busi. Udara dihisap, dimampatkan sampai sangat panas, lalu solar disemprotkan dan langsung terbakar. Ledakannya mendorong piston, dan gas sisanya dibuang. Empat langkahnya: hisap, kompresi, tenaga, buang.
+
+hidrolik
+? apa itu hidrolik | cara kerja hidrolik | sistem hidrolik itu apa | bagaimana cara kerja sistem hidrolik | fungsi hidrolik
+= Hidrolik memindahkan tenaga lewat oli bertekanan. Pompa menekan oli, katup mengatur arahnya, lalu silinder atau motor hidrolik mengubahnya menjadi gerakan. Karena itu kebocoran hose atau tekanan yang turun langsung terasa: gerakannya jadi lemah atau lambat.
+
+rem-angin
+? cara kerja rem angin | bagaimana rem angin bekerja | sistem rem dump truck | cara kerja rem dump truck
+= Kompresor mengisi tangki angin. Saat pedal diinjak, angin mendorong kampas ke tromol atau cakram. Rem parkir justru dikunci pegas dan baru lepas kalau ada angin, jadi kalau anginnya habis unitnya mengunci sendiri. Tekanan yang turun terus berarti ada kebocoran.
+
+beda-ganti
+? bedanya service dan perbaikan | beda service dan breakdown | beda pm dan bd | perbedaan perawatan dan perbaikan
+= Service dikerjakan terjadwal walaupun unitnya masih sehat. Breakdown terjadi tanpa rencana karena ada yang rusak. Di laporan keduanya dipisah, karena yang satu bisa dijadwalkan dan yang satu harus ditekan jumlahnya.
+
+oli-jenis
+? jenis oli | macam macam oli | bedanya oli mesin dan oli hidrolik | fungsi oli | kapan ganti oli | berapa jam ganti oli
+= Oli mesin melumasi dan mendinginkan engine, oli hidrolik memindahkan tenaga, dan oli gardan menahan beban gigi. Jangan tertukar. Ganti oli mesin umumnya tiap 250 jam kerja, tetapi ikuti buku service unitnya.
+
+ban-tekanan
+? tekanan ban berapa | berapa tekanan ban dump truck | tekanan angin ban | kenapa ban cepat rusak | penyebab ban cepat aus
+= Tekanan yang benar tertulis di buku unit atau tabel dari pabrik ban, dan berbeda menurut muatan. Yang membuat ban cepat rusak: tekanan kurang, muatan berlebih, jalan berbatu, dan ban panas karena lari jauh tanpa jeda. Periksa saat ban masih dingin.
+
+aki
+? fungsi aki | kenapa aki cepat habis | aki tekor kenapa | cara merawat aki
+= Aki menyimpan listrik untuk menghidupkan engine. Kalau sering tekor: alternatornya kurang mengisi, kabel atau kepalanya kotor, ada listrik yang tetap terpakai saat mati, atau akinya memang sudah tua.
+
+coolant
+? apa itu coolant | fungsi coolant | bedanya coolant dan air biasa | bolehkah pakai air biasa di radiator
+= Coolant adalah cairan pendingin engine. Selain membawa panas, ia mencegah karat dan titik didihnya lebih tinggi dari air. Air biasa hanya untuk darurat, sesudah itu diganti coolant lagi. Jangan membuka tutup radiator saat panas.
+
+filter
+? fungsi filter | kapan ganti filter | filter solar buntu | akibat filter kotor
+= Filter menahan kotoran supaya tidak masuk engine atau hidrolik. Filter solar yang buntu membuat engine tersendat atau kurang tenaga; filter udara yang kotor membuat asap hitam dan boros. Gantinya mengikuti jadwal service.
+
+asap
+? asap hitam | asap putih | asap biru | arti warna asap | kenapa asap knalpot hitam | kenapa keluar asap putih
+= Asap hitam: solar berlebih atau udara kurang, misalnya filter udara kotor. Asap putih: solar tidak terbakar sempurna atau ada air masuk ke ruang bakar. Asap biru: oli ikut terbakar. Itu petunjuk awal, kepastiannya dari pemeriksaan mekanik.
+
+apd
+? apa itu apd | apd apa saja | apd di tambang | alat pelindung diri
+= APD adalah alat pelindung diri: helm, sepatu keselamatan, rompi pantul, kacamata, sarung tangan, dan masker debu. Ditambah pelindung telinga di dekat mesin dan full body harness saat bekerja di ketinggian.
+
+loto
+? apa itu loto | lockout tagout | fungsi loto | kenapa harus pasang loto
+= LOTO (lock out, tag out) adalah mengunci sumber tenaga dan memasang tanda sebelum unit diperbaiki, supaya tidak ada yang menghidupkannya saat orang masih bekerja di dalamnya. Yang memasang kunci, dia juga yang melepas.
+
+fatigue
+? apa itu fatigue | bahaya kelelahan | ciri ciri fatigue | tanda tanda kelelahan
+= Fatigue adalah kelelahan yang menurunkan kewaspadaan. Tandanya: sering menguap, pandangan kabur, lambat bereaksi, dan lupa beberapa menit terakhir. Kalau terasa, berhenti di tempat aman dan lapor ke pengawas.
+
+safety
+? tips keselamatan kerja | pesan keselamatan | materi safety talk | materi p5m | bahan p5m hari ini | buatkan materi p5m | safety talk hari ini | topik p5m
+= Bahan P5M: Titik buta unit. Operator dump truck dan excavator tidak bisa melihat orang yang berdiri dekat di samping dan belakangnya. Jangan masuk ke area kerja unit sebelum ada kontak mata atau izin lewat radio, dan jangan pernah memarkir kendaraan ringan di belakang unit.
+= Bahan P5M: Tangan. Sebelum memasukkan tangan, pastikan engine mati, kunci dicabut, LOTO terpasang, dan tekanan hidrolik sudah dibuang. Jari lebih mahal daripada sepuluh menit yang dihemat.
+= Bahan P5M: Kelelahan. Kalau menguap terus dan sulit menjaga jalur, berhenti di tempat aman dan lapor. Mengaku mengantuk bukan kesalahan, menyetir sambil mengantuk itu yang berbahaya.
+= Bahan P5M: Hujan. Kurangi kecepatan, jaga jarak dua kali lipat, dan berhenti kalau roda mulai meluncur. Tunggu izin pengawas sebelum hauling jalan lagi.
+= Bahan P5M: Dongkrak. Unit yang diangkat harus diganjal penyangga. Jangan pernah bekerja di bawah unit yang hanya ditahan dongkrak.
++ Materi P5M lagi
+
+langit
+? kenapa langit biru | mengapa langit berwarna biru
+= Cahaya matahari berisi semua warna. Udara lebih banyak menyebarkan warna biru, jadi ke arah mana pun kita melihat, birunya yang sampai ke mata. Saat sore cahayanya menempuh udara lebih tebal, birunya habis tersebar, dan yang tersisa merah jingga.
+
+hujan-kenapa
+? kenapa hujan | bagaimana hujan terjadi | proses terjadinya hujan
+= Air menguap karena panas, naik, lalu mendingin menjadi awan. Kalau butirnya sudah cukup berat, jatuh menjadi hujan.
+
+ibukota
+? ibukota indonesia | ibu kota indonesia apa | ibukota sulawesi utara | ibukota gorontalo | ibukota sulawesi tengah | ibukota sulawesi selatan | ibukota maluku utara | ibukota provinsi
+= Yang saya hafal di sekitar sini: Gorontalo ibu kotanya Gorontalo, Sulawesi Utara: Manado, Sulawesi Tengah: Palu, Sulawesi Selatan: Makassar, Sulawesi Tenggara: Kendari, Sulawesi Barat: Mamuju, Maluku Utara: Sofifi.
+
+zona-waktu
+? selisih wib dan wita | beda wita dan wib | wita itu apa | sekarang jam berapa di jakarta | wit wita wib
+= WITA satu jam lebih cepat dari WIB dan satu jam lebih lambat dari WIT. Jadi kalau di sini 19.00 WITA, di Jakarta 18.00 WIB.
+
+nikel
+? apa itu nikel | nikel dipakai untuk apa | apa itu tambang | apa itu batu bara | apa itu overburden | apa itu ore
+= Ore adalah batuan yang mengandung mineral berharga. Overburden adalah tanah penutup yang harus digali dulu. Nikel banyak dipakai untuk baja tahan karat dan baterai, sedangkan batu bara untuk pembangkit listrik.

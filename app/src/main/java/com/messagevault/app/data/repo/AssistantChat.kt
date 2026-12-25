@@ -15,6 +15,7 @@ import com.messagevault.app.core.bd.BdStory
 import com.messagevault.app.core.bd.BdVerdict
 import com.messagevault.app.core.chat.ChatAction
 import com.messagevault.app.core.chat.ChatBodies
+import com.messagevault.app.core.chat.ChatChange
 import com.messagevault.app.core.chat.ChatEngine
 import com.messagevault.app.core.chat.ChatEntry
 import com.messagevault.app.core.chat.ChatFacts
@@ -23,6 +24,7 @@ import com.messagevault.app.core.chat.ChatGroup
 import com.messagevault.app.core.chat.ChatIntent
 import com.messagevault.app.core.chat.ChatJudged
 import com.messagevault.app.core.chat.ChatLog
+import com.messagevault.app.core.chat.ChatMe
 import com.messagevault.app.core.chat.ChatMemory
 import com.messagevault.app.core.chat.ChatReader
 import com.messagevault.app.core.chat.ChatReply
@@ -81,7 +83,11 @@ class AssistantChat(
     private class Undo(val what: String, val run: suspend () -> Unit)
     private class Reports(val stamp: ReportsStamp, val skill: Long, val prefixes: List<String>, val items: List<BdItem>, val records: List<BdRecord>, val filtered: List<BdItem>)
 
-    private val file = AtomicFile(File(File(context.filesDir, "assistant").apply { mkdirs() }, "obrolan.bin"))
+    private val folder = File(context.filesDir, "assistant").apply { mkdirs() }
+    private val file = AtomicFile(File(folder, "obrolan.bin"))
+
+    /** Nama pengguna, panggilan asisten, dan catatan titipan. Hanya di HP ini: tidak ikut dibagikan maupun dicadangkan. */
+    private val meFile = AtomicFile(File(folder, "pengguna.bin"))
     private val turn = Mutex()
     private val loading = Mutex()
     private val _entries = MutableStateFlow<List<ChatEntry>?>(null)
@@ -95,6 +101,8 @@ class AssistantChat(
     /** Halaman yang diminta dibuka lewat obrolan. */
     val open: SharedFlow<ChatAction.Page> = _open.asSharedFlow()
 
+    @Volatile
+    private var me: ChatMe? = null
     private var memory = ChatMemory()
     private var last: Undo? = null
     private val skipped = HashSet<Long>()
@@ -110,7 +118,7 @@ class AssistantChat(
             problem = r.report.title.takeIf { !r.report.ok }, advice = r.report.message.takeIf { !r.report.ok }, read24h = r.facts.read24h, hidden24h = r.facts.hidden24h,
             reports24h = counts[0L] ?: 0, checks24h = counts[1L] ?: 0, others24h = counts[2L] ?: 0, lastReadAt = r.facts.lastReadAt,
             groups = groups.map { ChatGroup(it.title, it.selected, it.read, it.senders, it.hidden, if (it.waiting) 0 else it.lastAt) }
-        ) to ChatSelf(p.percent, p.checked, p.level, p.next, p.lessons, p.fieldLessons, p.phrases, trainings.firstOrNull()?.at)
+        ) to ChatSelf(p.percent, p.checked, p.level, p.next, p.lessons, p.fieldLessons, p.phrases, trainings.firstOrNull()?.at, p.replies)
     }.flowOn(Dispatchers.Default)
     val around: StateFlow<Pair<ChatReader, ChatSelf>?> = surroundings.stateIn(scope, SharingStarted.WhileSubscribed(60_000), null)
 
@@ -154,24 +162,40 @@ class AssistantChat(
 
     private suspend fun save() = withContext(Dispatchers.IO) {
         val list = _entries.value.orEmpty()
-        if (list.all { it.greeting }) {
-            file.delete()
-            return@withContext
-        }
-        val bytes = crypto.encryptBytes(ChatLog.encode(list).toByteArray(), Field.CHAT)
-        val stream = file.startWrite()
+        if (list.all { it.greeting }) file.delete() else write(file, ChatLog.encode(list))
+    }
+
+    /** Bila penyimpanannya penuh, isinya tetap terlihat sampai aplikasi ditutup. */
+    private suspend fun write(target: AtomicFile, text: String): Unit = withContext(Dispatchers.IO) {
+        val bytes = crypto.encryptBytes(text.toByteArray(), Field.CHAT)
+        val stream = target.startWrite()
         try {
             stream.write(bytes)
-            file.finishWrite(stream)
+            target.finishWrite(stream)
         } catch (_: IOException) {
-            // Penyimpanan penuh: obrolan ini tetap terlihat sampai aplikasi ditutup.
-            file.failWrite(stream)
+            target.failWrite(stream)
         }
     }
 
-    /** Menghapus obrolannya saja. Pelajaran dan laporan tidak ikut. */
+    private suspend fun user(): ChatMe = me ?: withContext(Dispatchers.IO) {
+        if (!meFile.baseFile.exists()) return@withContext ChatMe()
+        try {
+            ChatMe.decode(crypto.decryptBytes(meFile.readFully(), Field.CHAT).toString(Charsets.UTF_8))
+        } catch (_: Exception) {
+            ChatMe()
+        }
+    }.also { me = it }
+
+    private suspend fun keep(next: ChatMe) {
+        me = next
+        if (next == ChatMe()) meFile.delete() else write(meFile, next.encode())
+    }
+
+    /** Arsipnya dihapus seluruhnya: obrolan, nama, dan catatannya ikut terhapus. */
     fun clear() {
         file.delete()
+        meFile.delete()
+        me = null
         _entries.value = null
         memory = ChatMemory()
         last = null
@@ -255,7 +279,7 @@ class AssistantChat(
         val (reading, self) = around.value ?: withTimeoutOrNull(3_000) { around.first { it != null } } ?: (null to ChatSelf())
         return ChatFacts(
             r.records, now, zoneProvider(), r.filtered.map { ChatFiltered(it.id, it.text, it.sender, it.sentAt, kindOf(it), it.reasons) }, known?.knowledge, known?.components, self, reading, r.prefixes, bodies,
-            book, unitBook.allPlaces(known?.knowledge, book)
+            book, unitBook.allPlaces(known?.knowledge, book), user(), assistant.replies()
         )
     }
 
@@ -305,6 +329,18 @@ class AssistantChat(
                 }
             }
         }
+        is ChatAction.Edit -> edit(a, r, now)
+        is ChatAction.TeachReply -> {
+            val before = assistant.keepReply(a.question, a.answer, now)
+            last = Undo("Balasan itu") { if (before == null) assistant.forgetReply(a.question) else assistant.keepReply(a.question, before, now) }
+            ChatEngine.replyTaught(a.question, a.answer).copy(memory = r.memory)
+        }
+        is ChatAction.Remember -> {
+            val before = user()
+            keep(a.me)
+            last = Undo("Catatan itu") { keep(before) }
+            ChatReply(a.what, memory = r.memory, chips = if (a.me.notes.size > before.notes.size) listOf("Apa yang kamu ingat tentang saya?") else emptyList())
+        }
         is ChatAction.Spelling -> {
             val done = bd.learnSpelling(a.entry, now)
             last = Undo("Ejaan unit itu") { bd.restoreSpellings(done.before) }
@@ -326,7 +362,7 @@ class AssistantChat(
                 ChatEngine.copied(batch.count).copy(memory = r.memory)
             }
         }
-        is ChatAction.CopyText -> r.also { toClipboard("Rekap", a.text) }
+        is ChatAction.CopyText -> r.also { toClipboard("Dari asisten", a.text) }
         is ChatAction.Open -> r.also { _open.tryEmit(a.page) }
         ChatAction.Undo -> {
             val u = last
@@ -336,6 +372,32 @@ class AssistantChat(
         }
         ChatAction.Clear -> r
         ChatAction.Practice -> practice(first = true, answered = false, r.memory, now)
+    }
+
+    /** Pembetulan lewat obrolan dikerjakan sama seperti di lembar laporannya, jadi langsung dipelajari juga. */
+    private suspend fun edit(a: ChatAction.Edit, r: ChatReply, now: Long): ChatReply {
+        val done: String
+        when (val c = a.change) {
+            is ChatChange.Unit -> {
+                val choice = bd.chooseUnit(a.itemId, c.typed, now, of = a.unit) ?: return ChatEngine.notUnit(c.typed, a.itemId, r.memory).copy(memory = r.memory.copy(pending = null), chips = emptyList())
+                last = Undo("Penggantian unit") { bd.undo(choice) }
+                done = choice.message
+            }
+            is ChatChange.Kind -> {
+                val before = bd.before(a.itemId) ?: return ChatEngine.gone(r.memory)
+                val similar = bd.setKind(a.itemId, a.unit?.takeIf { before.several }, c.kind, now)
+                last = Undo("Perubahan jenis") { bd.undo(before) }
+                done = ChatEngine.kindChanged(a.unit, c.kind, similar)
+            }
+            is ChatChange.Field -> {
+                val before = bd.before(a.itemId) ?: return ChatEngine.gone(r.memory)
+                val learned = bd.editField(a.itemId, a.unit?.takeIf { before.several }, c.part, c.value, now)
+                last = Undo("Perubahan isian") { bd.undo(before) }
+                done = ChatEngine.fieldChanged(a.unit, c.part, c.value, learned)
+            }
+        }
+        val now2 = bd.loadHistory().firstOrNull { it.id == a.itemId }
+        return ChatEngine.edited(done, now2?.records().orEmpty(), copied = now2?.closed == true, r.memory)
     }
 
     private suspend fun toClipboard(label: String, text: String) = withContext(Dispatchers.Main) {

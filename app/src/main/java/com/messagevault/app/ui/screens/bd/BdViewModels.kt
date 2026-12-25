@@ -115,6 +115,9 @@ class ReportActions(private val container: AppContainer) {
     private val _events = MutableSharedFlow<BdEvent>(extraBufferCapacity = 8)
     val events: SharedFlow<BdEvent> = _events.asSharedFlow()
 
+    /** Pembetulan yang baru dibuat sudah selesai dipelajari. */
+    val news: SharedFlow<String> = container.assistant.news
+
     private fun run(failure: String, block: suspend () -> Unit) {
         container.saveScope.launch {
             try {
@@ -172,10 +175,13 @@ class ReportActions(private val container: AppContainer) {
     fun undoAnswer(itemId: Long) = run("Gagal mengurungkan") { bd.undoAnswer(itemId) }
     fun useSuggestedUnit(item: BdItem) = item.suggestedUnit?.let { chooseUnit(item.id, it) }
 
-    /** Unit yang dipilih atau diketik pengguna. Ejaannya diingat, jadi salah ketik yang sama berikutnya langsung terbaca. */
-    fun chooseUnit(itemId: Long, typed: String) = run("Gagal menyimpan unit") {
-        val choice = bd.chooseUnit(itemId, typed)
-        if (choice == null) say("\"$typed\" bukan kode unit yang dikenal. Contoh: DT 901.") else _events.emit(BdEvent.UnitChosen(choice))
+    /**
+     * Unit yang dipilih atau diketik pengguna. Tulisannya langsung diingat, jadi pesan lain yang menulisnya sama ikut terbaca. [of] = unit yang
+     * diganti, bila pesannya berisi beberapa unit.
+     */
+    fun chooseUnit(itemId: Long, typed: String, of: String? = null) = run("Gagal menyimpan unit") {
+        val choice = bd.chooseUnit(itemId, typed, of = of)
+        if (choice == null) say("\"$typed\" tidak bisa dipakai. Tulis kode unitnya, misalnya DT 901" + (if (of == null) "." else ", yang belum ada di pesan ini.")) else _events.emit(BdEvent.UnitChosen(choice))
     }
 
     fun undoUnit(choice: UnitChoice) = run("Gagal mengurungkan") { bd.undo(choice) }
@@ -474,14 +480,14 @@ class ReportSheetViewModel(private val container: AppContainer, private val item
     fun edit(unit: String?, part: BdPart, value: String?) {
         container.saveScope.launch {
             val learned = bd.editField(itemId, unit, part, value)
-            if (value != null) actions.say(if (learned) "Tersimpan. Asisten belajar dari isian ini." else "Tersimpan di laporan ini.")
+            if (value != null) actions.say(if (learned) "Tersimpan. Asisten langsung mempelajarinya." else "Tersimpan di laporan ini.")
         }
     }
 
     fun setKind(unit: String?, kind: BdIntent) {
         container.saveScope.launch {
-            bd.setKind(itemId, unit, kind)
-            actions.say("Jenis laporan diganti. Asisten belajar dari pilihan ini.")
+            val similar = bd.setKind(itemId, unit, kind)
+            actions.say("Jenis laporan diganti." + if (similar > 0) " $similar laporan serupa ikut diganti." else if (unit == null) " Laporan yang serupa akan mengikutinya." else "")
         }
     }
 

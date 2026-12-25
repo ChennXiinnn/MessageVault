@@ -99,7 +99,9 @@ internal class ChatTalk(private val f: ChatFacts, private val m: ChatMemory) {
             ChatLine("Shift", "\"rekap tadi malam\", \"berapa RFU hari ini\", \"bandingkan dengan kemarin\"", plate = false),
             ChatLine("Pola", "\"unit yang paling sering BD\", \"kerusakan yang paling sering\", \"rata-rata lama perbaikan\"", plate = false),
             ChatLine("Istilah", "\"apa itu midlife\", \"kalau low power cek apa dulu\", \"dari 19.20 sampai 04.15 berapa lama\"", plate = false),
-            ChatLine("Ajari", "\"bukan laporan: ...\", \"exka itu EX\", atau tempel pesan grup di sini", plate = false)
+            ChatLine("Betulkan", "\"DT 901 seharusnya DT 910\", \"ubah DT 907 jadi RFU\", \"jam mulai DT 910 harusnya 12.30\"", plate = false),
+            ChatLine("Buatkan pesan", "\"balas pesan ini: ...\", \"buatkan pesan minta laporan dilengkapi\"", plate = false),
+            ChatLine("Ajari", "\"bukan laporan: ...\", \"exka itu EX\", kalau saya tulis \"...\" jawab \"...\"", plate = false)
         ) + if (f.components != null) listOf(ChatLine("Input", "\"komponen untuk rem blong\", \"siapa itu ...\"", plate = false)) else emptyList(),
         listOf("Unit apa yang masih BD?", "Kerusakan yang paling sering", "Ayo latihan"), memory = m
     )
@@ -163,21 +165,21 @@ internal class ChatTalk(private val f: ChatFacts, private val m: ChatMemory) {
     fun smart(question: ChatText): ChatReply {
         val s = f.self
         val learned = listOfNotNull(
-            s.lessons.takeIf { it > 0 }?.let { "$it contoh pesan" }, s.fieldLessons.takeIf { it > 0 }?.let { "$it isian yang Anda betulkan" }, s.phrases.takeIf { it > 0 }?.let { "$it cara bertanya Anda" }
+            s.lessons.takeIf { it > 0 }?.let { "$it contoh pesan" }, s.fieldLessons.takeIf { it > 0 }?.let { "$it isian yang Anda betulkan" }, s.phrases.takeIf { it > 0 }?.let { "$it cara bertanya Anda" }, s.replies.takeIf { it > 0 }?.let { "$it balasan" }
         ).joinToString(", ")
         val text = if (s.percent == null) "Ketepatan saya belum bisa dihitung, karena belum ada laporan yang Anda periksa. Menyalin laporan berarti benar, menghapusnya berarti salah."
         else "Ketepatan saya ${s.percent}%, dihitung dari ${s.checked} laporan yang Anda periksa dalam 14 hari. Tingkatnya ${s.level.label}" + (s.next?.let { (l, need) -> ", dan untuk naik ke ${l.label} perlu $need" } ?: ", yang tertinggi") + "."
         val how = if (question.matches(Regex("berapa lama|sampai kapan|\\bkapan\\b"))) "Tidak ada masa belajar khusus, saya belajar sambil Anda bekerja. " else ""
         return r(
             how + text + (if (learned.isEmpty()) " Saya belum punya pelajaran dari Anda, jadi masih memakai bekal bawaan." else " Yang sudah saya pelajari dari Anda: $learned.") +
-                " Satu koreksi langsung berlaku untuk pesan yang mirip, dan tiap malam semuanya saya latih lagi.",
+                " Satu koreksi langsung berlaku untuk pesan yang mirip: unit yang Anda ganti, jenisnya, maupun isian laporannya.",
             listOf("Ayo latihan", "Bagaimana cara mengajari kamu?")
         )
     }
 
     fun teachHow(): ChatReply = r(
-        "Cukup dibetulkan sambil bekerja: Hapus lalu Bukan laporan, atau Ini laporan di Disaring. Lewat obrolan juga bisa, misalnya \"bukan laporan: DT 911 perdana RNI\". Satu contoh langsung berlaku untuk pesan yang mirip walaupun unitnya lain. " +
-            "Kalau punya waktu, ketik \"ayo latihan\" dan saya tanyakan pesan yang masih saya ragukan.",
+        "Cukup dibetulkan sambil bekerja. Unit, jenis, atau isian yang Anda ganti di laporan langsung saya pelajari, begitu juga Hapus lalu Bukan laporan. Lewat obrolan juga bisa, misalnya \"DT 901 seharusnya DT 910\" atau \"bukan laporan: DT 911 perdana RNI\". " +
+            "Balasan saya pun bisa diajari: kalau saya tulis \"oke gas\" jawab \"siap komandan\". Kalau punya waktu, ketik \"ayo latihan\" dan saya tanyakan pesan yang masih saya ragukan.",
         listOf("Ayo latihan", "Seberapa pintar kamu sekarang?")
     )
 

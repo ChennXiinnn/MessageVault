@@ -21,10 +21,16 @@ di lembar laporannya.
 ## Cara asisten belajar
 
 1. **Dari jawaban Anda.** *Ya, laporan* / *Bukan* pada pesan yang ia ragukan, *Hapus → Bukan laporan*, *Ini laporan* di Disaring, dan ganti jenis.
-2. **Dari pembetulan isian.** Ketuk isian yang salah di lembar laporan, lalu ketik atau ketuk katanya di pesan.
-3. **Dari unit yang ia tanyakan** (sejak 2.1.1). Jawaban "Merah 950 itu EX-950" membuat kata *merah* dibaca EX untuk nomor lain juga.
-4. **Langsung berlaku** untuk pesan yang mirip (nomor unit dan jam boleh berbeda).
-5. **Tiap malam, sekitar pukul 02.30,** semua jawaban dilatih menjadi penyesuaian kecil di atas model bawaan. Perlu sedikitnya 5 jawaban atau 5 pembetulan.
+2. **Dari pembetulan isian.** Ketuk isian yang salah di lembar laporan, lalu ketik atau ketuk katanya di pesan. Atau tulis di obrolan: "lokasi DT 901 harusnya workshop".
+3. **Dari unit yang ia tanyakan atau yang Anda ganti** (diganti: sejak 2.4.0):
+   - "Merah 950 itu EX-950" membuat kata *merah* dibaca EX untuk nomor lain juga, dan "904 itu DT-904" membuat nomor itu diingat.
+   - Kode yang ditulis baku tetapi salah ("DT 950" padahal EX-950) diingat hanya bila DT-950 memang tidak ada. Yang memang ada tidak pernah selalu diganti.
+   - Tanpa daftar unit Base Control, penggantian itu pasti hanya untuk **pengirim yang sama**. Orang lain yang menulisnya sama ditanyakan dulu; bila jawabannya sama, berlaku untuk
+     semua orang, dan bila ternyata unitnya memang ada, penggantiannya dilupakan.
+4. **Langsung berlaku** untuk pesan yang mirip (nomor unit dan jam boleh berbeda), yang sudah maupun yang akan masuk. Jumlah laporan lain yang ikut dibetulkan ditulis, dan semuanya
+   bisa diurungkan.
+5. **Beberapa detik sesudah pembetulan** (sejak 2.4.0), dan sekali lagi sekitar pukul 02.30, semua jawaban dilatih menjadi penyesuaian kecil di atas model bawaan, supaya cara menulis
+   yang baru juga dikenali di kalimat lain. Cukup satu pembetulan isian, atau 5 jawaban laporan atau bukan.
 
 Hasil belajar **diuji dulu sebelum dipakai**:
 
@@ -32,7 +38,7 @@ Hasil belajar **diuji dulu sebelum dipakai**:
 - pada 428 soal bawaan. Bila nilainya turun, hasilnya dibuang dan kemampuan lama tetap dipakai.
 
 Riwayatnya tampil di *Asisten → Yang sudah dipelajari*, termasuk yang ditolak. *Batalkan terakhir* mengembalikan kemampuan sebelumnya, tiap
-pelajaran bisa dilupakan satu per satu, dan *Lupakan semua* mengembalikannya ke kemampuan bawaan. Belajar malam bisa dimatikan.
+pelajaran bisa dilupakan satu per satu, dan *Lupakan semua* mengembalikannya ke kemampuan bawaan. Belajar sendiri bisa dimatikan.
 
 Yang tidak berubah walaupun ia belajar: laporan yang jelas tertulis BD/RFU atau berformat tidak pernah hilang karena pelajaran.
 
@@ -64,17 +70,22 @@ Halaman *Asisten* adalah obrolan biasa. Kalimatnya bebas, boleh disingkat atau s
 | "rekap tadi malam", "bandingkan dengan kemarin", "kerusakan yang paling sering", "rata-rata lama perbaikan" | Dihitung dari laporan, dengan keterangan bila jamnya tidak tertulis |
 | "DT 901 di mana?", "unit apa saja di workshop?", "HM DT 901 berapa?" | Dari [posisi dan HM](#posisi-dan-hm-unit-sejak-220) di pesan grup |
 | "apa itu midlife", "low power cek apa dulu", "250 dibagi 8", "dari 19.20 sampai 04.15 berapa lama" | Istilah, penyebab umum, dan hitungan sederhana |
-| "halo", "capek banget hari ini", "cerita lucu dong", "makasih" | Obrolan biasa |
+| "halo", "capek banget hari ini", "saya dimarahi atasan", "cerita lucu dong", "selamat natal" | Obrolan biasa: dibalas sesuai isi pesannya (sejak 2.4.0, 176 topik) |
+| "DT 901 seharusnya DT 910", "ubah DT 901 jadi RFU", "problem DT 901 harusnya rem blong" | Laporannya dibetulkan, ditunjukkan hasilnya, dan langsung dipelajari (sejak 2.4.0) |
+| "balas pesan ini: pak DT 901 sudah ready?", "buatkan pesan minta laporan dilengkapi" | Disusunkan dari laporannya, tinggal disalin ke WhatsApp (sejak 2.4.0) |
+| "kalau saya tulis oke gas jawab siap komandan" | Balasannya diingat (sejak 2.4.0). Pertanyaan tentang unit tetap dijawab dari laporannya |
+| "nama saya Budi", "ingat: besok ada audit", "apa yang kamu ingat tentang saya?" | Diingat di HP ini saja; tidak ikut dibagikan atau dicadangkan (sejak 2.4.0) |
 | Pesan grup yang ditempel | Dinilai laporan atau bukan, lalu ditanyakan apakah dimasukkan |
 | "bukan laporan: DT 911 perdana RNI", "exka itu EX" | Diajari; langsung berlaku untuk pesan yang mirip |
 | "hapus laporan DT 901" | Ditunjukkan dulu yang mana, baru dihapus |
 | "ayo latihan" | Ia menunjukkan pesan yang ia ragukan satu per satu |
 
-Yang terakhir dikerjakan (belajar, memasukkan, menghapus, menyalin) selalu bisa dibatalkan dengan *Batalkan yang tadi*.
+Yang terakhir dikerjakan (belajar, membetulkan, memasukkan, menghapus, menyalin) selalu bisa dibatalkan dengan *Batalkan yang tadi*.
 
 **Batasnya.** Ini bukan AI besar seperti Claude atau ChatGPT: ia tidak memakai layanan apa pun di internet, jadi pertanyaan Anda dan isi arsipnya tidak pernah keluar dari HP. Maksud
 kalimat dikenali jaringan saraf kecil (0,8 MB) yang dilatih dari kalimat buatan, dan angkanya selalu dihitung dari laporan. Yang tidak ia ketahui ia katakan tidak tahu;
-yang belum ia mengerti ia tanyakan balik dengan pilihan, dan pilihan Anda diingat (*Yang sudah dipelajari → Cara Anda bertanya*).
+yang belum ia mengerti ia tanyakan balik dengan pilihan, dan pilihan Anda diingat (*Yang sudah dipelajari → Cara Anda bertanya*). Jawaban yang tidak pas bisa dibetulkan saat itu juga
+dengan *Ajari jawabannya*. Balasan obrolan biasa dipilih dari kalimat yang sudah disiapkan (`chat_ai/balasan.txt`), bukan dikarang.
 
 *Belum RFU* dihitung dari dua shift terakhir. RFU yang dikirim sesudahnya menutup unitnya; laporan greasing dan inspeksi tidak, karena sering
 dikerjakan sambil unitnya BD. Bila jam mulai atau selesai tidak tertulis, lamanya dihitung dari jam kirim dan itu disebutkan.
@@ -111,6 +122,7 @@ Semuanya terenkripsi AES-256-GCM dengan kunci di Android Keystore. *Hapus seluru
 | Soal tulisan tangan: laporan | 181 dari 184 langsung masuk, 3 *Perlu cek*, 0 hilang |
 | Soal tulisan tangan: bukan laporan | 243 dari 245 disaring, 1 *Perlu cek*, 1 salah masuk |
 | Maksud kalimat di obrolan (323 kalimat uji buatan, tidak ikut dilatih) | 322 dikenali; kalimat Anda bisa lebih beragam, dan yang meragukan ditanyakan balik |
+| Balasan obrolan biasa (198 kalimat uji buatan yang tidak ada di pengetahuannya) | 170 tepat dan yakin, 25 tepat tetapi ragu, 3 meleset tetapi ragu, 0 yakin tetapi salah |
 | Belajar dari 22 koreksi buatan | dari 11 menjadi 20 yang benar pada contoh yang tidak dilatih; nilai soal bawaan tetap |
 | Koreksi yang sengaja salah | hasil belajarnya ditolak ujian |
 
