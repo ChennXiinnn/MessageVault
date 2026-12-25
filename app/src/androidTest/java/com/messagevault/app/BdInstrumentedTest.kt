@@ -820,7 +820,7 @@ class BdInstrumentedTest {
         val settings = SettingsRepository(context)
         val sebelum = settings.current().bdExtraUnitPrefixes
         try {
-            settings.setBdExtraUnitPrefixes("hjp")
+            settings.setBdExtraUnitPrefixes("xkz")
             bd.knowledge = { daftar }
             val dikabarkan = ArrayList<Long>()
             bd.onNewReports = { dikabarkan += it }
@@ -854,7 +854,7 @@ class BdInstrumentedTest {
             // Dijawab sekali: kata "merah" diingat, dan pesan lain dengan kata itu langsung terbaca.
             val pilihan = bd.chooseUnit(merah.id, "EX-950")!!
             assertEquals("merah=ex", pilihan.lesson)
-            assertEquals(listOf("hjp", "merah=ex"), settings.current().bdUnitPrefixes())
+            assertEquals(listOf("xkz", "merah=ex"), settings.current().bdUnitPrefixes())
             items = box()
             assertTrue(dari(items, "Merah").readyToCopy)
             assertTrue("NO UNIT : EX-950 (Merah 950)" in dari(items, "Merah").copyPreview.text)
@@ -864,7 +864,7 @@ class BdInstrumentedTest {
 
             // Dibatalkan: jawabannya dan ingatannya dikembalikan.
             bd.undo(pilihan)
-            assertEquals(listOf("hjp"), settings.current().bdUnitPrefixes())
+            assertEquals(listOf("xkz"), settings.current().bdUnitPrefixes())
             items = box()
             assertTrue(dari(items, "Merah").asksUnit)
             assertTrue(dari(items, "Lagi").asksUnit)

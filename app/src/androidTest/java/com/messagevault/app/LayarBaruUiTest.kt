@@ -38,14 +38,21 @@ import com.messagevault.app.core.NotificationInterpreter
 import com.messagevault.app.core.NotificationSnapshot
 import com.messagevault.app.core.RevocationDetector
 import com.messagevault.app.core.SnapshotMessage
+import com.messagevault.app.core.bd.BdPart
+import com.messagevault.app.core.bd.BdStatus
 import com.messagevault.app.core.status.StatusScreenParser
 import com.messagevault.app.core.status.TimeExpressionParser
 import com.messagevault.app.data.settings.ThemeMode
 import com.messagevault.app.send.KotakTiruan
 import com.messagevault.app.service.ReportAlerts
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import org.junit.Before
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.FixMethodOrder
 import org.junit.Rule
@@ -660,7 +667,7 @@ class LayarBaruUiTest {
             tungguTag("isi_nilai")
             compose.onNodeWithTag("isi_nilai").performTextInput("EX 972")
             foto("39c-tulis-unit")
-            ketukSampai("isi_simpan", "Unitnya EX-972. Diingat: merah = EX.")
+            ketukSampai("isi_simpan", "Unitnya EX-972. Diingat: \"merah\" berarti EX.")
             foto("39d-unit-diingat")
             assertTrue("sekarang ikut disalin", berisi("Merah 972")?.let { it.readyToCopy && "NO UNIT : EX-972 (Merah 972)" in it.copyPreview.text } == true)
 
@@ -675,7 +682,7 @@ class LayarBaruUiTest {
             tungguTag("isi_nilai")
             compose.onNodeWithTag("isi_nilai").performTextClearance()
             compose.onNodeWithTag("isi_nilai").performTextInput("DT 973")
-            ketukSampai("isi_simpan", "Unitnya DT-973. Diingat: merah = EX atau DT.")
+            ketukSampai("isi_simpan", "Unitnya DT-973. Diingat: \"merah\" berarti DT.")
             compose.waitUntil(15_000) { berisi("merah 973")?.units?.singleOrNull()?.code == "DT-973" }
             foto("39e-unit-diganti")
             kembali()
@@ -733,6 +740,83 @@ class LayarBaruUiTest {
             foto("39j-balasan-dipilih")
         }
         app.container.alerts.cancel()
+    }
+
+    /** Laporan yang dibetulkan, dari obrolan maupun dari lembarnya, langsung dipelajari; balasan yang diajarkan langsung dipakai. */
+    @Test
+    fun cg_pembetulanLangsungDipelajari() {
+        izinkanPembaca()
+        val chat = app.container.chat
+        fun tanya(kalimat: String): String = runBlocking {
+            chat.ask(kalimat)
+            chat.entries.value!!.last().reply!!.text
+        }
+        fun dari(pengirim: String, isi: String) = runBlocking { app.container.bd.loadBox() }.firstOrNull { it.sender == pengirim && isi in it.text }
+        fun unit(pengirim: String, isi: String) = dari(pengirim, isi)?.effectiveUnits?.singleOrNull()?.code
+        fun kirim(pengirim: String, teks: String) {
+            kirimNotifikasi("edit", "Grup Edit Uji", pengirim, teks)
+            compose.waitUntil(30_000) { dari(pengirim, teks) != null }
+        }
+        runBlocking { app.container.settings.setBdAllGroups(true) }
+        try {
+            // Unitnya dibetulkan sekali: laporan lama dan yang baru masuk dengan tulisan yang sama ikut benar, dan bisa dibatalkan.
+            kirim("Nilo Uji", "DT 984 BD rem blong jam 08.10")
+            kirim("Nilo Uji", "DT 984 menunggu kampas rem")
+            assertEquals("DT-984", unit("Nilo Uji", "rem blong"))
+            assertTrue(tanya("DT 984 BD seharusnya DT 985").let { it.startsWith("Unitnya DT-985. Diingat: \"DT 984\" berarti DT-985.") && "1 laporan lain ikut dibetulkan" in it })
+            assertEquals(listOf("DT-985", "DT-985"), listOf(unit("Nilo Uji", "rem blong"), unit("Nilo Uji", "menunggu kampas")))
+            kirim("Nilo Uji", "DT 984 RFU jam 10.05 ganti kampas rem")
+            assertEquals("yang baru masuk langsung benar", "DT-985", unit("Nilo Uji", "RFU jam 10.05"))
+            assertEquals("Penggantian unit dibatalkan.", tanya("batalkan yang tadi"))
+            assertEquals("DT-984", unit("Nilo Uji", "rem blong"))
+
+            // Jenis dan isian lewat obrolan; dibatalkan kembali seperti semula.
+            kirim("Oka Uji", "DT 986 BD tidak bisa start di pit selatan")
+            assertTrue(tanya("ubah DT 986 jadi Continue").startsWith("DT-986 sekarang Continue"))
+            assertEquals(BdStatus.CONTINUE, dari("Oka Uji", "tidak bisa start")!!.sheets.single().status)
+            tanya("batalkan yang tadi")
+            assertTrue(dari("Oka Uji", "tidak bisa start")!!.sheets.single().status != BdStatus.CONTINUE)
+            val lokasi = dari("Oka Uji", "tidak bisa start")!!.sheets.single().value(BdPart.LOKASI)
+            assertTrue(tanya("lokasi DT 986 harusnya workshop timur").startsWith("Lokasi DT-986 sekarang workshop timur."))
+            assertEquals("workshop timur", dari("Oka Uji", "tidak bisa start")!!.sheets.single().value(BdPart.LOKASI))
+            tanya("batalkan yang tadi")
+            assertEquals(lokasi, dari("Oka Uji", "tidak bisa start")!!.sheets.single().value(BdPart.LOKASI))
+
+            // Isian yang dikutip dari pesannya dilatih beberapa detik kemudian, dan kabarnya sampai ke layar.
+            val kabar = java.util.concurrent.CopyOnWriteArrayList<String>()
+            val dengar = CoroutineScope(Dispatchers.Default)
+            dengar.launch { app.container.assistant.news.collect { kabar += it } }
+            kirim("Oka Uji", "DT 987 BD kopling slip udin jaya jam 09.15")
+            runBlocking { app.container.bd.editField(dari("Oka Uji", "udin jaya")!!.id, null, BdPart.MEKANIK, "udin jaya") }
+            compose.waitUntil(60_000) { kabar.any { it.startsWith("Pembetulan Anda sudah dipelajari.") } }
+            dengar.cancel()
+            kirim("Oka Uji", "DT 988 BD hose bocor udin jaya jam 09.40")
+            assertEquals("udin jaya", dari("Oka Uji", "DT 988")!!.sheets.single().value(BdPart.MEKANIK))
+
+            // Balasan yang diajarkan, dan nama pengguna.
+            assertEquals("Siap, saya ingat. Kalau Anda tulis \"oke gas\", saya jawab \"siap komandan\".", tanya("kalau saya tulis oke gas jawab siap komandan"))
+            assertEquals("siap komandan", tanya("oke gas"))
+            tanya("nama saya Raka")
+            assertEquals("Nama Anda Raka.", tanya("siapa nama saya"))
+            assertTrue(tanya("balas pesan ini: \"pak DT 984 sudah ready?\"").contains("Izin info pak, DT 984 sudah RFU jam 10.05"))
+            assertEquals("Sudah disalin, tinggal ditempel di WhatsApp.", tanya("Salin balasannya"))
+
+            ActivityScenario.launch(MainActivity::class.java).use {
+                tungguTag("nav_bd")
+                menu("asisten")
+                pilihMenuAsisten("Yang sudah dipelajari")
+                gulir("pelajaran", "Balasan yang diajarkan", sebagian = true)
+                foto("39k-balasan-diajarkan")
+            }
+        } finally {
+            runBlocking {
+                app.container.assistant.forgetReply("oke gas")
+                app.container.assistant.forgetEverything()
+                app.container.settings.setBdExtraUnitPrefixes("")
+            }
+            app.container.chat.clear()
+            app.container.alerts.cancel()
+        }
     }
 
     @Test
