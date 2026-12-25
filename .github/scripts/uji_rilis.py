@@ -875,9 +875,13 @@ def jawaban_topik(nama):
     return [b[2:].split("{")[0].strip()[:40] for b in blok.split("\n") if b.startswith("= ")]
 
 
+# Balasan yang disusun aplikasinya sendiri untuk topik yang sama, dengan sisa waktu shiftnya.
+DISUSUN = {"capek": ["Wajar, kerjaan lapangan", "Istirahat sebentar kalau sempat"]}
+
+
 def tanya_topik(teks, topik):
     """Balasannya harus salah satu balasan topik itu; mana yang dipakai bergiliran."""
-    pilihan = jawaban_topik(topik)
+    pilihan = jawaban_topik(topik) + DISUSUN.get(topik, [])
     tanya_asisten(teks, teks)
     batas = time.time() + 25
     while time.time() < batas:
