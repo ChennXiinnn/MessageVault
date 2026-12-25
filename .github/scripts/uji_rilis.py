@@ -1319,6 +1319,7 @@ def periksa_otak():
 
     mulai = time.time()
     cek("Pertanyaan umum dijawab", tanya_asisten("apa ibukota australia", "Canberra", 300), f"{time.time() - mulai:.0f} detik")
+    cek("Lanjutannya dimengerti dari yang tadi", tanya_asisten("penduduknya berapa?", "juta", 300), ringkas(500))
     tutup_keyboard()
     foto("20a-otak-menjawab")
     mulai = time.time()
@@ -1337,6 +1338,7 @@ def periksa_otak():
     time.sleep(1)
     ketuk("Kirim")
     henti = tunggu("Berhenti", 60)
+    foto("20e-otak-sedang-menulis")
     sh(f"input tap {henti[0].cx} {henti[0].cy}")
     cek("Tulisannya bisa dihentikan", tunggu("Kirim", 30) and proses_otak())
     cek("Sesudah dihentikan tetap bisa ditanya", tanya_asisten("terjemahkan ke bahasa inggris: selamat pagi", "ood morning", 300))
@@ -1504,6 +1506,12 @@ def main():
     sh("pm grant com.whatsapp android.permission.POST_NOTIFICATIONS", ok=False)
     if a.otak:
         periksa_pemasangan_baru(a.baru)
+        # Screenshot diblokir secara bawaan; dibuka di emulator supaya tampilannya bisa diperiksa.
+        menu("Lainnya")
+        tekan("Pengaturan")
+        gulir_ke("Lindungi layar")
+        nyalakan("Lindungi layar", False)
+        kembali()
         periksa_otak()
         return
     siapkan_versi_lama(a.lama)
