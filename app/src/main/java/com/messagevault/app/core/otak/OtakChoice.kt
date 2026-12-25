@@ -2,6 +2,7 @@ package com.messagevault.app.core.otak
 
 import com.messagevault.app.core.bd.BdFilter
 import com.messagevault.app.core.bd.BdTokenKind
+import com.messagevault.app.core.chat.ChatCauses
 import com.messagevault.app.core.chat.ChatDraft
 import com.messagevault.app.core.chat.ChatEngine
 import com.messagevault.app.core.chat.ChatFacts
@@ -37,7 +38,7 @@ object OtakChoice {
         val changes = before.draft != null && REWORK.containsMatchIn(low)
         // Pertanyaan balik yang menunggu ya atau tidak didahulukan, kecuali yang hanya meminta contoh pesan.
         val waiting = r.memory.pending.let { it != null && !asked && !(changes && it is ChatPending.Example) }
-        if (r.action != null || waiting || typed.length > MAX_TEXT || typed.none(Char::isLetter)) return null
+        if (r.action != null || r.settled || waiting || typed.length > MAX_TEXT || typed.none(Char::isLetter)) return null
         // Sesudah pesan yang mengkhawatirkan, jawabannya tidak diserahkan ke model.
         if (r.memory.turn - r.memory.careTurn < CARE_TURNS) return null
         val text = ChatWords.read(typed, f.prefixes)
@@ -48,22 +49,27 @@ object OtakChoice {
         val rework = changes && !drafted
         val writing = !drafted && (asked || rework)
         val certain = r.talk && !r.loose || r.lines.isNotEmpty()
-        val follow = before.written && !certain && units.isEmpty() && text.words.count { it != "?" } <= FOLLOW_WORDS && (r.memory.intent == null || r.memory.intent == before.intent)
+        // "contohnya apa", "kenapa begitu", "lanjutkan": melanjutkan tulisan model yang tadi, walau kalimatnya mirip topik lain.
+        val onward = before.written && ONWARD.containsMatchIn(low)
+        val follow = onward || before.written && !certain && units.isEmpty() && text.words.count { it != "?" } <= FOLLOW_WORDS && (r.memory.intent == null || r.memory.intent == before.intent)
         // "apa itu turbo" lalu "kalau rusak gejalanya apa": yang ditanyakan masih istilah atau penyebab yang tadi.
         val deeper = before.intent in EXPLAINED && units.isEmpty() && DEEPER.containsMatchIn(low) && !UNITS.containsMatchIn(low) && r.memory.intent !in EXPLAINED
         if (!(writing || !r.understood || r.loose || follow || deeper)) return null
         // Tidak dimengerti karena pesannya menempelkan sesuatu yang berbentuk laporan: itu urusan penyaring.
         val advice = ADVICE.containsMatchIn(low)
+        // "DT 907 kenapa?" lalu "penyebabnya apa ya, boleh dijalankan lagi tidak": masih tentang unit itu.
+        val about = units.ifEmpty { if (!writing && !onward && r.memory.intent == ChatIntent.UNIT) before.units.takeIf { ABOUT_UNIT.containsMatchIn(low) }.orEmpty() else emptyList() }
         val facts = when {
             // Yang dirapikan atau diterjemahkan hanya kalimatnya; isi laporan malah ikut tertulis di sana.
             writing && (units.isEmpty() || rework || REWRITE.containsMatchIn(low)) -> ""
             // Cerita ("saya dituduh salah catat jam") tidak perlu daftar unit; pertanyaan dan permintaan saran perlu.
-            units.isNotEmpty() || data && !deeper && (text.question || advice || low.split(' ').any { it in ASKS }) -> OtakFacts.full(f, units)
+            about.isNotEmpty() || data && !deeper && !onward && (text.question || advice || low.split(' ').any { it in ASKS }) -> OtakFacts.full(f, about)
             else -> ""
         }
-        val near = if (writing) emptyList() else OtakNotes.find(text).filter { it.score >= OtakNotes.NEAR }.let { list -> list.filter { it.score >= list.first().score * 0.8 } }.map { it.text }
+        val near = if (writing || onward || about.isNotEmpty() || follow && text.words.size <= SHORT) emptyList() else OtakNotes.find(text).filter { it.score >= OtakNotes.NEAR }.let { list -> list.filter { it.score >= list.first().score * 0.8 } }.map { it.text }
         // Penjelasan istilah atau penyebab yang sudah ada tetap menjadi dasarnya, walau pertanyaannya agak lain.
-        val notes = near + listOfNotNull(r.text.takeIf { !writing && r.understood && r.memory.intent in EXPLAINED && r.lines.isEmpty() && it.length in 40..600 })
+        val cause = about.firstNotNullOfOrNull { u -> f.episodes.firstOrNull { it.unit == u }?.problem }?.let { ChatCauses.find(ChatWords.read(it, f.prefixes).plain) }
+        val notes = near + listOfNotNull(cause) + listOfNotNull(r.text.takeIf { !writing && r.understood && r.memory.intent in EXPLAINED && r.lines.isEmpty() && it.length in 40..600 })
         val shift = f.episodes.filter { !it.open }
         val open = f.open.map { it.unit }
         return OtakAsk(
@@ -91,7 +97,7 @@ object OtakChoice {
     private val UNITS = Regex("\\b(?:unit|laporan|bd|rfu|shift|mekanik|dt|exa|dozer|grader)\\b")
 
     /** Panjang jawaban paling banyak, dalam token. */
-    fun limit(ask: OtakAsk): Int = if (ask.writing) 420 else if (EXPLAIN.containsMatchIn(ask.message.lowercase(Locale.ROOT))) 320 else 190
+    fun limit(ask: OtakAsk): Int = if (ask.writing) 420 else if (EXPLAIN.containsMatchIn(ask.message.lowercase(Locale.ROOT)) || ask.message.startsWith("lanjut", ignoreCase = true)) 320 else 190
 
     /** Yang berdasar catatan atau laporan ditulis setia pada isinya; obrolan boleh lebih luwes. */
     fun heat(ask: OtakAsk): Float = if (ask.notes.isNotEmpty() || ask.data.isNotBlank()) 0.3f else if (ask.writing) 0.45f else 0.6f
@@ -102,6 +108,12 @@ object OtakChoice {
     private fun translate(s: String): String = TRANSLATE.find(s)?.let { m -> "terjemahkan ke bahasa ${m.groupValues[1]} yang wajar, semua katanya: ${s.removeRange(m.range).trim(' ', '?', ':', ',').ifEmpty { return s }}" } ?: s
 
     private const val FOLLOW_WORDS = 14
+    private const val SHORT = 5
+    private val ONWARD = Regex(
+        "^(?:(?:coba|tolong|terus|lalu|oke|iya|ya) )*(?:(?:beri |kasih )?contoh(?:nya)?(?: (?:apa|dong|gimana|seperti apa))*|maksud(?:nya)?(?: (?:apa|gimana|bagaimana))*|jelaskan lagi|lanjut(?:kan)?(?: (?:dong|ceritanya|lagi))*|terus(?: (?:gimana|apa|bagaimana))?|lalu(?: (?:gimana|apa))?|" +
+            "(?:kenapa|kok) (?:bisa )?(?:begitu|gitu|bisa)|misalnya(?: apa)?|(?:lebih )?(?:detail|rinci|jelas)(?:nya)?(?: (?:lagi|dong))*|apa lagi|selain itu(?: apa)?|artinya(?: apa)?|aman (?:tidak|gak|kah)|yakin)\\W*$"
+    )
+    private val ABOUT_UNIT = Regex("\\b(?:penyebab\\w*|sebab\\w*|boleh|aman|dijalankan|dipakai|dihidupkan|dicek|diperiksa|diapakan|solusi\\w*|masalah\\w*|kerusakan\\w*|parah|bahaya|berapa lama|kapan|selesai|diperbaiki|unitnya|unit itu|itu|harus)\\b")
     private val DATA = setOf("unit", "laporan", "bd", "rfu", "ready", "mekanik", "rekap", "breakdown", "hm", "salin", "part")
 
     /** "shift ini gimana" tentang laporannya; "lebih enak shift malam atau siang" bukan. */

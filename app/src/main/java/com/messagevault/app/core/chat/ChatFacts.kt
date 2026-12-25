@@ -245,7 +245,9 @@ data class ChatReply(
     /** Obrolan biasa, bukan jawaban dari laporan. */
     val talk: Boolean = false,
     /** Kecocokannya tidak pasti, jadi boleh ditulis ulang supaya lebih sesuai dengan pesannya. */
-    val loose: Boolean = false
+    val loose: Boolean = false,
+    /** Selalu ditampilkan apa adanya: menanggapi keluhan (dengan pilihan jawabannya) dan keadaan darurat. */
+    val settled: Boolean = false
 )
 
 internal fun ZoneId.shiftOf(now: Long) = BdFilter.currentShift(now, this)

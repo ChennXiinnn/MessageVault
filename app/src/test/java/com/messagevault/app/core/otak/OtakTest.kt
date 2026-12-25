@@ -219,6 +219,24 @@ class OtakTest {
     }
 
     @Test
+    fun lanjutanSingkatTetapTentangYangTadi() {
+        val written = choose("apa itu inflasi").first.memory.copy(written = true, said = "Kenaikan harga secara umum.", saidTalk = true)
+        val turns = listOf(OtakTurn("apa itu inflasi", "Kenaikan harga secara umum."))
+        for (q in listOf("contohnya apa", "kenapa begitu?", "lanjutkan", "terus gimana", "jelaskan lagi dong", "aman tidak")) {
+            val next = choose(q, written, turns).second
+            assertTrue(q, next != null && next.history.size == 1 && next.notes.isEmpty() && next.data.isEmpty())
+        }
+        assertNull("sesudah jawaban biasa, artinya seperti dulu", choose("contohnya apa").second)
+        // "DT 907 kenapa?" lalu pendapat tentangnya: modelnya diberi laporan unit itu dan penyebab umumnya.
+        val unit = choose("dt 907 kenapa").first.memory
+        val why = choose("menurut kamu penyebabnya apa", unit).second!!
+        assertTrue(why.data, "DT 907, BD sejak 09.00" in why.data)
+        assertTrue(why.notes.toString(), why.notes.any { "radiator" in it })
+        assertEquals("pertanyaan lain tidak membawa unit yang tadi", "", choose("apa ibukota australia", unit).second!!.data)
+        assertNull("keluhan dijawab dengan pilihannya sendiri", ask("kamu tidak nyambung"))
+    }
+
+    @Test
     fun asistenTahuPunyaOtakBawaan() {
         fun reply(q: String, brain: Boolean) = engine.reply(q, ChatMemory(), ChatFacts(records, now, zone, brain = brain))
         for (q in listOf("kamu siapa", "apakah kamu chatgpt", "kamu pakai internet")) {

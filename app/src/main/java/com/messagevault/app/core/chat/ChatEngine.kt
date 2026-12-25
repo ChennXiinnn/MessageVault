@@ -79,7 +79,7 @@ class ChatEngine(private val phrases: ChatPhrases = ChatPhrases(), private val j
         val note = if (asked.units.isEmpty() && asked.range == null) OtakNotes.find(text, 1).firstOrNull() else null
         if (note != null && note.score >= OtakNotes.STRONG) return ChatReply(note.text, memory = clean.copy(written = true))
         // "teman saya kecelakaan, kakinya terjepit": langkah daruratnya sudah disiapkan dan selalu didahulukan.
-        if (asked.units.isEmpty() && EMERGENCY.containsMatchIn(typed.lowercase())) ChatBank.topic("kecelakaan")?.let { return bank(ChatBank.Hit(it, 1.0), clean, f, talk) }
+        if (asked.units.isEmpty() && EMERGENCY.containsMatchIn(typed.lowercase())) ChatBank.topic("kecelakaan")?.let { return bank(ChatBank.Hit(it, 1.0), clean, f, talk).copy(settled = true) }
         ChatMath.nextService(typed)?.let { return ChatReply(it, memory = clean) }
         ChatUnits(f, typed, asked, clean).answer()?.let { return it }
         followUp(typed, text, clean, f, talk)?.let { return it }
@@ -308,7 +308,9 @@ class ChatEngine(private val phrases: ChatPhrases = ChatPhrases(), private val j
     }
 
     /** Jawaban tadi tidak pas: pertanyaannya dibaca ulang, arti lain ditawarkan, dan jawabannya bisa diajarkan. */
-    private fun complaint(m: ChatMemory, f: ChatFacts): ChatReply {
+    private fun complaint(m: ChatMemory, f: ChatFacts): ChatReply = sorry(m, f).copy(settled = true)
+
+    private fun sorry(m: ChatMemory, f: ChatFacts): ChatReply {
         val question = m.before?.takeIf { it.length in 3..200 && '\n' !in it }
         // Keluhan kedua berturut-turut, atau keluhan tentang jawaban obrolan: tidak ada gunanya menawarkan pertanyaan laporan.
         val again = question != null && ChatBank.find(ChatWords.read(question, f.prefixes))?.let { it.topic.live == ChatBank.Live.KELUHAN && it.score >= ChatBank.LIKELY } == true
