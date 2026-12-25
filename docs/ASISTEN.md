@@ -73,6 +73,8 @@ Halaman *Asisten* adalah obrolan biasa. Kalimatnya bebas, boleh disingkat atau s
 | "halo", "capek banget hari ini", "saya dimarahi atasan", "cerita lucu dong", "selamat natal" | Obrolan biasa: dibalas sesuai isi pesannya (sejak 2.4.0, sekitar 215 topik) |
 | "cara balikin laporan yang terhapus", "kenapa ada tanda perlu cek", "aplikasi ini bisa di iPhone?" | Soal memakai aplikasinya dijawab dengan letak menunya yang sebenarnya (sejak 3.0.0) |
 | "kalau unit kehabisan solar itu BD bukan", "bagaimana menghitung PA", "cara jump start aki" | Aturan kerja dan pengetahuan bengkel yang sudah diperiksa (sejak 3.0.0) |
+| "unit yang BD 2x hari ini", "BD di atas 2 jam", "total jam BD DT 901", "laporan jam 8 sampai jam 10", "RFU tapi tidak ada BD-nya" | Dihitung dari laporannya (sejak 3.0.0). BD 2x = BD dua kali atau lebih pada tanggal shift yang sama, dan semua kejadiannya ditulis; yang belum RFU dihitung sampai sekarang |
+| "buatkan laporan BD 2x", "buatkan laporan BD di atas 2 jam" | Daftarnya disusun menjadi pesan yang tinggal disalin (sejak 3.0.0) |
 | "kirim laporan ke atasan", "buatkan laporan DT 907 ke pengawas" | Disusunkan dari laporannya, tinggal disalin; yang mengirim tetap Anda (sejak 3.0.0) |
 | "DT 901 seharusnya DT 910", "ubah DT 901 jadi RFU", "problem DT 901 harusnya rem blong" | Laporannya dibetulkan, ditunjukkan hasilnya, dan langsung dipelajari (sejak 2.4.0) |
 | "balas pesan ini: pak DT 901 sudah ready?", "buatkan pesan minta laporan dilengkapi" | Disusunkan dari laporannya, tinggal disalin ke WhatsApp (sejak 2.4.0) |

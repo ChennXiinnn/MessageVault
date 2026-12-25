@@ -278,6 +278,7 @@ class AssistantChat(
      * dijawab dengan hitungan pasti ([OtakChoice]). Bila modelnya tidak ada atau tulisannya tidak layak, [r] yang dipakai.
      */
     private suspend fun write(text: String, r: ChatReply, before: ChatMemory, now: Long): ChatReply {
+        OtakChoice.recall(text, r, turns(now))?.let { return it }
         if (otak == null) return r
         val ask = OtakChoice.of(text, r, before, facts(now), turns(now)) ?: return r
         if (!otak.available()) return r

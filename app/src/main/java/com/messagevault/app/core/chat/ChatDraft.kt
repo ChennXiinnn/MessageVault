@@ -86,6 +86,10 @@ internal class ChatDraft(private val f: ChatFacts, private val typed: String, pr
     private fun state(): ChatReply {
         // "buatkan laporan DT 907 ke atasan": hanya unit itu.
         if (q.units.isNotEmpty()) return draft("Laporannya bisa begini:", "Izin melaporkan:\n" + q.units.take(6).joinToString("\n") { "- " + unit(it, text) }, null, q.units)
+        // "buat laporan ke atasan soal unit yang sering bd".
+        if (Regex("\\bsering\\b").containsMatchIn(lower)) ChatAnswers(f, ChatQuery.of(ChatWords.read("unit yang paling sering bd", f.prefixes), f), m).topUnits().takeIf { it.lines.isNotEmpty() }?.let { r ->
+            return draft("Laporannya bisa begini:", "Izin melaporkan unit yang paling sering BD:\n" + r.lines.take(8).joinToString("\n") { "- ${it.title.replace('-', ' ')}: ${it.detail}" }, "Hitungannya dari laporan yang tersimpan di HP ini.", emptyList())
+        }
         val recap = ChatAnswers(f, q, m).recapText() ?: return draft("Laporannya bisa begini:", "Izin melaporkan, ${openList()}", null, emptyList())
         return draft("Laporannya bisa begini:", "Izin melaporkan kondisi unit:\n\n$recap", null, emptyList())
     }
@@ -119,7 +123,7 @@ internal class ChatDraft(private val f: ChatFacts, private val typed: String, pr
 
         /** "buatkan pesan untuk grup: ...", "rapikan: ...", "terjemahkan ...": meminta dibuatkan tulisan. Isinya bukan laporan dan bukan pelajaran. */
         fun asksWriting(typed: String): Boolean = WRITING.containsMatchIn(typed.lowercase(Locale.ROOT).trim())
-        private const val PLEASE = "(?:tolong |coba |bisa |bisakah |mohon |boleh |bantu |minta |saya mau |saya minta )*"
+        private const val PLEASE = "(?:tolong |coba |bisa |bisakah |mohon |boleh |bantu saya |bantuin saya |bantu |bantuin |minta |saya mau |saya minta )*"
 
         /** "bisa minta tolong buatkan ...": "minta" di sini bukan yang diminta ke penerimanya. */
         private val POLITE = Regex("^$PLEASE")
@@ -131,7 +135,7 @@ internal class ChatDraft(private val f: ChatFacts, private val typed: String, pr
 
         /** "balas pesan ini ...", "balasan untuk: ...": sesudahnya barulah pesan orangnya. */
         private val THIS = Regex("$REPLY_TO(?:(?: orang| grup)?(?: ini| berikut)(?: ini)?|(?= ?[:\n]))")
-        private const val WISH = "(?:tolong |coba |bisa |bisakah |mohon |boleh |bantu |minta |saya mau |saya minta )*"
+        private const val WISH = "(?:tolong |coba |bisa |bisakah |mohon |boleh |bantu saya |bantuin saya |bantu |bantuin |minta |saya mau |saya minta )*"
         private val WRITING = Regex(
             "^$WISH(?:(?:rapikan|rapihkan|rapiin|benerin|betulkan|perbaiki|koreksi|ringkas|ringkaskan|persingkat|singkatkan|panjangkan|ubah|ganti)(?: \\S+){0,3} (?:kalimat|kata|kata-kata|tulisan|pesan|teks|bahasa|ejaan)\\b|" +
                 "(?:contoh )?(?:kalimat|kata kata|kata-kata|pesan|ucapan|caption|balasan) (?:untuk|buat|ke|yang|minta|izin|nanya|tanya|menolak)\\b|" +

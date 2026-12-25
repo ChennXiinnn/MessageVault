@@ -217,6 +217,17 @@ ai-apa
 ~ Saya AI yang jalan di HP ini tanpa internet, dengan model bahasa kecil yang ditanam di aplikasinya. Bukan ChatGPT atau Claude, dan tidak sepintar mereka, tetapi soal laporan di HP ini saya hafal.
 + Kamu bisa apa saja?
 
+beda-ai
+? apa bedanya kamu sama chatgpt | kamu sama chatgpt pintar mana | apa bedanya kamu dengan claude | kenapa tidak pakai chatgpt saja | kamu kalah pintar sama chatgpt | bedanya kamu sama gemini apa | kamu sama meta ai bagus mana
+! chatgpt | gpt | claude | gemini | copilot | meta
+= Mereka berjalan di server besar lewat internet dan jauh lebih pintar untuk pengetahuan umum. Saya berjalan di HP ini tanpa internet, jadi pesan grup dan obrolan Anda tidak dikirim ke mana pun, dan saya tahu isi laporan Anda. Soal unit dan laporan, tanya saya; untuk hal lain yang rumit, mereka lebih kuat.
+
+belajar-obrolan
+? kamu bisa belajar dari percakapan kita tidak | apakah kamu belajar dari obrolan ini | kamu makin pintar kalau sering diajak ngobrol tidak | apakah kamu belajar dari chat saya | kamu belajar dari obrolan kita
+! belajar | pintar
+= Dari obrolan biasa tidak otomatis. Yang saya pelajari: laporan yang Anda betulkan atau hapus, contoh pesan, istilah unit, dan balasan yang Anda ajarkan, misalnya "kalau saya tulis oke gas jawab siap komandan". Nama dan catatan yang Anda titipkan juga saya ingat.
++ Yang sudah dipelajari | Bagaimana cara mengajari kamu?
+
 pembuat
 ? siapa yang buat kamu | siapa pembuat kamu | siapa yang menciptakan kamu | kamu dibuat siapa | siapa yang bikin aplikasi ini | siapa yang membuat aplikasi ini
 = Saya bagian dari MessageVault. Aplikasinya dirancang pemiliknya dan kodenya ditulis dengan bantuan Claude. Yang mengajari saya sehari-hari ya Anda.
@@ -497,6 +508,11 @@ lambat
 = Maaf. Pertanyaan pertama sesudah aplikasi dibuka memang sedikit lebih lama, karena laporannya sedang saya siapkan. Berikutnya lebih cepat.
 ~ Maaf. Yang saya tulis sendiri memang perlu beberapa detik, karena dikerjakan prosesor HP ini tanpa internet. Pertanyaan tentang laporan lebih cepat. Kalau mengganggu, matikan di menu Asisten, Otak bawaan.
 
+salah-jenis
+? kenapa laporan greasing masuk ke bd | kenapa laporan service masuk bd | jenis laporannya salah | laporannya masuk ke jenis yang salah | kenapa rfu masuk ke bd | laporan masuk tab yang salah
+= Berarti jenisnya salah saya baca. Ketuk label berwarna di samping kode unitnya lalu pilih yang benar, atau tulis di sini, misalnya "ubah ST 90 jadi greasing". Langsung saya pelajari, jadi laporan serupa berikutnya ikut benar.
++ Buka Laporan
+
 salah-baca
 ? kenapa kamu salah baca unit | kenapa unitnya salah | kok unitnya salah baca | kenapa salah baca laporan | kenapa laporannya salah | kenapa kamu sering salah | kok salah terus bacanya
 = Biasanya karena unitnya salah ketik, atau di pesannya hanya tertulis nomornya. Buka laporannya, ketuk unitnya, lalu tulis yang benar. Tulisan itu langsung saya ingat, jadi laporan lain yang menulisnya sama ikut dibetulkan.
@@ -511,6 +527,11 @@ belajar-edit
 ingat-apa
 ? apa yang kamu ingat tentang saya | kamu ingat apa tentang saya | apa saja yang kamu ingat | kamu kenal saya | kamu tahu siapa saya | kamu tahu nama saya | siapa saya | siapa nama saya | nama saya siapa | sebut nama saya
 @ TENTANG_SAYA
+
+keluarga-anda
+? kamu kenal istri saya | kamu ingat adik saya tidak | kamu tahu nama anak saya | kamu kenal suami saya | kamu kenal teman saya | kamu tahu keluarga saya | kamu ingat orang tua saya
+! istri | suami | anak | adik | kakak | ibu | bapak | keluarga | pacar | teman | orang
+= Belum{,nama}, Anda belum pernah menceritakannya kepada saya. Kalau mau saya ingat, tulis misalnya "ingat: anak saya bernama Rara".
 
 rahasia
 ? apakah pesan saya aman | datanya dikirim ke mana | apakah data saya aman | apakah obrolan ini rahasia | apa ada yang bisa baca chat ini | apakah kamu menyebarkan data saya | privasi saya bagaimana | apakah pesan grup dikirim ke internet
@@ -570,7 +591,7 @@ lucu-minta
 @ LUCU
 
 jam-sekarang
-? jam berapa | jam berapa sekarang | sekarang jam berapa | hari apa sekarang | hari ini hari apa | tanggal berapa sekarang | hari ini tanggal berapa | sekarang shift berapa | shift berapa sekarang
+? jam berapa | besok tanggal berapa | besok hari apa | kemarin hari apa | lusa tanggal berapa | jam berapa sekarang | sekarang jam berapa | hari apa sekarang | hari ini hari apa | tanggal berapa sekarang | hari ini tanggal berapa | sekarang shift berapa | shift berapa sekarang
 @ JAM
 
 pantun

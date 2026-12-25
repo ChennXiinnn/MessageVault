@@ -136,6 +136,9 @@ internal class ChatTalk(private val f: ChatFacts, private val m: ChatMemory) {
     fun time(text: ChatText): ChatReply {
         val name = if (shift.second == BdShift.DAY) "Shift 1 (DAY)" else "Shift 2 (NIGHT)"
         val now = "%02d.%02d".format(clock.hour, clock.minute)
+        val low = text.original.lowercase()
+        val other = DAY_NAMES.entries.firstOrNull { (w, _) -> Regex("\\b$w\\b").containsMatchIn(low) }
+        if (other != null && Regex("\\b(?:tanggal|tgl|hari apa)\\b").containsMatchIn(low)) return r("${other.key.replaceFirstChar { it.uppercase() }} ${com.messagevault.app.core.bd.BdReader.dateText(clock.toLocalDate().plusDays(other.value))}.")
         return r(
             if (text.has("mulai", "selesai", "ganti", "lama", "sisa", "kapan")) "$name selesai ${LocalTime.of(if (shift.second == BdShift.DAY) 19 else 7, 0).let { "%02d.00".format(it.hour) }}, tinggal ${left()} lagi. Shift 1 mulai 07.00 dan shift 2 mulai 19.00."
             else "Sekarang ${com.messagevault.app.core.bd.BdReader.dateText(clock.toLocalDate())}, jam $now. $name, tinggal ${left()} lagi.", listOf("Rekap shift ini")
@@ -193,6 +196,7 @@ internal class ChatTalk(private val f: ChatFacts, private val m: ChatMemory) {
     private fun r(text: String, chips: List<String> = emptyList()) = ChatReply(text, chips = chips, memory = m)
 
     companion object {
+        private val DAY_NAMES = linkedMapOf("besok lusa" to 2L, "besok" to 1L, "lusa" to 2L, "kemarin" to -1L, "kemaren" to -1L)
         val DISTRESS = Regex("bunuh diri|akhiri hidup|mengakhiri hidup|(?:mau|ingin|pengen|lebih baik) mati(?! lampu)|tidak (?:mau|ingin|sanggup) hidup|menyakiti diri|lukai diri|melukai diri")
         private val JOKES = listOf(
             "Kenapa ban paling sabar di antara semua komponen? Karena diinjak terus, tetap menggelinding.",

@@ -8,7 +8,7 @@ Sejak versi 1.1.0 ada juga **Story Analytics** (siapa saja yang melihat Status A
 breakdown dari grup WhatsApp pilihan Anda, siap disalin ke alat Base Control.
 
 **Versi 3.0.0** membawa **otak bawaan**: model bahasa yang sudah ada di dalam satu berkas aplikasinya, jadi asistennya bisa diajak mengobrol bebas, menjawab pertanyaan umum, dan menulis
-tanpa internet dan tanpa unduhan kedua. Berkasnya sekitar 1,65 GB; sediakan ruang kosong sekitar 5 GB saat memasang. Versi 2.4.0 yang kecil (8 MB) tetap ada di halaman Releases.
+tanpa internet dan tanpa unduhan kedua. Pertanyaan harian Base Control seperti "BD 2x hari ini" dan "BD di atas 2 jam" dihitung dari laporannya. Berkasnya sekitar 1,65 GB; sediakan ruang kosong sekitar 5 GB saat memasang. Versi 2.4.0 yang kecil (8 MB) tetap ada di halaman Releases.
 
 **Versi 2.4.0** langsung belajar dari laporan yang Anda edit: unit yang dibetulkan, jenisnya, dan isiannya berlaku untuk pesan berikutnya saat itu juga. Asistennya membalas
 sesuai pesan yang ditulis, bisa membetulkan laporan lewat obrolan, menyusunkan balasan untuk WhatsApp, dan diajari cara menjawab.
@@ -31,7 +31,7 @@ laporan, dan **Asisten** yang membaca isi laporan, menjawab pertanyaan, dan bela
 aplikasi menulis penyebabnya beserta tombol perbaikannya. Membaca dan memilahnya berjalan di HP, tanpa layanan AI di internet.
 
 > **Status jujur (versi 3.0.0)**
-> - **Tes otomatis lolos di GitHub Actions**: 339 unit test (termasuk 26 contoh uji dari dokumen Base Control dan 428 soal ujian AI) dan 55 uji
+> - **Tes otomatis lolos di GitHub Actions**: 344 unit test (termasuk 26 contoh uji dari dokumen Base Control dan 428 soal ujian AI) dan 55 uji
 >   di **emulator Android 14** (Room + Keystore asli, migrasi database, semua layar baru, dan notifikasi grup sungguhan dari aplikasi
 >   pengirim tiruan).
 > - **Pembaruan dari 1.3.0 lewat 2.4.0 ke 3.0.0 diuji di emulator Android 14, 15, dan 16**: data dan pengaturan lama tetap ada, dan laporan grup masuk sendiri

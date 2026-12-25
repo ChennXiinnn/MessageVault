@@ -30,6 +30,26 @@ object OtakChoice {
         memory = r.memory.copy(said = written, saidTalk = true, saidLines = emptyList(), written = true, draft = if (ask.writing) written else r.memory.draft, pending = null)
     )
 
+    /**
+     * "tadi kita bicara apa saja", "saya bilang apa tadi": dari percakapan yang sebenarnya. Modelnya sendiri akan menyebut contoh di petunjuknya sebagai
+     * hal yang pernah dibicarakan.
+     */
+    fun recall(typed: String, r: ChatReply, turns: List<OtakTurn>): ChatReply? {
+        if (r.action != null || r.settled || !RECALL.containsMatchIn(typed.lowercase(Locale.ROOT))) return null
+        val said = turns.map { it.question.replace('\n', ' ').trim().let { q -> if (q.length > 90) q.take(90).trimEnd() + "…" else q } }.distinct()
+        val text = when (said.size) {
+            0 -> "Belum ada yang kita bahas dalam beberapa jam ini. Yang saya simpan untuk seterusnya hanya nama dan catatan yang Anda titipkan."
+            1 -> "Baru satu: \"${said.single()}\"."
+            else -> "Pesan Anda yang terakhir sebelum ini:\n" + said.joinToString("\n") { "- $it" }
+        }
+        return ChatReply(text, talk = true, memory = r.memory.copy(said = text, saidTalk = true, saidLines = emptyList(), pending = null, unclear = null, offered = emptyList()))
+    }
+
+    private val RECALL = Regex(
+        "\\b(?:tadi|barusan|sebelumnya|dari tadi)\\b.{0,24}\\b(?:saya|aku|kita|kamu)\\b.{0,24}\\b(?:bilang|bicara|bicarakan|bahas|bahasnya|ngobrol|ngobrolin|omong|omongin|tanya|tanyakan|tulis|ngomong)\\b(?!.*\\b(?:unit|laporan|grup|mekanik|pengawas|atasan)\\b)|" +
+            "\\b(?:saya|aku|kita|kamu)\\b (?:tadi |barusan )(?:sudah )?(?:bilang|bicara|bicarakan|bahas|ngobrol|omong|tanya|tulis|ngomong)(?:in|kan)? (?:apa|tentang apa|soal apa)\\b|\\b(?:apa|sebutkan)\\b.{0,20}\\b(?:kita|saya) (?:bicarakan|bahas|bilang|tanyakan|tulis) (?:tadi|barusan|sebelumnya)\\b|\\b(?:kita|saya) (?:bicara|bahas|bilang|tanya|ngobrol)(?:in|kan)? (?:apa|soal apa|tentang apa)\\b.{0,16}\\b(?:tadi|barusan|sebelumnya)\\b"
+    )
+
     /** Pengguna menghentikannya sebelum ada satu kalimat pun: jawaban lama yang tidak jadi diganti ("saya belum yakin maksudnya") tidak dimunculkan. */
     fun stopped(r: ChatReply): ChatReply = ChatReply(STOPPED, talk = true, memory = r.memory.copy(said = STOPPED, saidTalk = true, saidLines = emptyList(), pending = null))
 
@@ -76,7 +96,12 @@ object OtakChoice {
         val near = if (app || writing || onward || about.isNotEmpty() || follow && text.words.size <= SHORT) emptyList() else OtakNotes.find(text).filter { it.score >= OtakNotes.NEAR }.let { list -> list.filter { it.score >= list.first().score * 0.8 } }.map { it.text }
         // Penjelasan istilah atau penyebab yang sudah ada tetap menjadi dasarnya, walau pertanyaannya agak lain.
         val cause = about.firstNotNullOfOrNull { u -> f.episodes.firstOrNull { it.unit == u }?.problem }?.let { ChatCauses.find(ChatWords.read(it, f.prefixes).plain) }
-        val notes = near + listOfNotNull(OtakNotes.app.takeIf { app }, cause) + listOfNotNull(r.text.takeIf { !writing && r.understood && r.memory.intent in EXPLAINED && r.lines.isEmpty() && it.length in 40..600 })
+        // "kamu ingat adik saya tidak", "saya orangnya seperti apa": yang diketahui hanya nama dan catatan yang dititipkan.
+        val him = if (writing || !ABOUT_HIM.containsMatchIn(low)) null else listOfNotNull(
+            f.me.name?.let { "Namanya $it." }, f.me.notes.takeIf { it.isNotEmpty() }?.joinToString("; ", "Catatan yang dia titipkan: ", ".") { it.text },
+            "Selain itu dan pesan-pesannya di atas, kamu belum tahu apa pun tentang dia, sifatnya, atau keluarganya. Katakan terus terang, lalu tanyakan."
+        ).joinToString(" ")
+        val notes = near + listOfNotNull(OtakNotes.app.takeIf { app }, him, cause) + listOfNotNull(r.text.takeIf { !writing && r.understood && r.memory.intent in EXPLAINED && r.lines.isEmpty() && it.length in 40..600 })
         val shift = f.episodes.filter { !it.open }
         val open = f.open.map { it.unit }
         return OtakAsk(
@@ -105,6 +130,10 @@ object OtakChoice {
 
     private val CAN = Regex("^(?:apa(?:kah)? )?(?:bisa|boleh|ada)\\b.*\\b(?:tidak|tdk|gak|ga|nggak|enggak|kah)\\W*$")
 
+    private val ABOUT_HIM = Regex(
+        "\\b(?:kamu|anda|asisten)\\b.*\\b(?:tahu|tau|kenal|ingat|inget)\\b.*\\b(?:saya|aku|adik|kakak|istri|suami|anak|keluarga|ibu|bapak saya|pacar)\\b|\\b(?:saya|aku)\\b(?: ini| itu)? (?:orangnya|orang (?:yang )?(?:seperti|bagaimana|gimana|macam))|\\b(?:sifat|kepribadian|karakter) (?:saya|aku)\\b"
+    )
+
     /** Pertanyaan tentang aplikasi ini sendiri; "aplikasi edit video yang bagus" bukan. */
     private val APP = Regex("\\b(?:aplikasi (?:ini|kamu|kita|saya)|aplikasinya|messagevault|fitur(?:nya)?|tombol(?:nya)?|halaman (?:ini|laporan|pesan|asisten|beranda|lainnya)|menu (?:laporan|asisten|lainnya|pembaca))\\b|\\baplikasi(?: (?:bisa|minta|baca|membaca|sudah|tidak|gak|kok|jadi|sering)\\b.*)?\\W*$")
 
@@ -130,7 +159,7 @@ object OtakChoice {
 
     /** "shift ini gimana" tentang laporannya; "lebih enak shift malam atau siang" bukan. */
     private val THIS_SHIFT = Regex("\\bshift (?:ini|tadi|kemarin|sebelumnya|malam ini|malam tadi|semalam)\\b")
-    private const val PLEASE = "(?:tolong |coba |bisa |bisakah |mohon |boleh |bantu |minta |saya mau |saya minta )*"
+    private const val PLEASE = "(?:tolong |coba |bisa |bisakah |mohon |boleh |bantu saya |bantuin saya |bantu |bantuin |minta |saya mau |saya minta )*"
     private val LISTING = Regex("^$PLEASE(?:buat|buatkan|buatin|bikin|bikinkan|bikinin|tulis|tuliskan|susun|susunkan)(?: \\S+){0,3} (?:daftar|jadwal|checklist|langkah|langkah-langkah|rencana|agenda|menu)\\b")
 
     /** Mengubah kalimat yang diberikan, bukan mengarang yang baru. */
