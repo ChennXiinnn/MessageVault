@@ -49,10 +49,11 @@ placeholder "Pesan ini telah dihapus", chat terkunci tanpa isi, dan format lama 
 | `StatusIdentityTest` | 4 | toleransi waktu unggah (jam tertulis vs relatif); kunci penonton dari nama ternormalisasi & per aplikasi; identitas per menit/sesi; nomor telepon dikenali |
 | `MediaPathClassifierTest`, `SenderMatcherTest`, `StatsAndViewOnceTest` | 9 | jenis & arah dari folder/nama/MIME, folder tersembunyi dilewati, tanggal dari nama `IMG-YYYYMMDD-WA`; pengirim hanya dicocokkan bila saling satu-satunya; file terkirim & sekali lihat tidak pernah dicocokkan; histogram jam, kumulatif sejak unggah, median; label sekali lihat dikenali utuh tanpa salah tangkap kalimat biasa |
 | `BdFilterTest`, `BdReaderTest`, `BdStoryTest` | 65 | 26 contoh panduan; info operasional disaring; isian dibaca dari kalimat bebas, format aplikasi, dan laporan yang disalin dari grup lain; START dan FINISH di satu baris; cerita unit dan rekap shift |
-| `ChatSmartTest` | 12 | balasan sesuai topik pesannya (198 kalimat yang tidak ada di pengetahuannya), tidak pernah yakin tetapi salah, pertanyaan laporan tidak diambil; laporan dibetulkan lewat obrolan, dan pertanyaan tidak pernah mengubah laporan; pesan disusun dari laporan; balasan yang diajarkan; nama dan catatan pengguna |
+| `ChatSmartTest` | 13 | balasan sesuai topik pesannya (198 kalimat yang tidak ada di pengetahuannya), tidak pernah yakin tetapi salah, pertanyaan laporan tidak diambil; laporan dibetulkan lewat obrolan, dan pertanyaan tidak pernah mengubah laporan; pesan disusun dari laporan; balasan yang diajarkan; nama dan catatan pengguna |
 | `ChatEngineTest`, `ChatUnitsTest` | 22 | obrolan biasa, pertanyaan lanjutan tanpa menyebut unitnya lagi, pertanyaan per jenis unit, semua laporan yang tersimpan, posisi dan HM, mengajari, menempel pesan, menghapus sesudah ditanya, dan yang tidak diketahui dikatakan tidak tahu |
 | `BdUnitNotesTest` | 14 | posisi dan HM dari pesan yang bukan laporan; yang diminta atau ditanyakan tidak dicatat; HM yang turun, melonjak, atau kehilangan titiknya; catatannya tidak ganda |
-| `SharingTest` | 5 | bekal yang dititipkan di berkas APK: isi dan tanda tangannya tidak berubah, dibagikan lagi tidak menumpuk, terkunci kata sandi, dan bekal yang rusak ditolak |
+| `OtakTest` | 18 | model bahasa ditemukan di dalam APK; pertanyaan tentang laporan, perintah, keadaan darurat, dan pesan yang mengkhawatirkan tidak pernah diserahkan ke model; permintaan menulis tidak tersimpan sebagai pelajaran; lanjutan singkat tetap tentang yang tadi; catatan yang sudah diperiksa didahulukan; dan kalimat model yang menyebut unit, jam, atau angka yang tidak ada dibuang |
+| `SharingTest` | 6 | bekal yang dititipkan di berkas APK: isi dan tanda tangannya tidak berubah, dibagikan lagi tidak menumpuk, terkunci kata sandi, dan bekal yang rusak ditolak |
 | `BdAiTest`, `BdLearnerTest` | 24 | ujian AI (428 soal), belajar di HP dengan ujian sebelum dipakai |
 | `BdUnitSenseTest` | 22 | unit yang salah ketik, hanya nomor, atau nomornya tertukar: kapan langsung dibaca, kapan ditanyakan, apa yang diingat dari unit yang diganti dan untuk siapa, kapan ingatannya dilupakan, dan bagaimana teks salinannya; kata biasa yang mirip tidak dibaca sebagai unit |
 | `BdKnowledgeTest` | 9 | nama, unit, lokasi, dan saran komponen dari berkas pengetahuan fiktif; ejaan ketentuan tidak pernah berubah |
@@ -148,10 +149,12 @@ ditandatangani) di Android 14, 15, dan 16, tanpa kode uji di dalamnya: skripnya 
    HP harus hilang di sana; obrolan dan info operasional tidak boleh ikut.
 10. Di Android 15 dengan asisten notifikasi menyala, laporan format greasing dikirim: bila isinya disembunyikan Android, Beranda dan *Tes baca* harus mengatakannya.
 11. Diagnostik → uji mandiri 7 skenario.
-12. Berkas pengetahuan fiktif dipilih lewat pemilih berkas Android, lalu lembar laporannya harus menyarankan komponen dengan ejaan ketentuan (sejak 2.1.0).
-13. **Bagikan aplikasi** (sejak 2.2.0): berkasnya disimpan lewat aplikasinya, tanda tangannya diperiksa dengan `apksigner`, dipasang di atas yang ada, lalu aplikasinya dihapus dan berkas itu
+12. **Otak bawaan** (sejak 3.0.0): modelnya dimuat dari dalam APK di proses terkurung, menjawab pertanyaan umum dan lanjutannya, merapikan kalimat yang lalu disalin, dihentikan di tengah jalan, dan
+    sesudah aplikasinya ditinggalkan memorinya harus kembali. "DT 901 kenapa?" harus tetap dijawab dari laporannya.
+13. Berkas pengetahuan fiktif dipilih lewat pemilih berkas Android, lalu lembar laporannya harus menyarankan komponen dengan ejaan ketentuan (sejak 2.1.0).
+14. **Bagikan aplikasi** (sejak 2.2.0): berkasnya disimpan lewat aplikasinya, tanda tangannya diperiksa dengan `apksigner`, dipasang di atas yang ada, lalu aplikasinya dihapus dan berkas itu
     dipasang seperti di HP lain. Beranda harus memberi tahu bekalnya, grup pengirim disarankan, contoh pesan, ejaan, dan balasan yang diajarkan ada dan langsung dipakai.
-14. Aplikasi dihapus, versi baru dipasang dari awal: empat langkah, lalu Ekspor chat dibagikan dan masuk lewat satu tombol.
+15. Aplikasi dihapus, versi baru dipasang dari awal: empat langkah, lalu Ekspor chat dibagikan dan masuk lewat satu tombol.
 
 Jika ada yang gagal, lihat kartu **Kesehatan layanan pengarsipan** di halaman yang sama. Isinya: izin, status
 terhubung, waktu notifikasi/tangkapan terakhir, jumlah notifikasi dilihat/disimpan/duplikat/dilewati,
