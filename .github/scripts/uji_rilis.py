@@ -930,6 +930,8 @@ def periksa_belajar_langsung():
     gulir_ke("DT-961")
     ketuk("DT-961", bawah=True)
     cek("Yang memang ada tidak diganti lagi", tunggu("DT-961 memang ada", 20, sama=False))
+    ke_laporan()
+    cek("Laporan yang sudah dibetulkan tidak berubah lagi", gulir_ke("Ganti radio", turun=False) and "DT-962" in pelat_tampil(6))
 
     menu("Asisten")
     time.sleep(2)
@@ -1081,7 +1083,7 @@ def periksa_kirim():
     bocor = [kata for kata in ("terima kasih", "RNI", "muatan", "coaching", "overspeed") if kata in terkirim]
     cek("Obrolan dan info operasional tidak pernah dikirim", not bocor, str(bocor))
     grup = sorted({m["grup"] for m in kotak.isi.values()})
-    cek("Hanya dari grup yang dibaca", grup and all(g in ("Grup BD Contoh", "Grup Nyata Uji", "Grup Balasan Uji", "Grup Kirim Uji") for g in grup), str(grup))
+    cek("Hanya dari grup yang dibaca", grup and all(g in ("Grup BD Contoh", "Grup Nyata Uji", "Grup Balasan Uji", "Grup Edit Uji", "Grup Kirim Uji") for g in grup), str(grup))
     aplikasi = {json.loads(isi)["aplikasi"] for jalur, _, isi in kotak.permintaan if jalur == "/api/bc/kotak"}
     cek("Versi aplikasinya tertulis", aplikasi == {f"MessageVault {versi_terpasang()[0]}"}, str(aplikasi))
 
@@ -1112,7 +1114,9 @@ def periksa_disembunyikan():
     teks = ringkas(3000)
     tersembunyi = "Android menyembunyikan" in teks
     ke_laporan()
-    masuk = "ST-90" in pelat_tampil()
+    saring("Greasing")
+    masuk = "ST-90" in pelat_tampil(5)
+    saring("Semua")
     cek("Laporan yang disembunyikan Android dilaporkan, atau laporannya memang terbaca", tersembunyi != masuk, f"disembunyikan={tersembunyi}, masuk={masuk}")
     catat(f"HASIL API {API}: " + ("isi disembunyikan Android dan aplikasi mengatakannya" if tersembunyi else "isi terbaca utuh" if masuk else "tidak jelas"))
     menu("Beranda")
@@ -1286,7 +1290,7 @@ def periksa_bagikan(apk):
     cek("Grup yang dibaca pengirim disarankan, belum dipilih sendiri", cari("Grup Nyata Uji") and cari("Baca"), ringkas(700))
     foto("19-saran-grup")
     kembali()
-    cek("Penerima diberi tahu bekalnya", tunggu("Asistennya sudah dibekali", 40), ringkas(700))
+    cek("Penerima diberi tahu bekalnya", tunggu("Asistennya sudah dibekali", 40) and cari("contoh pesan", False) and cari("balasan", False) and cari("istilah", False), ringkas(700))
     foto("19-dibekali")
     ketuk("Lihat isinya")
     tunggu("Belajar sendiri")

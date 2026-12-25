@@ -912,16 +912,16 @@ class BdInstrumentedTest {
             kirim(produksi, "Nilo", "DT 984 RFU jam 10.05 ganti kampas rem", now - 2_000_000)
             assertEquals("DT-985", unit("Nilo", "RFU jam 10.05"))
 
-            // Orang lain menulis DT 984: dipakai seperti tertulis, sambil ditanyakan. Ternyata memang ada, jadi tidak diganti lagi untuk siapa pun.
+            // Orang lain menulis DT 984: dipakai seperti tertulis, sambil ditanyakan. Ternyata memang ada: tidak ditanyakan lagi, dan yang sudah dibetulkan tidak berubah.
             kirim(produksi, "Seno", "DT 984 BD ban pecah jam 09.00", now - 1_900_000)
             assertEquals("DT-984", unit("Seno", "ban pecah"))
             assertTrue(dari("Seno", "ban pecah").asksUnit)
             assertEquals(listOf("DT-985", "DT-984"), dari("Seno", "ban pecah").unitOptions)
             assertTrue(bd.chooseUnit(dari("Seno", "ban pecah").id, "DT-984")!!.message.contains("DT-984 memang ada"))
             assertFalse(dari("Seno", "ban pecah").asksUnit)
-            kirim(produksi, "Nilo", "DT 984 BD kopling slip jam 11.00", now - 1_000_000)
-            assertEquals("DT-984", unit("Nilo", "kopling slip"))
-            assertEquals("yang diputuskan pengguna tetap", "DT-985", unit("Nilo", "rem blong"))
+            kirim(produksi, "Wawan", "DT 984 BD kopling slip jam 11.00", now - 1_000_000)
+            assertEquals("DT-984" to false, unit("Wawan", "kopling slip") to dari("Wawan", "kopling slip").asksUnit)
+            assertEquals(listOf("DT-985", "DT-985"), listOf(unit("Nilo", "rem blong"), unit("Nilo", "RFU jam 10.05")))
 
             // Pembetulan yang ternyata keliru: laporan yang sama dikembalikan ke tulisan aslinya, dan ingatannya dilupakan.
             settings.setBdExtraUnitPrefixes("")

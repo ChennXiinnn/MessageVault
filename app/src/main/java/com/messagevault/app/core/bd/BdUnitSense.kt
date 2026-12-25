@@ -489,8 +489,9 @@ object BdUnitSense {
         if (isRemembered(lesson) && !number) {
             val code = lesson.substringAfter('=').trim()
             val people = entries.filter { SENDER in it && about(it, left) && it.substringBefore('=') != left }
-            // Berlaku untuk semua orang: yang per pengirim tidak diperlukan lagi. Dua orang menulisnya sama dan artinya sama: berlaku untuk semua orang.
-            if (SENDER !in left) { if (people.isNotEmpty()) return learned(entries - people.toSet(), lesson) }
+            // Unitnya memang ada: orang lain dibaca seperti tertulis, tetapi yang sudah diganti untuk satu pengirim tetap untuknya. Selain itu, yang
+            // berlaku untuk semua orang menggantikan yang per pengirim. Dua orang menulisnya sama dan artinya sama: berlaku untuk semua orang.
+            if (SENDER !in left) { if (people.isNotEmpty() && squash(left) != squash(code)) return learned(entries - people.toSet(), lesson) }
             else if (people.any { it.substringAfter('=').trim() == code }) return learned(entries - people.toSet(), entry(left.substringBefore(SENDER), code))
         }
         val old = entries.firstOrNull { e -> '=' in e && isSpelling(e) == isSpelling(lesson) && e.substringBefore('=').let { if (number || it.startsWith(NUMBER) || isSpelling(e)) it == left else squash(it) == squash(left) } }

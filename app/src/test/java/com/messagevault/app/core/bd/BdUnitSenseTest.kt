@@ -283,11 +283,13 @@ class BdUnitSenseTest {
         val second = BdUnitSense.lesson(asked, "DT-985", sender = "c3d4").entry!!
         assertEquals(listOf("xkz", "dt 984=dt-985"), BdUnitSense.learned(listOf("xkz", taught), second))
         assertEquals("DT-985", from("e5f6", text, "dt 984=dt-985").units.single().code)
-        // Orang kedua memang bermaksud DT-984: sejak itu tidak diganti lagi untuk siapa pun.
+        // Orang kedua memang bermaksud DT-984: orang lain tidak ditanyakan lagi, dan yang sudah diganti untuk orang pertama tetap.
         val real = BdUnitSense.lesson(asked, "DT-984", sender = "c3d4")
         assertEquals("DT-984 memang ada", real.said)
-        assertEquals(listOf("dt 984=dt-984"), BdUnitSense.learned(listOf(taught), real.entry!!))
-        assertEquals("DT-984", from("a1b2", text, "dt 984=dt-984").units.single().code)
+        val both = BdUnitSense.learned(listOf(taught), real.entry!!)
+        assertEquals(listOf(taught, "dt 984=dt-984"), both)
+        for (sender in listOf("c3d4", "e5f6", null)) from(sender, text, *both.toTypedArray()).let { r -> assertEquals("DT-984" to null, r.units.single().code to r.unitAsk) }
+        assertEquals("DT-985", from("a1b2", text, *both.toTypedArray()).units.single().code)
         // Dibetulkan lagi menjadi seperti yang tertulis: yang keliru dilupakan.
         assertTrue(BdUnitSense.lesson(ask("dt", 984), "DT-984").asWritten)
         assertEquals(listOf(taught, "dt 984=dt-986"), BdUnitSense.mistaken(listOf("xkz", taught, "dt 984=dt-986", "dt 985=dt-986", "#984=dt-985"), "DT 984", "DT-984"))

@@ -178,7 +178,11 @@ class ChatEngine(private val phrases: ChatPhrases = ChatPhrases(), private val j
         if (intent == ChatIntent.LUPAKAN && !text.has("batal", "lupa", "hapus", "mulai", "ulang", "obrolan") || intent == ChatIntent.SALIN && !text.has("salin", "kirim", "input")) share = 0f
         // Obrolan biasa, atau pertanyaan data yang tidak menyebut satu pun hal dari laporan: dicocokkan dengan pengetahuan membalas.
         val aboutData = q.units.isNotEmpty() || q.types.isNotEmpty() || q.category != null || q.range != null || q.person != null || text.words.any { it in DATA_WORDS }
-        if (hit != null && (intent in TALK || intent in LOOSE || share < SURE || !aboutData) && hit.score >= (if (intent in TALK || !aboutData) ChatBank.LIKELY - 0.08 else ChatBank.LIKELY)) return bank(hit.topic, m, f, talk)
+        // "cara menyalin laporan gimana": yang ditanyakan caranya, jadi dijelaskan dan tidak langsung disalin.
+        if (text.has("salin") && text.has("cara", "caranya", "bagaimana")) ChatBank.topic("cara-salin")?.let { return bank(it, m, f, talk) }
+        // "salin laporan rfu" adalah perintah, bukan pertanyaan tentang bentuk laporannya.
+        val command = intent == ChatIntent.SALIN && share >= 0.8f && !text.has("kenapa", "lupa")
+        if (hit != null && !command && (intent in TALK || intent in LOOSE || share < SURE || !aboutData) && hit.score >= (if (intent in TALK || !aboutData) ChatBank.LIKELY - 0.08 else ChatBank.LIKELY)) return bank(hit.topic, m, f, talk)
         if (share < SURE && intent !in TALK) {
             val options = guess.ranked.map { it.first }.filter { it.ask != null }.take(3)
             return ChatReply(
