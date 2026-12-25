@@ -2,10 +2,14 @@ package com.messagevault.app
 
 import android.app.Application
 import android.net.Uri
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.ProcessLifecycleOwner
 import androidx.work.ExistingWorkPolicy
 import coil3.ImageLoader
 import coil3.video.VideoFrameDecoder
 import com.messagevault.app.data.db.AppDatabase
+import com.messagevault.app.data.net.BaseControlClient
 import com.messagevault.app.data.repo.ActivityRepository
 import com.messagevault.app.data.repo.ArchiveRepository
 import com.messagevault.app.data.repo.AssistantChat
@@ -22,6 +26,8 @@ import com.messagevault.app.data.repo.SkillSharing
 import com.messagevault.app.data.repo.SkillStore
 import com.messagevault.app.data.repo.StatusRepository
 import com.messagevault.app.data.repo.UnitBookStore
+import com.messagevault.app.data.send.ReportSender
+import com.messagevault.app.data.send.SendStore
 import com.messagevault.app.data.settings.DiagnosticsRepository
 import com.messagevault.app.data.settings.PortableSettings
 import com.messagevault.app.data.settings.SettingsRepository
@@ -34,6 +40,7 @@ import com.messagevault.app.service.ReadingProbe
 import com.messagevault.app.service.ReplyRegistry
 import com.messagevault.app.service.ReportAlerts
 import com.messagevault.app.service.SelfTestRunner
+import com.messagevault.app.service.SendNotice
 import com.messagevault.app.service.StatusReaderState
 import com.messagevault.app.service.WorkScheduler
 import kotlinx.coroutines.CoroutineScope
@@ -54,6 +61,9 @@ class MessageVaultApp : Application() {
         container = AppContainer(this)
         container.appLock.attachToProcessLifecycle()
         ReportAlerts.clearWhenOpened(this)
+        // Laporan yang belum sampai di alat Base Control dikirim lagi; tidak berbuat apa-apa selama belum disambungkan pengguna.
+        container.sender.start()
+        ProcessLifecycleOwner.get().lifecycle.addObserver(LifecycleEventObserver { _, event -> if (event == Lifecycle.Event.ON_START) container.sender.onOpened() })
         WorkScheduler.schedulePeriodic(this)
         WorkScheduler.scheduleLearning(this)
         // Layanan pembaca kadang tidak diikat ulang sesudah pembaruan atau penghematan baterai; diperiksa tiap proses dimulai.
@@ -139,12 +149,23 @@ class AppContainer(val app: MessageVaultApp) {
         BdRepository(database, crypto, settings, skills).apply {
             knowledge = { this@AppContainer.knowledge.current() }
             unitBook = this@AppContainer.unitBook
+            deliveries = this@AppContainer.send.marks
             onNewReports = { ids -> alerts.onNewReports(ids) }
         }
     }
 
     /** Posisi dan HM terakhir tiap unit menurut pesan grup, laporan atau bukan. */
     val unitBook: UnitBookStore by lazy { UnitBookStore(app, crypto, appScope) }
+
+    /** Sambungan ke server Base Control yang disetujui pengguna, dan catatan laporan yang sudah sampai di sana. */
+    val send = SendStore(app, crypto)
+    val sender: ReportSender by lazy {
+        ReportSender(app, bd, send, BaseControlClient("MessageVault ${BuildConfig.VERSION_NAME}"), diagnostics, appScope).apply {
+            onDelivered = { alerts.onDelivered() }
+            onStopped = { trouble -> SendNotice.show(app, trouble) }
+            retryLater = { WorkScheduler.sendWhenOnline(app) }
+        }
+    }
 
     /** Membagikan aplikasi beserta yang sudah diajarkan, dan menerima bekal dari HP lain. */
     val sharing: SkillSharing by lazy {
@@ -202,6 +223,8 @@ class AppContainer(val app: MessageVaultApp) {
 
     /** Hapus seluruh arsip secara permanen + ganti kunci enkripsi. */
     suspend fun wipeEverything() = withContext(Dispatchers.IO) {
+        // Lebih dulu, selagi kunci lamanya masih ada: tokennya juga dihapus di server Base Control.
+        sender.clear()
         archive.wipeDatabase()
         avatars.deleteAll()
         media.releaseAllPermissions()

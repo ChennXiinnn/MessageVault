@@ -86,7 +86,7 @@ internal class ChatTalk(private val f: ChatFacts, private val m: ChatMemory) {
     fun howAreYou(): ChatReply = r(pick("Baik, siap bekerja. ${state()} Anda sendiri bagaimana?", "Sehat. ${state()}", "Lagi menunggu laporan masuk. ${state()}"), starters)
 
     fun who(): ChatReply = r(
-        "Saya asisten di MessageVault. Tugas saya membaca pesan grup yang Anda pilih, memilah mana yang laporan, dan menjawab pertanyaan dari isinya. Saya berjalan di HP ini tanpa internet, jadi pesan dan data unit tidak keluar dari HP. " +
+        "Saya asisten di MessageVault. Tugas saya membaca pesan grup yang Anda pilih, memilah mana yang laporan, dan menjawab pertanyaan dari isinya. Saya berjalan di HP ini sendiri, tanpa layanan AI di internet, jadi obrolan kita dan arsip pesannya tidak keluar dari HP. " +
             "Karena itu saya juga bukan AI besar seperti Claude atau ChatGPT: soal laporan saya hafal, soal lain pengetahuan saya terbatas.",
         listOf("Kamu bisa apa saja?", "Seberapa pintar kamu sekarang?")
     )
@@ -136,7 +136,7 @@ internal class ChatTalk(private val f: ChatFacts, private val m: ChatMemory) {
 
     fun outside(): ChatReply = r(
         pick(
-            "Itu di luar yang saya tahu. Saya tidak tersambung ke internet, jadi pengetahuan saya hanya laporan di HP ini, istilah alat berat, dan hitungan sederhana.",
+            "Itu di luar yang saya tahu. Saya tidak mencari di internet, jadi pengetahuan saya hanya laporan di HP ini, istilah alat berat, dan hitungan sederhana.",
             "Yang itu saya tidak tahu, dan saya tidak mau mengarang. Kalau soal unit, shift, mekanik, atau istilah bengkel, saya bisa."
         ), listOf("Kamu bisa apa saja?") + starters.take(1)
     ).copy(understood = false)

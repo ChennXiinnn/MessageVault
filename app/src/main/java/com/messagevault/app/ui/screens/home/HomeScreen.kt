@@ -73,6 +73,7 @@ import com.messagevault.app.ui.screens.bd.asHeadline
 import com.messagevault.app.ui.screens.bd.kindLabel
 import com.messagevault.app.ui.screens.bd.minutes
 import com.messagevault.app.ui.screens.reader.ReaderStrip
+import com.messagevault.app.ui.screens.send.SendStrip
 import com.messagevault.app.ui.screens.share.SharedSkillCard
 import com.messagevault.app.ui.theme.LocalPanel
 import com.messagevault.app.ui.theme.PanelColors
@@ -185,6 +186,7 @@ fun HomeScreen(navigator: Navigator) {
             val setup = s != null && facts != null && !s.setupDone && (!facts.permission || !facts.anyGroup)
             item(key = "pembaca") {
                 if (setup) SetupCard(navigator, permission = facts?.permission == true) else ReaderStrip(reader, navigator)
+                SendStrip(navigator, Modifier.padding(top = 9.dp))
             }
             item(key = "jam") { Dial(state, navigator) }
             item(key = "jumlah") { Tiles(state, navigator) }

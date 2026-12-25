@@ -234,6 +234,31 @@ interface BdDao {
     )
     suspend fun filtered(since: Long, limit: Int): List<BdItemRow>
 
+    /** Laporan dari grup sungguhan yang mungkin perlu dikirim ke alat Base Control. */
+    @Query(
+        """SELECT i.*, m.deleted_status AS msg_deleted, r.deleted_status AS root_deleted, c.title_encrypted AS group_title
+        FROM bd_items i
+        JOIN bd_groups g ON g.conversation_id = i.conversation_id AND g.excluded = 0
+        JOIN conversations c ON c.id = i.conversation_id AND c.is_group = 1 AND c.source_package != :except
+        LEFT JOIN archived_messages m ON m.id = i.message_id
+        LEFT JOIN archived_messages r ON r.id = i.root_message_id
+        WHERE i.merged_into IS NULL AND i.message_time >= :from
+          AND (i.user_verdict = 'LAPORAN' OR (i.user_verdict IS NULL AND i.verdict IN ('LAPORAN', 'CEK')))
+        ORDER BY i.message_time ASC, i.id ASC"""
+    )
+    suspend fun sendable(from: Long, except: String): List<BdItemRow>
+
+    /** Yang pernah dikirim, apa pun keputusannya sekarang: dibetulkan, dihapus, ditarik, atau digabung. */
+    @Query(
+        """SELECT i.*, m.deleted_status AS msg_deleted, r.deleted_status AS root_deleted, c.title_encrypted AS group_title
+        FROM bd_items i
+        LEFT JOIN archived_messages m ON m.id = i.message_id
+        LEFT JOIN archived_messages r ON r.id = i.root_message_id
+        LEFT JOIN conversations c ON c.id = i.conversation_id
+        WHERE i.id IN (:ids)"""
+    )
+    suspend fun rows(ids: List<Long>): List<BdItemRow>
+
     /** Satu pesan untuk lembar laporannya, apa pun keputusannya. */
     @Query(
         """SELECT i.*, m.deleted_status AS msg_deleted, r.deleted_status AS root_deleted, c.title_encrypted AS group_title

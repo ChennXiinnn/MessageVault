@@ -108,6 +108,9 @@ android {
         getByName("androidTest").assets.srcDir("$projectDir/schemas")
         // Data fiktif yang sama dengan unit test (pengetahuan-uji.json).
         getByName("androidTest").assets.srcDir("$projectDir/src/test/resources")
+        // Server Base Control tiruan, dipakai unit test dan tes di emulator.
+        getByName("test").java.srcDir("src/sharedTest/java")
+        getByName("androidTest").java.srcDir("src/sharedTest/java")
     }
 }
 

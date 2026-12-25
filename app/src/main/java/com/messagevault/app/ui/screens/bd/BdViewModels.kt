@@ -202,6 +202,9 @@ class ReportActions(private val container: AppContainer) {
 /** Keadaan halaman Laporan. */
 data class ReportsState(
     val box: BdBox = BdBox(),
+    /** Saringan dan kata cari yang menghasilkan [sections]; keduanya bisa sudah berganti sementara daftarnya masih disusun. */
+    val tab: BdTab = BdTab.SEMUA,
+    val query: String = "",
     val sections: List<ReportSection> = emptyList(),
     /** Jumlah laporan di daftar per saringan, termasuk yang sudah disalin. */
     val counts: Map<BdTab, Int> = emptyMap(),
@@ -248,6 +251,8 @@ class ReportsViewModel(private val container: AppContainer, followsHome: Boolean
         val zone = ZoneId.systemDefault()
         ReportsState(
             box = box,
+            tab = tab,
+            query = query,
             // Terbaru di atas; di dalam satu shift juga, supaya laporan yang baru masuk langsung terlihat.
             sections = if (tab == BdTab.CEK) emptyList() else box.groups.mapNotNull { g ->
                 val open = g.pending.filter { tab.shows(it) && matches(it) }.sortedByDescending { it.sentAt }
@@ -255,7 +260,7 @@ class ReportsViewModel(private val container: AppContainer, followsHome: Boolean
                 ReportSection(g.date, g.shift, open, copied).takeIf { open.isNotEmpty() || copied.isNotEmpty() }
             },
             counts = BdTab.entries.associateWith { t -> found.count { t.shows(it) } },
-            ready = found.filter { it.readyToCopy && it.copiedAt == null && tab.shows(it) }.map { it.id }.toSet(),
+            ready = found.filter { it.toCopy && tab.shows(it) }.map { it.id }.toSet(),
             questions = if (tab == BdTab.SEMUA || tab == BdTab.CEK) found.filter { it.needsCheck }.sortedByDescending { it.sentAt } else emptyList(),
             links = linksOf(BdStory.episodes(all.flatMap { it.records() }, zone)),
             now = now

@@ -11,6 +11,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Accessibility
 import androidx.compose.material.icons.rounded.BatteryChargingFull
 import androidx.compose.material.icons.rounded.Block
+import androidx.compose.material.icons.rounded.CloudUpload
 import androidx.compose.material.icons.rounded.Fingerprint
 import androidx.compose.material.icons.rounded.Folder
 import androidx.compose.material.icons.rounded.NotificationsActive
@@ -30,6 +31,7 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import com.messagevault.app.AppContainer
+import com.messagevault.app.core.send.SendLink
 import com.messagevault.app.data.repo.MediaTreeItem
 import com.messagevault.app.data.settings.AppSettings
 import com.messagevault.app.service.AccessibilityControl
@@ -59,6 +61,7 @@ data class PermissionSnapshot(
 
 class PermissionsHubViewModel(private val container: AppContainer) : ViewModel() {
     val snapshot = MutableStateFlow(PermissionSnapshot())
+    val link: StateFlow<SendLink?> = container.send.link
     val trees: StateFlow<List<MediaTreeItem>> = container.media.observeTrees()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
     val settings: StateFlow<AppSettings> = container.settings.settings
@@ -83,6 +86,7 @@ fun PermissionsHubScreen(navigator: Navigator) {
     val snap by vm.snapshot.collectAsStateWithLifecycle()
     val trees by vm.trees.collectAsStateWithLifecycle()
     val settings by vm.settings.collectAsStateWithLifecycle()
+    val link by vm.link.collectAsStateWithLifecycle()
     val listenerConnected by ListenerStatus.connected.collectAsStateWithLifecycle()
     val readerConnected by StatusReaderState.connected.collectAsStateWithLifecycle()
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { vm.refresh() }
@@ -104,6 +108,7 @@ fun PermissionsHubScreen(navigator: Navigator) {
                     CheckLine("Folder cadangan media", backupLabel != null, backupLabel ?: "Belum dipilih", warningInsteadOfError = true)
                     CheckLine("Notifikasi aplikasi", snap.appNotifications, if (snap.appNotifications) "Diizinkan (hanya untuk Uji mandiri)" else "Tidak diizinkan (hanya dipakai Uji mandiri)", warningInsteadOfError = true)
                     CheckLine("Bebas optimasi baterai", snap.batteryUnrestricted, if (snap.batteryUnrestricted) "Layanan tidak dibatasi sistem" else "Sistem bisa menghentikan layanan di latar", warningInsteadOfError = true)
+                    CheckLine("Internet", true, link?.let { if (it.paused) "Dijeda · hanya ke ${it.host}" else "Hanya mengirim laporan ke ${it.host}" } ?: "Tidak dipakai · hanya untuk Kirim ke Base Control, bila Anda menyambungkannya")
                     CheckLine("Kunci aplikasi", settings.appLockEnabled, if (settings.appLockEnabled) "PIN${if (settings.biometricEnabled) " + sidik jari" else ""}" else "Tidak aktif", warningInsteadOfError = true)
                 }
             }
@@ -126,6 +131,7 @@ fun PermissionsHubScreen(navigator: Navigator) {
                         }
                     })
                     SettingRow(Icons.Rounded.BatteryChargingFull, "Optimasi baterai", "Panduan agar layanan tidak dihentikan", onClick = { navigator.open(Routes.guide("battery")) })
+                    SettingRow(Icons.Rounded.CloudUpload, "Kirim ke Base Control", "Satu-satunya yang memakai internet. Sambungkan, jeda, atau putuskan", onClick = { navigator.open(Routes.SEND) })
                     SettingRow(Icons.Rounded.Fingerprint, "Kunci aplikasi", "PIN & sidik jari di Pengaturan", onClick = { navigator.go(Routes.SETTINGS) })
                 }
             }
@@ -134,8 +140,8 @@ fun PermissionsHubScreen(navigator: Navigator) {
                 VaultCard(contentPadding = PaddingValues(6.dp)) {
                     SettingRow(
                         Icons.Rounded.Block,
-                        "Internet, kontak, SMS, akses semua file, root",
-                        "Aplikasi tidak mendeklarasikan izin INTERNET, READ_CONTACTS, READ_SMS, MANAGE_EXTERNAL_STORAGE, atau READ_MEDIA_*. Tidak ada data yang keluar dari HP ini."
+                        "Kontak, SMS, akses semua file, root",
+                        "Aplikasi tidak mendeklarasikan izin READ_CONTACTS, READ_SMS, MANAGE_EXTERNAL_STORAGE, atau READ_MEDIA_*."
                     )
                 }
                 Text(

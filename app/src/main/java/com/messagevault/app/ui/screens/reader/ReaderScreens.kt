@@ -304,7 +304,7 @@ fun SetupScreen(navigator: Navigator) {
             item {
                 Step(1, "Izinkan membaca notifikasi", done = permission) {
                     Text(
-                        "Laporan dibaca dari notifikasi WhatsApp yang masuk ke HP ini. Izinnya sensitif, jadi hanya bisa Anda nyalakan sendiri. Yang diproses hanya WhatsApp, dan tidak ada yang dikirim keluar HP.",
+                        "Laporan dibaca dari notifikasi WhatsApp yang masuk ke HP ini. Izinnya sensitif, jadi hanya bisa Anda nyalakan sendiri. Yang diproses hanya WhatsApp, dan isinya disimpan di HP ini.",
                         style = MaterialTheme.typography.bodyMedium, color = panel.ink2
                     )
                     Spacer(Modifier.height(12.dp))

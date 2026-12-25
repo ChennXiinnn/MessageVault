@@ -7,6 +7,8 @@ Sejak versi 1.1.0 ada juga **Story Analytics** (siapa saja yang melihat Status A
 (galeri, riwayat, dan cadangan media WhatsApp dari folder yang Anda izinkan), serta sejak 1.2.0 penyaring laporan
 breakdown dari grup WhatsApp pilihan Anda, siap disalin ke alat Base Control.
 
+**Versi 2.3.0** bisa mengirim laporan langsung ke alat Base Control, tanpa salin-tempel. Mati sampai Anda mengisi alamat servernya, masuk, dan menyetujuinya.
+
 **Versi 2.2.1** menyambungkan balasan "Ready per jam sekarang" dengan laporan BD yang dibalas: unitnya dari laporan itu, jamnya jam pesannya dikirim, dan bila belum
 pasti ditanyakan dulu.
 
@@ -20,16 +22,17 @@ dengan ejaan ketentuan.
 
 **Versi 2.0.0** merombak tampilannya dan menjadikan laporan sebagai halaman utama: jam shift dengan unit yang belum RFU, lembar tiap
 laporan, dan **Asisten** yang membaca isi laporan, menjawab pertanyaan, dan belajar tiap malam dari jawaban Anda. Bila laporan tidak masuk,
-aplikasi menulis penyebabnya beserta tombol perbaikannya. Semuanya tetap berjalan di HP, tanpa internet.
+aplikasi menulis penyebabnya beserta tombol perbaikannya. Membaca dan memilahnya berjalan di HP, tanpa layanan AI di internet.
 
-> **Status jujur (versi 2.2.1)**
-> - **Tes otomatis lolos di GitHub Actions**: 273 unit test (termasuk 26 contoh uji dari dokumen Base Control dan 428 soal ujian AI) dan 44 uji
+> **Status jujur (versi 2.3.0)**
+> - **Tes otomatis lolos di GitHub Actions**: 298 unit test (termasuk 26 contoh uji dari dokumen Base Control dan 428 soal ujian AI) dan 53 uji
 >   di **emulator Android 14** (Room + Keystore asli, migrasi database, semua layar baru, dan notifikasi grup sungguhan dari aplikasi
 >   pengirim tiruan).
-> - **Pembaruan dari 1.3.0 lewat 2.2.0 ke 2.2.1 diuji di emulator Android 14, 15, dan 16**: data dan pengaturan lama tetap ada, dan laporan grup masuk sendiri
+> - **Pembaruan dari 1.3.0 lewat 2.2.1 ke 2.3.0 diuji di emulator Android 14, 15, dan 16**: data dan pengaturan lama tetap ada, dan laporan grup masuk sendiri
 >   saat layar mati tanpa membuka aplikasi apa pun.
 > - APK release ditandatangani dengan kunci yang sama seperti versi-versi sebelumnya, sehingga bisa dipasang sebagai update.
->   Manifest tetap tanpa izin INTERNET (workflow rilis menolak APK yang memuat izin INTERNET).
+>   Sejak 2.3.0 ada izin INTERNET, dipakai hanya oleh *Kirim ke Base Control*; workflow rilis menolak APK yang izinnya tidak persis seperti daftar di bawah.
+> - **Kirim ke Base Control diuji dengan server tiruan**, belum dengan server yang sungguhan: kotak masuknya dipasang terpisah di sana ([docs/KIRIM_BASE_CONTROL.md](docs/KIRIM_BASE_CONTROL.md)).
 > - **Android 15+ bisa menyembunyikan isi notifikasi** dari aplikasi mana pun yang bukan bawaan HP. Ini terbukti di emulator Android 15; di HP Anda,
 >   **Tes baca** di halaman Pembaca yang memastikannya.
 > - **Belum diuji di HP sungguhan dengan grup WhatsApp sungguhan.** AI dilatih dari kalimat buatan, jadi ketepatannya di grup Anda baru diketahui
@@ -57,6 +60,7 @@ aplikasi menulis penyebabnya beserta tombol perbaikannya. Semuanya tetap berjala
 | **Asisten** (2.0.0, obrolan 2.2.0) | Membaca problem, tindakan, lokasi, dan mekanik dari kalimat bebas; belajar tiap malam dari jawaban Anda dengan ujian sebelum dipakai; diajak mengobrol biasa dengan pertanyaan lanjutan ("DT 901 kenapa?", "siapa mekaniknya?"), diajari, dan ditempeli pesan grup. Detail: [docs/ASISTEN.md](docs/ASISTEN.md). |
 | **Posisi dan HM unit** (2.2.0) | Tempat dan HM terakhir tiap unit dari semua pesan grup yang dipilih, laporan atau bukan, dengan jam dan pengirimnya. HM yang turun, melonjak, atau kehilangan titiknya ditandai. Tidak masuk ke Laporan. Detail: [docs/ASISTEN.md](docs/ASISTEN.md#posisi-dan-hm-unit-sejak-220). |
 | **Bagikan aplikasi** (2.2.0) | Satu berkas APK berisi aplikasi dan semua yang sudah diajarkan; penerima cukup memasangnya. Bisa dikunci kata sandi. Laporan, arsip pesan, dan PIN tidak ikut. Detail: [docs/BAGIKAN_APLIKASI.md](docs/BAGIKAN_APLIKASI.md). |
+| **Kirim ke Base Control** (2.3.0) | Laporan dari grup yang dipilih langsung muncul di alat Base Control di komputer. Mati sampai disambungkan dan disetujui; obrolan, chat pribadi, dan arsip tidak pernah dikirim. Yang gagal menunggu dan dicoba lagi. Detail: [docs/KIRIM_BASE_CONTROL.md](docs/KIRIM_BASE_CONTROL.md). |
 | **Balasan ready** (2.2.1) | "Ready per jam sekarang" tanpa nomor unit disambungkan dengan laporan BD yang dibalas, dari pengirim, nama, dan isinya; laporannya tampil seperti kutipan. Yang belum pasti ditanyakan, juga lewat notifikasi. Detail: [docs/PENYARING_BD.md](docs/PENYARING_BD.md#balasan-ready-per-jam-sekarang-sejak-221). |
 | **Unit salah ketik** (2.1.1) | "Exa 950", "dumtruk 901", "DT.901", atau hanya "904" dibaca menjadi kode bakunya dari ejaannya, HM terakhir, tempat, dan isi laporannya. Yang belum pasti ditanyakan (juga lewat notifikasi), lalu jawabannya diingat untuk nomor lain. Tulisan aslinya selalu terlihat. Detail: [docs/PENYARING_BD.md](docs/PENYARING_BD.md). |
 | **Pengetahuan Base Control** (2.1.0) | Berkas milik pengguna (unit, man power, lokasi, ketentuan, kasus log) dipakai asisten untuk mengenali nama dan unit serta menyarankan Major Component, Sub Component, Reason, dan Code. Tersimpan terenkripsi, tidak ada di repo ini. Detail: [docs/PENGETAHUAN.md](docs/PENGETAHUAN.md). |
@@ -101,11 +105,12 @@ aplikasi menulis penyebabnya beserta tombol perbaikannya. Semuanya tetap berjala
 | Notification Access (`BIND_NOTIFICATION_LISTENER_SERVICE`) | Membaca notifikasi WhatsApp untuk diarsipkan | **Manual** oleh pemilik HP di Pengaturan Android, setelah penjelasan di aplikasi |
 | `USE_BIOMETRIC` (+ `USE_FINGERPRINT` dari library biometric untuk Android lama) | Membuka kunci aplikasi dengan sidik jari | Otomatis (normal) |
 | `POST_NOTIFICATIONS` | Kabar laporan baru, pengingat, *Tes baca*, dan *Uji mandiri* | Dialog Android, diminta saat fitur itu dipakai |
-| `WAKE_LOCK`, `RECEIVE_BOOT_COMPLETED`, `ACCESS_NETWORK_STATE` | Dibawa library WorkManager (penjadwal pemeliharaan 6 jam) | Otomatis (normal). `ACCESS_NETWORK_STATE` hanya untuk *membaca status* jaringan, bukan akses internet |
+| `INTERNET` (sejak 2.3.0) | Hanya *Kirim ke Base Control*, ke alamat yang Anda isi sendiri. Selama belum disambungkan, tidak ada sambungan apa pun | Otomatis (normal), tetapi tidak dipakai sebelum Anda menyetujuinya di aplikasi |
+| `WAKE_LOCK`, `RECEIVE_BOOT_COMPLETED`, `ACCESS_NETWORK_STATE` | Library WorkManager: pemeliharaan 6 jam, dan mengirim laporan yang tertunda begitu ada jaringan. `WAKE_LOCK` juga menjaga satu kiriman selesai saat layar mati | Otomatis (normal) |
 | Aksesibilitas (`BIND_ACCESSIBILITY_SERVICE`) — opsional | Story Analytics: membaca layar "Dilihat oleh" di WhatsApp | **Manual** di Pengaturan → Aksesibilitas, setelah penjelasan di aplikasi |
 | Folder via Storage Access Framework — opsional | Media Manager: membaca folder media WhatsApp & menulis cadangan ke folder pilihan | Pemilih folder Android, per folder, bisa dicabut kapan saja |
 
-**Tidak ada izin `INTERNET`.** Tidak ada `READ_SMS`, `READ_CONTACTS`, `MANAGE_EXTERNAL_STORAGE`, `READ_MEDIA_*`, akun Google,
+Tidak ada `READ_SMS`, `READ_CONTACTS`, `MANAGE_EXTERNAL_STORAGE`, `READ_MEDIA_*`, akun Google,
 atau kredensial WhatsApp. Izin `FOREGROUND_SERVICE` bawaan WorkManager dibuang lewat `tools:node="remove"`.
 
 ## Struktur proyek
@@ -138,9 +143,11 @@ MessageVault/
 │       │   │   ├── data/db/                    # Room: Entities, Daos, AppDatabase, migrasi
 │       │   │   ├── data/repo/                  # Arsip, impor, backup, avatar, Status, media, aktivitas, Penyaring BD
 │       │   │   ├── data/settings/              # DataStore: pengaturan & diagnostik
+│       │   │   ├── data/send/, data/net/       # Kirim ke Base Control; data/net satu-satunya yang membuka sambungan
 │       │   │   └── ui/                         # Compose: tema, komponen, grafik, navigasi, 25+ layar
 │       │   └── res/
-│       ├── test/          # Unit test JVM (187 test, data simulasi)
+│       ├── test/          # Unit test JVM (data simulasi)
+│       ├── sharedTest/    # Server Base Control tiruan untuk kedua jenis tes
 │       └── androidTest/   # Instrumented test (Room + Keystore asli, migrasi, uji UI)
 ├── docs/                  # Instalasi, izin, pengujian, arsitektur
 ├── .github/workflows/     # Build APK → Releases (keystore otomatis); Periksa kode (emulator) untuk branch
@@ -159,10 +166,11 @@ Alasan memakai target 36, bukan Android 17 (API 37), ada di [docs/ARSITEKTUR.md]
 
 - [docs/INSTALASI.md](docs/INSTALASI.md): membangun APK release (Android Studio, command line, GitHub Actions) dan memasangnya
 - [docs/IZIN_NOTIFICATION_ACCESS.md](docs/IZIN_NOTIFICATION_ACCESS.md): memberi izin, setelan terbatas, baterai, dan pengaturan WhatsApp
-- [docs/PENGUJIAN.md](docs/PENGUJIAN.md): 12 skenario uji, test otomatis, uji mandiri, dan hasil yang sudah/belum dijalankan
+- [docs/PENGUJIAN.md](docs/PENGUJIAN.md): skenario uji, test otomatis, uji mandiri, dan hasil yang sudah/belum dijalankan
 - [docs/ARSITEKTUR.md](docs/ARSITEKTUR.md): arsitektur, skema database & migrasi, enkripsi, format backup, dan batasan
 - [docs/STORY_ANALYTICS_DAN_MEDIA.md](docs/STORY_ANALYTICS_DAN_MEDIA.md): data yang tersedia/tidak tersedia, cara mengaktifkan, kalibrasi, media sekali lihat, cadangan
 - [docs/PENYARING_BD.md](docs/PENYARING_BD.md): halaman Laporan — cara memakai, penyebab laporan tidak masuk, aturan saring, format salinan, kasus khusus, Ambil pesan lama, batasan
+- [docs/KIRIM_BASE_CONTROL.md](docs/KIRIM_BASE_CONTROL.md): mengirim laporan ke alat Base Control — cara menyambungkan, yang dikirim, keamanan, dan kontraknya
 - [docs/PENGETAHUAN.md](docs/PENGETAHUAN.md): berkas pengetahuan Base Control, saran komponen, cara dan hasil ujinya
 - [docs/ASISTEN.md](docs/ASISTEN.md): cara asisten membaca isian, belajar tiap malam, menghitung ketepatannya, dan menjawab pertanyaan
 

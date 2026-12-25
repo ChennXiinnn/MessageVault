@@ -57,7 +57,9 @@ class CryptoManager(context: Context) {
         BD_KNOWLEDGE("mv:bd_knowledge"),
         CHAT("mv:chat"),
         PACK("mv:pack"),
-        UNIT_BOOK("mv:unit-book");
+        UNIT_BOOK("mv:unit-book"),
+        SEND_LINK("mv:send-link"),
+        SEND_MARKS("mv:send-marks");
 
         val aad: ByteArray = aadText.toByteArray(Charsets.UTF_8)
     }

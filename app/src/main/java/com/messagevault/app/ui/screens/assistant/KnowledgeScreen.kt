@@ -157,7 +157,7 @@ fun KnowledgeScreen(navigator: Navigator) {
             }
             item {
                 Text(
-                    "Berkasnya berisi nama karyawan dan daftar unit. Isinya tidak pernah keluar dari HP ini dan tidak ikut cadangan arsip; simpan berkas aslinya di tempat yang aman.",
+                    "Berkasnya berisi nama karyawan dan daftar unit. Isinya tidak dikirim ke mana pun dan tidak ikut cadangan arsip, kecuali Anda sendiri membagikan aplikasinya beserta pengetahuannya. Simpan berkas aslinya di tempat yang aman.",
                     style = MaterialTheme.typography.bodySmall, color = panel.ink3, modifier = Modifier.padding(start = 2.dp, end = 2.dp, top = 12.dp)
                 )
             }

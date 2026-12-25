@@ -94,7 +94,7 @@ fun WelcomeScreen(navigator: Navigator) {
                 )
                 Spacer(Modifier.height(24.dp))
                 Feature(Icons.Rounded.NotificationsActive, "WhatsApp tidak perlu dibuka", "Tiap pesan dibaca saat itu juga dari notifikasinya, juga saat layar mati.")
-                Feature(Icons.Rounded.CloudOff, "Tidak ada yang keluar dari HP", "Tanpa izin internet. Semua pesan disimpan terenkripsi.")
+                Feature(Icons.Rounded.CloudOff, "Pesannya tetap di HP ini", "Tersimpan terenkripsi. Laporan baru dikirim ke Base Control hanya bila Anda menyambungkannya sendiri.")
                 Feature(Icons.Rounded.Restore, "Pesan yang ditarik tetap tersimpan", "Selama notifikasinya sempat masuk ke HP ini.")
                 Spacer(Modifier.height(16.dp))
                 Text(
@@ -158,7 +158,7 @@ fun PermissionScreen(navigator: Navigator) {
                     SectionHeader("Yang dilakukan MessageVault")
                     Bullet("Hanya memproses notifikasi WhatsApp (com.whatsapp) dan WhatsApp Business (com.whatsapp.w4b). Notifikasi aplikasi lain diabaikan tanpa dibaca atau disimpan.")
                     Bullet("Menyimpan nama pengirim/grup, isi pesan yang tampil di notifikasi, dan waktunya — terenkripsi di HP ini.")
-                    Bullet("Tidak ada izin internet: data tidak pernah dikirim ke server mana pun.")
+                    Bullet("Tidak mengirim apa pun ke luar HP. Bila Anda menyambungkan Kirim ke Base Control, yang dikirim hanya laporan dari grup yang Anda pilih, ke server yang Anda isi sendiri.")
                     Bullet("Pengarsipan pesan tidak memakai Aksesibilitas, root, atau WhatsApp modifikasi, dan tidak meminta kredensial apa pun. Aksesibilitas hanya dipakai fitur opsional Story Analytics, dengan izin terpisah.")
                     SectionHeader("Batasan")
                     Bullet("Isi yang disembunyikan WhatsApp (misalnya chat terkunci) tidak bisa dibaca — dicatat sebagai \"isi tidak tersedia\".")
@@ -268,7 +268,7 @@ fun AboutScreen(navigator: Navigator) {
                         Text("Privasi", style = MaterialTheme.typography.titleMedium)
                     }
                     Spacer(Modifier.height(6.dp))
-                    Bullet("Tanpa izin INTERNET — tidak ada data yang dikirim keluar HP.")
+                    Bullet("Internet hanya untuk Kirim ke Base Control, dan hanya sesudah Anda menyambungkannya. Selain laporan BD ke server itu, tidak ada data yang dikirim keluar HP.")
                     Bullet("Isi pesan, nama pengirim, judul percakapan, dan nama file dienkripsi AES-256-GCM; kunci induknya di Android Keystore.")
                     Bullet("Pencarian dilakukan di memori setelah dekripsi; tidak ada indeks teks polos di disk.")
                     Bullet("Auto Backup Android dimatikan agar arsip tidak tersalin ke cloud tanpa sepengetahuan Anda.")

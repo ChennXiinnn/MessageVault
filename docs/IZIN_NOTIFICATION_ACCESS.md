@@ -14,7 +14,7 @@ Yang dilakukan MessageVault dengan izin itu:
 | Dilakukan | Tidak dilakukan |
 |---|---|
 | Membaca notifikasi dari `com.whatsapp` dan `com.whatsapp.w4b` (sesuai pilihan di Pengaturan) | Membaca notifikasi aplikasi lain (langsung diabaikan tanpa disimpan) |
-| Menyimpan pengirim, isi, waktu, jenis pesan, dan status grup ke database terenkripsi di HP | Mengirim data ke internet (aplikasi **tidak punya izin INTERNET**) |
+| Menyimpan pengirim, isi, waktu, jenis pesan, dan status grup ke database terenkripsi di HP | Mengirim isi notifikasi ke internet. Perkecualiannya hanya laporan BD dari grup yang Anda pilih, dan hanya bila Anda sendiri menyambungkan [Kirim ke Base Control](KIRIM_BASE_CONTROL.md) |
 | Mencatat "isi tidak tersedia" jika WhatsApp menyembunyikan isi | Menebak/mengarang isi yang disembunyikan |
 | | Menutup, membalas, atau menekan tombol notifikasi WhatsApp |
 | | Membaca chat di dalam aplikasi WhatsApp, database WhatsApp, atau backup WhatsApp |

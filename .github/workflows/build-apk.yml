@@ -171,11 +171,14 @@ jobs:
           fi
           BT="$(ls -d "${ANDROID_HOME:-$ANDROID_SDK_ROOT}"/build-tools/* | sort -V | tail -1)"
           "$BT/apksigner" verify --print-certs "$OUT" | tee "$RUNNER_TEMP/cert.txt"
-          # Daftar izin dicatat di Release; APK dengan izin INTERNET ditolak (semua fitur berjalan offline).
+          # Daftar izin dicatat di Release. Izinnya harus persis seperti yang dijanjikan: izin lain (misalnya bawaan pustaka baru) membatalkan rilis.
+          # INTERNET hanya untuk "Kirim ke Base Control"; NetworkGuardTest memastikan hanya satu berkas yang membuka sambungan.
           "$BT/aapt2" dump permissions "$OUT" > "$RUNNER_TEMP/perms.txt" 2>&1 || true
           cat "$RUNNER_TEMP/perms.txt"
-          if grep -qw "android.permission.INTERNET" "$RUNNER_TEMP/perms.txt"; then
-            echo "::error::APK memuat izin INTERNET. Rilis dibatalkan."
+          printf '%s\n' ACCESS_NETWORK_STATE INTERNET POST_NOTIFICATIONS RECEIVE_BOOT_COMPLETED USE_BIOMETRIC USE_FINGERPRINT WAKE_LOCK > "$RUNNER_TEMP/izin-janji.txt"
+          sed -n "s/^uses-permission: name='android\.permission\.\([A-Z_]*\)'.*/\1/p" "$RUNNER_TEMP/perms.txt" | sort -u > "$RUNNER_TEMP/izin-apk.txt"
+          if ! diff "$RUNNER_TEMP/izin-janji.txt" "$RUNNER_TEMP/izin-apk.txt"; then
+            echo "::error::Izin di APK tidak sama dengan yang dijanjikan (< janji, > APK). Rilis dibatalkan."
             exit 1
           fi
           # AI Penyaring BD berjalan dari berkas model di dalam APK: pastikan ikut dan utuh.

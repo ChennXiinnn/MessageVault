@@ -13,7 +13,7 @@ Pilih salah satu. **Cara A** paling mudah jika Anda punya PC/laptop.
 - **Android Studio Narwhal 3 Feature Drop (2025.1.3) atau lebih baru.** Versi terbaru (Otter, Panda, dst.) juga bisa.
   Proyek memakai Android Gradle Plugin 8.13.2, Gradle 8.14.3, dan Kotlin 2.2.20.
 - **Koneksi internet saat build pertama.** Gradle mengunduh Gradle 8.14.3, library AndroidX, dan Android SDK Platform 36.
-  Setelah itu aplikasinya sendiri sama sekali tidak memakai internet.
+  Aplikasinya sendiri hanya memakai internet bila *Kirim ke Base Control* disambungkan.
 - **HP Android 10 (API 29) atau lebih baru.**
 - RAM PC 8 GB atau lebih disarankan. `gradle.properties` memberi Gradle maksimal 4 GB (`-Xmx4g`). Jika PC Anda
   hanya 8 GB dan terasa berat, turunkan ke `-Xmx3g`.
@@ -130,8 +130,8 @@ Yang terjadi di balik layar:
 2. Ketuk file APK. Jika diminta, izinkan **"Instal aplikasi tidak dikenal"** untuk aplikasi pembuka file
    (mis. *File Manager* atau *Chrome*).
 3. Jika **Google Play Protect** memperingatkan "aplikasi tidak dikenal", itu wajar untuk APK di luar Play Store.
-   Pilih **Detail lainnya → Tetap instal**. Play Protect mungkin menawarkan pemindaian. Aplikasi ini tidak
-   memiliki izin internet, sehingga tidak bisa mengirim data ke mana pun.
+   Pilih **Detail lainnya → Tetap instal**. Play Protect mungkin menawarkan pemindaian. Aplikasi ini memakai internet hanya
+   untuk mengirim laporan ke alat Base Control, dan hanya bila Anda menyambungkannya.
    - **Diblokir total ("Tidak dapat menginstal", tanpa tombol Tetap instal)?** Di beberapa negara, termasuk Indonesia,
      Play Protect memblokir APK yang diunduh dari internet bila aplikasinya meminta izin sensitif seperti akses
      notifikasi atau Aksesibilitas. Pilihan resminya: pasang lewat **PC dengan `adb install`**, atau matikan sementara

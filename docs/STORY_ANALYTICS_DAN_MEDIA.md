@@ -1,6 +1,6 @@
 # Story Analytics & Media Manager (versi 1.1.0)
 
-Dua fitur ini bekerja di HP Anda sendiri, tanpa internet, dan hanya dengan izin yang Anda aktifkan
+Dua fitur ini bekerja di HP Anda sendiri, tanpa mengirim apa pun ke internet, dan hanya dengan izin yang Anda aktifkan
 sendiri. Prinsipnya: **yang ditampilkan hanyalah data yang memang tersedia**. Jika WhatsApp atau Android
 tidak menyediakan suatu informasi, aplikasi menulis **"Tidak tersedia"** dan tidak membuat angka perkiraan.
 

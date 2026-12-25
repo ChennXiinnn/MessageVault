@@ -13,6 +13,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.Backup
+import androidx.compose.material.icons.outlined.CloudUpload
 import androidx.compose.material.icons.outlined.EditNote
 import androidx.compose.material.icons.outlined.FileOpen
 import androidx.compose.material.icons.outlined.History
@@ -48,6 +49,7 @@ import androidx.lifecycle.viewModelScope
 import com.messagevault.app.AppContainer
 import com.messagevault.app.data.db.ArchiveStats
 import com.messagevault.app.data.repo.StatusSummary
+import com.messagevault.app.data.send.SendState
 import com.messagevault.app.service.ReaderState
 import com.messagevault.app.ui.common.Format
 import com.messagevault.app.ui.common.PanelCard
@@ -56,6 +58,7 @@ import com.messagevault.app.ui.common.VaultScaffold
 import com.messagevault.app.ui.common.vaultViewModel
 import com.messagevault.app.ui.navigation.Navigator
 import com.messagevault.app.ui.navigation.Routes
+import com.messagevault.app.ui.screens.send.summary
 import com.messagevault.app.ui.theme.LocalPanel
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -64,13 +67,13 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 
 data class MoreState(
-    val stats: ArchiveStats = ArchiveStats.EMPTY, val status: StatusSummary = StatusSummary(0, 0), val media: Int = 0, val reader: ReaderState? = null, val lock: Boolean = false, val loaded: Boolean = false
+    val stats: ArchiveStats = ArchiveStats.EMPTY, val status: StatusSummary = StatusSummary(0, 0), val media: Int = 0, val reader: ReaderState? = null, val send: SendState = SendState(), val lock: Boolean = false, val loaded: Boolean = false
 )
 
 class MoreViewModel(private val container: AppContainer) : ViewModel() {
     val state: StateFlow<MoreState> = combine(
-        container.archive.observeStats(), container.status.observeSummary(), container.media.observeFileCount(), container.reader.state, container.settings.settings.map { it.appLockEnabled }
-    ) { stats, status, media, reader, lock -> MoreState(stats, status, media, reader, lock, loaded = true) }
+        container.archive.observeStats(), container.status.observeSummary(), container.media.observeFileCount(), combine(container.reader.state, container.sender.state, ::Pair), container.settings.settings.map { it.appLockEnabled }
+    ) { stats, status, media, (reader, send), lock -> MoreState(stats, status, media, reader, send, lock, loaded = true) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), MoreState())
 
     fun lockNow() = container.appLock.lockNow()
@@ -90,6 +93,8 @@ fun MoreScreen(navigator: Navigator) {
             item {
                 Group {
                     Entry(Icons.Outlined.Sensors, "Pembaca", s.reader?.report?.let { if (it.ok) it.message else it.title }) { navigator.open(Routes.READER) }
+                    Line()
+                    Entry(Icons.Outlined.CloudUpload, "Kirim ke Base Control", s.send.summary(), "buka_kirim") { navigator.open(Routes.SEND) }
                     Line()
                     Entry(Icons.Outlined.PinDrop, "Posisi dan HM unit", "Dari semua pesan grup, laporan atau bukan", "buka_unit") { navigator.open(Routes.UNITS) }
                     Line()

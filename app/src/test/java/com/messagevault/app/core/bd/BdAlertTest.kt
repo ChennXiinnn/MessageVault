@@ -39,6 +39,18 @@ class BdAlertTest {
         assertEquals("2 laporan belum disalin", t.text)
     }
 
+    @Test fun yangSudahTerkirimTidakPerluDisalin() {
+        val sent = item("DT 901", "BD", "Rem blong", 10).copy(sent = true)
+        val one = BdAlert.text(listOf(sent), locked = false)!!
+        assertEquals("Rem blong, dari Budi. Sudah terkirim ke Base Control", one.text)
+        assertNull(one.copy)
+        assertEquals("Sudah terkirim ke Base Control", BdAlert.text(listOf(sent), locked = true)!!.text)
+        val mixed = BdAlert.text(listOf(sent, item("EX 777", "RFU", "Hose bocor", 5)), locked = false)!!
+        assertEquals("Rem blong. Sudah terkirim ke Base Control, 1 laporan lain belum", mixed.text)
+        assertEquals("hanya yang belum terkirim", "Salin", mixed.copy)
+        assertEquals("Hose bocor. 1 laporan belum disalin", BdAlert.text(listOf(sent, item("EX 777", "RFU", "Hose bocor", 15)), locked = false)!!.text)
+    }
+
     @Test fun unitYangBelumPastiDitanyakan() {
         val ask = BdAlertItem(null, "BD", "Tidak bisa start", "Budi", 40, ask = "Merah 950", options = listOf("EX-950", "DT-950"), id = 7)
         val one = BdAlert.text(listOf(ask), locked = false)!!

@@ -6,11 +6,12 @@ pertanyaan, dan obrolan disisihkan, walaupun menyebut kode unit. Dasarnya dokume
 Control (Laporan BD)*, Tahap 1 (bagian 9 dan 12).
 
 Sejak 1.3.0 penyaringan memakai **AI kecil yang berjalan di HP**, digabung dengan aturan panduan. Tidak ada layanan AI
-di internet, dan MessageVault tetap **tidak memiliki izin INTERNET**. Sejak 2.0.0 isi laporannya juga dibaca ke dalam isian dan asistennya
+di internet: isi pesan hanya dinilai di HP. Laporannya bisa disalin, atau sejak 2.3.0 dikirim langsung ke alat Base Control bila Anda menyambungkannya
+([KIRIM_BASE_CONTROL.md](KIRIM_BASE_CONTROL.md)). Sejak 2.0.0 isi laporannya juga dibaca ke dalam isian dan asistennya
 belajar tiap malam: lihat [ASISTEN.md](ASISTEN.md).
 
 > Google Spreadsheet Base Control tetap data resmi. MessageVault tidak mengisi Major Component, Sub Component,
-> Reason, atau CODE, dan tidak menulis ke spreadsheet. Ia hanya menyiapkan teks untuk ditempel di alat Base Control.
+> Reason, atau CODE, dan tidak menulis ke spreadsheet. Ia hanya menyiapkan laporannya untuk alat Base Control.
 
 ## Cara memakai
 

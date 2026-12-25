@@ -5,7 +5,9 @@ package com.messagevault.app.core.bd
  * kosong bila unitnya memang tidak ditulis ("Ready per jam sekarang").
  */
 data class BdAlertItem(
-    val unit: String?, val label: String, val headline: String?, val sender: String, val sentAt: Long, val ask: String? = null, val options: List<String> = emptyList(), val id: Long = 0
+    val unit: String?, val label: String, val headline: String?, val sender: String, val sentAt: Long, val ask: String? = null, val options: List<String> = emptyList(), val id: Long = 0,
+    /** Sudah sampai di alat Base Control, jadi tidak perlu disalin. */
+    val sent: Boolean = false
 )
 
 /** Isi notifikasinya. [copy] null = tanpa tombol Salin; [ask] = laporan yang unitnya ditanyakan, dengan satu tombol per pilihan. */
@@ -26,16 +28,22 @@ object BdAlert {
         if (items.isEmpty()) return null
         val sorted = items.sortedByDescending { it.sentAt }
         val n = sorted.size
-        val waiting = if (n == 1) "1 laporan belum disalin" else "$n laporan belum disalin"
-        if (locked) return BdAlertText("Laporan baru", waiting, emptyList(), null)
         val newest = sorted.first()
-        val ready = sorted.count { it.ask == null }
+        val left = sorted.count { !it.sent }
+        val waiting = when {
+            left == 0 -> "Sudah terkirim ke Base Control"
+            newest.sent -> "Sudah terkirim ke Base Control, $left laporan lain belum"
+            left == 1 -> "1 laporan belum disalin"
+            else -> "$left laporan belum disalin"
+        }
+        if (locked) return BdAlertText("Laporan baru", waiting, emptyList(), null)
+        val ready = sorted.count { it.ask == null && !it.sent }
         val detail = (if (newest.ask != null) "${newest.label}: " else "") + (newest.headline ?: "problem tidak tertulis")
         val lines = if (n == 1) emptyList() else sorted.take(MAX_LINES).map { "${head(it)}: ${it.headline ?: "problem tidak tertulis"}" } +
             if (n > MAX_LINES) listOf("dan ${n - MAX_LINES} lagi") else emptyList()
         return BdAlertText(
             title = if (newest.ask == null) head(newest) else if (newest.ask.isBlank()) "${newest.label} untuk unit yang mana?" else "Unit \"${newest.ask}\" yang mana?",
-            text = if (n == 1) "$detail, dari ${newest.sender}" else "$detail. $waiting",
+            text = if (n == 1) "$detail, dari ${newest.sender}" + (if (left == 0) ". $waiting" else "") else "$detail. $waiting",
             lines = lines,
             // Yang unitnya masih ditanyakan tidak ikut disalin.
             copy = if (ready == 0) null else if (ready == 1) "Salin" else "Salin $ready laporan",

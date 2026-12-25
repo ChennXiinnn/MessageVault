@@ -1,6 +1,7 @@
 package com.messagevault.app.service
 
 import android.annotation.SuppressLint
+import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.BroadcastReceiver
 import android.content.ClipData
@@ -42,10 +43,15 @@ class ReportAlerts(private val context: Context, private val settings: SettingsR
     private val mutex = Mutex()
     private var lastSoundAt = 0L
 
+    /** Laporan yang terakhir dikabarkan: tetap ditulis walaupun sudah terkirim sendiri ke alat Base Control. */
+    private var announced: Set<Long> = emptySet()
+
     /** [ids] baru saja dinilai laporan. */
     suspend fun onNewReports(ids: List<Long>, now: Long = System.currentTimeMillis()) {
         if (!settings.current().bdAlertsEnabled || !BdReminder.canPost(context)) return
         mutex.withLock {
+            // Yang datang bersamaan dikabarkan bersama; kabar yang lebih lama cukup ada di halaman Laporan.
+            announced = if (now - lastSoundAt < QUIET_MS) announced + ids else ids.toSet()
             val items = waiting(now)
             // Pesan lama yang baru terbaca (mis. HP baru dinyalakan) tetap tercatat di Laporan, tetapi tidak dikabarkan.
             if (items.none { it.id in ids }) return
@@ -56,10 +62,16 @@ class ReportAlerts(private val context: Context, private val settings: SettingsR
         }
     }
 
+    /** Ada yang baru sampai di alat Base Control: tombol Salin di kabarnya tidak diperlukan lagi. */
+    suspend fun onDelivered(now: Long = System.currentTimeMillis()) = mutex.withLock {
+        val showing = context.getSystemService(NotificationManager::class.java).activeNotifications.any { it.id == NOTIFICATION_ID }
+        if (showing && BdReminder.canPost(context)) show(waiting(now), quiet = true)
+    }
+
     /** Menyalin semua laporan yang dikabarkan, dari tombol di notifikasi. */
     suspend fun copyAll(now: Long = System.currentTimeMillis()) = mutex.withLock {
         if (settings.current().appLockEnabled) return@withLock
-        val batch = bd.buildCopy(waiting(now).map { it.id }, now)
+        val batch = bd.buildCopy(waiting(now).filter { !it.delivered }.map { it.id }, now)
         if (batch.count == 0) {
             cancel()
             return@withLock
@@ -90,7 +102,7 @@ class ReportAlerts(private val context: Context, private val settings: SettingsR
     fun cancel() = cancel(context)
 
     private suspend fun waiting(now: Long): List<BdItem> =
-        bd.loadBox(now).filter { it.copiedAt == null && (it.readyToCopy || it.asksUnit && !it.revokedUnconfirmed) && now - it.sentAt <= BdAlert.WINDOW_MS }
+        bd.loadBox(now).filter { !it.closed && (!it.delivered || it.id in announced) && (it.readyToCopy || it.asksUnit && !it.revokedUnconfirmed) && now - it.sentAt <= BdAlert.WINDOW_MS }
 
     private suspend fun show(items: List<BdItem>, quiet: Boolean) {
         val text = BdAlert.text(items.map(::alertItem), settings.current().appLockEnabled)
@@ -99,7 +111,7 @@ class ReportAlerts(private val context: Context, private val settings: SettingsR
             return
         }
         val builder = builder().setContentTitle(text.title).setContentText(text.text).setNumber(items.size).setWhen(items.maxOf { it.sentAt }).setShowWhen(true).setSilent(quiet)
-            .setPublicVersion(builder().setContentTitle("Laporan baru").setContentText("${items.size} laporan belum disalin").build())
+            .setPublicVersion(builder().setContentTitle("Laporan baru").setContentText(BdAlert.text(items.map(::alertItem), locked = true)!!.text).build())
         if (text.lines.isNotEmpty()) builder.setStyle(NotificationCompat.InboxStyle().also { style -> text.lines.forEach(style::addLine) })
         else builder.setStyle(NotificationCompat.BigTextStyle().bigText(text.text))
         // Android menampilkan paling banyak tiga tombol: pilihan unitnya lebih dulu.
@@ -117,7 +129,7 @@ class ReportAlerts(private val context: Context, private val settings: SettingsR
             label = kindLabel(sheet?.job ?: item.job, sheet?.status ?: item.status),
             // Balasan pendek tidak punya isi problem: yang ditulis kalimatnya sendiri, beserta laporan yang dibalas.
             headline = if (item.units.isEmpty() && item.replyOptions.isNotEmpty()) item.text.asHeadline().take(80) + item.reply?.quote?.ifBlank { null }?.let { " (membalas: ${it.take(60)})" }.orEmpty() else item.headline?.asHeadline(), sender = item.sender, sentAt = item.sentAt,
-            ask = item.unitAsk?.written?.takeIf { item.asksUnit }, options = item.unitOptions, id = item.id
+            ask = item.unitAsk?.written?.takeIf { item.asksUnit }, options = item.unitOptions, id = item.id, sent = item.delivered
         )
     }
 

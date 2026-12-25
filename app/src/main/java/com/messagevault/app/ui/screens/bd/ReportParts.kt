@@ -264,11 +264,20 @@ private fun LackLine(missing: List<BdPart>) {
     )
 }
 
+/** "Terkirim 08.46" bila laporannya sudah ada di alat Base Control, atau kenapa tidak bisa; null = belum atau tidak dikirim. */
+fun BdItem.sentNote(): String? = when {
+    sent == null || sent.cancelled -> null
+    sent.refused != null -> "Ditolak server: ${sent.refused}"
+    sent.taken -> "Sudah disalin ke sheet di alatnya"
+    else -> "Terkirim ke Base Control ${Format.time(sent.sentAt)}"
+}
+
 /** Hal yang perlu diketahui sebelum menyalin: ditarik, diedit, dikirim ke beberapa grup, unit ditambahkan. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun Marks(item: BdItem) {
     val panel = LocalPanel.current
+    val sent = item.sentNote()
     val marks = buildList {
         if (item.revoked) add("Ditarik pengirimnya")
         if (item.edited) add("Diedit pengirimnya")
@@ -278,14 +287,29 @@ private fun Marks(item: BdItem) {
         for (typed in item.rewritten) add("Ditulis \"$typed\"")
         if (item.units.isEmpty() && (item.unitAsk == null || item.unitAsk.written.isBlank())) (item.chosenUnit ?: item.reply?.unit)?.let { add("Unit $it ditambahkan saat disalin") }
     }
-    if (marks.isEmpty()) return
+    if (marks.isEmpty() && sent == null) return
     FlowRow(Modifier.padding(top = 7.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+        if (sent != null) SentMarkLine(sent, item.delivered, Modifier.testTag("terkirim_${item.id}"))
         for (m in marks) {
             Text(
                 m, style = MaterialTheme.typography.labelMedium, color = panel.ink2,
                 modifier = Modifier.clip(MaterialTheme.shapes.extraSmall).background(panel.groove).padding(horizontal = 7.dp, vertical = 3.dp)
             )
         }
+    }
+}
+
+/** Centang hijau dan jamnya; tanpa centang bila servernya menolak. */
+@Composable
+private fun SentMarkLine(text: String, ok: Boolean, modifier: Modifier = Modifier) {
+    val panel = LocalPanel.current
+    val color = if (ok) panel.rfu.text else panel.bd.text
+    Row(modifier.padding(end = 4.dp, top = 2.dp, bottom = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+        if (ok) {
+            Icon(Icons.Rounded.Check, contentDescription = null, tint = color, modifier = Modifier.size(15.dp))
+            Spacer(Modifier.width(4.dp))
+        }
+        Text(text, style = MaterialTheme.typography.labelMedium, color = color)
     }
 }
 
@@ -344,7 +368,7 @@ fun ReplyChoices(options: List<BdReplyLink>, onUnit: (String) -> Unit, modifier:
     }
 }
 
-/** Laporan yang sudah disalin: satu baris saja, tetap bisa dibuka atau disalin lagi. */
+/** Laporan yang sudah selesai, disalin dari sini atau dari alat Base Control: satu baris saja, tetap bisa dibuka atau disalin lagi. */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun CopiedRow(item: BdItem, onOpen: () -> Unit, onCopy: () -> Unit, modifier: Modifier = Modifier, selecting: Boolean = false, selected: Boolean = false, onToggle: () -> Unit = {}) {
@@ -376,7 +400,7 @@ fun CopiedRow(item: BdItem, onOpen: () -> Unit, onCopy: () -> Unit, modifier: Mo
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Rounded.Check, contentDescription = null, tint = panel.rfu.text, modifier = Modifier.size(14.dp))
                 Spacer(Modifier.width(4.dp))
-                Text("Disalin ${Format.time(item.copiedAt ?: 0)}", style = MaterialTheme.typography.bodySmall, color = panel.ink3)
+                Text(item.copiedAt?.takeIf { item.sent?.taken != true }?.let { "Disalin ${Format.time(it)}" } ?: item.sentNote().orEmpty(), style = MaterialTheme.typography.bodySmall, color = panel.ink3)
             }
         }
         IconButton(onClick = onCopy) { Icon(Icons.Outlined.ContentCopy, contentDescription = "Salin lagi", tint = panel.ink2, modifier = Modifier.size(20.dp)) }

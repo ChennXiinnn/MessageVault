@@ -168,7 +168,7 @@ fun StatusSetupScreen(navigator: Navigator) {
                         "Yang disimpan: nama penonton, waktu tayang sesuai tampilan WhatsApp, tanda suka bila terlihat, jumlah penonton di judul, dan (opsional) foto profil kecil. Semuanya terenkripsi di HP ini.",
                         "Tidak tersedia dan tidak dikarang: jumlah pemutaran ulang, nomor/kontak penonton, penonton yang tidak tampil di layar.",
                         "Layanan tidak mengetuk, menggulir, atau mengetik apa pun. Anda sendiri yang membuka daftar penonton.",
-                        "Aplikasi tidak punya izin internet, jadi tidak ada data yang dikirim ke mana pun."
+                        "Data Status tidak pernah dikirim ke mana pun."
                     ).forEach {
                         Text("• $it", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(vertical = 3.dp))
                     }

@@ -124,13 +124,15 @@ class BdInstrumentedTest {
         sender: String,
         text: String,
         time: Long,
-        detector: RevocationDetector = RevocationDetector()
+        detector: RevocationDetector = RevocationDetector(),
+        /** False = baru tersimpan di arsip, belum dinilai penyaring. */
+        filtered: Boolean = true
     ): ArchiveRepository.CaptureOutcome {
         val capture = NotificationInterpreter.interpret(
             snapshot(chat, SnapshotMessage(if (chat.isGroup) sender else null, text, time, false)), monitored
         ) as Interpretation.Capture
         val outcome = archive.saveCapture(capture, detector.update(capture), time)
-        bd.onMessagesCaptured(outcome.conversationId, outcome.insertedIds, time)
+        if (filtered) bd.onMessagesCaptured(outcome.conversationId, outcome.insertedIds, time)
         return outcome
     }
 
@@ -756,6 +758,18 @@ class BdInstrumentedTest {
             assertTrue(bd.isGroupSelected(baru))
             assertFalse(bd.isGroupSelected(private))
             assertTrue(box().none { it.text.contains("DT 905") })
+
+            // Laporan yang sudah tersimpan selagi pesan pertama grup barunya masih dinilai tetap dikabarkan, sekali.
+            val dikabarkan = ArrayList<Long>()
+            bd.onNewReports = { dikabarkan += it }
+            val bersamaan = Chat("Grup Bersamaan Uji", "120363000000000009@g.us")
+            val pertama = kirim(bersamaan, "Raka", "siap pak", at(3, 8, 12), filtered = false)
+            val kedua = kirim(bersamaan, "Raka", "DT 987 BD radiator bocor", at(3, 8, 12) + 200, filtered = false)
+            bd.onMessagesCaptured(pertama.conversationId, pertama.insertedIds, at(3, 8, 12) + 300)
+            bd.onMessagesCaptured(kedua.conversationId, kedua.insertedIds, at(3, 8, 12) + 400)
+            assertEquals(listOf("DT-987"), box().filter { it.id in dikabarkan }.flatMap { it.units }.map { it.code })
+            assertEquals(1, dikabarkan.size)
+            bd.setGroupSelected(pertama.conversationId, false, now = at(3, 8, 13))
 
             // Grup yang dilepas pengguna tidak ikut lagi walaupun "Semua grup" menyala.
             bd.setGroupSelected(c, false, now = at(3, 8, 20))

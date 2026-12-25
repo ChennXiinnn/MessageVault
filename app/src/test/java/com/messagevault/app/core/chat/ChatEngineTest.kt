@@ -141,6 +141,15 @@ class ChatEngineTest {
     }
 
     @Test
+    fun laporanYangSampaiSendiriDiAlatnya() {
+        fun List<BdRecord>.sent(vararg units: String) = map { if (it.unit in units) it.copy(copied = true, sent = true) else it }
+        assertEquals("Sudah. Semua laporan DT-205 sudah terkirim ke Base Control.", ask("laporan DT 205 sudah terkirim belum", records.sent("DT-205")).text)
+        assertTrue(ask("laporan apa yang belum terkirim", records.sent("DT-901", "EX-950", "ST-90")).lines.map { it.title }.let { it == listOf("DT-205") })
+        assertTrue(ask("laporan yang belum disalin", records.map { it.copy(copied = true, sent = it.unit != "DT-205") }).text.contains("sudah disalin atau terkirim"))
+        assertTrue("yang disalin sendiri", ask("laporan DT 205 sudah disalin belum", records.map { it.copy(copied = true) }).text.contains("sudah disalin."))
+    }
+
+    @Test
     fun yangPerluDiperhatikanDanSumberJawabannya() {
         assertEquals(listOf("EX-950", "DT-205"), ask("unit mana yang harus saya perhatikan").lines.map { it.title })
         ask("yakin?").let { r -> assertTrue(r.text, r.text.startsWith("Jawaban saya diambil dari") && "bukan perkiraan" in r.text) }

@@ -392,19 +392,26 @@ internal class ChatAnswers(private val f: ChatFacts, private val q: ChatQuery, p
         )
     }
 
+    /** Laporan bisa selesai karena disalin, atau karena sampai sendiri di alat Base Control. */
+    private fun doneWord(list: List<BdRecord>): String = when {
+        list.none { it.sent } -> "sudah disalin"
+        list.all { it.sent } -> "sudah terkirim ke Base Control"
+        else -> "sudah disalin atau terkirim"
+    }
+
     fun notCopied(): ChatReply {
         if (q.units.isNotEmpty()) {
             val own = f.sure.filter { it.unit in q.units }.ifEmpty { return units(q.units) }
             val left = own.filter { !it.copied }
             val name = q.units.joinToString(" dan ")
-            return if (left.isEmpty()) say("Sudah. Semua laporan $name sudah disalin.", units = q.units)
+            return if (left.isEmpty()) say("Sudah. Semua laporan $name ${doneWord(own)}.", units = q.units)
             else say(if (left.size == own.size) "Belum, ini laporan $name yang belum disalin:" else "Baru sebagian. Yang belum disalin:", left.map(::line), listOf("Salin laporan ${q.units.first()}"), units = q.units)
         }
         val done = q.text.matches(Regex("\\bsudah\\b")) && !q.text.has("belum")
         val range = q.range ?: ChatRange.ALL
         val list = f.sure.filter(range::has).filter { it.copied == done }
-        if (list.isEmpty()) return say(if (done) "Belum ada laporan yang disalin (${range.label})." else "Tidak ada. Semua laporan sudah disalin.", chips = listOf("Rekap shift ini"))
-        return say("${list.size} laporan " + (if (done) "sudah disalin" else "belum disalin") + (if (range.all) ":" else " (${range.label}):"), list.map(::line), if (done) emptyList() else listOf("Salin semua laporan", "Laporan yang belum lengkap"), range = range)
+        if (list.isEmpty()) return say(if (done) "Belum ada laporan yang disalin (${range.label})." else "Tidak ada. Semua laporan ${doneWord(f.sure.filter(range::has))}.", chips = listOf("Rekap shift ini"))
+        return say("${list.size} laporan " + (if (done) doneWord(list) else "belum disalin") + (if (range.all) ":" else " (${range.label}):"), list.map(::line), if (done) emptyList() else listOf("Salin semua laporan", "Laporan yang belum lengkap"), range = range)
     }
 
     // ------------------------------------------------------------------ yang paling sering

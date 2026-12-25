@@ -70,6 +70,7 @@ import com.messagevault.app.ui.screens.reader.NotifyAllScreen
 import com.messagevault.app.ui.screens.reader.ReaderScreen
 import com.messagevault.app.ui.screens.reader.SetupScreen
 import com.messagevault.app.ui.screens.recovery.RecoveryScreen
+import com.messagevault.app.ui.screens.send.SendScreen
 import com.messagevault.app.ui.screens.settings.SettingsScreen
 import com.messagevault.app.ui.screens.share.ShareAppScreen
 import com.messagevault.app.ui.screens.status.StatusDetailScreen
@@ -110,6 +111,8 @@ object Routes {
     const val KNOWLEDGE = "asisten_pengetahuan"
     const val PROGRESS = "asisten_perkembangan"
     const val SHARE_APP = "bagikan"
+    /** Kirim ke Base Control; juga dibuka dari pemberitahuan "perlu masuk lagi". */
+    const val SEND = "kirim"
     /** Posisi dan HM terakhir tiap unit. */
     const val UNITS = "unit"
     const val MORE = "lainnya"
@@ -214,7 +217,7 @@ fun AppNavHost(container: AppContainer, startWithWelcome: Boolean) {
         // Selama layar selamat datang belum dilewati, permintaannya ditahan dulu.
         if (currentRoute == null || currentRoute == Routes.WELCOME) return@LaunchedEffect
         container.pendingRoute.value = null
-        if (route == Routes.REPORTS) navigator.openTopLevel(Routes.REPORTS)
+        if (route == Routes.REPORTS) navigator.openTopLevel(Routes.REPORTS) else navigator.open(route)
     }
 
     Scaffold(
@@ -287,6 +290,7 @@ fun AppNavHost(container: AppContainer, startWithWelcome: Boolean) {
             composable(Routes.KNOWLEDGE) { KnowledgeScreen(navigator) }
             composable(Routes.PROGRESS) { ProgressScreen(navigator) }
             composable(Routes.SHARE_APP) { ShareAppScreen(navigator) }
+            composable(Routes.SEND) { SendScreen(navigator) }
             composable(Routes.UNITS) { UnitBookScreen(navigator) }
             composable(Routes.MORE) { MoreScreen(navigator) }
             composable(Routes.READER) { ReaderScreen(navigator) }

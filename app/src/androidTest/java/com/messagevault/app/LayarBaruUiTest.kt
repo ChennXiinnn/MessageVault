@@ -7,10 +7,13 @@ import android.graphics.Bitmap
 import android.os.Build
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithTag
@@ -38,6 +41,7 @@ import com.messagevault.app.core.SnapshotMessage
 import com.messagevault.app.core.status.StatusScreenParser
 import com.messagevault.app.core.status.TimeExpressionParser
 import com.messagevault.app.data.settings.ThemeMode
+import com.messagevault.app.send.KotakTiruan
 import com.messagevault.app.service.ReportAlerts
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -263,6 +267,15 @@ class LayarBaruUiTest {
         }
     }
 
+    private fun tungguIsiKabar(isi: String) {
+        fun teks() = kabar()?.extras?.getCharSequence(Notification.EXTRA_TEXT)?.toString()
+        try {
+            compose.waitUntil(20_000) { isi in teks().orEmpty() }
+        } catch (e: Throwable) {
+            throw AssertionError("Kabarnya tidak memuat \"$isi\"; yang ada: \"${teks()}\"", e)
+        }
+    }
+
     private fun tekanKabar(tombol: String) = kabar()!!.actions.first { it.title.startsWith(tombol) }.actionIntent.send()
 
     private fun jumlahLaporan(): Int = runBlocking { app.container.bd.observeBox().first { it.loaded } }.let { it.pendingCount }
@@ -321,6 +334,7 @@ class LayarBaruUiTest {
             gulir("daftar_laporan", "Ganti relay retarder")
             compose.onAllNodesWithText("Rem blong").assertCountEquals(0)
             compose.onNodeWithTag("saring_SEMUA").performScrollTo().performClick()
+            // Dari daftar yang sudah tergulir pun, saringan baru dibuka dari paling atas: pertanyaannya dan laporan shift terbaru.
             tunggu("Ini laporan?")
             tunggu("“920 ban bocor di km 14”")
             foto("06-laporan")
@@ -717,6 +731,86 @@ class LayarBaruUiTest {
             assertTrue(dari("Vino Uji", "Unit sudah")!!.copyPreview.text.startsWith("EX-982 Unit sudah ready jam "))
             gulir("daftar_laporan", "Membalas Wira Uji", sebagian = true)
             foto("39j-balasan-dipilih")
+        }
+        app.container.alerts.cancel()
+    }
+
+    @Test
+    fun cf_kirimKeBaseControl() {
+        izinkanPembaca()
+        runBlocking { app.container.settings.setBdAllGroups(true) }
+        val server = KotakTiruan()
+        fun ketik(tag: String, teks: String) = compose.onNodeWithTag(tag).performTextInput(teks)
+        try {
+            ActivityScenario.launch(MainActivity::class.java).use {
+                tungguTag("nav_lainnya")
+                menu("lainnya")
+                gulirTag("lainnya", "buka_kirim")
+                compose.onNodeWithTag("buka_kirim").performClick()
+                tungguTag("kirim_isi")
+                foto("45-kirim-penjelasan")
+                gulirTag("kirim", "kirim_masuk")
+                ketik("kirim_alamat", server.alamat.removePrefix("http://"))
+                ketik("kirim_id", "BC01")
+                ketik("kirim_password", "bukan ini")
+                compose.onNodeWithTag("kirim_sambung").assertIsNotEnabled()
+                compose.onNodeWithTag("kirim_setuju").performSemanticsAction(SemanticsActions.OnClick)
+                compose.onNodeWithTag("kirim_sambung").performSemanticsAction(SemanticsActions.OnClick)
+                tungguTag("kirim_galat")
+                foto("45b-kirim-password-salah")
+                assertTrue("belum ada yang dikirim", server.permintaan.none { it.jalur != "/api/login" })
+
+                // Akunnya benar, tetapi kotak masuknya belum dipasang di server.
+                server.terpasang = false
+                ketik("kirim_password", KotakTiruan.SANDI)
+                compose.onNodeWithTag("kirim_sambung").performSemanticsAction(SemanticsActions.OnClick)
+                tunggu("Server belum siap menerima")
+                foto("45c-kirim-belum-siap")
+                server.terpasang = true
+                compose.onNodeWithTag("kirim_sekarang").performClick()
+                tunggu("Tersambung")
+                compose.waitUntil(15_000) { server.isi.isNotEmpty() }
+                foto("45d-kirim-tersambung")
+                kembali()
+
+                // Laporan baru sampai sendiri; obrolan di grup yang sama tidak.
+                kirimNotifikasi("kirim", "Grup Kirim Uji", "Raka Uji", "siap pak terima kasih")
+                kirimNotifikasi("kirim", "Grup Kirim Uji", "Raka Uji", "DT 987 BD radiator bocor")
+                compose.waitUntil(30_000) { "DT 987 BD radiator bocor" in server.teks() }
+                tungguIsiKabar("Sudah terkirim ke Base Control")
+                assertTrue("tombol Salin tidak perlu lagi", kabar()!!.actions.none { it.title.startsWith("Salin") })
+                menu("bd")
+                gulir("daftar_laporan", "Radiator bocor")
+                tunggu("Terkirim ke Base Control", sebagian = true)
+                foto("45e-laporan-terkirim")
+                assertTrue(server.permintaan.none { "terima kasih" in it.isi })
+
+                // Sambungannya habis: berhenti, memberi tahu di Beranda, dan cukup menulis password lagi.
+                server.token.clear()
+                kirimNotifikasi("kirim", "Grup Kirim Uji", "Raka Uji", "EX 988 BD track kendor")
+                menu("beranda")
+                tungguTag("kirim_masalah")
+                foto("45f-beranda-perlu-masuk")
+                compose.onNodeWithTag("kirim_masalah").performClick()
+                tungguTag("kirim_masuk")
+                foto("45g-masuk-lagi")
+                ketik("kirim_password", KotakTiruan.SANDI)
+                compose.onNodeWithTag("kirim_sambung").performSemanticsAction(SemanticsActions.OnClick)
+                compose.waitUntil(30_000) { "EX 988 BD track kendor" in server.teks() }
+                tunggu("Tersambung")
+                gulirTag("kirim", "kirim_putus")
+                foto("45h-kirim-bawah")
+                compose.onNodeWithTag("kirim_putus").performClick()
+                tunggu("Putuskan dari Base Control?")
+                // Tombol di dialognya, bukan tombol bernama sama di halaman di belakangnya.
+                compose.onNode(hasText("Putuskan") and hasAnyAncestor(isDialog())).performClick()
+                tungguTag("kirim_masuk")
+                // Layarnya berganti seketika; servernya diberi tahu sesudah itu.
+                compose.waitUntil(15_000) { server.token.isEmpty() }
+            }
+        } finally {
+            runBlocking { app.container.sender.clear() }
+            server.close()
         }
         app.container.alerts.cancel()
     }

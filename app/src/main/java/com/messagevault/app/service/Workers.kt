@@ -1,9 +1,12 @@
 package com.messagevault.app.service
 
 import android.content.Context
+import androidx.work.BackoffPolicy
+import androidx.work.Constraints
 import androidx.work.CoroutineWorker
 import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.ExistingWorkPolicy
+import androidx.work.NetworkType
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
@@ -12,6 +15,7 @@ import androidx.work.workDataOf
 import com.messagevault.app.MessageVaultApp
 import com.messagevault.app.core.bd.BdSchedule
 import com.messagevault.app.core.media.MediaCategory
+import com.messagevault.app.core.send.SendRetry
 import com.messagevault.app.data.repo.MediaRepository
 import java.time.Duration
 import java.time.LocalTime
@@ -23,6 +27,7 @@ import java.util.concurrent.TimeUnit
  * 1. Jika izin ada & pengarsipan aktif tetapi listener tidak tersambung → minta sistem mengikat ulang.
  * 2. Menjalankan kebijakan penyimpanan arsip (hapus pesan lebih lama dari N hari, jika diatur).
  * 3. Membersihkan riwayat aktivitas lama dan memindai ulang folder media yang aksesnya sudah diberikan.
+ * 4. Mengirim laporan yang masih menunggu ke alat Base Control, bila pengguna sudah menyambungkannya.
  * WorkManager otomatis menjadwalkan ulang pekerjaan ini setelah HP restart.
  */
 class MaintenanceWorker(appContext: Context, params: WorkerParameters) : CoroutineWorker(appContext, params) {
@@ -50,6 +55,11 @@ class MaintenanceWorker(appContext: Context, params: WorkerParameters) : Corouti
             container.bd.prune(now)
         } catch (e: Exception) {
             container.diagnostics.recordError(now, "Pembersihan Kotak BD gagal: ${e.javaClass.simpleName}")
+        }
+        try {
+            container.sender.send(check = true)
+        } catch (e: Exception) {
+            container.diagnostics.recordError(now, "Kirim ke Base Control gagal: ${e.javaClass.simpleName}")
         }
         try {
             if (container.database.mediaDao().getTrees().isNotEmpty()) container.media.scanAll(budgetMillis = 3 * 60_000L)
@@ -135,6 +145,14 @@ class MediaBackupWorker(appContext: Context, params: WorkerParameters) : Corouti
     }
 }
 
+/** Mengirim lagi laporan yang tadi gagal, begitu HP punya internet. Berhenti bila sudah terkirim atau pengguna perlu masuk lagi. */
+class SendWorker(appContext: Context, params: WorkerParameters) : CoroutineWorker(appContext, params) {
+    override suspend fun doWork(): Result {
+        val container = (applicationContext as MessageVaultApp).container
+        return if (container.sender.send()?.retry == SendRetry.SOON) Result.retry() else Result.success()
+    }
+}
+
 object WorkScheduler {
     private const val MAINTENANCE = "messagevault-maintenance"
     private const val PROBE = "messagevault-selftest-probe"
@@ -142,6 +160,7 @@ object WorkScheduler {
     private const val MEDIA_BACKUP = "messagevault-media-backup"
     private const val BD_REMINDER = "messagevault-bd-reminder"
     private const val LEARNING = "messagevault-learning"
+    private const val SEND = "messagevault-kirim"
     private val LEARNING_TIME: LocalTime = LocalTime.of(2, 30)
 
     /** Belajar tiap malam sekitar 02.30 waktu HP. */
@@ -152,6 +171,15 @@ object WorkScheduler {
             .setInitialDelay(Duration.between(now, first).toMillis(), TimeUnit.MILLISECONDS)
             .build()
         WorkManager.getInstance(context).enqueueUniquePeriodicWork(LEARNING, ExistingPeriodicWorkPolicy.KEEP, request)
+    }
+
+    /** Dicoba begitu ada internet; bila servernya tetap tidak menjawab, jedanya makin panjang. Laporan baru selalu langsung mencoba sendiri. */
+    fun sendWhenOnline(context: Context) {
+        val request = OneTimeWorkRequestBuilder<SendWorker>()
+            .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
+            .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 30, TimeUnit.SECONDS)
+            .build()
+        WorkManager.getInstance(context).enqueueUniqueWork(SEND, ExistingWorkPolicy.KEEP, request)
     }
 
     fun scanMediaNow(context: Context) {

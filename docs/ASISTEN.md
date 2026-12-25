@@ -1,6 +1,6 @@
 # Asisten: membaca, belajar, dan menjawab (sejak 2.0.0)
 
-Asisten berjalan **seluruhnya di HP**. Tidak ada layanan AI di internet, dan aplikasi ini tidak punya izin INTERNET.
+Asisten berjalan **seluruhnya di HP**. Tidak ada layanan AI di internet; obrolannya, arsip pesan, dan yang ia pelajari tidak pernah dikirim ke mana pun.
 Tugasnya tiga: memisahkan laporan dari pesan lain, membaca isi laporannya ke dalam isian, dan belajar dari jawaban Anda.
 
 ## Yang dibaca dari satu pesan
@@ -72,7 +72,7 @@ Halaman *Asisten* adalah obrolan biasa. Kalimatnya bebas, boleh disingkat atau s
 
 Yang terakhir dikerjakan (belajar, memasukkan, menghapus, menyalin) selalu bisa dibatalkan dengan *Batalkan yang tadi*.
 
-**Batasnya.** Ini bukan AI besar seperti Claude atau ChatGPT: aplikasi ini tidak tersambung ke internet, jadi pesan grup dan data unit tidak pernah keluar dari HP. Maksud
+**Batasnya.** Ini bukan AI besar seperti Claude atau ChatGPT: ia tidak memakai layanan apa pun di internet, jadi pertanyaan Anda dan isi arsipnya tidak pernah keluar dari HP. Maksud
 kalimat dikenali jaringan saraf kecil (0,8 MB) yang dilatih dari kalimat buatan, dan angkanya selalu dihitung dari laporan. Yang tidak ia ketahui ia katakan tidak tahu;
 yang belum ia mengerti ia tanyakan balik dengan pilihan, dan pilihan Anda diingat (*Yang sudah dipelajari → Cara Anda bertanya*).
 

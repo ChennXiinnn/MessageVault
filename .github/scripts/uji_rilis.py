@@ -7,10 +7,12 @@ Uji pembaruan APK RILIS lewat layar emulator, seperti yang dilakukan pemilik HP:
  3. periksa Beranda, saringan di Laporan, lembar laporan, Disaring, Hapus + Urungkan, Salin semua, dan Asisten;
  4. kirim notifikasi grup dari aplikasi pengirim uji saat MessageVault tidak dibuka dan layar mati: laporannya harus masuk, HP mengabari
     (waktunya diukur), dan tombol Salin di notifikasinya menyalin tanpa membuka aplikasi;
- 5. di Android 15 dengan asisten notifikasi menyala: isi yang disembunyikan Android harus dilaporkan, bukan didiamkan;
- 6. jalankan uji mandiri di Diagnostik (notifikasi simulasi -> listener -> database -> penyaring);
- 7. bagikan aplikasinya, periksa tanda tangan berkasnya, lalu pasang di "HP lain": yang sudah diajarkan harus ikut;
- 8. hapus aplikasinya, lalu pasang versi baru dari awal lewat empat langkah dan "Ambil pesan lama".
+ 5. sambungkan ke server Base Control tiruan (kotak_tiruan.py): laporan harus sampai saat layar mati, yang gagal menyusul sendiri, dan tidak ada
+    selain laporan yang dikirim;
+ 6. di Android 15 dengan asisten notifikasi menyala: isi yang disembunyikan Android harus dilaporkan, bukan didiamkan;
+ 7. jalankan uji mandiri di Diagnostik (notifikasi simulasi -> listener -> database -> penyaring);
+ 8. bagikan aplikasinya, periksa tanda tangan berkasnya, lalu pasang di "HP lain": yang sudah diajarkan harus ikut;
+ 9. hapus aplikasinya, lalu pasang versi baru dari awal lewat empat langkah dan "Ambil pesan lama".
 
 Tes instrumentasi memakai APK debug. Uji ini memakai APK yang sama dengan yang dipasang pengguna (diperkecil R8),
 jadi masalah yang hanya muncul di versi rilis ikut ketahuan. Semua data di sini fiktif.
@@ -21,12 +23,15 @@ import argparse
 import base64
 import datetime
 import glob
+import json
 import os
 import re
 import subprocess
 import sys
 import time
 import xml.etree.ElementTree as ET
+
+from kotak_tiruan import SANDI, Kotak
 
 PKG = "com.messagevault.app"
 MAIN = f"{PKG}/.MainActivity"
@@ -861,6 +866,151 @@ def periksa_posisi():
     kembali()
 
 
+def isi_kolom(ke, teks, jumlah):
+    """Mengisi kolom tulis ke-[ke] (dari 0) di kartu masuk yang punya [jumlah] kolom; isinya yang lama diganti."""
+    for _ in range(8):
+        kolom = sorted((k for k in layar() if k.cls.endswith("EditText") and k.y2 - k.y1 > 60), key=lambda k: k.y1)
+        if len(kolom) == jumlah:
+            break
+        usap(True, 0.2)
+    else:
+        raise Gagal(f"kolom tulisnya {len(kolom)}, seharusnya {jumlah}. Layar: {ringkas()}")
+    sh(f"input tap {kolom[ke].cx} {kolom[ke].cy}")
+    time.sleep(1.5)
+    sh("input keycombination 113 29")  # Ctrl+A
+    sh("input keyevent 67")
+    sh(f"input text '{teks}'")
+    time.sleep(1)
+    tutup_keyboard()
+
+
+def tekan(label, turun=True):
+    """Seperti [ketuk], tetapi digulir dulu sampai terlihat."""
+    n = gulir_ke(label, turun=turun)
+    sh(f"input tap {n.cx} {n.cy}")
+    time.sleep(1.2)
+
+
+def periksa_kirim():
+    """Tahap 2: laporan sampai sendiri di alat Base Control (server tiruan), dan tidak ada yang lain yang ikut."""
+    catat("== Kirim ke Base Control ==")
+    kotak = Kotak()
+    adb("reverse", f"tcp:{kotak.port}", f"tcp:{kotak.port}")
+    layar_nyala()
+    ke_laporan()
+    menu("Lainnya")
+    tekan("Kirim ke Base Control", turun=False)
+    cek("Yang dikirim dan yang tidak dijelaskan sebelum disambungkan", tunggu("Obrolan, chat pribadi, dan grup lain tidak pernah dikirim.", 20))
+    cek("Belum ada satu pun sambungan sebelum disetujui", not kotak.permintaan)
+    foto("19-kirim-penjelasan")
+    isi_kolom(0, f"127.0.0.1:{kotak.port}", 3)
+    isi_kolom(1, "BC01", 3)
+    isi_kolom(2, "salah", 3)
+    tekan("Sambungkan")
+    time.sleep(2)
+    cek("Tanpa centang persetujuan tidak ada yang tersambung", not kotak.permintaan)
+    tekan("Saya setuju laporan dari grup yang saya pilih dikirim ke server ini.")
+    tekan("Sambungkan")
+    time.sleep(3)
+    cek("Password yang salah dijelaskan", gulir_ke("password salah", sama=False))
+
+    # Akunnya benar, tetapi kotak masuknya belum dipasang: keadaan server pengguna saat versi ini dirilis.
+    kotak.terpasang = False
+    isi_kolom(2, SANDI, 3)
+    tekan("Sambungkan")
+    cek("Server yang belum siap dikatakan apa adanya", tunggu("Server belum siap menerima", 30))
+    foto("19b-belum-siap")
+    kotak.terpasang = True
+    tekan("Cek lagi")
+    cek("Tersambung", tunggu("Tersambung", 30))
+    time.sleep(3)
+    foto("19c-tersambung")
+    catat(f"{len(kotak.isi)} laporan dua shift terakhir menyusul")
+
+    # Laporan baru, layar mati, MessageVault tidak dibuka.
+    layar_mati()
+    kirim("kirim", "Grup Kirim Uji", "Raka Uji", "siap pak terima kasih")
+    time.sleep(2)
+    kirim("kirim", "Grup Kirim Uji", "Raka Uji", "DT 991 BD radiator bocor")
+    lama = kotak.tunggu("DT 991 BD radiator bocor")
+    cek("Laporan sampai di alat Base Control saat layar mati", lama is not None, f"{lama:.1f} detik" if lama is not None else "tidak sampai")
+    kabar = tunggu_judul("DT-991")
+    time.sleep(3)
+    cek("Kabarnya menulis sudah terkirim", kabar and notif(PKG, "Sudah terkirim ke Base Control"), str(kabar))
+    time.sleep(6)
+    kirim("kirim", "Grup Kirim Uji", "Raka Uji", "Ready per jam sekarang")
+    cek("Balasan ready ikut terkirim dengan unit dan jamnya", kotak.tunggu("DT-991 Ready jam ") is not None, str(kotak.teks()[-3:]))
+
+    # Mode Doze: Android membekukan jaringan aplikasi yang tidak dikecualikan.
+    sh("dumpsys battery unplug", ok=False)
+    sh("dumpsys deviceidle force-idle", ok=False)
+    keadaan = sh("dumpsys deviceidle get deep", ok=False).strip()
+    time.sleep(6)
+    kirim("kirim", "Grup Kirim Uji", "Raka Uji", "EX 992 BD track kendor")
+    lama = kotak.tunggu("EX 992 BD track kendor", 60)
+    cek("Sampai juga saat HP tertidur (Doze)", lama is not None, f"{keadaan}, {lama:.1f} detik" if lama is not None else keadaan)
+    sh("dumpsys deviceidle unforce", ok=False)
+    sh("dumpsys battery reset", ok=False)
+
+    # Servernya tidak terjangkau sebentar: laporannya menunggu, lalu menyusul sendiri tanpa disentuh.
+    adb("reverse", "--remove", f"tcp:{kotak.port}")
+    time.sleep(4)
+    kirim("kirim", "Grup Kirim Uji", "Raka Uji", "DT 993 BD kopling slip")
+    time.sleep(8)
+    cek("Tidak sampai selama servernya tidak terjangkau", not any("DT 993" in t for t in kotak.teks()))
+    adb("reverse", f"tcp:{kotak.port}", f"tcp:{kotak.port}")
+    lama = kotak.tunggu("DT 993 BD kopling slip", 150)
+    cek("Yang tertunda menyusul sendiri", lama is not None, f"{lama:.0f} detik sesudah servernya terjangkau lagi" if lama is not None else "tidak menyusul")
+
+    # Token dicabut: sekali 401, satu pemberitahuan, dan tidak mencoba berulang-ulang.
+    kotak.token.clear()
+    time.sleep(4)
+    kirim("kirim", "Grup Kirim Uji", "Raka Uji", "DT 994 BD aki lemah")
+    cek("Diberi tahu perlu masuk lagi", tunggu_kabar("Kirim ke Base Control: perlu masuk lagi", 30))
+    sebelum = kotak.jumlah("/api/bc/kotak")
+    kirim("kirim", "Grup Kirim Uji", "Raka Uji", "EX 995 BD swing berat")
+    time.sleep(10)
+    cek("Tidak mencoba berulang-ulang sesudah ditolak", kotak.jumlah("/api/bc/kotak") == sebelum, f"{sebelum} -> {kotak.jumlah('/api/bc/kotak')}")
+    layar_nyala()
+    ke_laporan()
+    menu("Beranda")
+    gulir_ke("Kirim ke Base Control: perlu masuk lagi", turun=False)
+    foto("19d-beranda-perlu-masuk")
+    ketuk("Kirim ke Base Control: perlu masuk lagi")
+    tunggu("Masuk lagi", 20)
+    foto("19d2-masuk-lagi")
+    isi_kolom(1, SANDI, 2)
+    tekan("Masuk")
+    cek("Sesudah masuk lagi, yang tertunda langsung sampai", kotak.tunggu("EX 995 BD swing berat") is not None and any("DT 994" in t for t in kotak.teks()), str(kotak.teks()[-3:]))
+    kembali()
+
+    # Tampilan di HP, dan penghapusan yang ikut dibatalkan di sana.
+    ke_laporan()
+    gulir_ke("Swing berat")
+    cek("Laporannya bertanda terkirim", cari("Terkirim ke Base Control", False), ringkas(900))
+    foto("19e-laporan-terkirim")
+    cek("Tidak ada lagi yang perlu disalin", not [k for k in layar() if re.fullmatch(r"Salin \d+ laporan", k.text or "")], ringkas(500))
+    ketuk("Hapus laporan")
+    ketuk("Laporannya salah")
+    time.sleep(6)
+    cek("Yang dihapus di HP hilang juga di alatnya", len(kotak.batal) == 1, str([kotak.isi[i]["teks"] for i in kotak.batal if i in kotak.isi]))
+
+    terkirim = " ".join(isi for jalur, _, isi in kotak.permintaan if jalur == "/api/bc/kotak")
+    bocor = [kata for kata in ("terima kasih", "RNI", "muatan", "coaching", "overspeed") if kata in terkirim]
+    cek("Obrolan dan info operasional tidak pernah dikirim", not bocor, str(bocor))
+    grup = sorted({m["grup"] for m in kotak.isi.values()})
+    cek("Hanya dari grup yang dibaca", grup and all(g in ("Grup BD Contoh", "Grup Nyata Uji", "Grup Balasan Uji", "Grup Kirim Uji") for g in grup), str(grup))
+    aplikasi = {json.loads(isi)["aplikasi"] for jalur, _, isi in kotak.permintaan if jalur == "/api/bc/kotak"}
+    cek("Versi aplikasinya tertulis", aplikasi == {f"MessageVault {versi_terpasang()[0]}"}, str(aplikasi))
+
+    buka("kirim")
+    tekan("Putuskan")
+    ketuk("Putuskan")
+    cek("Diputuskan: kembali ke awal dan tokennya dihapus di server", tunggu("Masuk dengan akun Base Control", 20) and not kotak.token, str(kotak.token))
+    kembali()
+    adb("reverse", "--remove-all", ok=False)
+
+
 def periksa_disembunyikan():
     """Android 15+: isi yang dikira kode rahasia tidak diberikan ke aplikasi ini. Aplikasinya harus mengatakannya."""
     catat("== Isi yang disembunyikan Android ==")
@@ -1168,6 +1318,7 @@ def main():
         "unit salah ketik": periksa_unit_salah_ketik,
         "balasan": periksa_balasan,
         "posisi": periksa_posisi,
+        "kirim": periksa_kirim,
         "disembunyikan": periksa_disembunyikan,
         "uji mandiri": periksa_uji_mandiri,
         "pengetahuan": periksa_pengetahuan,

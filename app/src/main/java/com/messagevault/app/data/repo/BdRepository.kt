@@ -40,6 +40,9 @@ import com.messagevault.app.core.bd.BdUnitGuess
 import com.messagevault.app.core.bd.BdUnitNotes
 import com.messagevault.app.core.bd.BdUnitSense
 import com.messagevault.app.core.bd.BdVerdict
+import com.messagevault.app.core.send.InboxProtocol
+import com.messagevault.app.core.send.SendItem
+import com.messagevault.app.core.send.SentMark
 import com.messagevault.app.data.db.AppDatabase
 import com.messagevault.app.data.db.ArchivedMessageEntity
 import com.messagevault.app.data.db.BdFieldLessonEntity
@@ -62,6 +65,8 @@ import java.time.ZoneId
 import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
@@ -145,8 +150,19 @@ data class BdItem(
     /** Laporan yang dibalas pesan ini ("Ready per jam sekarang"); unitnya diambil dari sana. */
     val reply: BdReplyLink? = null,
     /** Laporan lain yang mungkin dibalas, yang paling cocok dulu. */
-    val replyOptions: List<BdReplyLink> = emptyList()
+    val replyOptions: List<BdReplyLink> = emptyList(),
+    /** Catatan kirimannya ke alat Base Control; null = tidak pernah dikirim. */
+    val sent: SentMark? = null
 ) {
+    /** Sudah ada di alat Base Control, jadi tidak perlu disalin. */
+    val delivered: Boolean get() = sent?.delivered == true
+
+    /** Selesai: disalin dari sini, atau sudah disalin ke sheet di alat Base Control. */
+    val closed: Boolean get() = copiedAt != null || delivered && sent?.taken == true
+
+    /** Masih perlu disalin pengguna. */
+    val toCopy: Boolean get() = readyToCopy && copiedAt == null && !delivered
+
     /** Kalimat pendek untuk kartu: masalah atau pekerjaannya. */
     val headline: String?
         get() = sheets.mapNotNull { it.headline }.distinct().takeIf { it.isNotEmpty() }?.joinToString(" · ")
@@ -154,7 +170,7 @@ data class BdItem(
     /** Seberapa perlu ditanyakan ke pengguna: 100 = benar-benar ragu, 0 = yakin. */
     val doubt: Int
         get() = when {
-            copiedAt != null || decryptFailed -> 0
+            closed || decryptFailed -> 0
             asksUnit -> 100
             userVerdict != null -> 0
             verdict == BdVerdict.CEK -> 100
@@ -167,11 +183,11 @@ data class BdItem(
     fun records(): List<BdRecord> {
         // Laporan yang ditarik pengirimnya dan belum dipastikan juga tidak dihitung sebagai laporan.
         val check = effective != BdVerdict.LAPORAN || revokedUnconfirmed
-        if (sheets.isEmpty()) return listOf(BdRecord(id, null, status, job, sentAt, shiftDate, shift, start, finish, sender = sender, group = group, text = text, check = check, copied = copiedAt != null))
+        if (sheets.isEmpty()) return listOf(BdRecord(id, null, status, job, sentAt, shiftDate, shift, start, finish, sender = sender, group = group, text = text, check = check, copied = copiedAt != null || delivered, sent = delivered && copiedAt == null))
         return sheets.map { s ->
             BdRecord(
                 id, s.value(BdPart.UNIT), s.status, s.job, sentAt, shiftDate, shift, s.value(BdPart.MULAI), s.value(BdPart.SELESAI), s.value(BdPart.PROBLEM)?.replace('\n', ' '),
-                s.value(BdPart.TINDAKAN)?.replace('\n', ' '), s.value(BdPart.TUNGGU), s.value(BdPart.LOKASI), s.value(BdPart.MEKANIK), s.value(BdPart.HM), sender, group, text, check, s.missing, copiedAt != null
+                s.value(BdPart.TINDAKAN)?.replace('\n', ' '), s.value(BdPart.TUNGGU), s.value(BdPart.LOKASI), s.value(BdPart.MEKANIK), s.value(BdPart.HM), sender, group, text, check, s.missing, copiedAt != null || delivered, delivered && copiedAt == null
             )
         }
     }
@@ -209,7 +225,7 @@ data class BdItem(
 
     /** Tampil di bagian "Perlu cek". */
     val needsCheck: Boolean
-        get() = copiedAt == null &&
+        get() = !closed &&
             (decryptFailed || effective == BdVerdict.CEK || (effective == BdVerdict.LAPORAN && revokedUnconfirmed) || asksUnit)
 
     /** Ikut "Salin semua". Yang unitnya masih ditanyakan menunggu jawabannya dulu. */
@@ -327,7 +343,7 @@ data class BdReconcileResult(
 data class BdReminderCounts(val pending: Int, val check: Int, val openUnits: Int)
 
 /**
- * Penyaring laporan BD (Tahap 1, sepenuhnya di HP, tanpa internet).
+ * Penyaring laporan BD, sepenuhnya di HP. Yang mengirim laporannya ke alat Base Control (bila disambungkan pengguna) adalah ReportSender.
  *
  * Hanya pesan dari grup yang DIPILIH pengguna yang disaring (satu per satu, atau lewat "Semua grup");
  * chat pribadi tidak pernah dibaca oleh kelas ini. Maksud pesan dinilai AI kecil di HP (BdBrain), dan AI belajar
@@ -344,6 +360,9 @@ class BdRepository(
 ) {
     /** Pengetahuan Base Control yang dimasukkan pengguna (daftar unit), untuk memastikan kode unit; null bila belum ada. */
     var knowledge: suspend () -> BdKnowledge? = { null }
+
+    /** Laporan yang sudah sampai di alat Base Control, per nomor laporan; kosong selama pengirimannya tidak dipakai. */
+    var deliveries: StateFlow<Map<Long, SentMark>> = MutableStateFlow(emptyMap())
 
     /** Catatan posisi dan HM unit dari semua pesan grup yang dibaca, laporan atau bukan; null = tidak dicatat. */
     var unitBook: UnitBookStore? = null
@@ -525,8 +544,12 @@ class BdRepository(
                     made++
                     if (item.verdict == BdVerdict.LAPORAN.name && item.mergedInto == null) reports += item.id
                 }
-                // Baru dikenali sebagai grup pilihan: pesan yang lebih dulu masuk hari ini ikut disaring.
-                if (choice == Choice.JUST_NOW) made += fillLocked(conversationId, now, prefs)
+                // Baru dikenali sebagai grup pilihan: pesan yang lebih dulu masuk hari ini ikut disaring. Laporan yang datang bersamaan dengan pesan
+                // pertama grup itu bisa sudah ikut di sini, dan tetap harus dikabarkan.
+                if (choice == Choice.JUST_NOW) {
+                    made += fillLocked(conversationId, now, prefs)
+                    dao.itemsInRange(conversationId, now - JUST_NOW_MS, now + JUST_NOW_MS).filter { it.verdict == BdVerdict.LAPORAN.name && it.mergedInto == null && it.id !in reports }.mapTo(reports) { it.id }
+                }
                 made
             }
             if (announce && reports.isNotEmpty()) onNewReports(reports)
@@ -1482,7 +1505,7 @@ class BdRepository(
     suspend fun buildCopy(ids: Collection<Long>? = null, now: Long = System.currentTimeMillis()): BdCopyBatch = withContext(Dispatchers.Default) {
         crypto.ensureReady()
         val items = loadBox(now).filter { item ->
-            if (ids == null) item.readyToCopy && item.copiedAt == null else item.id in ids && item.readyToCopy
+            if (ids == null) item.toCopy else item.id in ids && item.readyToCopy
         }.sortedBy { it.sentAt }
         val text = BdCopy.join(items.map { BdCopy.Block(it.sentAt, it.sender, it.copyPreview.text) }, zone)
         BdCopyBatch(text, items.map { it.id }, items.size, items.count { it.copyPreview.adjustments.isNotEmpty() })
@@ -1505,10 +1528,10 @@ class BdRepository(
         dao.observeMerged(now - MERGED_WINDOW_MS),
         dao.observeRules(),
         dao.observeGroupCount(),
-        skills.changes
+        combine(skills.changes, deliveries) { _, _ -> }
     ) { rows, merged, rules, groups, _ ->
         crypto.ensureReady()
-        val items = toItems(rows, merged, reading())
+        val items = toItems(shown(rows, System.currentTimeMillis()), merged, reading())
         buildBox(items, rules.filter { it.state == RULE_SUGGESTED }.map { it.toView() }, groups, System.currentTimeMillis())
     }.flowOn(Dispatchers.Default)
 
@@ -1522,7 +1545,7 @@ class BdRepository(
 
     /** Satu laporan (atau pesan yang disaring) untuk lembar laporannya; null bila sudah dibersihkan. */
     fun observeItem(id: Long, now: Long = System.currentTimeMillis()): Flow<BdItem?> = combine(
-        dao.observeItem(id), dao.observeMerged(now - MERGED_WINDOW_MS), skills.changes
+        dao.observeItem(id), dao.observeMerged(now - MERGED_WINDOW_MS), combine(skills.changes, deliveries) { _, _ -> }
     ) { row, merged, _ ->
         crypto.ensureReady()
         row?.let { toItems(listOf(it), merged, reading()).first() }
@@ -1531,7 +1554,14 @@ class BdRepository(
     /** Isi Kotak saat ini (untuk salin & pengingat). */
     suspend fun loadBox(now: Long = System.currentTimeMillis()): List<BdItem> = withContext(Dispatchers.IO) {
         crypto.ensureReady()
-        toItems(dao.box(now - BOX_COPIED_WINDOW_MS), dao.merged(now - MERGED_WINDOW_MS), reading())
+        toItems(shown(dao.box(now - BOX_COPIED_WINDOW_MS), now), dao.merged(now - MERGED_WINDOW_MS), reading())
+    }
+
+    /** Yang sudah sampai di alat Base Control tidak menumpuk di daftar: sesudah dua hari hanya ada di riwayat, seperti yang sudah disalin. */
+    private fun shown(rows: List<BdItemRow>, now: Long): List<BdItemRow> {
+        val sent = deliveries.value
+        if (sent.isEmpty()) return rows
+        return rows.filterNot { r -> r.item.messageTime < now - BOX_COPIED_WINDOW_MS && sent[r.item.id]?.let { it.delivered && it.messageAt == r.item.messageTime } == true }
     }
 
     /** Semua laporan yang masih tersimpan, termasuk yang sudah lama disalin (untuk cerita unit, rekap, dan tanya jawab). */
@@ -1549,6 +1579,50 @@ class BdRepository(
     /** Berubah setiap kali isi laporan berubah; sama berarti bacaan yang lama masih berlaku. */
     suspend fun stamp(): ReportsStamp = withContext(Dispatchers.IO) { assistant.reportsStamp() }
 
+    /** Berdenyut setiap kali laporan, grup yang dipilih, atau pesan aslinya berubah (dibetulkan, dihapus, ditarik pengirimnya). */
+    fun changes(): Flow<Unit> = db.invalidationTracker.createFlow("bd_items", "bd_groups", "archived_messages").map { }
+
+    // =====================================================================
+    // Kirim ke alat Base Control
+    // =====================================================================
+
+    /** Bacaan terakhir tiap laporan untuk dikirim, beserta isi barisnya saat itu; dibaca ulang hanya bila barisnya berubah. */
+    private val sendCache = ConcurrentHashMap<Long, Pair<List<Any?>, SendItem?>>()
+
+    /**
+     * Laporan untuk dikirim: semua laporan sejak [from], ditambah nasib laporan [followed] yang sudah pernah dikirim (dibetulkan, dihapus, ditarik).
+     * Hanya laporan dari grup yang dipilih; obrolan dan pesan simulasi tidak pernah keluar dari sini.
+     */
+    suspend fun sendItems(from: Long, followed: List<Long>): List<SendItem> = withContext(Dispatchers.Default) {
+        crypto.ensureReady()
+        val fresh = dao.sendable(from, MonitoredApps.SIMULATION)
+        val seen = fresh.mapTo(HashSet()) { it.item.id }
+        val rows = fresh + followed.filter { it !in seen }.chunked(500).flatMap { dao.rows(it) }
+        if (sendCache.size > 5_000) sendCache.clear()
+        rows.mapNotNull { row ->
+            val version = listOf(row.item.copy(payloadEncrypted = NO_BYTES), row.item.payloadEncrypted.contentHashCode(), row.messageDeletedStatus, row.rootDeletedStatus, row.groupTitleEncrypted?.contentHashCode())
+            sendCache[row.item.id]?.takeIf { it.first == version }?.let { return@mapNotNull it.second }
+            sendItem(row).also { sendCache[row.item.id] = version to it }
+        }
+    }
+
+    private fun sendItem(row: BdItemRow): SendItem? {
+        val item = toItem(row, emptyList(), null)
+        val text = item.copyPreview.text.trim('\n', ' ')
+        if (item.decryptFailed || text.isBlank()) return null
+        return SendItem(
+            itemId = item.id, messageAt = item.sentAt, group = item.group, sender = BdCopy.cleanName(item.sender), text = text, original = item.text.trim('\n', ' ').take(InboxProtocol.MAX_TEXT),
+            status = item.status, units = item.effectiveUnits.map { it.code }.distinct(), reasons = item.reasons,
+            state = when {
+                row.item.mergedInto != null -> SendItem.State.MERGED
+                item.effective == BdVerdict.OBROLAN || item.revokedUnconfirmed -> SendItem.State.DROPPED
+                item.effective == BdVerdict.CEK || item.asksUnit -> SendItem.State.CHECK
+                else -> SendItem.State.READY
+            },
+            copied = item.copiedAt != null
+        )
+    }
+
     /** Yang dibutuhkan untuk membaca lembar laporan: kemampuan terbaru dan awalan unit tambahan. */
     private class Reading(val skill: SkillStore.Loaded, val prefixes: List<String>)
 
@@ -1557,7 +1631,7 @@ class BdRepository(
     suspend fun reminderCounts(now: Long = System.currentTimeMillis()): BdReminderCounts {
         val items = loadBox(now)
         return BdReminderCounts(
-            pending = items.count { it.readyToCopy && it.copiedAt == null },
+            pending = items.count { it.toCopy },
             check = items.count { it.needsCheck },
             openUnits = openUnits(items, now).size
         )
@@ -1682,7 +1756,9 @@ class BdRepository(
             unitAsk = p.unitAsk,
             unitSkipped = p.unitSkipped,
             reply = reply,
-            replyOptions = p.replyOptions
+            replyOptions = p.replyOptions,
+            // Nomor laporan bisa dipakai ulang sesudah arsip dipulihkan: jam pesannya harus sama.
+            sent = deliveries.value[e.id]?.takeIf { it.messageAt == e.messageTime }
         )
     }
 
@@ -1695,12 +1771,12 @@ class BdRepository(
                     date = k.first,
                     shift = k.second,
                     check = list.filter { it.needsCheck },
-                    pending = list.filter { it.copiedAt == null && it.readyToCopy },
-                    copied = list.filter { it.copiedAt != null }
+                    pending = list.filter { !it.closed && it.readyToCopy },
+                    copied = list.filter { it.closed }
                 )
             }
             .filter { it.check.isNotEmpty() || it.pending.isNotEmpty() || it.copied.isNotEmpty() }
-        val pending = items.filter { it.copiedAt == null && it.readyToCopy }
+        val pending = items.filter { it.toCopy }
         return BdBox(
             groups = shiftGroups,
             pendingCount = pending.size,
@@ -1784,8 +1860,11 @@ class BdRepository(
         /** Pengenal "pesan yang sama" (huruf dan angkanya saja), dipakai juga saat memulihkan cadangan. */
         internal fun textHash(crypto: CryptoManager, text: String?): String = crypto.fingerprint("bd-text|" + BdFilter.matchKey(text))
 
+        private val NO_BYTES = ByteArray(0)
+
         const val DAY_MS = 86_400_000L
         const val BACKFILL_MS = DAY_MS
+        const val JUST_NOW_MS = 60_000L
         const val IMPORT_WINDOW_MS = 2 * DAY_MS
         const val MATCH_TOLERANCE_MS = 2 * 60_000L
         const val SUGGEST_WINDOW_MS = 12 * 60 * 60_000L

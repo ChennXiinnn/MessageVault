@@ -48,7 +48,7 @@ object ChatWords {
         m("jumlah", "banyaknya", "total", "totalnya", "jumlahnya"); m("sering", "seringnya", "tersering", "kerap", "sringg", "sring", "serng")
         m("paling", "plg", "palng", "ter"); m("terbanyak", "terbanyaknya", "kebanyakan"); m("terlama", "terlamanya")
         m("bandingkan", "banding", "perbandingan", "dibanding", "dibandingkan", "daripada", "compare", "vs", "versus")
-        m("salin", "copy", "kopi", "copas", "salinkan", "copykan", "menyalin", "dicopy", "disalin", "kopikan", "dikopi", "copi")
+        m("salin", "copy", "kopi", "copas", "salinkan", "copykan", "menyalin", "dicopy", "disalin", "kopikan", "dikopi", "copi", "terkirim", "terkirimnya")
         m("input", "diinput", "inputkan", "menginput", "inputan"); m("simpan", "tersimpan", "disimpan", "menyimpan", "simpanan", "nyimpan")
         m("semua", "seluruh", "seluruhnya", "keseluruhan", "semuanya", "smuanya", "sluruh", "segala"); m("saja", "aja", "sj", "doang", "sja")
         m("contoh", "contohnya", "misal", "misalnya", "seumpama", "contohkan"); m("seperti", "kayak", "kyk", "kek", "macam", "mirip", "semacam", "sprt", "sperti")

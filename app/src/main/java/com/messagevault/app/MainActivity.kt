@@ -18,6 +18,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.messagevault.app.data.settings.ThemeMode
 import com.messagevault.app.service.BdReminder
 import com.messagevault.app.ui.AppRoot
+import com.messagevault.app.ui.navigation.Routes
 import com.messagevault.app.ui.common.LocalAppContainer
 import com.messagevault.app.ui.theme.MessageVaultTheme
 
@@ -79,7 +80,7 @@ class MainActivity : FragmentActivity() {
     private fun handleRouteIntent(intent: Intent?) {
         if (intent == null) return
         val route = intent.getStringExtra(BdReminder.EXTRA_OPEN_ROUTE) ?: return
-        if (route == "bd") container.pendingRoute.value = route
+        if (route == Routes.REPORTS || route == Routes.SEND) container.pendingRoute.value = route
         intent.removeExtra(BdReminder.EXTRA_OPEN_ROUTE)
     }
 

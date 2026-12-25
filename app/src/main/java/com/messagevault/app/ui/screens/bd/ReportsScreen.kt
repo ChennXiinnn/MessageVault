@@ -133,7 +133,14 @@ fun ReportsScreen(navigator: Navigator) {
     var seen by rememberSaveable { mutableLongStateOf(0L) }
     var deleteIds by remember { mutableStateOf<Set<Long>>(emptySet()) }
 
-    LaunchedEffect(tab) { listState.scrollToItem(0) }
+    // Digulir ke atas sesudah daftarnya benar-benar berganti: kalau lebih dulu, LazyColumn bertahan di kartu yang tadi terlihat, dan laporan shift
+    // terbaru tersembunyi di atasnya. Kembali dari lembar laporan tidak menggulir apa-apa.
+    var shown by rememberSaveable { mutableStateOf("") }
+    LaunchedEffect(state.tab, state.query) {
+        val key = "${state.tab.name} ${state.query}"
+        if (shown.isNotEmpty() && shown != key) listState.scrollToItem(0)
+        shown = key
+    }
     // Laporan dan pertanyaan yang masuk selama halaman ini tidak dilihat ada di paling atas: daftarnya dibuka dari sana, bukan dari tempat terakhir digulir.
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     LaunchedEffect(lifecycle) {
@@ -155,6 +162,7 @@ fun ReportsScreen(navigator: Navigator) {
             !box.loaded -> null
             box.pendingCount > 0 -> "${box.pendingCount} belum disalin"
             state.counts[BdTab.SEMUA] == 0 -> "Belum ada laporan"
+            state.sections.any { s -> s.open.any { it.delivered } } -> "Semua sudah terkirim ke Base Control"
             else -> "Semua sudah disalin"
         },
         topLevel = true,
@@ -190,7 +198,7 @@ fun ReportsScreen(navigator: Navigator) {
                 for (section in state.sections) {
                     val key = "${section.date}-${section.shift}"
                     item(key = "h-$key") {
-                        val left = section.open.size
+                        val left = section.open.count { it.toCopy }
                         ShiftHeader(section.date, section.shift, if (left > 0) "$left belum disalin" else null)
                     }
                     items(section.open, key = { "l-${it.id}" }) { item ->
@@ -299,6 +307,7 @@ private fun Menu(navigator: Navigator, onSelect: () -> Unit) {
             DropdownMenuItem(text = { Text("Unit belum RFU") }, onClick = pick { navigator.open(Routes.BD_OPEN) })
             DropdownMenuItem(text = { Text("Ambil pesan lama") }, onClick = pick { navigator.open(Routes.INTAKE) })
             DropdownMenuItem(text = { Text("Pesan yang disaring") }, onClick = pick { navigator.open(Routes.BD_FILTERED) })
+            DropdownMenuItem(text = { Text("Kirim ke Base Control") }, onClick = pick { navigator.open(Routes.SEND) })
             DropdownMenuItem(text = { Text("Pengaturan laporan") }, onClick = pick { navigator.open(Routes.BD_SETTINGS) })
         }
     }

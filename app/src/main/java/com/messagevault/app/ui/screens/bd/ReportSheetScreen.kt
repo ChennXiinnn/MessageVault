@@ -513,7 +513,8 @@ private fun Reasons(item: BdItem) {
             if (item.alsoIn.isNotEmpty()) Text("Juga dikirim di " + item.alsoIn.joinToString(", ") { "${it.first} (${Format.time(it.second)})" }, style = MaterialTheme.typography.bodySmall, color = panel.ink2)
             if (item.resentTimes.isNotEmpty()) Text("Dikirim ulang " + item.resentTimes.joinToString(", ") { Format.time(it) }, style = MaterialTheme.typography.bodySmall, color = panel.ink2)
             if (item.absorbedPhotos > 0) Text("${item.absorbedPhotos} foto berjudul digabung; yang disalin hanya teks lengkapnya.", style = MaterialTheme.typography.bodySmall, color = panel.ink2)
-            item.copiedAt?.let { Text("Disalin ${Format.dateTime(it)}", style = MaterialTheme.typography.bodySmall, color = panel.ink2) }
+            item.copiedAt?.takeIf { item.sent?.taken != true }?.let { Text("Disalin ${Format.dateTime(it)}", style = MaterialTheme.typography.bodySmall, color = panel.ink2) }
+            item.sentNote()?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = if (item.delivered) panel.rfu.text else panel.bd.text, modifier = Modifier.testTag("lembar_terkirim")) }
         }
     }
 }

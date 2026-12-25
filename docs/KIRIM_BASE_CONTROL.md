@@ -1,0 +1,78 @@
+# Kirim ke Base Control (sejak 2.3.0)
+
+Laporan yang masuk di HP langsung muncul di alat Base Control di komputer kantor, tanpa salin-tempel. **Mati sampai Anda menyambungkannya sendiri.**
+
+## Menyambungkan
+
+1. **Lainnya → Kirim ke Base Control.**
+2. Isi alamat server (sama dengan yang dibuka di browser untuk alatnya), ID karyawan atau nomor HP, dan password.
+3. Centang persetujuannya, lalu **Sambungkan**.
+
+Yang bisa mengirim hanya akun berperan Base Control atau admin. Laporan sejak awal shift sebelumnya langsung menyusul; yang lebih lama tidak, supaya alatnya tidak
+penuh laporan shift yang sudah lewat.
+
+## Yang dikirim
+
+| Dikirim | Tidak pernah dikirim |
+|---|---|
+| Laporan dari grup yang **Anda pilih**: teks siap tempel, pesan aslinya bila berbeda, jam, nama grup, dan nama pengirim seperti di notifikasi (nomornya, bila belum ada di kontak) | Obrolan, info operasional, dan semua yang ada di *Disaring* |
+| Unit, status, dan alasan bacaannya | Chat pribadi dan grup yang tidak dipilih |
+| Pembatalan, bila laporannya Anda hapus atau ditarik pengirimnya | Foto, arsip pesan, pelajaran asisten, dan pengetahuan Base Control |
+
+- Laporan yang **perlu dicek** menunggu jawaban Anda dulu. Bila ingin langsung ikut, nyalakan *Ikutkan yang perlu dicek*; di alatnya diberi tanda "perlu dicek".
+- Yang Anda betulkan atau hapus di HP ikut berubah di alatnya, selama tiga hari.
+- Laporan yang sudah sampai bertanda **Terkirim ke Base Control** dan tidak ikut *Salin semua*. Sesudah kartunya disalin ke sheet di komputer, laporannya pindah ke *Sudah disalin*.
+
+## Bila tidak terkirim
+
+Laporannya tidak hilang: tetap ada di HP, tetap bisa disalin, dan dikirim begitu bisa. Penyebabnya tertulis di halaman ini dan di Beranda.
+
+| Tulisan | Artinya | Dicoba lagi |
+|---|---|---|
+| Menunggu internet | HP tidak tersambung | sendiri, begitu ada internet |
+| Server sedang bermasalah | server menjawab galat | sendiri, dengan jeda yang makin panjang |
+| Sambungannya tidak aman, atau yang menjawab bukan server Base Control | biasanya Wi-Fi yang meminta masuk dulu | sendiri |
+| Server belum siap menerima | akunnya benar, kotak masuknya belum dipasang di server | saat ada laporan baru, saat aplikasi dibuka, atau tiap 6 jam |
+| Perlu masuk lagi | masa berlakunya habis atau dicabut | **tidak**; tulis password sekali lagi |
+| Akunnya tidak boleh mengirim | perannya bukan Base Control atau admin | **tidak**; masuk dengan akun lain |
+
+HP yang menghemat baterai bisa menunda kiriman saat layar mati. Setel baterai MessageVault ke **Tanpa batasan**, seperti untuk membaca notifikasinya.
+
+## Keamanan
+
+- Selalu `https` dengan sertifikat yang dikenal Android; pengalihan ke alamat lain tidak diikuti. `http` hanya untuk HP itu sendiri (server tiruan saat pengujian).
+- Password dipakai sekali untuk masuk dan tidak disimpan. Yang disimpan (terenkripsi, AES-GCM dan Android Keystore) hanya token yang **bisa mengirim tetapi tidak bisa membaca** apa pun di server.
+- Alamat, token, dan catatan kirimannya tidak ikut cadangan `.mvbak` maupun aplikasi yang dibagikan.
+- **Putuskan** menghapus token itu di HP dan di server. **Hapus seluruh arsip** juga memutuskannya.
+- Satu-satunya berkas yang membuka sambungan adalah `data/net/BaseControlClient.kt`. `NetworkGuardTest` menggagalkan build bila ada berkas lain yang melakukannya, dan rilis dibatalkan bila daftar
+  izin APK-nya tidak persis seperti yang tertulis di [README](../README.md#izin-aplikasi).
+
+## Kontrak dengan server
+
+| Rute | Dipakai untuk |
+|---|---|
+| `POST /api/login` `{ id, password, perangkat }` | masuk sekali; dari jawabannya hanya `kirim.token` dan `kirim.habis` yang disimpan |
+| `POST /api/bc/kotak` (`Authorization: Bearer <token kirim>`) | mengirim laporan; `pesan` kosong hanya memeriksa kesiapannya |
+| `POST /api/logout` | saat *Putuskan* |
+
+```json
+{
+  "versi": 1,
+  "aplikasi": "MessageVault 2.3.0",
+  "pesan": [
+    { "id": "mv-<32 heks>", "waktu": 1796257200000, "pengirim": "Tono", "grup": "Grup BD Contoh", "teks": "EX-950 BD radio mati", "asli": "Exa 950 BD radio mati",
+      "hasil": "laporan", "status": "BD", "unit": ["EX-950"], "alasan": ["unit EX-950"] },
+    { "id": "mv-<32 heks>", "hasil": "batal" }
+  ]
+}
+```
+
+- `id` dihitung dari grup, pengirim, menit kirim, dan isi pesannya, jadi tetap sama saat dikirim ulang. HP lain yang membaca pesan yang sama menghasilkan `id` yang sama bila nama pengirim dan grupnya
+  tampil sama di sana.
+- `hasil`: `laporan`, `cek` (perlu dicek), atau `batal`. `asli` hanya ada bila berbeda dari `teks`. Paling banyak 50 pesan sekali kirim (server menerima sampai 100) dan 4.000 karakter per teks.
+- Jawaban 200: `{ "diterima", "sudah_ada", "diperbarui", "dibatalkan", "ditolak": [{ "id", "galat" }], "diambil": ["mv-…"], "habis" }`. `diambil` = kartunya sudah disalin ke sheet (dan isinya tidak berubah lagi sesudah itu); `habis` (boleh tidak
+  ada) = masa berlaku token yang diperpanjang.
+- 401 dan 403 menghentikan kiriman sampai pengguna masuk lagi. 404 berbentuk JSON berarti rutenya belum dipasang.
+
+Kodenya: `core/send` (bentuk kiriman dan penentuan apa yang perlu dikirim, tanpa Android), `data/net` (sambungan), `data/send` (penyimpanan terenkripsi dan pengirim), `ui/screens/send`.
+Server tiruannya untuk tes: `app/src/sharedTest/…/KotakTiruan.kt`.

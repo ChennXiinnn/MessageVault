@@ -77,6 +77,9 @@
     `files/assistant/obrolan.bin` (field `mv:chat`).
 14. (2.2.0) `SkillSharing` membuat dan menerima berkas aplikasi yang membawa pelajaran (`core/share`: `ApkPack` menitipkan bekal di *APK Signing Block*, `SkillPack` isinya).
     Catatan penerimaannya di `files/assistant/bekal.bin` (field `mv:pack`). Lihat [BAGIKAN_APLIKASI.md](BAGIKAN_APLIKASI.md).
+15. (2.3.0) `ReportSender` mengirim laporan ke kotak masuk alat Base Control, hanya sesudah disambungkan pengguna. Tidak ada antrean yang disimpan: tiap kali laporan berubah
+    (`observeReportsStamp`), `SendPlan` menghitung ulang apa yang belum sampai dari laporannya sendiri dan catatan kirimannya, jadi yang gagal menyusul dengan sendirinya dan kiriman ulang aman.
+    `BaseControlClient` satu-satunya kelas yang membuka sambungan. Sambungan dan catatannya di `files/kirim/` (field `mv:send-link`, `mv:send-marks`). Lihat [KIRIM_BASE_CONTROL.md](KIRIM_BASE_CONTROL.md).
 
 ## Pemantau pembaca (2.0.0)
 
@@ -340,7 +343,7 @@ saat aplikasi terkunci. Konsekuensinya, pencarian pertama pada arsip sangat besa
    dilewati sebagai petunjuk penyesuaian.
 8. Nama pengirim mengikuti yang tampil di notifikasi (nama kontak di HP atau nomor). Jika nama kontak diubah,
    pengirim baru bisa tercatat terpisah. Percakapan tetap satu berkat `shortcutId`.
-9. Tidak ada sinkronisasi cloud. Pemindahan antar-HP dilakukan lewat file `.mvbak` (sengaja, karena tanpa internet).
+9. Tidak ada sinkronisasi cloud. Pemindahan antar-HP dilakukan lewat file `.mvbak`. Internet hanya dipakai untuk mengirim laporan ke alat Base Control ([KIRIM_BASE_CONTROL.md](KIRIM_BASE_CONTROL.md)).
 10. Uji mandiri memakai notifikasi tiruan buatan MessageVault. Bentuknya mendekati notifikasi WhatsApp, tetapi
     tetap perlu dikonfirmasi dengan WhatsApp sungguhan.
 11. Story Analytics bergantung pada susunan layar "Dilihat oleh" WhatsApp yang tidak didokumentasikan. Pembaca dibuat

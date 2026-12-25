@@ -28,7 +28,10 @@ data class BdRecord(
     /** Belum pasti laporan (perlu cek). */
     val check: Boolean = false,
     val missing: List<BdPart> = emptyList(),
-    val copied: Boolean = false
+    /** Selesai: sudah disalin, atau sudah sampai sendiri di alat Base Control. */
+    val copied: Boolean = false,
+    /** Sampai sendiri di alat Base Control, bukan disalin. */
+    val sent: Boolean = false
 ) {
     val category: BdCategory get() = BdCategory.of(job, status)
 }

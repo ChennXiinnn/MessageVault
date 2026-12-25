@@ -344,7 +344,7 @@ class AssistantChat(
 
     private suspend fun practice(first: Boolean, answered: Boolean, m: ChatMemory, now: Long): ChatReply {
         val r = reports(now)
-        val left = assistant.doubtful(r.items.filter { it.copiedAt == null } + r.filtered, skipped, now)
+        val left = assistant.doubtful(r.items.filter { !it.closed } + r.filtered, skipped, now)
         val q = left.firstOrNull() ?: return ChatEngine.practiceDone(answered).copy(memory = m)
         val from = "${q.sender}, ${BdStory.clock(q.sentAt, zoneProvider())}"
         val ask = q.unitAsk
