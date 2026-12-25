@@ -212,8 +212,10 @@ class ChatEngine(private val phrases: ChatPhrases = ChatPhrases(), private val j
         val stranger = intent == ChatIntent.ORANG && q.person?.let { p -> p.lowercase().split(' ').none { it in f.names } && f.knowledge?.name(p)?.person == null } == true
         // Menyebut hal dari laporan, tetapi bercerita atau meminta pendapat: "lebih baik kerja shift malam atau siang?".
         val story = q.units.isEmpty() && !(text.has("unit") && text.has("mana", "apa", "berapa")) && (intent in STORY || intent == ChatIntent.CARA_AJAR && !TAUGHT.containsMatchIn(text.original) || OPINION.containsMatchIn(text.original.lowercase()))
+        // "apa bedanya excavator PC200 dan PC300": menyebut jenis unit, tetapi bukan tentang laporannya.
+        val general = q.units.isEmpty() && q.types.isNotEmpty() && GENERAL.containsMatchIn(text.original.lowercase())
         val exact = intent in EXACT && share >= CLEAR
-        return act(intent, q, m, f, talk).let { if (!exact && (stranger || story || !aboutData)) it.copy(loose = true) else it }
+        return act(intent, q, m, f, talk).let { if (!exact && (stranger || story || general || !aboutData)) it.copy(loose = true) else it }
     }
 
     // ------------------------------------------------------------------ menjawab satu maksud
@@ -254,7 +256,7 @@ class ChatEngine(private val phrases: ChatPhrases = ChatPhrases(), private val j
             ChatIntent.KELUHAN -> complaint(m, f)
             ChatIntent.ISTILAH -> term(q, m, f)
             // "ban sobek samping bisa ditambal tidak" menyebut bagiannya, tetapi yang ditanyakan bukan penyebabnya.
-            ChatIntent.PENYEBAB -> ChatCauses.find(q.text.plain)?.let { ChatReply(it, chips = similar(q, f), memory = m, loose = !CAUSE.containsMatchIn(q.text.original.lowercase())) } ?: ChatReply(
+            ChatIntent.PENYEBAB -> ChatCauses.find(q.text.plain)?.let { ChatReply(it, chips = similar(q, f), memory = m, loose = q.text.original.lowercase().let { low -> !CAUSE.containsMatchIn(low) || !FAILING.containsMatchIn(low) }) } ?: ChatReply(
                 "Saya belum punya daftar penyebab untuk itu. Sebut komponennya, misalnya \"kalau rem blong cek apa dulu\".", memory = m, understood = false
             )
             ChatIntent.HITUNG -> ChatMath.answer(q.text.original)?.let { ChatReply(it, memory = m) } ?: ChatReply("Tulis angkanya, misalnya \"250 dibagi 8\" atau \"dari 19.20 sampai 04.15 berapa lama\".", memory = m, understood = false)
@@ -606,9 +608,15 @@ class ChatEngine(private val phrases: ChatPhrases = ChatPhrases(), private val j
             "\\b(?:menurut (?:kamu|anda|mu)|menurutmu|lebih baik|mending|enakan|enaknya|sebaiknya|bagusnya|saran(?:nya)?|pendapat(?:mu)?|(?:bagaimana|gimana|cara) (?:supaya|agar)|harus (?:saya|aku|kita) (?:lakukan|bilang|jawab|buat|jelaskan)|(?:saya|aku) harus (?:bagaimana|gimana))\\b"
         )
 
+        private val GENERAL = Regex("\\b(?:beda|bedanya|perbedaan|perbedaannya|fungsi|fungsinya|gunanya|kapasitas|kapasitasnya|ukuran|ukurannya|beratnya|merek|merk|buatan|kelebihan|kekurangan|cara kerja|bagaimana kerja|sejarah|penemu)\\b")
         private const val PEOPLE_WORDS = "teman|teman-teman|kawan|rekan|operator|mekanik|driver|sopir|orang|ada yang|anak buah|helper|karyawan|kaki|kakinya|tangan|tangannya|jari|jarinya"
         private const val HURT = "kecelakaan|terjepit|kejepit|tertabrak|ketabrak|tertimpa|ketimpa|terlindas|terluka|tersetrum|kesetrum|pingsan|tidak sadar|jatuh dari|terbalik di dalam"
         private val EMERGENCY = Regex("\\b(?:$PEOPLE_WORDS)\\b.{0,40}\\b(?:$HURT)\\b|\\b(?:$HURT)\\b.{0,25}\\b(?:$PEOPLE_WORDS)\\b")
+        /** Bagiannya bermasalah; "kenapa bannya enam di belakang" bukan menanyakan kerusakan. */
+        private val FAILING = Regex(
+            "\\b(?:bocor|rembes|pecah|blong|panas|overheat|macet|mati|rusak|kerusakan|slip|selip|bunyi|berisik|getar|bergetar|goyang|asap|berasap|aus|habis|lemah|lemot|low power|ngempos|putus|retak|patah|sobek|kempes|gundul|susah|sulit|berat|keras|error|alarm|nyala|" +
+                "turun|naik|boros|kotor|tersumbat|mampet|longgar|lepas|copot|hilang|drop|kurang|tekor|soak|jebol|bengkok|miring|kendor|kendur|ngadat|mogok|bermasalah|masalah|problem|trouble|cek|dicek|tidak (?:bisa|mau|kuat|normal|ada|jalan|naik|turun))\\b"
+        )
         private val CAUSE = Regex("\\b(?:kenapa|knp|mengapa|sebab|penyebab|sebabnya|penyebabnya|cek|dicek|periksa|diperiksa|gejala|tanda|solusi|solusinya|diapakan|apanya|ngecek)\\b")
 
         /** Maksud yang jawabannya pasti walaupun tidak menyebut hal dari laporan. */

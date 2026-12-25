@@ -17,8 +17,8 @@ object OtakNotes {
     }
     private val index: ChatBank.Index<ChatBank.Topic> by lazy { ChatBank.Index(topics.flatMap { t -> t.examples.map { it to t } }) }
 
-    /** Yang paling cocok dulu; nilainya 0 sampai 1. */
-    fun find(text: ChatText, max: Int = 2): List<Note> = index.rank(text).take(max).map { (t, s) -> Note(t.name, t.replies.joinToString("\n"), s) }
+    /** Yang paling cocok dulu; nilainya 0 sampai 1. Catatan tentang satu tempat tidak dipakai untuk pertanyaan yang tidak menyebutnya. */
+    fun find(text: ChatText, max: Int = 2): List<Note> = index.rank(text).filter { (t, _) -> t.needs.isEmpty() || text.words.any { it in t.needs } }.take(max).map { (t, s) -> Note(t.name, t.replies.joinToString("\n"), s) }
 
     /** Praktis pertanyaan yang sama dengan salah satu contohnya. */
     const val STRONG = 0.8

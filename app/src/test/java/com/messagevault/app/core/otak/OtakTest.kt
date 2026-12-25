@@ -199,6 +199,10 @@ class OtakTest {
         assertTrue(choose("siapa yang paling rajin lapor").first.text.startsWith("Yang paling banyak mengirim laporan Tono Uji, 2 laporan"))
         assertTrue(choose("kalau mekanik tidak tulis jam selesai gimana").first.text.startsWith("Jangan dikira-kira"))
         assertTrue("tidak bisa mengirim" in choose("kamu bisa kirim laporan ke grup tidak").first.text)
+        assertTrue("19 liter" in choose("1 galon berapa liter").first.text)
+        assertTrue("binte biluhuta" in choose("apa makanan khas gorontalo").first.text)
+        assertTrue("20 ton" in choose("apa bedanya excavator pc200 sama pc300").first.text)
+        assertTrue("jenis unitnya saja, tanpa catatan: tidak ditanya unit yang mana", ask("apa fungsi grader sama dozer di tambang") != null || "grader" in choose("apa fungsi grader sama dozer di tambang").first.text.lowercase())
         // Menyebut ban, tetapi bukan menanyakan penyebabnya: penjelasan yang ada menjadi dasar jawabannya.
         assertTrue(ask("apakah ban dt bisa ditambal kalau sobek samping")!!.notes.any { "tekanan angin" in it })
         assertNull(ask("kenapa rem blong"))
@@ -288,6 +292,7 @@ class OtakTest {
         assertEquals("Mohon izin besok saya terlambat.", guard("Anda bisa kirim pesan ini: \"Mohon izin besok saya terlambat.\"", free).first)
         assertEquals("- satu\n- dua", guard("* satu\n* dua\n", free).first)
         assertEquals("Semangat! #tambang", guard("Semangat! #tambang", free).first)
+        assertEquals("rumus tidak dirusak", "Tulis =IF(logical_test;A2*24;0) di sel C2.", guard("Tulis `=IF(logical_test;A2*24;0)` di *sel* __C2__.", free).first)
         assertEquals("kalimat terakhir yang terpotong dibuang", "Kalimat utuh ini cukup panjang.", guard("Kalimat utuh ini cukup panjang. Yang ini terpot", free, cut = true).first)
         assertNull(guard("   ", free).first)
         assertEquals("emoji dan huruf beraksen utuh", "Mantap 👍", guard("Mantap 👍", free).first)

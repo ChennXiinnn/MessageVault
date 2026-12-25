@@ -86,7 +86,7 @@ class OtakGuard(private val ask: OtakAsk) {
 
         /** Tanda markdown dan pembuka kosong dibuang; yang terpotong dirapikan. */
         fun tidy(raw: String, cut: Boolean): String {
-            var s = raw.replace("\r", "").replace(Regex("[*_`]{1,3}(?=\\S)|(?<=\\S)[*_`]{1,3}"), "").replace(Regex("(?m)^#+\\s+"), "").replace(Regex("(?m)^\\s*[*•]\\s+"), "- ")
+            var s = raw.replace("\r", "").replace(MARKS, "").replace(Regex("(?m)^#+\\s+"), "").replace(Regex("(?m)^\\s*[*•]\\s+"), "- ")
             s = s.replace(Regex("[ \\t]+\\n"), "\n").replace(Regex("\\n{3,}"), "\n\n").trim()
             s = s.replace(Regex("^(?:asisten|balasan|jawaban|pesan)\\s*:\\s*", RegexOption.IGNORE_CASE), "")
             // "Anda bisa kirim pesan ini: "..."": yang diminta hanya isinya.
@@ -98,6 +98,9 @@ class OtakGuard(private val ask: OtakAsk) {
             }
             return s
         }
+
+        /** Tanda tebal dan miring di tepi kata. Yang di tengah dibiarkan: "logical_test" dan "=A2*24" bukan hiasan. */
+        private val MARKS = Regex("(?<![\\p{L}\\d)])[*_]{1,3}(?=\\S)|(?<=\\S)[*_]{1,3}(?![\\p{L}\\d(])|`+")
 
         /** "DT 901", "dt-901", dan "DT0901" adalah unit yang sama. */
         internal fun units(s: String): Set<String> = UNIT.findAll(s).map { "${it.groupValues[1].uppercase(Locale.ROOT)} ${it.groupValues[2].trimStart('0')}" }.filter { it.substringBefore(' ') !in NOT_UNIT }.toSet()

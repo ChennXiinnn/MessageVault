@@ -493,8 +493,9 @@ contoh
 @ BISA_APA
 
 lambat
-? kamu lambat | kok lama jawabnya | kenapa lama | lama sekali balasnya | kok lemot | lemot
+? kamu lambat | kok lama jawabnya | kenapa lama | lama sekali balasnya | kok lemot | lemot | kenapa kamu jawabnya lama | jawabnya lama sekali
 = Maaf. Pertanyaan pertama sesudah aplikasi dibuka memang sedikit lebih lama, karena laporannya sedang saya siapkan. Berikutnya lebih cepat.
+~ Maaf. Yang saya tulis sendiri memang perlu beberapa detik, karena dikerjakan prosesor HP ini tanpa internet. Pertanyaan tentang laporan lebih cepat. Kalau mengganggu, matikan di menu Asisten, Otak bawaan.
 
 salah-baca
 ? kenapa kamu salah baca unit | kenapa unitnya salah | kok unitnya salah baca | kenapa salah baca laporan | kenapa laporannya salah | kenapa kamu sering salah | kok salah terus bacanya

@@ -141,6 +141,15 @@ Yang terjadi di balik layar:
 4. Buka **MessageVault** → **Siapkan, empat langkah** (izin, grup, setelan Semua, tes baca) → lanjutkan ke
    [IZIN_NOTIFICATION_ACCESS.md](IZIN_NOTIFICATION_ACCESS.md).
 
+### Berkas 1,65 GB (sejak 3.0.0)
+
+Model bahasanya sudah di dalam APK, jadi tidak ada unduhan lain. Yang perlu disiapkan:
+
+- **Ruang kosong sekitar 5 GB** saat memasang: berkas unduhannya, salinan sementara Android, dan aplikasinya. Sesudah terpasang, berkas unduhannya boleh dihapus.
+- **Wi-Fi**, dan jangan menutup unduhannya di tengah jalan. Bila muncul *"There was a problem parsing the package"*, unduhannya terpotong: hapus, lalu unduh lagi.
+- Memasangnya lebih lama daripada versi kecil, karena Android memeriksa seluruh isinya.
+- HP dengan RAM di bawah 6 GB, atau yang ruangnya sempit: pakai versi 2.4.0 (8 MB). Fiturnya sama, hanya tanpa otak bawaan.
+
 ### Memperbarui ke versi baru
 
 - Naikkan `versionCode` (dan `versionName`) di `app/build.gradle.kts`, lalu bangun dengan **keystore yang sama**.

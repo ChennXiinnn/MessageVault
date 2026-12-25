@@ -187,6 +187,10 @@ ban-meletus
 ? ban meletus kenapa | penyebab ban pecah | ban pecah harus bagaimana
 = Ban pecah biasanya karena tekanan angin kurang, muatan atau kecepatan berlebih, atau luka lama yang membesar. Jaga jarak dari ban yang sangat panas atau berasap dan jangan berdiri di sampingnya; tunggu tyreman.
 
+ban-cepat-habis
+? kenapa ban dt cepat habis | ban cepat gundul | supaya ban awet bagaimana | ban cepat aus penyebabnya | ban habis sebelah
+= Yang paling sering: tekanan angin tidak pas, jalan berbatu atau rusak, muatan berlebih, dan sering mengerem atau berbelok tajam saat bermuatan. Kalau habisnya hanya sebelah, minta dicek kelurusan roda dan suspensinya. Cek angin tiap awal shift selagi ban dingin.
+
 posisi-ban
 ? urutan nomor ban dump truck | ban nomor 5 yang mana | nomor posisi ban | cara menghitung nomor ban | ban no 5 di sebelah mana
 = Di dump truck 10 roda, nomornya umumnya dihitung dari kiri depan: 1 dan 2 ban depan, 3 sampai 6 sumbu tengah dari kiri luar ke kanan luar, 7 sampai 10 sumbu belakang dengan urutan yang sama. Jadi nomor 5 biasanya ban tengah kanan bagian dalam. Tiap tambang bisa berbeda, cocokkan dengan patokan tyreman di sana.
@@ -431,6 +435,10 @@ excel-vlookup
 ? rumus vlookup | cara pakai vlookup | vlookup itu buat apa | vlookup error n/a
 = VLOOKUP mencari nilai di kolom pertama tabel lalu mengambil data di sebelahnya: =VLOOKUP(A2;Tabel!A:C;3;FALSE) mencari isi A2 dan mengambil kolom ke-3. FALSE artinya harus persis sama. Kalau hasilnya #N/A, biasanya datanya tidak ada atau ada spasi berlebih; bungkus dengan TRIM.
 
+excel-if
+? rumus if di excel | cara pakai if excel | ajari rumus if | if bertingkat di excel | contoh rumus if
+= Bentuknya =IF(syarat;nilai_jika_benar;nilai_jika_salah). Contoh: =IF(B2="";"Masih BD";"RFU") menulis "Masih BD" selama jam selesainya kosong. Untuk lebih dari dua pilihan pakai IFS: =IFS(C2>=24;"Lebih sehari";C2>=2;"Di atas 2 jam";TRUE;"Sebentar").
+
 excel-countif
 ? rumus countif | menghitung jumlah bd per unit di excel | cara hitung berapa kali unit bd di excel | rumus sumif
 = COUNTIF menghitung berapa kali sesuatu muncul: =COUNTIF(B:B;"DT-901"). SUMIF menjumlahkan yang cocok: =SUMIF(B:B;"DT-901";E:E) menjumlahkan kolom E untuk unit itu. Kalau syaratnya lebih dari satu, pakai COUNTIFS dan SUMIFS.
@@ -454,3 +462,131 @@ excel-beku
 pesan-sopan
 ? cara menulis pesan sopan ke atasan | cara menegur teman dengan sopan | bahasa sopan ke pengawas
 = Susunannya: salam singkat, langsung ke maksudnya dalam satu kalimat, alasannya kalau perlu, lalu terima kasih. Contohnya "Selamat siang pak, izin menanyakan jam RFU DT 901 untuk laporan shift. Terima kasih." Pesan yang pendek dan jelas justru terasa lebih sopan daripada yang panjang.
+
+# ================================================================== operasi tambang
+
+stripping-ratio
+? apa itu stripping ratio | stripping ratio itu apa | sr tambang artinya apa | nisbah kupas
+= Stripping ratio (SR) atau nisbah kupas adalah banyaknya tanah penutup yang harus digali untuk mendapat satu ton bahan tambang. SR 3 berarti 3 BCM tanah penutup untuk setiap 1 ton. Makin kecil angkanya, makin murah penambangannya.
+
+simper
+? apa itu simper | bedanya mine permit dan simper | apa itu mine permit | sim perusahaan itu apa | syarat simper
+= Mine permit adalah kartu izin masuk dan bekerja di area tambang, diberikan sesudah induksi keselamatan. SIMPER (Surat Izin Mengemudi Perusahaan) adalah izin membawa kendaraan atau mengoperasikan unit di sana, dan jenis unitnya tertulis di kartunya. Keduanya dibawa saat bekerja dan ada masa berlakunya.
+
+syarat-operator
+? apa syarat jadi operator excavator | cara jadi operator alat berat | syarat operator dt | apa itu sio | cara dapat sio
+= Umumnya: sehat, pernah ikut pelatihan alatnya, punya SIM yang diminta perusahaan, dan memegang SIO (Surat Izin Operator) dari Kemnaker. Di site masih ada tes praktik dan induksi sebelum mendapat SIMPER untuk unit itu. Banyak operator mulai dari helper atau operator unit yang lebih kecil.
+
+sertifikat-pengawas
+? bagaimana cara jadi pengawas di tambang | apa itu pop pom pou | sertifikat pop itu apa | syarat jadi pengawas tambang
+= Pengawas tambang perlu sertifikat kompetensi: POP (Pengawas Operasional Pertama), lalu POM (Madya) dan POU (Utama) untuk jenjang di atasnya. Modal lainnya pengalaman lapangan, paham aturan keselamatan, dan rapi mengurus laporan serta orang. Tanyakan ke bagian HR atau training, karena biasanya perusahaan yang mengusulkan pesertanya.
+
+ktt
+? apa itu ktt | kepala teknik tambang itu apa | tugas ktt
+= KTT adalah Kepala Teknik Tambang: orang yang bertanggung jawab atas keselamatan dan teknis penambangan di satu site, dan yang berhak menghentikan pekerjaan bila tidak aman. Pengangkatannya disahkan pemerintah lewat inspektur tambang.
+
+iup-rkab
+? apa itu iup | apa itu rkab | izin usaha pertambangan itu apa
+= IUP adalah Izin Usaha Pertambangan dari pemerintah. RKAB adalah Rencana Kerja dan Anggaran Biaya yang harus disetujui pemerintah; di sana tertulis berapa banyak yang boleh ditambang. Tanpa RKAB yang disetujui, produksinya tidak boleh jalan.
+
+departemen
+? apa saja departemen di tambang | tugas departemen plant | bedanya plant dan produksi | tugas engineering di tambang | apa itu departemen hse
+= Produksi menjalankan alat dan mengejar target. Plant merawat dan memperbaiki unit. HSE mengawasi keselamatan dan lingkungan. Engineering membuat rencana tambang dan mengukur hasilnya. Logistik mengurus part dan solar. Base Control menghubungkan produksi dan plant lewat catatan unit yang BD dan RFU.
+
+fleet
+? apa itu fleet | fleet itu apa di tambang | satu fleet berapa unit
+= Fleet adalah satu alat gali bersama semua dump truck yang dilayaninya. Kalau alat galinya BD, dump truck satu fleet itu ikut menganggur, jadi BD alat gali biasanya didahulukan.
+
+bcm-lcm
+? apa itu bcm | beda bcm dan lcm | bcm lcm ccm | satuan bcm itu apa
+= BCM adalah volume material di tempat asalnya, sebelum digali. LCM volume sesudah digali; angkanya lebih besar karena materialnya mengembang. CCM volume sesudah dipadatkan. Produksi tanah penutup biasanya dihitung dalam BCM.
+
+produktivitas
+? cara menghitung produktivitas excavator | rumus produksi excavator | cara hitung produksi dump truck
+= Produksi excavator per jam = isi bucket × faktor pengisian × (3600 ÷ cycle time dalam detik) × efisiensi kerja. Untuk dump truck: muatan sekali angkut × (60 ÷ cycle time dalam menit) × efisiensi kerja. Efisiensi kerja biasanya 0,75 sampai 0,85.
+
+fuel-ratio
+? apa itu fuel ratio | cara hitung fuel ratio | fuel ratio itu apa
+= Fuel ratio adalah solar yang dipakai untuk setiap BCM atau ton yang dihasilkan: total liter solar dibagi total produksi. Kalau naik, periksa jalan yang rusak, unit yang idle lama, muatan yang kurang, atau unit yang boros.
+
+coal-getting
+? apa itu coal getting | coal getting itu apa | proses pengambilan batu bara
+= Coal getting adalah tahap mengambil batu bara yang sudah terbuka: lapisannya dibersihkan dulu dari tanah, digali, dimuat, lalu diangkut ke ROM atau stockpile. Tanah penutupnya sudah dipindahkan lebih dulu.
+
+nikel-laterit
+? apa itu nikel laterit | limonit dan saprolit | beda limonit dan saprolit | lapisan nikel
+= Nikel laterit terbentuk dari batuan yang lapuk di daerah tropis. Urutannya dari atas: tanah penutup, limonit (besi tinggi, nikel lebih rendah), saprolit (nikel lebih tinggi), lalu batuan dasar. Kadar tiap lapisan menentukan mana yang diambil dan ke pabrik mana dikirim.
+
+smelter
+? apa itu smelter | nikel diolah jadi apa | rkef dan hpal | apa itu hpal | apa itu rkef
+= Smelter mengolah bijih menjadi logam. Untuk nikel ada dua cara utama: RKEF melebur saprolit dengan tanur listrik menjadi feronikel atau NPI untuk baja tahan karat, sedangkan HPAL melarutkan limonit dengan asam bertekanan tinggi menjadi bahan baku baterai.
+
+settling-pond
+? apa fungsi settling pond | settling pond itu apa | kolam pengendapan tambang
+= Settling pond adalah kolam pengendapan: air dari area tambang ditahan dulu supaya lumpurnya turun, lalu diperiksa sebelum dialirkan keluar. Lumpurnya harus dikeruk berkala supaya kolamnya tetap berfungsi.
+
+berm
+? apa itu berm | fungsi tanggul di jalan tambang | safety berm berapa tinggi | tanggul pengaman
+= Berm adalah tanggul pengaman di tepi jalan, tepi lereng, atau tempat dumping, supaya unit tertahan sebelum jatuh. Patokan umumnya setinggi tiga perempat diameter roda unit terbesar yang lewat. Kalau rusak atau terlalu rendah, laporkan ke pengawas.
+
+grade-jalan
+? apa itu grade jalan | tanjakan 8 persen artinya apa | grade jalan tambang maksimal berapa
+= Grade adalah kemiringan jalan: 8% berarti naik 8 meter tiap 100 meter jarak mendatar. Jalan tambang umumnya dibatasi sekitar 12%, dan banyak site memakai 8 sampai 10%. Tanjakan yang terlalu curam membuat unit low power, boros, dan remnya cepat panas saat turun.
+
+kecepatan-hauling
+? berapa kecepatan maksimal dt di jalan hauling | batas kecepatan di tambang | kecepatan dump truck bermuatan
+= Ikuti rambu dan aturan site, karena tiap tambang menetapkannya sendiri menurut lebar jalan dan tanjakannya. Yang pasti harus lebih pelan: saat bermuatan, di turunan, tikungan, persimpangan, dan saat hujan atau berdebu.
+
+slippery
+? apa itu slippery | hujan kenapa unit berhenti | slippery masuk bd tidak | rain dan slippery bedanya
+= Rain berarti unit berhenti karena sedang hujan, slippery karena jalannya masih licin sesudah hujan. Dua-duanya dicatat sebagai standby, bukan BD, karena unitnya tidak rusak.
+
+blasting
+? apa itu blasting | jarak aman blasting | peledakan di tambang
+= Blasting adalah peledakan untuk memecah batuan keras. Ikuti pengumuman jam dan radiusnya; yang lazim dipakai, orang menjauh 500 meter dan alat 300 meter. Baru boleh kembali sesudah ada tanda aman dari juru ledak.
+
+jsa
+? apa itu jsa | jsa itu apa | job safety analysis | beda jsa dan p2h
+= JSA (Job Safety Analysis) adalah daftar langkah pekerjaan, bahaya di tiap langkah, dan cara mencegahnya. Dibuat dan dibacakan sebelum pekerjaan yang berisiko, misalnya menurunkan engine atau kerja di ketinggian. P2H lain lagi: itu pemeriksaan unit sebelum dipakai.
+
+hazard-report
+? apa itu hazard report | near miss itu apa | beda hazard dan near miss | cara buat laporan bahaya
+= Hazard report melaporkan kondisi atau tindakan berbahaya sebelum ada kejadian, misalnya berm rusak atau orang tanpa APD. Near miss adalah kejadian yang hampir mencelakakan tetapi tidak ada korban. Isinya: apa, di mana, kapan, fotonya, dan yang sudah dilakukan.
+
+unit-overload
+? akibat muatan berlebih | kenapa dt tidak boleh overload | overload bikin rusak apa
+= Muatan berlebih mempercepat rusaknya ban, per, rem, gardan, dan rangka, dan jarak pengeremannya lebih panjang. Hematnya hanya di satu rit; biayanya kembali sebagai BD.
+
+# ================================================================== alat dan umum
+
+mode-excavator
+? apa beda mode p dan e di excavator | mode power dan economy excavator | mode l di excavator buat apa | mode kerja excavator apa saja
+= Di kebanyakan excavator: P (Power) untuk galian keras dan produksi cepat, E (Economy) menghemat solar untuk pekerjaan ringan, L (Lifting) menambah tenaga angkat dengan gerakan pelan, dan B (Breaker) untuk memakai breaker. Tiap merek bisa berbeda namanya, jadi cocokkan dengan buku manualnya.
+
+kelas-excavator
+? apa bedanya excavator pc200 sama pc300 | arti angka pc200 | pc200 berapa ton | beda pc300 dan pc400 | apa arti nomor di excavator
+= Angkanya menunjukkan kelas berat: PC200 sekitar 20 ton, PC300 sekitar 30 ton, dan PC400 sekitar 40 ton. Makin besar kelasnya, bucket dan tenaganya makin besar, tetapi makin boros solar dan perlu tempat kerja yang lebih luas.
+
+ban-belakang-dt
+? kenapa ban dump truck banyak di belakang | kenapa ban belakang dt dobel | kenapa dump truck bannya enam di belakang | fungsi ban dobel
+= Karena sebagian besar beban muatan ada di gandar belakang. Ban dobel membagi beban itu, menambah daya cengkeram di tanah lunak, dan unit masih bisa dibawa pelan ke tempat aman bila satu bannya bocor.
+
+galon
+! galon
+? 1 galon berapa liter | satu galon berapa liter | galon ke liter | galon air berapa liter
+= Galon air minum isi ulang di Indonesia berisi 19 liter. Kalau yang dimaksud galon sebagai satuan ukuran Amerika, misalnya di buku manual alat berat, 1 galon = 3,785 liter.
+
+gorontalo-makanan
+! gorontalo | binte | milu
+? apa makanan khas gorontalo | makanan gorontalo | kuliner gorontalo | binte biluhuta itu apa | milu siram itu apa
+= Yang paling terkenal binte biluhuta atau milu siram: sup jagung dengan ikan atau udang, kelapa parut, dan perasan jeruk nipis. Yang lain ada ilabulo (sagu dan ampela dibungkus daun pisang), ayam iloni, bilenthango, dan sate tuna.
+
+gorontalo-wisata
+! gorontalo
+? tempat wisata di gorontalo | wisata gorontalo | jalan jalan ke gorontalo ke mana | apa yang terkenal di gorontalo
+= Yang banyak dikunjungi: hiu paus di Botubarani, taman laut Olele, Pulau Saronde, Benteng Otanaha, dan Danau Limboto. Kerajinan khasnya kain karawo, sulaman yang dibuat dengan mencabut benang kainnya.
+
+gorontalo-provinsi
+! gorontalo
+? ibu kota provinsi gorontalo apa | kapan provinsi gorontalo berdiri | provinsi gorontalo pemekaran dari mana | sejarah provinsi gorontalo
+= Ibu kotanya Kota Gorontalo. Provinsinya berdiri tahun 2000 sebagai pemekaran dari Sulawesi Utara.
