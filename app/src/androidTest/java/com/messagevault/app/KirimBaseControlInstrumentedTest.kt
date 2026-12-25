@@ -66,7 +66,11 @@ class KirimBaseControlInstrumentedTest {
         crypto = CryptoManager(context)
         crypto.ensureReady()
         settings = SettingsRepository(context)
-        runBlocking { settings.setBdAllGroups(false) }
+        runBlocking {
+            settings.setBdAllGroups(false)
+            // Pengaturannya milik aplikasi, jadi unit yang dibetulkan di satu tes tidak boleh terbawa ke tes berikutnya.
+            settings.setBdExtraUnitPrefixes("")
+        }
         db = Room.inMemoryDatabaseBuilder(context, AppDatabase::class.java).build()
         archive = ArchiveRepository(db, crypto)
         File(context.filesDir, FOLDER).deleteRecursively()
@@ -83,6 +87,7 @@ class KirimBaseControlInstrumentedTest {
 
     @After
     fun tearDown() {
+        runBlocking { settings.setBdExtraUnitPrefixes("") }
         scope.cancel()
         server.close()
         db.close()

@@ -54,6 +54,8 @@ data class BdInput(
     val isSystem: Boolean = false,
     val extraProblemWords: Collection<String> = emptyList(),
     val extraUnitPrefixes: Collection<String> = emptyList(),
+    /** Tanda pengirimnya (bukan namanya), untuk unit yang hanya diganti bila ditulis orang yang sama; lihat [BdUnitSense.SENDER]. */
+    val sender: String? = null,
     /** Koreksi pengguna sebelumnya; pesan yang mirip ikut dinilai menurut koreksi itu. */
     val lessons: BdLessonBook = BdLessonBook.EMPTY,
     /** Daftar unit pengguna, untuk memastikan kode yang salah ketik; null bila belum dimasukkan. */
@@ -244,8 +246,8 @@ object BdFilter {
                     words += left
                     types[left] = right.substringBefore('/').uppercase(Locale.ROOT)
                 }
-                // "#904=dt-904" hanya berlaku di tempat unit biasa ditulis, dan itu dinilai [BdUnitSense.find].
-                right.matches(Regex("[a-z]{1,8}(?:-[a-z]{1,4})?-\\d{1,5}")) && left.any(Char::isDigit) && !left.startsWith(BdUnitSense.NUMBER) -> {
+                // "#904=dt-904" hanya berlaku di tempat unit biasa ditulis, dan "dt 950@…" hanya untuk satu pengirim: keduanya dinilai [BdUnitSense.find].
+                right.matches(Regex("[a-z]{1,8}(?:-[a-z]{1,4})?-\\d{1,5}")) && left.any(Char::isDigit) && !left.startsWith(BdUnitSense.NUMBER) && BdUnitSense.SENDER !in left -> {
                     exact[BdUnitSense.squash(left)] = right.uppercase(Locale.ROOT)
                     forms += left
                 }
@@ -513,7 +515,7 @@ object BdFilter {
         fun asWritten(g: BdUnitGuess): BdUnitGuess = normalized.indexOf(g.typed, ignoreCase = true).let { at -> if (at < 0) g else g.copy(written = normalized.substring(at, at + g.typed.length)) }
         val guesses = if (accepted != null) listOf(accepted) else BdUnitSense.find(
             lower, input.extraUnitPrefixes, input.knowledge, label = labels.firstOrNull { it.first == Field.UNIT }?.second,
-            hm = hm, place = labels.firstOrNull { it.first == Field.LOCATION }?.second
+            hm = hm, place = labels.firstOrNull { it.first == Field.LOCATION }?.second, sender = input.sender
         ).map(::asWritten)
         // Ejaan yang diajarkan ("exka=ex") sudah dinilai di atas bersama daftar unit; yang pasti masuk sebagai satu tulisan untuk satu unit.
         val prefixes = input.extraUnitPrefixes.filter { '=' !in it } + guesses.filter { it.sure }.map { it.entry }
@@ -598,7 +600,9 @@ object BdFilter {
         // Unitnya ditulis tetapi belum pasti: pertanyaannya hanya bila tidak ada unit lain yang terbaca.
         val misnumbered = a.units.singleOrNull()?.takeIf { u -> guesses.none { it.sure && it.code == u.code } }
             ?.let { BdUnitSense.misnumbered(it, hm ?: hmIn(lower), input.extraUnitPrefixes, input.knowledge) }?.let(::asWritten)
-        val ask = if (hasUnit) misnumbered else guesses.firstOrNull { !it.sure } ?: unknownCode(lower, input.knowledge)?.let(::asWritten)
+        // Kode baku yang pernah diganti pengguna untuk pengirim lain: dipakai seperti tertulis, sambil ditanyakan.
+        val doubted = a.units.singleOrNull()?.let { u -> guesses.firstOrNull { !it.sure && it.doubt != null && u.code in it.options } }
+        val ask = if (hasUnit) doubted ?: misnumbered else guesses.firstOrNull { !it.sure } ?: unknownCode(lower, input.knowledge)?.let(::asWritten)
         if (ai == null) return result(rule.verdict, rule.number, rule.reasons, a, rule.flags, ask = ask)
         // "905 rem blong", hanya satu unit bernomor itu di daftar, dan isinya jelas laporan kerusakan.
         if (accepted == null && !hasUnit && ask != null && ask.word.isEmpty() && ask.options.size == 1 && input.knowledge != null && problemWord != null && ai.report >= 0.9f) {

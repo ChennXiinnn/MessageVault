@@ -285,7 +285,9 @@ data class UnitChoice(
     /** Laporan lain yang unitnya ikut dibetulkan. */
     val similar: Int = 0,
     /** Kode sebelumnya, bila yang diganti salah satu dari beberapa unit di pesannya. */
-    val from: String? = null
+    val from: String? = null,
+    /** Daftar tulisan unit berubah: ada yang baru diingat, atau yang keliru dilupakan. */
+    val reread: Boolean = false
 ) {
     /** Kalimat untuk pengguna sesudah unitnya disimpan. */
     val message: String
@@ -729,12 +731,15 @@ class BdRepository(
         return Source(m, sender, text, type.isMedia)
     }
 
-    private fun classify(text: String?, sentAt: Long, isMedia: Boolean, prefs: Prefs): BdResult = BdFilter.classify(
+    private fun classify(text: String?, sentAt: Long, isMedia: Boolean, prefs: Prefs, senderKey: String? = null): BdResult = BdFilter.classify(
         BdInput(
-            text, sentAt, zone, isMedia = isMedia, extraProblemWords = prefs.words, extraUnitPrefixes = prefs.prefixes, lessons = prefs.lessons, skill = prefs.skill,
+            text, sentAt, zone, isMedia = isMedia, extraProblemWords = prefs.words, extraUnitPrefixes = prefs.prefixes, sender = senderKey?.let(::senderTag), lessons = prefs.lessons, skill = prefs.skill,
             knowledge = prefs.knowledge
         )
     )
+
+    /** Tanda pendek pengirim di tulisan unit yang diingat ([BdUnitSense.SENDER]); namanya tidak bisa dibaca dari sini. */
+    private fun senderTag(senderKey: String): String = senderKey.lowercase().filter(Char::isLetterOrDigit).take(8)
 
     /** Hasil penyaring (aturan + AI) sesudah aturan hasil belajar yang disetujui pengguna diterapkan. */
     private class Judged(
@@ -745,7 +750,7 @@ class BdRepository(
 
     /** Menilai satu pesan; alasan aturan pengguna selalu ditulis. */
     private suspend fun judge(text: String?, sentAt: Long, isMedia: Boolean, senderKey: String, sender: String, prefs: Prefs): Judged {
-        val result = classify(text, sentAt, isMedia, prefs)
+        val result = classify(text, sentAt, isMedia, prefs, senderKey)
         val shapeHash = shapeHashOf(BdFilter.shape(text, prefs.prefixes))
         val rule = dao.activeRule(senderKey, shapeHash) ?: return Judged(result, result.verdict, result.reasons, result.rule)
         val ignored = rule.action == BdItem.USER_BUKAN
@@ -1052,7 +1057,7 @@ class BdRepository(
             val old = payloadOf(item)
             // Balasan tanpa tulisan unit tidak punya ejaan yang bisa dibaca ulang.
             if (old.decryptFailed || old.unitAsk == null || old.chosenUnit != null || old.unitAsk.typed.isBlank()) continue
-            val r = classify(old.text, item.messageTime, old.isMedia, prefs)
+            val r = classify(old.text, item.messageTime, old.isMedia, prefs, item.senderKey)
             if (r.units != old.units || r.unitAsk != old.unitAsk) updateItem(item.copy(payloadEncrypted = encryptPayload(old.copy(units = r.units, unitAsk = r.unitAsk, reasons = r.reasons)), updatedAt = now))
         }
     }
@@ -1513,8 +1518,12 @@ class BdRepository(
             val at = before.text.indexOf(raw, ignoreCase = true)
             BdUnitSense.guessOf(raw)?.let { g -> if (at < 0) g else g.copy(written = before.text.substring(at, at + raw.length)) }
         }
-        val lesson = guess?.let { BdUnitSense.lesson(it, code, realUnits(item, before.text)) }
-        val entries = lesson?.entry?.let { BdUnitSense.learned(prefixes, it) }?.takeIf { it != prefixes }
+        val listed = knowledge()?.units?.isNotEmpty() == true
+        val lesson = guess?.let { BdUnitSense.lesson(it, code, realUnits(item, before.text), senderTag(item.senderKey).takeIf { !listed }) }
+        // Unitnya ternyata memang seperti yang tertulis: yang dulu diingat untuk tulisan itu dilupakan.
+        val wrong = if (lesson?.asWritten == true) BdUnitSense.mistaken(prefixes, guess.typed, code) else emptyList()
+        val entries = (lesson?.entry?.let { BdUnitSense.learned(prefixes, it) } ?: (prefixes - wrong.toSet())).takeIf { it != prefixes }
+        val said = if (wrong.isEmpty()) lesson?.said else "\"${guess!!.written.trim()}\" tidak lagi dibaca ${wrong.first().substringAfter('=').trim().uppercase()}"
         val shown = if (entries == null) emptyMap() else unitsShown(now)
         if (entries != null) settings.setBdExtraUnitPrefixes(entries.joinToString(", "))
         setUserVerdict(itemId, BdItem.USER_LAPORAN, now)
@@ -1522,7 +1531,7 @@ class BdRepository(
         mutex.withLock { dao.item(itemId)?.let { relinkLocked(it, now) } }
         val similar = if (entries == null) 0 else unitsShown(now).count { (id, units) -> id != itemId && shown[id].let { it != null && it != units } }
         onCorrected()
-        UnitChoice(code, entries?.firstOrNull { it !in prefixes }, itemId, before.chosenUnit, item.userVerdict, prefixes.joinToString(", "), lesson?.said, similar, of.takeIf { before.units.size > 1 })
+        UnitChoice(code, entries?.firstOrNull { it !in prefixes }, itemId, before.chosenUnit, item.userVerdict, prefixes.joinToString(", "), said, similar, of.takeIf { before.units.size > 1 }, entries != null)
     }
 
     private suspend fun unitsShown(now: Long): Map<Long, List<String>> = loadBox(now).associate { i -> i.id to i.effectiveUnits.map { it.code } }
@@ -1552,7 +1561,7 @@ class BdRepository(
             updateItem(item.copy(payloadEncrypted = encryptPayload(back), updatedAt = now))
         }
         setUserVerdict(choice.itemId, choice.previousVerdict, now)
-        if (choice.lesson != null) {
+        if (choice.reread) {
             settings.setBdExtraUnitPrefixes(choice.previousWords)
             reclassifyRecent(now)
         }

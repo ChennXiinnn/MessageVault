@@ -34,8 +34,11 @@ data class BdUnitGuess(
     val entry: String get() = BdUnitSense.entry(typed, options.first())
 }
 
-/** Yang diingat dari satu unit yang dipilih atau diganti pengguna. [entry] null = tidak ada yang diingat. [said] = kalimat untuk pengguna; null bila tidak ada yang perlu dikatakan. */
-class BdUnitLesson(val entry: String?, val said: String?)
+/**
+ * Yang diingat dari satu unit yang dipilih atau diganti pengguna. [entry] null = tidak ada yang diingat. [said] = kalimat untuk pengguna; null bila
+ * tidak ada yang perlu dikatakan. [asWritten] = unitnya memang seperti yang tertulis, jadi pengganti yang dulu diingat untuk tulisan itu dilupakan.
+ */
+class BdUnitLesson(val entry: String?, val said: String?, val asWritten: Boolean = false)
 
 /**
  * Mengenali unit yang jenisnya salah ketik ("exa", "exka", "dumtruk"), memakai sebutan lapangan ("grader", "dump truck"), atau hanya ditulis
@@ -81,6 +84,12 @@ object BdUnitSense {
     /** Tanda di depan nomor yang ditulis tanpa jenisnya: "#904=dt-904". Hanya berlaku di tempat unit biasa ditulis, bukan untuk setiap angka di pesannya. */
     internal const val NUMBER = "#"
 
+    /**
+     * Tanda pengirim: "dt 950@k3f9a2=ex-950" hanya pasti untuk pengirim itu. Kodenya ditulis baku dan mungkin memang ada, jadi tulisan yang sama dari
+     * orang lain ditanyakan dulu, tidak langsung diganti.
+     */
+    internal const val SENDER = '@'
+
     /** Satu tulisan yang sudah dipastikan pengguna untuk satu unit: "dt 950=ex-950", "#904=dt-904". */
     internal fun isRemembered(entry: String): Boolean = '=' in entry && !isSpelling(entry)
 
@@ -90,17 +99,29 @@ object BdUnitSense {
     /** Yang pernah dipastikan atau diganti pengguna. */
     private class Memory(extra: Collection<String>) {
         private val written = HashMap<String, String>()
+        private val bySender = HashMap<String, LinkedHashMap<String, String>>()
         private val numbers = HashMap<Int, List<String>>()
 
         init {
             for (e in extra) if (isRemembered(e)) {
                 val left = e.substringBefore('=').trim()
                 val codes = e.substringAfter('=').split('/').map { it.trim().uppercase(Locale.ROOT) }.filter { it.any(Char::isDigit) }
-                if (left.startsWith(NUMBER)) left.drop(1).trim().toIntOrNull()?.let { numbers[it] = codes } else codes.firstOrNull()?.let { written[squash(left)] = it }
+                val code = codes.firstOrNull() ?: continue
+                if (left.startsWith(NUMBER)) left.drop(1).trim().toIntOrNull()?.let { numbers[it] = codes }
+                else if (SENDER in left) bySender.getOrPut(squash(left.substringBefore(SENDER))) { LinkedHashMap() }[left.substringAfter(SENDER)] = code
+                else written[squash(left)] = code
             }
         }
 
-        fun written(typed: String): String? = written[squash(typed)]
+        /** Unit untuk tulisan ini, dan apakah itu juga berlaku untuk pengirim ini. */
+        fun written(typed: String, sender: String?): Pair<String, Boolean>? {
+            val key = squash(typed)
+            val people = bySender[key]
+            people?.get(sender)?.let { return it to true }
+            written[key]?.let { return it to true }
+            return people?.values?.lastOrNull()?.let { it to false }
+        }
+
         fun numbered(n: Int): List<String> = numbers[n].orEmpty()
     }
 
@@ -161,7 +182,7 @@ object BdUnitSense {
     }
 
     /** Yang diketahui dari laporannya, untuk memilih di antara unit yang nomornya sama. */
-    private class Clues(val knowledge: BdKnowledge?, val hm: Int?, val place: String?, val text: String, several: Boolean, val memory: Memory) {
+    private class Clues(val knowledge: BdKnowledge?, val hm: Int?, val place: String?, val text: String, several: Boolean, val memory: Memory, val sender: String?) {
         /** Isi laporannya hanya menjadi petunjuk bila pesannya tentang satu unit. */
         val content: String = if (several) "" else text
 
@@ -177,13 +198,13 @@ object BdUnitSense {
      * Semua sebutan unit di [lower] yang belum terbaca sebagai kode baku. [label] = isi baris "No unit : …" bila ada; [hm] dan [place] dari
      * laporannya, dicocokkan dengan HM terakhir dan tempat yang biasa di daftar unit.
      */
-    fun find(lower: String, extra: Collection<String>, knowledge: BdKnowledge?, label: String? = null, hm: Int? = null, place: String? = null): List<BdUnitGuess> {
+    fun find(lower: String, extra: Collection<String>, knowledge: BdKnowledge?, label: String? = null, hm: Int? = null, place: String? = null, sender: String? = null): List<BdUnitGuess> {
         val words = wordsOf(extra)
         val pattern = words.pattern
         val coded = pattern.regex.findAll(lower).toList()
         val known = coded.map { it.range }
         val mentions = MENTION.findAll(lower).filter { m -> known.none { it.first <= m.range.last && m.range.first <= it.last } }.toList()
-        val clues = Clues(knowledge, hm, place, lower, several = label == null && known.size + mentions.count { kindOf(it.groupValues[1].split(' ', '-').last(), words) != null } > 1, memory = Memory(extra))
+        val clues = Clues(knowledge, hm, place, lower, several = label == null && known.size + mentions.count { kindOf(it.groupValues[1].split(' ', '-').last(), words) != null } > 1, memory = Memory(extra), sender = sender)
         val out = ArrayList<BdUnitGuess>()
         // "DT 950" yang dulu diganti pengguna menjadi EX-950: dibaca begitu lagi.
         for (m in coded) remembered(m.value.trim(), pattern.typeOf(m).lowercase(Locale.ROOT), pattern.digits(m).toIntOrNull() ?: continue, pattern.code(m), clues)?.let { out += it }
@@ -231,8 +252,9 @@ object BdUnitSense {
 
     /** Tulisan yang sama pernah diganti pengguna. [literal] = kode menurut tulisannya. Null bila belum pernah, atau isi laporannya kali ini menunjuk sebaliknya. */
     private fun remembered(typed: String, word: String, number: Int, literal: String?, clues: Clues): BdUnitGuess? {
-        val code = clues.memory.written(typed) ?: return null
+        val (code, sure) = clues.memory.written(typed, clues.sender) ?: return null
         if (code == literal || clues.rulesOut(code)) return null
+        if (!sure && literal != null) return BdUnitGuess(typed, word, number, sure = false, options = listOf(code, literal), why = emptyList(), doubt = "$literal dari pengirim lain pernah Anda ganti menjadi $code")
         return BdUnitGuess(typed, word, number, sure = true, options = listOfNotNull(code, literal), why = listOf("Anda pernah menggantinya"))
     }
 
@@ -425,9 +447,10 @@ object BdUnitSense {
      * - "904" adalah DT-904 → nomor itu diingat untuk DT-904;
      * - "DT 950" adalah EX-950 → tulisan itu diingat, kecuali DT-950 memang ada. Yang memang ada tidak boleh selalu diganti.
      *
-     * [real] = kode unit yang memang ada, menurut daftar unit dan laporan lain.
+     * [real] = kode unit yang memang ada, menurut daftar unit dan laporan lain. [sender] diisi bila tidak ada daftar unit untuk memastikannya: kode
+     * yang ditulis baku lalu hanya diganti untuk pengirim itu.
      */
-    fun lesson(guess: BdUnitGuess, code: String, real: Set<String> = emptySet()): BdUnitLesson {
+    fun lesson(guess: BdUnitGuess, code: String, real: Set<String> = emptySet(), sender: String? = null): BdUnitLesson {
         val word = guess.word.trim().lowercase(Locale.ROOT)
         val type = code.substringBeforeLast('-').lowercase(Locale.ROOT)
         val base = BdFilter.unitPattern(emptyList()).words
@@ -448,9 +471,11 @@ object BdUnitSense {
         if (same && word !in base && (kind == null || kind.types.any { type.uppercase(Locale.ROOT) in BdKnowledge.family(it) })) return BdUnitLesson("$word=$type", "\"$word\" berarti ${type.uppercase(Locale.ROOT)}")
         val literal = if (word in base) "${word.uppercase(Locale.ROOT)}-${guess.number}" else kind?.let { "${it.types.first()}-${guess.number}" }
         return when (literal) {
-            code -> BdUnitLesson(null, null)
+            code -> BdUnitLesson(null, null, asWritten = true)
             in real -> BdUnitLesson(null, "\"$written\" tidak diingat, karena $literal memang ada")
-            else -> BdUnitLesson(entry(guess.typed, code), "\"$written\" berarti $code")
+            else ->
+                if (sender == null || literal == null) BdUnitLesson(entry(guess.typed, code), "\"$written\" berarti $code")
+                else BdUnitLesson(entry(guess.typed.trim() + SENDER + sender, code), "\"$written\" dari pengirim ini berarti $code")
         }
     }
 
@@ -461,6 +486,13 @@ object BdUnitSense {
     fun learned(entries: List<String>, lesson: String): List<String> {
         val left = lesson.substringBefore('=')
         val number = left.startsWith(NUMBER)
+        if (isRemembered(lesson) && !number) {
+            val code = lesson.substringAfter('=').trim()
+            val people = entries.filter { SENDER in it && about(it, left) && it.substringBefore('=') != left }
+            // Berlaku untuk semua orang: yang per pengirim tidak diperlukan lagi. Dua orang menulisnya sama dan artinya sama: berlaku untuk semua orang.
+            if (SENDER !in left) { if (people.isNotEmpty()) return learned(entries - people.toSet(), lesson) }
+            else if (people.any { it.substringAfter('=').trim() == code }) return learned(entries - people.toSet(), entry(left.substringBefore(SENDER), code))
+        }
         val old = entries.firstOrNull { e -> '=' in e && isSpelling(e) == isSpelling(lesson) && e.substringBefore('=').let { if (number || it.startsWith(NUMBER) || isSpelling(e)) it == left else squash(it) == squash(left) } }
             ?: return (entries + lesson).distinct()
         val was = old.substringAfter('=').split('/').map { it.trim() }
@@ -469,6 +501,11 @@ object BdUnitSense {
         return entries.map { if (it == old) "$left=${right.joinToString("/")}" else it }
     }
 
+    /** Yang dulu diingat untuk tulisan [typed], padahal kali ini pengguna memastikan unitnya memang seperti yang tertulis. */
+    fun mistaken(entries: List<String>, typed: String, code: String): List<String> = entries.filter { isRemembered(it) && !it.startsWith(NUMBER) && about(it, typed) && !it.substringAfter('=').trim().equals(code, ignoreCase = true) }
+
+    private fun about(entry: String, typed: String) = squash(entry.substringBefore('=').substringBefore(SENDER)) == squash(typed.substringBefore(SENDER))
+
     /** Tulisan yang diingat, tanpa tandanya: "#904=dt-904" → "904". */
-    internal fun shown(entry: String): String = entry.substringBefore('=').removePrefix(NUMBER)
+    internal fun shown(entry: String): String = entry.substringBefore('=').removePrefix(NUMBER).substringBefore(SENDER)
 }

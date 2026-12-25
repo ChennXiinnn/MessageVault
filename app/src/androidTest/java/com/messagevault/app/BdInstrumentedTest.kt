@@ -891,6 +891,55 @@ class BdInstrumentedTest {
         }
     }
 
+    /** Unit yang dibetulkan langsung dipelajari: laporan pengirimnya ikut benar, dari orang lain ditanyakan dulu, dan yang keliru diingat dilupakan. */
+    @Test
+    fun unitYangDibetulkanLangsungDipelajari() = runBlocking<Unit> {
+        val settings = SettingsRepository(context)
+        val sebelum = settings.current().bdExtraUnitPrefixes
+        try {
+            settings.setBdExtraUnitPrefixes("")
+            val now = System.currentTimeMillis()
+            val a = kirim(produksi, "Tono", "Pagi", now - 3_600_000).conversationId
+            bd.setGroupSelected(a, true, now - 3_500_000)
+            suspend fun dari(sender: String, isi: String) = box().single { it.sender == sender && isi in it.text }
+            suspend fun unit(sender: String, isi: String) = dari(sender, isi).effectiveUnits.single().code
+            kirim(produksi, "Nilo", "DT 984 BD rem blong jam 08.10", now - 3_000_000)
+            kirim(produksi, "Nilo", "DT 984 menunggu kampas rem", now - 2_900_000)
+
+            val pilihan = bd.chooseUnit(dari("Nilo", "rem blong").id, "DT 985")!!
+            assertEquals("Unitnya DT-985. Diingat: \"DT 984\" dari pengirim ini berarti DT-985. 1 laporan lain ikut dibetulkan.", pilihan.message)
+            assertEquals("DT-985", unit("Nilo", "menunggu kampas"))
+            kirim(produksi, "Nilo", "DT 984 RFU jam 10.05 ganti kampas rem", now - 2_000_000)
+            assertEquals("DT-985", unit("Nilo", "RFU jam 10.05"))
+
+            // Orang lain menulis DT 984: dipakai seperti tertulis, sambil ditanyakan. Ternyata memang ada, jadi tidak diganti lagi untuk siapa pun.
+            kirim(produksi, "Seno", "DT 984 BD ban pecah jam 09.00", now - 1_900_000)
+            assertEquals("DT-984", unit("Seno", "ban pecah"))
+            assertTrue(dari("Seno", "ban pecah").asksUnit)
+            assertEquals(listOf("DT-985", "DT-984"), dari("Seno", "ban pecah").unitOptions)
+            assertTrue(bd.chooseUnit(dari("Seno", "ban pecah").id, "DT-984")!!.message.contains("DT-984 memang ada"))
+            assertFalse(dari("Seno", "ban pecah").asksUnit)
+            kirim(produksi, "Nilo", "DT 984 BD kopling slip jam 11.00", now - 1_000_000)
+            assertEquals("DT-984", unit("Nilo", "kopling slip"))
+            assertEquals("yang diputuskan pengguna tetap", "DT-985", unit("Nilo", "rem blong"))
+
+            // Pembetulan yang ternyata keliru: laporan yang sama dikembalikan ke tulisan aslinya, dan ingatannya dilupakan.
+            settings.setBdExtraUnitPrefixes("")
+            kirim(produksi, "Wira", "DT 987 BD radio mati jam 08.20", now - 900_000)
+            bd.chooseUnit(dari("Wira", "radio mati").id, "DT 988")
+            kirim(produksi, "Wira", "DT 987 BD lampu mati jam 08.50", now - 800_000)
+            assertEquals("DT-988", unit("Wira", "lampu mati"))
+            val kembali = bd.chooseUnit(dari("Wira", "lampu mati").id, "DT 987")!!
+            assertEquals("Unitnya DT-987. \"DT 987\" tidak lagi dibaca DT-988.", kembali.message)
+            assertEquals(emptyList<String>(), settings.current().bdUnitPrefixes())
+            bd.undo(kembali)
+            assertEquals("dibatalkan: ingatannya kembali", 1, settings.current().bdUnitPrefixes().size)
+            assertEquals("DT-988", unit("Wira", "lampu mati"))
+        } finally {
+            settings.setBdExtraUnitPrefixes(sebelum)
+        }
+    }
+
     /** Laporan yang unitnya belum pasti karena daftar unitnya belum dimasukkan terbaca sendiri begitu daftarnya ada. */
     @Test
     fun laporanLamaTerbacaBegituDaftarUnitDimasukkan() = runBlocking<Unit> {

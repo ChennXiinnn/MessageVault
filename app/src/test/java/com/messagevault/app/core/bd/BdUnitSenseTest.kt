@@ -256,6 +256,46 @@ class BdUnitSenseTest {
         assertEquals("ditulis \"EX 905\"".lowercase(), sheet("EX 905 BD rem blong jam 08.15", taught)[BdPart.UNIT]?.note?.lowercase())
     }
 
+    /** Tanpa daftar unit, "DT 984" dari orang lain mungkin memang DT-984: tidak langsung diganti, tetapi ditanyakan. */
+    @Test
+    fun kodeBakuYangDigantiHanyaPastiUntukPengirimnya() {
+        fun from(sender: String?, text: String, vararg taught: String) = BdFilter.classify(BdInput(text, sentAt, zone, extraUnitPrefixes = taught.toList(), sender = sender))
+        val text = "DT 984 BD rem blong jam 08.15"
+        val l = BdUnitSense.lesson(ask("dt", 984), "DT-985", sender = "a1b2")
+        assertEquals("dt 984@a1b2=dt-985" to "\"DT 984\" dari pengirim ini berarti DT-985", l.entry to l.said)
+        assertEquals("sebutan yang salah ketik tetap untuk semua orang", "exka=ex", BdUnitSense.lesson(ask("exka"), "EX-950", sender = "a1b2").entry)
+        assertEquals("merah 951=ex-950", BdUnitSense.lesson(ask("merah", 951), "EX-950", sender = "a1b2").entry)
+
+        val taught = l.entry!!
+        assertEquals("DT-985", from("a1b2", text, taught).units.single().code)
+        assertNull(from("a1b2", text, taught).unitAsk)
+        for (sender in listOf("c3d4", null)) {
+            val r = from(sender, text, taught)
+            assertEquals("seperti tertulis", "DT-984", r.units.single().code)
+            assertEquals(listOf("DT-985", "DT-984"), r.unitAsk?.options)
+            assertEquals("DT-984 dari pengirim lain pernah Anda ganti menjadi DT-985", r.unitAsk?.note)
+        }
+        assertNull("unit lain tidak ikut ditanyakan", from("c3d4", "DT 986 BD rem blong jam 08.15", taught).unitAsk)
+        assertEquals("DT 984", BdUnitSense.shown("DT 984@a1b2=dt-985"))
+
+        // Orang kedua menulisnya sama dan artinya sama: berlaku untuk semua orang.
+        val asked = from("c3d4", text, taught).unitAsk!!
+        val second = BdUnitSense.lesson(asked, "DT-985", sender = "c3d4").entry!!
+        assertEquals(listOf("xkz", "dt 984=dt-985"), BdUnitSense.learned(listOf("xkz", taught), second))
+        assertEquals("DT-985", from("e5f6", text, "dt 984=dt-985").units.single().code)
+        // Orang kedua memang bermaksud DT-984: sejak itu tidak diganti lagi untuk siapa pun.
+        val real = BdUnitSense.lesson(asked, "DT-984", sender = "c3d4")
+        assertEquals("DT-984 memang ada", real.said)
+        assertEquals(listOf("dt 984=dt-984"), BdUnitSense.learned(listOf(taught), real.entry!!))
+        assertEquals("DT-984", from("a1b2", text, "dt 984=dt-984").units.single().code)
+        // Dibetulkan lagi menjadi seperti yang tertulis: yang keliru dilupakan.
+        assertTrue(BdUnitSense.lesson(ask("dt", 984), "DT-984").asWritten)
+        assertEquals(listOf(taught, "dt 984=dt-986"), BdUnitSense.mistaken(listOf("xkz", taught, "dt 984=dt-986", "dt 985=dt-986", "#984=dt-985"), "DT 984", "DT-984"))
+        // Pengirim yang sama, artinya diganti: yang terakhir berlaku.
+        assertEquals(listOf("dt 984@a1b2=dt-986"), BdUnitSense.learned(listOf(taught), "dt 984@a1b2=dt-986"))
+        assertEquals("dua arti untuk dua orang", listOf(taught, "dt 984@c3d4=dt-986"), BdUnitSense.learned(listOf(taught), "dt 984@c3d4=dt-986"))
+    }
+
     @Test
     fun jenisYangDigantiBerlakuUntukLaporanSerupa() {
         fun book(text: String, kind: BdIntent) = BdLessonBook(listOf(BdLesson(1, true, text, 1, intent = kind)))

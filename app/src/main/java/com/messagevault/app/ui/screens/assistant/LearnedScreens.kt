@@ -204,6 +204,7 @@ fun LearnedScreen(navigator: Navigator) {
                 val type = s.substringAfter('=').uppercase()
                 val left = BdUnitSense.shown(s)
                 val detail = when {
+                    BdUnitSense.SENDER in s.substringBefore('=') -> "langsung diganti untuk pengirim yang sama; dari orang lain ditanyakan"
                     left != s.substringBefore('=') -> if ('/' in type) "nomor tanpa jenis unit; dilihat dari isi laporannya" else "nomor tanpa jenis unit"
                     BdUnitSense.squash(left) == BdUnitSense.squash(type) -> "unit yang Anda pastikan benar"
                     type.any(Char::isDigit) -> "tulisan yang Anda ganti"
@@ -270,7 +271,7 @@ private fun Learned(title: String, detail: String, onForget: () -> Unit) {
         Row(Modifier.padding(start = 15.dp, end = 4.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text(title, style = MaterialTheme.typography.bodyMedium, color = panel.ink, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                Text(detail, style = MaterialTheme.typography.bodySmall, color = panel.ink2, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(detail, style = MaterialTheme.typography.bodySmall, color = panel.ink2, maxLines = 2, overflow = TextOverflow.Ellipsis)
             }
             IconButton(onClick = onForget) { Icon(Icons.Outlined.DeleteOutline, contentDescription = "Lupakan", tint = panel.ink3, modifier = Modifier.size(21.dp)) }
         }

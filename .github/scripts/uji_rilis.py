@@ -5,14 +5,15 @@ Uji pembaruan APK RILIS lewat layar emulator, seperti yang dilakukan pemilik HP:
  1. pasang versi lama (1.3.0), lewati layar awal, impor contoh chat, pilih grup laporan;
  2. pasang versi baru di atasnya (tanda tangan harus sama, arsip dan laporan harus tetap ada);
  3. periksa Beranda, saringan di Laporan, lembar laporan, Disaring, Hapus + Urungkan, Salin semua, dan Asisten;
- 4. kirim notifikasi grup dari aplikasi pengirim uji saat MessageVault tidak dibuka dan layar mati: laporannya harus masuk, HP mengabari
+ 4. betulkan unit satu laporan: pesan berikutnya dengan tulisan yang sama harus langsung benar; balasan asisten harus sesuai pesannya;
+ 5. kirim notifikasi grup dari aplikasi pengirim uji saat MessageVault tidak dibuka dan layar mati: laporannya harus masuk, HP mengabari
     (waktunya diukur), dan tombol Salin di notifikasinya menyalin tanpa membuka aplikasi;
- 5. sambungkan ke server Base Control tiruan (kotak_tiruan.py): laporan harus sampai saat layar mati, yang gagal menyusul sendiri, dan tidak ada
+ 6. sambungkan ke server Base Control tiruan (kotak_tiruan.py): laporan harus sampai saat layar mati, yang gagal menyusul sendiri, dan tidak ada
     selain laporan yang dikirim;
- 6. di Android 15 dengan asisten notifikasi menyala: isi yang disembunyikan Android harus dilaporkan, bukan didiamkan;
- 7. jalankan uji mandiri di Diagnostik (notifikasi simulasi -> listener -> database -> penyaring);
- 8. bagikan aplikasinya, periksa tanda tangan berkasnya, lalu pasang di "HP lain": yang sudah diajarkan harus ikut;
- 9. hapus aplikasinya, lalu pasang versi baru dari awal lewat empat langkah dan "Ambil pesan lama".
+ 7. di Android 15 dengan asisten notifikasi menyala: isi yang disembunyikan Android harus dilaporkan, bukan didiamkan;
+ 8. jalankan uji mandiri di Diagnostik (notifikasi simulasi -> listener -> database -> penyaring);
+ 9. bagikan aplikasinya, periksa tanda tangan berkasnya, lalu pasang di "HP lain": yang sudah diajarkan harus ikut;
+ 10. hapus aplikasinya, lalu pasang versi baru dari awal lewat empat langkah dan "Ambil pesan lama".
 
 Tes instrumentasi memakai APK debug. Uji ini memakai APK yang sama dengan yang dipasang pengguna (diperkecil R8),
 jadi masalah yang hanya muncul di versi rilis ikut ketahuan. Semua data di sini fiktif.
@@ -774,7 +775,7 @@ def periksa_unit_salah_ketik():
     sh("input text 'EX%s972'")
     time.sleep(1.5)
     ketuk("Simpan", bawah=True)
-    cek("Jawabannya diingat", tunggu("Diingat: merah = EX", 20, sama=False))
+    cek("Jawabannya diingat", tunggu('Diingat: "merah" berarti EX', 20, sama=False))
     foto("10f-unit-diingat")
     layar_mati()
     kirim("nyata", "Grup Nyata Uji", "Dedi Uji", lapor("merah 973", "lampu depan mati"))
@@ -864,6 +865,87 @@ def periksa_posisi():
     cek("Daftar posisi dan HM unit terbuka", cari("Parkiran Timur") and cari("HM 6.097,5", False), ringkas(900))
     foto("10h-posisi-daftar")
     kembali()
+
+
+def jawaban_topik(nama):
+    """Awal tiap balasan satu topik di bank balasan aplikasi, sampai isian pertamanya."""
+    berkas = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "app", "src", "main", "resources", "chat_ai", "balasan.txt")
+    with open(berkas, encoding="utf-8") as f:
+        blok = next(b for b in f.read().split("\n\n") if b.strip().split("\n")[0] == nama)
+    return [b[2:].split("{")[0].strip()[:40] for b in blok.split("\n") if b.startswith("= ")]
+
+
+def tanya_topik(teks, topik):
+    """Balasannya harus salah satu balasan topik itu; mana yang dipakai bergiliran."""
+    pilihan = jawaban_topik(topik)
+    tanya_asisten(teks, teks)
+    batas = time.time() + 25
+    while time.time() < batas:
+        simpul = layar()
+        if any(cari(p, False, simpul) for p in pilihan):
+            return True
+        time.sleep(1)
+    return False
+
+
+def periksa_belajar_langsung():
+    """
+    Permintaan pengguna: unit di laporan yang diedit langsung dipelajari, dan asisten membalas sesuai pesan yang ditulis. Unitnya dibetulkan lewat
+    lembar laporan seperti yang dilakukan pengguna, lalu pesan berikutnya dengan tulisan yang sama harus langsung benar.
+    """
+    catat("== Belajar langsung dari pembetulan ==")
+    grup = "Grup Edit Uji"
+    layar_mati()
+    kirim("edit", grup, "Nilo Uji", "DT 961 BD radio mati jam 08.10")
+    cek("Laporan yang unitnya akan dibetulkan masuk", tunggu_kabar("DT-961") is not None)
+    layar_nyala()
+    ke_laporan()
+    gulir_ke("Radio mati", turun=False)
+    ketuk("Radio mati")
+    tunggu("Lembar laporan")
+    ketuk("Unit")
+    tunggu("Unit untuk laporan ini")
+    kolom = next(k for k in layar() if k.cls.endswith("EditText"))
+    sh(f"input tap {kolom.cx} {kolom.cy}")
+    time.sleep(1)
+    sh("input keyevent 123")  # ke ujung tulisan yang lama
+    sh("input keyevent " + " ".join(["67"] * 10))
+    sh("input text 'DT%s962'")
+    time.sleep(1.5)
+    ketuk("Simpan", bawah=True)
+    cek("Pembetulannya langsung diingat", tunggu('Diingat: "DT 961" dari pengirim ini berarti DT-962', 20, sama=False))
+    foto("10k-unit-dibetulkan")
+    layar_mati()
+    kirim("edit", grup, "Nilo Uji", "DT 961 RFU jam 10.05 ganti radio")
+    kabar = tunggu_judul("DT-962 RFU")
+    cek("Laporan berikutnya dengan tulisan yang sama langsung benar", kabar and kabar[0].startswith("DT-962 RFU"), str(kabar))
+    time.sleep(7)
+    kirim("edit", grup, "Oka Uji", "DT 961 BD ban pecah jam 09.00 di pit selatan")
+    tunggu_kabar("DT-961")
+    layar_nyala()
+    ke_laporan()
+    gulir_ke("DT-961 dari pengirim lain pernah Anda ganti menjadi DT-962", sama=False, turun=False)
+    cek("Tulisan yang sama dari orang lain ditanyakan, tidak diganti diam-diam", cari("DT-961") and cari("DT-962"), ringkas(900))
+    foto("10l-orang-lain-ditanyakan")
+    gulir_ke("DT-961")
+    ketuk("DT-961", bawah=True)
+    cek("Yang memang ada tidak diganti lagi", tunggu("DT-961 memang ada", 20, sama=False))
+
+    menu("Asisten")
+    time.sleep(2)
+    cek("Isian dibetulkan lewat obrolan", tanya_asisten("lokasi DT 961 harusnya workshop timur", "Lokasi DT-961 sekarang workshop timur"))
+    foto("10m-edit-lewat-obrolan")
+    cek("Dan bisa dibatalkan", tanya_asisten("batalkan yang tadi", "Perubahan isian dibatalkan"))
+    cek("Pesan untuk WhatsApp disusun dari laporannya", tanya_asisten("balas pesan ini: pak DT 962 sudah ready?", "Izin info pak, DT 962 sudah RFU jam 10.05"))
+    foto("10n-susun-balasan")
+    for teks, topik in [("capek sekali hari ini", "capek"), ("saya bosan", "bosan"), ("selamat tidur", "tidur-pamit")]:
+        cek(f'"{teks}" dibalas sesuai isinya', tanya_topik(teks, topik), ringkas(900))
+    foto("10o-balasan-sesuai")
+    cek("Balasan bisa diajarkan", tanya_asisten("kalau saya tulis oke gas jawab siap komandan", "Siap, saya ingat"))
+    tanya_asisten("oke gas", "oke gas")
+    cek("Balasan yang diajarkan dipakai", tunggu("siap komandan", 25))
+    tutup_keyboard()
+    foto("10p-balasan-diajarkan")
 
 
 def isi_kolom(ke, teks, jumlah):
@@ -1191,7 +1273,7 @@ def periksa_bagikan(apk):
     out = adb("install", "-r", lokal, ok=False)
     cek("Bisa dipasang di atas aplikasi yang sudah ada", "Success" in out, out.strip()[-160:])
 
-    for chat in ("lama", "nyata", "tutup"):
+    for chat in ("lama", "nyata", "tutup", "balas", "edit"):
         sh(f"am broadcast -f 32 -n com.whatsapp/.Kirim --es chat {chat} --ez baca true")
     adb("uninstall", PKG)
     out = adb("install", lokal, ok=False)
@@ -1226,6 +1308,10 @@ def periksa_bagikan(apk):
     tutup_keyboard()
     foto("19-ejaan-dipakai")
     kembali()
+    # Dari Coba baca kembali ke obrolan asisten.
+    tanya_asisten("oke gas", "oke gas")
+    cek("Balasan yang diajarkan ikut di HP penerima", tunggu("siap komandan", 25))
+    tutup_keyboard()
     cek("Tidak ada crash di HP penerima", not crash(), crash()[:600])
 
 
@@ -1246,7 +1332,7 @@ def bagikan_ekspor(pesan, menit_lalu):
 def periksa_pemasangan_baru(apk):
     catat("== Pemasangan baru ==")
     # Notifikasi yang masih tampil juga dibaca saat aplikasinya dipasang, jadi dibersihkan dulu supaya hitungannya pasti.
-    for chat in ("lama", "nyata", "tutup"):
+    for chat in ("lama", "nyata", "tutup", "balas", "edit"):
         sh(f"am broadcast -f 32 -n com.whatsapp/.Kirim --es chat {chat} --ez baca true")
     adb("uninstall", PKG)
     adb("install", apk)
@@ -1318,6 +1404,7 @@ def main():
         "unit salah ketik": periksa_unit_salah_ketik,
         "balasan": periksa_balasan,
         "posisi": periksa_posisi,
+        "belajar langsung": periksa_belajar_langsung,
         "kirim": periksa_kirim,
         "disembunyikan": periksa_disembunyikan,
         "uji mandiri": periksa_uji_mandiri,

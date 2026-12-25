@@ -6,6 +6,7 @@ import android.app.NotificationManager
 import android.graphics.Bitmap
 import android.os.Build
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.ComposeTimeoutException
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasAnyAncestor
@@ -83,6 +84,7 @@ class LayarBaruUiTest {
         siap = true
         val c = app.container
         c.settings.setOnboardingDone(true)
+        c.settings.setBdExtraUnitPrefixes("")
         // Hanya di emulator uji: supaya tangkapan layar untuk pemeriksaan tampilan tidak hitam (datanya fiktif).
         c.settings.setSecureScreen(false)
         c.crypto.ensureReady()
@@ -209,11 +211,22 @@ class LayarBaruUiTest {
         compose.waitUntil(15_000) { compose.onAllNodesWithContentDescription(description).fetchSemanticsNodes().isNotEmpty() }
     }
 
+    /** True bila sudah tergulir ke sana. Selain "belum ada", kesalahannya diteruskan: yang tertelan di sini muncul lagi sebagai crash yang sebabnya hilang. */
+    private fun coba(block: () -> Unit): Boolean = try {
+        block()
+        true
+    } catch (e: AssertionError) {
+        false
+    } catch (e: IllegalStateException) {
+        if ("No compose hierarchies" !in e.message.orEmpty()) throw e
+        false
+    }
+
     /** Menggulir daftar bertanda [daftar] sampai [text] terlihat. */
     private fun gulir(daftar: String, text: String, sebagian: Boolean = false) {
         try {
-            compose.waitUntil(15_000) { runCatching { compose.onNodeWithTag(daftar).performScrollToNode(hasText(text, substring = sebagian)) }.isSuccess }
-        } catch (e: Throwable) {
+            compose.waitUntil(15_000) { coba { compose.onNodeWithTag(daftar).performScrollToNode(hasText(text, substring = sebagian)) } }
+        } catch (e: ComposeTimeoutException) {
             foto("gagal-gulir-${text.filter { it.isLetterOrDigit() }.take(20)}")
             throw AssertionError("Tidak ada di $daftar: \"$text\"", e)
         }
@@ -221,8 +234,8 @@ class LayarBaruUiTest {
 
     private fun gulirTag(daftar: String, tag: String) {
         try {
-            compose.waitUntil(15_000) { runCatching { compose.onNodeWithTag(daftar).performScrollToNode(hasTestTag(tag)) }.isSuccess }
-        } catch (e: Throwable) {
+            compose.waitUntil(15_000) { coba { compose.onNodeWithTag(daftar).performScrollToNode(hasTestTag(tag)) } }
+        } catch (e: ComposeTimeoutException) {
             foto("gagal-gulir-$tag")
             throw AssertionError("Tidak ada di $daftar: tag $tag", e)
         }
@@ -376,7 +389,7 @@ class LayarBaruUiTest {
 
             // Menjawab pertanyaan, menghapus yang salah, lalu mengurungkannya.
             val sebelum = jumlahLaporan()
-            compose.waitUntil(15_000) { runCatching { compose.onNodeWithTag("daftar_laporan").performScrollToNode(hasText("Ini laporan?")) }.isSuccess }
+            compose.waitUntil(15_000) { coba { compose.onNodeWithTag("daftar_laporan").performScrollToNode(hasText("Ini laporan?")) } }
             compose.onNodeWithText("Ya, laporan").performClick()
             tunggu("Masuk ke Laporan.", sebagian = true)
             compose.waitUntil(15_000) { jumlahLaporan() == sebelum + 1 }
@@ -404,7 +417,7 @@ class LayarBaruUiTest {
             compose.onNodeWithContentDescription("Cari laporan").performClick()
             compose.onNodeWithTag("cari_laporan").performTextInput("901")
             gulir("daftar_laporan", "Rem blong")
-            compose.onAllNodesWithText("Ganti relay retarder").assertCountEquals(0)
+            compose.waitUntil(15_000) { !ada("Ganti relay retarder") }
             compose.onNodeWithContentDescription("Tutup pencarian").performClick()
             compose.onNodeWithTag("menu_laporan").performClick()
             compose.onNodeWithText("Unit belum RFU").performClick()
@@ -763,7 +776,7 @@ class LayarBaruUiTest {
             kirim("Nilo Uji", "DT 984 BD rem blong jam 08.10")
             kirim("Nilo Uji", "DT 984 menunggu kampas rem")
             assertEquals("DT-984", unit("Nilo Uji", "rem blong"))
-            assertTrue(tanya("DT 984 BD seharusnya DT 985").let { it.startsWith("Unitnya DT-985. Diingat: \"DT 984\" berarti DT-985.") && "1 laporan lain ikut dibetulkan" in it })
+            assertTrue(tanya("DT 984 BD seharusnya DT 985").let { it.startsWith("Unitnya DT-985. Diingat: \"DT 984\"") && "berarti DT-985." in it && "1 laporan lain ikut dibetulkan" in it })
             assertEquals(listOf("DT-985", "DT-985"), listOf(unit("Nilo Uji", "rem blong"), unit("Nilo Uji", "menunggu kampas")))
             kirim("Nilo Uji", "DT 984 RFU jam 10.05 ganti kampas rem")
             assertEquals("yang baru masuk langsung benar", "DT-985", unit("Nilo Uji", "RFU jam 10.05"))
