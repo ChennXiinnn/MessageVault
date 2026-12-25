@@ -60,7 +60,7 @@ class OtakService : Service() {
             val apk = if (Build.VERSION.SDK_INT >= 33) b.getParcelable(APK, ParcelFileDescriptor::class.java) else @Suppress("DEPRECATION") b.getParcelable(APK)
             try {
                 System.loadLibrary("otak")
-                handle = OtakNative.load(checkNotNull(apk) { "berkas aplikasinya tidak sampai" }.fd, b.getLong(OFFSET), b.getStringArray(ENGINES).orEmpty(), b.getInt(CONTEXT), b.getInt(THREADS), b.getIntArray(CORES) ?: IntArray(0), b.getBoolean(REPACK))
+                handle = OtakNative.load(checkNotNull(apk) { "berkas aplikasinya tidak sampai" }.fd, b.getLong(OFFSET), b.getStringArray(ENGINES).orEmpty().toList().toTypedArray<String>(), b.getInt(CONTEXT), b.getInt(THREADS), b.getIntArray(CORES) ?: IntArray(0), b.getBoolean(REPACK))
                 if (handle == 0L) why = "modelnya tidak bisa dibuka"
             } catch (e: Throwable) {
                 // Pustaka yang tidak cocok melempar Error, bukan Exception.
