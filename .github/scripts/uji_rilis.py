@@ -554,14 +554,19 @@ def periksa_salin():
 
 
 def ketik(teks):
-    """Mengetik di kolom yang sedang aktif. Emulator yang sibuk kadang menukar hurufnya ("hair ini"), jadi hasilnya dibaca lagi dan diulang bila perlu."""
+    """
+    Mengetik di kolom yang sedang aktif. Koreksi otomatis papan ketik emulator berbahasa Inggris ("hari ini" menjadi "hair ini"), jadi hasilnya dibaca lagi
+    dan diulang bila perlu. Yang dikembalikan tulisan yang akhirnya ada di kolomnya.
+    """
+    isi = []
     for kali in range(4):
         sh(f"input text '{teks.replace(' ', '%s')}'")
         time.sleep(1)
         isi = [k.text for k in layar() if k.cls.endswith("EditText")]
         # Papan ketiknya boleh membesarkan huruf pertama.
-        if kali == 3 or teks.lower() in [i.lower() for i in isi]:
-            return
+        sama = [i for i in isi if i.lower() == teks.lower()]
+        if sama or kali == 3:
+            return (sama or isi or [teks])[0]
         catat(f"Diketik ulang, terbaca {isi}")
         sh("input keycombination 113 29")  # Ctrl+A
         sh("input keyevent 67")
@@ -573,9 +578,9 @@ def tanya_asisten(teks, jawaban, detik=25):
     kolom = next(k for k in layar() if k.cls.endswith("EditText"))
     sh(f"input tap {kolom.cx} {kolom.cy}")
     time.sleep(1)
-    ketik(teks)
+    tertulis = ketik(teks)
     ketuk("Kirim")
-    return tunggu(jawaban, detik, sama=False)
+    return tunggu(tertulis if jawaban == teks else jawaban, detik, sama=False)
 
 
 def periksa_asisten():
