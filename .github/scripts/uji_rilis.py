@@ -550,13 +550,26 @@ def periksa_salin():
     kembali()
 
 
+def ketik(teks):
+    """Mengetik di kolom yang sedang aktif. Emulator yang sibuk kadang menukar hurufnya ("hair ini"), jadi hasilnya dibaca lagi dan diulang bila perlu."""
+    for _ in range(4):
+        sh(f"input text '{teks.replace(' ', '%s')}'")
+        time.sleep(1)
+        isi = [k.text for k in layar() if k.cls.endswith("EditText")]
+        if teks in isi:
+            return
+        catat(f"Diketik ulang, terbaca {isi}")
+        sh("input keycombination 113 29")  # Ctrl+A
+        sh("input keyevent 67")
+        time.sleep(1)
+
+
 def tanya_asisten(teks, jawaban, detik=25):
     """Menulis di obrolan asisten lalu menunggu jawabannya."""
     kolom = next(k for k in layar() if k.cls.endswith("EditText"))
     sh(f"input tap {kolom.cx} {kolom.cy}")
     time.sleep(1)
-    sh(f"input text '{teks.replace(' ', '%s')}'")
-    time.sleep(1)
+    ketik(teks)
     ketuk("Kirim")
     return tunggu(jawaban, detik, sama=False)
 
