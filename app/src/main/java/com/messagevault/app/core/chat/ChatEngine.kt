@@ -542,7 +542,7 @@ class ChatEngine(private val phrases: ChatPhrases = ChatPhrases(), private val j
 
         /** Latihan untuk laporan yang unitnya salah ketik dan belum dikenal. */
         fun practiceUnit(itemId: Long, text: String, sender: String, note: String, options: List<String>, left: Int, m: ChatMemory, first: Boolean): ChatReply = ChatReply(
-            (if (first) "Boleh. Yang ini pasti laporan, tetapi unitnya belum saya kenal." else "Terima kasih. Yang ini unitnya belum saya kenal.") + "\n\n\"${text.take(400)}\"\n$sender", chips = options + listOf("Tanpa unit", "Lewati", "Cukup"),
+            (if (first) "Boleh. Yang ini pasti laporan, tetapi unitnya belum jelas." else "Terima kasih. Yang ini unitnya belum jelas.") + "\n\n\"${text.take(400)}\"\n$sender", chips = options + listOf("Tanpa unit", "Lewati", "Cukup"),
             after = note.replaceFirstChar { it.uppercase() } + ". Pilih, atau ketik kodenya." + if (left > 1) " Masih ada ${left - 1} lagi sesudah ini." else "", memory = m.copy(pending = ChatPending.Unit(itemId))
         )
 

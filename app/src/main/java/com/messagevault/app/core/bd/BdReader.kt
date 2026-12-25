@@ -129,6 +129,11 @@ object BdReader {
                 if (unit.start == null && found[BdPart.MULAI]?.value?.let(BdFilter::labelTime) == LocalTime.MIDNIGHT) found.remove(BdPart.MULAI)
                 unit.start?.let { found[BdPart.MULAI] = BdEntry(BdPart.MULAI, it, found[BdPart.MULAI]?.origin ?: BdOrigin.POLA, range = found[BdPart.MULAI]?.range) }
                 unit.finish?.let { found[BdPart.SELESAI] = BdEntry(BdPart.SELESAI, it, found[BdPart.SELESAI]?.origin ?: BdOrigin.POLA, range = found[BdPart.SELESAI]?.range) }
+                // "per jam sekarang": jamnya jam pesannya dikirim, dan asalnya selalu ditulis.
+                for (f in BdNow.find(bd)) {
+                    val part = if (f.status == BdStatus.RFU) BdPart.SELESAI else BdPart.MULAI
+                    found[part]?.let { e -> if (e.range == null || e.note == null && e.value.none(Char::isDigit)) found[part] = e.copy(range = f.range, note = "ditulis \"${f.written}\", jadi jam pesannya dikirim") }
+                }
             }
             if (st != BdStatus.BELUM_TERTULIS) {
                 val written = found[BdPart.STATUS]
@@ -286,7 +291,9 @@ object BdReader {
         if (lines.isEmpty()) return emptyList()
         val from = lines.first().from
         val to = lines.last().to
-        val tokens = BdTokens.split(bd, prefixes).filter { it.start >= from && it.end <= to && lines.any { l -> it.start >= l.from && it.end <= l.to || it.kind == BdTokenKind.LINE } }
+        // "per jam sekarang" dan "per" di depan jam bukan isi laporannya.
+        val noise = BdNow.noise(bd.norm, BdNow.find(bd))
+        val tokens = BdTokens.split(bd, prefixes).filter { it.start >= from && it.end <= to && lines.any { l -> it.start >= l.from && it.end <= l.to || it.kind == BdTokenKind.LINE } && noise.none { n -> it.start in n } }
         if (tokens.isEmpty()) return emptyList()
         val out = ArrayList<BdEntry>()
         tokens.firstOrNull { it.kind == BdTokenKind.METER }?.let { t ->

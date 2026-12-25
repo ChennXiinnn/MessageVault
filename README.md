@@ -7,6 +7,9 @@ Sejak versi 1.1.0 ada juga **Story Analytics** (siapa saja yang melihat Status A
 (galeri, riwayat, dan cadangan media WhatsApp dari folder yang Anda izinkan), serta sejak 1.2.0 penyaring laporan
 breakdown dari grup WhatsApp pilihan Anda, siap disalin ke alat Base Control.
 
+**Versi 2.2.1** menyambungkan balasan "Ready per jam sekarang" dengan laporan BD yang dibalas: unitnya dari laporan itu, jamnya jam pesannya dikirim, dan bila belum
+pasti ditanyakan dulu.
+
 **Versi 2.2.0** membuat asistennya bisa diajak mengobrol biasa, mencatat posisi dan HM unit dari semua pesan grup, dan membagikan aplikasi beserta semua yang sudah diajarkan
 dalam satu berkas.
 
@@ -19,11 +22,11 @@ dengan ejaan ketentuan.
 laporan, dan **Asisten** yang membaca isi laporan, menjawab pertanyaan, dan belajar tiap malam dari jawaban Anda. Bila laporan tidak masuk,
 aplikasi menulis penyebabnya beserta tombol perbaikannya. Semuanya tetap berjalan di HP, tanpa internet.
 
-> **Status jujur (versi 2.2.0)**
-> - **Tes otomatis lolos di GitHub Actions**: 252 unit test (termasuk 26 contoh uji dari dokumen Base Control dan 428 soal ujian AI) dan 42 uji
+> **Status jujur (versi 2.2.1)**
+> - **Tes otomatis lolos di GitHub Actions**: 273 unit test (termasuk 26 contoh uji dari dokumen Base Control dan 428 soal ujian AI) dan 44 uji
 >   di **emulator Android 14** (Room + Keystore asli, migrasi database, semua layar baru, dan notifikasi grup sungguhan dari aplikasi
 >   pengirim tiruan).
-> - **Pembaruan dari 1.3.0 lewat 2.1.1 ke 2.2.0 diuji di emulator Android 14, 15, dan 16**: data dan pengaturan lama tetap ada, dan laporan grup masuk sendiri
+> - **Pembaruan dari 1.3.0 lewat 2.2.0 ke 2.2.1 diuji di emulator Android 14, 15, dan 16**: data dan pengaturan lama tetap ada, dan laporan grup masuk sendiri
 >   saat layar mati tanpa membuka aplikasi apa pun.
 > - APK release ditandatangani dengan kunci yang sama seperti versi-versi sebelumnya, sehingga bisa dipasang sebagai update.
 >   Manifest tetap tanpa izin INTERNET (workflow rilis menolak APK yang memuat izin INTERNET).
@@ -54,6 +57,7 @@ aplikasi menulis penyebabnya beserta tombol perbaikannya. Semuanya tetap berjala
 | **Asisten** (2.0.0, obrolan 2.2.0) | Membaca problem, tindakan, lokasi, dan mekanik dari kalimat bebas; belajar tiap malam dari jawaban Anda dengan ujian sebelum dipakai; diajak mengobrol biasa dengan pertanyaan lanjutan ("DT 901 kenapa?", "siapa mekaniknya?"), diajari, dan ditempeli pesan grup. Detail: [docs/ASISTEN.md](docs/ASISTEN.md). |
 | **Posisi dan HM unit** (2.2.0) | Tempat dan HM terakhir tiap unit dari semua pesan grup yang dipilih, laporan atau bukan, dengan jam dan pengirimnya. HM yang turun, melonjak, atau kehilangan titiknya ditandai. Tidak masuk ke Laporan. Detail: [docs/ASISTEN.md](docs/ASISTEN.md#posisi-dan-hm-unit-sejak-220). |
 | **Bagikan aplikasi** (2.2.0) | Satu berkas APK berisi aplikasi dan semua yang sudah diajarkan; penerima cukup memasangnya. Bisa dikunci kata sandi. Laporan, arsip pesan, dan PIN tidak ikut. Detail: [docs/BAGIKAN_APLIKASI.md](docs/BAGIKAN_APLIKASI.md). |
+| **Balasan ready** (2.2.1) | "Ready per jam sekarang" tanpa nomor unit disambungkan dengan laporan BD yang dibalas, dari pengirim, nama, dan isinya; laporannya tampil seperti kutipan. Yang belum pasti ditanyakan, juga lewat notifikasi. Detail: [docs/PENYARING_BD.md](docs/PENYARING_BD.md#balasan-ready-per-jam-sekarang-sejak-221). |
 | **Unit salah ketik** (2.1.1) | "Exa 950", "dumtruk 901", "DT.901", atau hanya "904" dibaca menjadi kode bakunya dari ejaannya, HM terakhir, tempat, dan isi laporannya. Yang belum pasti ditanyakan (juga lewat notifikasi), lalu jawabannya diingat untuk nomor lain. Tulisan aslinya selalu terlihat. Detail: [docs/PENYARING_BD.md](docs/PENYARING_BD.md). |
 | **Pengetahuan Base Control** (2.1.0) | Berkas milik pengguna (unit, man power, lokasi, ketentuan, kasus log) dipakai asisten untuk mengenali nama dan unit serta menyarankan Major Component, Sub Component, Reason, dan Code. Tersimpan terenkripsi, tidak ada di repo ini. Detail: [docs/PENGETAHUAN.md](docs/PENGETAHUAN.md). |
 | **Diagnostik** | Status layanan, statistik penangkapan, uji mandiri 7 skenario lewat notifikasi simulasi (termasuk Penyaring BD), uji saat layar mati, sambung ulang layanan, panduan baterai. |

@@ -114,7 +114,9 @@ class ReportAlerts(private val context: Context, private val settings: SettingsR
         val units = item.effectiveUnits.map { it.code }
         return BdAlertItem(
             unit = units.firstOrNull()?.let { if (units.size > 1) "$it dan ${units.size - 1} unit lain" else it },
-            label = kindLabel(sheet?.job ?: item.job, sheet?.status ?: item.status), headline = item.headline?.asHeadline(), sender = item.sender, sentAt = item.sentAt,
+            label = kindLabel(sheet?.job ?: item.job, sheet?.status ?: item.status),
+            // Balasan pendek tidak punya isi problem: yang ditulis kalimatnya sendiri, beserta laporan yang dibalas.
+            headline = if (item.units.isEmpty() && item.replyOptions.isNotEmpty()) item.text.asHeadline().take(80) + item.reply?.quote?.ifBlank { null }?.let { " (membalas: ${it.take(60)})" }.orEmpty() else item.headline?.asHeadline(), sender = item.sender, sentAt = item.sentAt,
             ask = item.unitAsk?.written?.takeIf { item.asksUnit }, options = item.unitOptions, id = item.id
         )
     }

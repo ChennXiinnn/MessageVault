@@ -10,8 +10,9 @@ import java.util.Locale
  * Teks aslinya disalin apa adanya; sebutan @nama, judul satu baris, dan tanda tanya dibaca sendiri oleh alat
  * (versi 23 Desember 2026 atau lebih baru).
  *
- * Yang berbeda hanya dua hal, dan selalu ditulis di laporannya: kode unit yang tidak ditulis baku diganti kode yang sudah dipastikan
- * ("Exa 950" menjadi "EX-950"), dan pemisah label berhias ("NO UNIT <=> …") ditulis ":", karena alat tidak membacanya.
+ * Yang berbeda hanya tiga hal, dan selalu ditulis di laporannya: kode unit yang tidak ditulis baku diganti kode yang sudah dipastikan
+ * ("Exa 950" menjadi "EX-950"), pemisah label berhias ("NO UNIT <=> …") ditulis ":", dan "per jam sekarang" ditulis jam pesannya dikirim,
+ * karena alat tidak membacanya.
  */
 object BdCopy {
 
@@ -23,10 +24,14 @@ object BdCopy {
 
     /**
      * [chosen] = kode yang dipilih pengguna untuk laporan yang unitnya belum terbaca; [typed] = tulisan unit yang meragukan itu, bila ada.
-     * [readings] = tulisan yang sudah dibaca asisten → kode bakunya.
+     * [readings] = tulisan yang sudah dibaca asisten → kode bakunya. [clock] = jam pesannya dikirim, untuk "per jam sekarang". [source] = dari
+     * mana kode [chosen] berasal.
      */
-    fun adjust(original: String, chosen: String? = null, typed: String? = null, readings: List<Pair<String, String>> = emptyList()): Adjusted {
-        val lines = original.split('\n').toMutableList()
+    fun adjust(
+        original: String, chosen: String? = null, typed: String? = null, readings: List<Pair<String, String>> = emptyList(), clock: String? = null, source: String = "pilihan Anda"
+    ): Adjusted {
+        val timed = clock?.let { BdNow.replace(original, it) }
+        val lines = (timed?.first ?: original).split('\n').toMutableList()
         val labels = lines.map { BdFilter.labelOf(BdFilter.normalize(it).lowercase(Locale.ROOT))?.first }
         val notes = ArrayList<String>()
         var mark: String? = null
@@ -42,7 +47,7 @@ object BdCopy {
         val loose = typed ?: chosen?.substringAfterLast('-')?.let { number -> BdFilter.bareNumber(BdFilter.normalize(original).lowercase(Locale.ROOT))?.takeIf { it.trimStart('0') == number } }
         val fixes = readings + listOfNotNull(chosen?.let { loose.orEmpty() to it })
         for ((raw, code) in fixes) {
-            val by = if (code == chosen) " (pilihan Anda)" else ""
+            val by = if (code == chosen) " ($source)" else ""
             val value = unitLine.takeIf { it >= 0 }?.let { lines[it].substring(DECORATED.find(lines[it])!!.range.last + 1).trim() }
             val pattern = raw.takeIf { it.isNotBlank() }?.let { r -> Regex("(?<![\\p{L}\\d])" + r.trim().split(Regex("\\s+")).joinToString("[\\s*_~]+") { Regex.escape(it) } + "(?!\\d)", RegexOption.IGNORE_CASE) }
             when {
@@ -68,6 +73,7 @@ object BdCopy {
                 }
             }
         }
+        timed?.let { (_, found) -> notes += "\"${found.first().written}\" ditulis jam $clock, jam pesannya dikirim" }
         if (mark != null) notes += "tanda \"$mark\" ditulis \":\" supaya terbaca alat Base Control"
         return Adjusted(lines.joinToString("\n"), notes)
     }

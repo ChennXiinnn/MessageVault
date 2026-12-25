@@ -112,7 +112,9 @@ data class BdResult(
     /** Kode yang ditawarkan untuk [unitAsk] atau tulisan seperti "DT : 901"; belum pasti, jadi tidak diisi sendiri. */
     val looseUnit: String? = null,
     /** Unitnya tertulis, tetapi belum pasti yang mana ("Merah 950"): ditanyakan ke pengguna. */
-    val unitAsk: BdUnitGuess? = null
+    val unitAsk: BdUnitGuess? = null,
+    /** Kalimat yang sama pernah dijawab pengguna: true = laporan, false = bukan; null bila belum pernah. */
+    val taught: Boolean? = null
 ) {
     /** Keputusannya dipengaruhi koreksi pengguna yang mirip. */
     val lessonUsed: Boolean get() = rule == BdFilter.RULE_LESSON
@@ -478,10 +480,16 @@ object BdFilter {
      * maksud kalimatnya, karena kode unit saja belum berarti laporan ("DT 911 perdana RNI" adalah info ritase).
      * Yang tertulis jelas (format laporan, kata BD/RFU) tidak pernah dibuang hanya karena AI.
      */
-    fun classify(input: BdInput): BdResult = classify(input, null)
+    fun classify(input: BdInput): BdResult {
+        // "Ready per jam sekarang" dibaca sebagai "Ready jam 08.45": jam pesannya dikirim.
+        val clock = BdNow.clock(input.sentAt, input.zone)
+        val (text, found) = BdNow.replace(input.text, clock) ?: return classify(input, null)
+        val r = classify(input.copy(text = text), null, said = input.text)
+        return if (r.verdict == BdVerdict.OBROLAN) r else r.copy(reasons = r.reasons + "\"${found.first().written}\" dibaca $clock, jam pesannya dikirim")
+    }
 
-    /** [accepted] = nomor tanpa jenis yang sudah dipastikan dari isi pesannya. */
-    private fun classify(input: BdInput, accepted: BdUnitGuess?): BdResult {
+    /** [accepted] = nomor tanpa jenis yang sudah dipastikan dari isi pesannya. [said] = kalimat aslinya bila "per jam sekarang" sudah ditulis sebagai jam. */
+    private fun classify(input: BdInput, accepted: BdUnitGuess?, said: String? = null): BdResult {
         val zone = input.zone
         val sentDate = Instant.ofEpochMilli(input.sentAt).atZone(zone).toLocalDate()
         val problemPattern = problemRegex(input.extraProblemWords)
@@ -586,7 +594,7 @@ object BdFilter {
         if (ai == null) return result(rule.verdict, rule.number, rule.reasons, a, rule.flags, ask = ask)
         // "905 rem blong", hanya satu unit bernomor itu di daftar, dan isinya jelas laporan kerusakan.
         if (accepted == null && !hasUnit && ask != null && ask.word.isEmpty() && ask.options.size == 1 && input.knowledge != null && problemWord != null && ai.report >= 0.9f) {
-            return classify(input, ask.copy(sure = true))
+            return classify(input, ask.copy(sure = true), said)
         }
 
         // --- AI menilai maksudnya ---
@@ -630,7 +638,7 @@ object BdFilter {
         }
 
         // --- Koreksi pengguna yang mirip (9.9): yang tertulis jelas tetap laporan ---
-        val lesson = input.lessons.nearest(prepared)
+        val lesson = input.lessons.nearest(if (said == null) prepared else BdFeatures.prepare(said, prefixes))
         val learned = when {
             lesson == null || rule.number == 5 -> decided
             lesson.lesson.isReport -> when {
@@ -680,7 +688,7 @@ object BdFilter {
             decided != rule.verdict -> RULE_AI
             else -> rule.number
         }
-        return result(learned, number, reasons, a, flags, view.second, keywords, numberOnly, looseUnit, ask)
+        return result(learned, number, reasons, a, flags, view.second, keywords, numberOnly, looseUnit, ask).copy(taught = lesson?.takeIf { it.similarity >= BdLikeness.SAME }?.lesson?.isReport)
     }
 
     private fun readingNote(g: BdUnitGuess): String = "unit ditulis \"${g.written}\", dibaca ${g.code}" + if (g.why.isEmpty()) "" else ": ${g.why.joinToString(", ")}"
@@ -773,6 +781,9 @@ object BdFilter {
     }
 
     private fun statusOfText(lower: String): BdStatus? = statusMatch(lower)?.first
+
+    /** Status yang tertulis di teks huruf kecil ini; null bila tidak ada kata statusnya. */
+    internal fun statusIn(lower: String): BdStatus? = statusMatch(lower)?.first
 
     /** Kata statusnya benar-benar tertulis (bukan dugaan AI). */
     internal fun hasStatusWord(text: String): Boolean = statusMatch(normalize(text).lowercase(Locale.ROOT)) != null

@@ -57,5 +57,14 @@ class BdAlertTest {
         assertNull(BdAlert.text(listOf(ask.copy(sentAt = 5), item("DT 901", "BD", "Rem blong", 10)), locked = false)!!.ask)
     }
 
+    @Test fun readyTanpaUnitMenanyakanUnitnya() {
+        val ask = BdAlertItem(null, "RFU", "Ready per jam sekarang", "Rudi", 200, ask = "", options = listOf("DT-901", "EX-950"), id = 7)
+        val t = BdAlert.text(listOf(ask, item("DT-905", "BD", "rem blong", 100)), locked = false)!!
+        assertEquals("RFU untuk unit yang mana?", t.title)
+        assertEquals("RFU: Ready per jam sekarang. 2 laporan belum disalin", t.text)
+        assertEquals("Unit belum jelas RFU: Ready per jam sekarang", t.lines.first())
+        assertEquals(7L, t.ask!!.id)
+    }
+
     @Test fun tanpaLaporanTanpaKabar() = assertNull(BdAlert.text(emptyList(), locked = false))
 }

@@ -678,6 +678,50 @@ class LayarBaruUiTest {
     }
 
     @Test
+    fun ce_balasanReadyDisambungkanKeLaporannya() {
+        izinkanPembaca()
+        runBlocking { app.container.settings.setBdAllGroups(true) }
+        fun dari(pengirim: String, awal: String) = runBlocking { app.container.bd.loadBox() }.firstOrNull { it.sender == pengirim && it.text.startsWith(awal) }
+        ActivityScenario.launch(MainActivity::class.java).use {
+            tungguTag("nav_bd")
+            menu("bd")
+            tungguTag("daftar_laporan")
+            kirimNotifikasi("balas", "Grup Balasan Uji", "Raka Uji", "LAPORAN KERUSAKAN UNIT\nNO UNIT <=> DT 981\nPROBLEM / KENDALA <=> radio tidak bisa melempar")
+            compose.waitUntil(30_000) { dari("Raka Uji", "LAPORAN") != null }
+            kirimNotifikasi("balas", "Grup Balasan Uji", "Wira Uji", "EX 982 BD hose arm bocor")
+            compose.waitUntil(30_000) { dari("Wira Uji", "EX 982") != null }
+
+            // Pelapornya sendiri membalas: langsung RFU, dan laporan yang dibalas tampil di kartunya.
+            kirimNotifikasi("balas", "Grup Balasan Uji", "Raka Uji", "Ready per jam sekarang")
+            compose.waitUntil(30_000) { dari("Raka Uji", "Ready")?.effectiveUnits?.singleOrNull()?.code == "DT-981" }
+            tungguKabar("DT-981 RFU")
+            gulir("daftar_laporan", "Membalas Raka Uji", sebagian = true)
+            foto("39g-balasan-ready")
+            bukaLembar("Ready per jam sekarang")
+            tunggu("Laporan yang dibalas")
+            tunggu("dikirim orang yang sama", sebagian = true)
+            foto("39h-lembar-balasan")
+            kembali()
+
+            // Orang lain: aplikasi bertanya, dengan masalah tiap laporan supaya mudah dikenali.
+            kirimNotifikasi("balas", "Grup Balasan Uji", "Joni Uji", "EX 983 BD swing berat")
+            compose.waitUntil(30_000) { dari("Joni Uji", "EX 983") != null }
+            kirimNotifikasi("balas", "Grup Balasan Uji", "Vino Uji", "Unit sudah ready per jam sekarang")
+            compose.waitUntil(30_000) { dari("Vino Uji", "Unit sudah")?.asksUnit == true }
+            tungguKabar("untuk unit yang mana?")
+            gulir("daftar_laporan", "Ready: untuk unit yang mana?")
+            tungguTag("unit_EX-982")
+            foto("39i-tanya-balasan")
+            compose.onNodeWithTag("unit_EX-982").performClick()
+            compose.waitUntil(15_000) { dari("Vino Uji", "Unit sudah")?.let { it.readyToCopy && it.reply?.sender == "Wira Uji" } == true }
+            assertTrue(dari("Vino Uji", "Unit sudah")!!.copyPreview.text.startsWith("EX-982 Unit sudah ready jam "))
+            gulir("daftar_laporan", "Membalas Wira Uji", sebagian = true)
+            foto("39j-balasan-dipilih")
+        }
+        app.container.alerts.cancel()
+    }
+
+    @Test
     fun d_fiturLamaDiLainnya() {
         ActivityScenario.launch(MainActivity::class.java).use {
             tungguTag("nav_lainnya")

@@ -1,6 +1,9 @@
 package com.messagevault.app.core.bd
 
-/** Satu laporan yang belum disalin, untuk isi notifikasi "laporan baru". [ask] = tulisan unitnya yang belum pasti, dengan pilihannya di [options]. */
+/**
+ * Satu laporan yang belum disalin, untuk isi notifikasi "laporan baru". [ask] = tulisan unitnya yang belum pasti, dengan pilihannya di [options];
+ * kosong bila unitnya memang tidak ditulis ("Ready per jam sekarang").
+ */
 data class BdAlertItem(
     val unit: String?, val label: String, val headline: String?, val sender: String, val sentAt: Long, val ask: String? = null, val options: List<String> = emptyList(), val id: Long = 0
 )
@@ -31,7 +34,7 @@ object BdAlert {
         val lines = if (n == 1) emptyList() else sorted.take(MAX_LINES).map { "${head(it)}: ${it.headline ?: "problem tidak tertulis"}" } +
             if (n > MAX_LINES) listOf("dan ${n - MAX_LINES} lagi") else emptyList()
         return BdAlertText(
-            title = if (newest.ask != null) "Unit \"${newest.ask}\" yang mana?" else head(newest),
+            title = if (newest.ask == null) head(newest) else if (newest.ask.isBlank()) "${newest.label} untuk unit yang mana?" else "Unit \"${newest.ask}\" yang mana?",
             text = if (n == 1) "$detail, dari ${newest.sender}" else "$detail. $waiting",
             lines = lines,
             // Yang unitnya masih ditanyakan tidak ikut disalin.
@@ -40,5 +43,5 @@ object BdAlert {
         )
     }
 
-    private fun head(item: BdAlertItem): String = listOfNotNull(item.unit ?: item.ask?.let { "\"$it\" (unit?)" } ?: "Unit belum jelas", item.label).joinToString(" ")
+    private fun head(item: BdAlertItem): String = listOfNotNull(item.unit ?: item.ask?.takeIf { it.isNotBlank() }?.let { "\"$it\" (unit?)" } ?: "Unit belum jelas", item.label).joinToString(" ")
 }

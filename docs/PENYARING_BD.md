@@ -105,6 +105,29 @@ kartunya diberi tanda, karena alat Base Control bisa membacanya sebagai BD. "Bel
 - Tanpa kata jenis dan tanpa daftar unit, sarannya diambil dari satu-satunya unit bernomor itu di grup yang sama (7 hari terakhir), atau unit terakhir dari pengirim
   yang sama (12 jam). Saran seperti ini tidak pernah diisi otomatis.
 
+### Balasan "Ready per jam sekarang" (sejak 2.2.1)
+
+Di grup, laporan ready sering ditulis dengan membalas laporan BD-nya, tanpa nomor unit. **Notifikasi WhatsApp hanya memuat tulisan balasannya**; pesan yang dikutip di
+atasnya tidak ikut, dan hasil *Ekspor chat* juga tidak memuatnya. Jadi aplikasi mencari sendiri laporan yang dibalas, di antara laporan grup itu yang belum ada RFU-nya:
+
+| Petunjuk | Contoh |
+|---|---|
+| Dikirim orang yang sama dengan laporan BD-nya | Tono melaporkan DT 901, lalu Tono menulis "Ready per jam sekarang" |
+| Nama pengirimnya tertulis di laporan itu (operator, pengawas, mekanik) | laporan "Operator: Rudianto", lalu Rudianto menulis "sudah ready" |
+| Isinya tentang masalah yang sama | "Ready prjam skrg greasing inspeksi tayer blm diganti" untuk laporan greasing dan ban |
+| Jenis unit yang disebut | "Exa sudah ready" hanya untuk EX |
+
+- **Satu laporan jelas paling cocok** (dalam 24 jam): langsung masuk RFU dengan unit itu. Laporan yang dibalas tampil di kartunya seperti kutipan di WhatsApp, dan di
+  lembarnya ada **Bukan laporan ini** untuk menggantinya.
+- **Belum pasti**: ditanyakan "Ready: untuk unit yang mana?", dengan masalah tiap laporan yang mungkin. Pertanyaannya juga muncul di notifikasi, dan sampai dijawab tidak ikut disalin.
+- **Kabar yang bisa berarti lain** ("Ready pak", "sudah jalan") ditanyakan dulu bila pengirimnya punya laporan BD yang terbuka. Sekali dijawab "ya", kalimat yang sama berikutnya langsung masuk.
+- "Masih menunggu part" dan "BD per jam sekarang" dibaca dengan cara yang sama, sebagai CONTINUE dan BD.
+- Bukan kabar satu unit yang selesai, jadi tidak disambungkan: "kapan ready", "estimasi ready jam 10", "part sudah ready", "driver ready", "semua unit ready".
+- Bila laporan BD-nya sendiri belum jelas unitnya, jawab di sana; balasannya ikut terisi. Bila unitnya baru saja (30 menit terakhir) dilaporkan RFU orang lain, kabar yang mengulang masuk *Disaring* dengan alasan itu.
+
+**Jamnya.** "Per jam sekarang", "prjam skrg", "jam saat ini", dan ejaan lainnya dibaca sebagai jam pesannya dikirim, bila kalimatnya tentang status unit. "DT 901 RNI per jam sekarang"
+tetap info ritase.
+
 ## Menghapus laporan, dan AI belajar
 
 Ikon hapus memberi dua pilihan:
@@ -140,18 +163,20 @@ Teks asli disalin **apa adanya**, termasuk sebutan `@nama`, judul satu baris, da
 23 Desember 2026 atau lebih baru membacanya sendiri. Satu pesan per blok, urut jam kirim, tanpa baris tambahan. *Perlu cek* dan pesan yang ditarik tidak ikut,
 kecuali sudah Anda konfirmasi.
 
-Sejak 2.1.1 ada dua hal yang disesuaikan, karena alatnya tidak membacanya. Keduanya ditulis di lembar laporannya, di bawah pesan aslinya:
+Sejak 2.1.1 ada beberapa hal yang disesuaikan, karena alatnya tidak membacanya. Semuanya ditulis di lembar laporannya, di bawah pesan aslinya:
 
 - **Kode unit yang tidak ditulis baku** diganti kode yang sudah dipastikan. Di formulir, tulisan aslinya tetap ada: `NO UNIT : EX-950 (Exa 950)`. Bila formulirnya tidak
   punya baris unit, kode yang Anda pilih ditulis sebagai baris `UNIT : …` di akhir.
 - **Pemisah label berhias** (`NO UNIT <=> …`) ditulis `:`.
+- **"Per jam sekarang"** (sejak 2.2.1) ditulis jam pesannya dikirim, dan balasan tanpa nomor unit diberi kode unit dari laporan yang dibalas: "Ready per jam sekarang" menjadi
+  `DT-901 Ready jam 08.45`. Tanpa itu alatnya membuang pesannya sebagai obrolan, atau BD STOP-nya kosong.
 
 ## Kasus khusus (bagian 9.5)
 
 | Kasus | Perilaku |
 |---|---|
 | Foto berjudul + "Rincian laporan di pesan berikutnya" (6.5), lalu teks lengkap (6.4) dari pengirim yang sama dalam 10 menit | satu laporan; yang disalin hanya teks lengkapnya |
-| Pesan sama di beberapa grup terpilih / dikirim ulang | satu laporan dengan keterangan "Ada di 2 grup" / "Dikirim 2×". Teks panjang (≥ 40 huruf+angka) digabung dalam 24 jam; teks pendek (mis. "DT 901 ready") hanya dalam 2 jam, karena bisa memang kejadian lain. Tombol **Pisahkan** memisahkan lagi |
+| Pesan sama di beberapa grup terpilih / dikirim ulang | satu laporan dengan keterangan "Ada di 2 grup" / "Dikirim 2×". Teks panjang (≥ 40 huruf+angka) digabung dalam 24 jam; teks pendek (mis. "DT 901 ready") hanya dalam 2 jam, karena bisa memang kejadian lain. Kalimat pendek tanpa unit ("Ready per jam sekarang") hanya digabung bila pengirim dan laporan yang dibalas sama. Tombol **Pisahkan** memisahkan lagi |
 | Pesan diedit | memakai versi terakhir, tanda "Diedit", versi sebelumnya terlihat saat kartu dibuka. Bila sudah disalin, kembali ke *Belum disalin* |
 | Pesan ditarik pengirim (bukti kuat) | tampil dengan tanda "Ditarik pengirim" di *Perlu cek*, tidak ikut Salin semua sampai Anda pilih **Tetap salin** |
 | Hilang dari notifikasi (bukti lemah) | hanya catatan "Mungkin ditarik"; tetap ikut disalin |

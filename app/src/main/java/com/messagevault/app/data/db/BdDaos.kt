@@ -136,9 +136,26 @@ interface BdDao {
     @Query(
         """SELECT * FROM bd_items WHERE text_hash = :textHash AND message_time BETWEEN :from AND :to
         AND merged_into IS NULL AND (user_verdict = 'LAPORAN' OR verdict IN ('LAPORAN', 'CEK'))
-        ORDER BY message_time ASC LIMIT 1"""
+        ORDER BY message_time ASC, id ASC"""
     )
-    suspend fun sameTextItem(textHash: String, from: Long, to: Long): BdItemEntity?
+    suspend fun sameTextItems(textHash: String, from: Long, to: Long): List<BdItemEntity>
+
+    /** Semua laporan di grup yang dibaca dalam rentang waktu, untuk mencari laporan yang dibalas. */
+    @Query(
+        """SELECT i.* FROM bd_items i JOIN bd_groups g ON g.conversation_id = i.conversation_id AND g.excluded = 0
+        WHERE i.message_time BETWEEN :from AND :to AND i.merged_into IS NULL
+        AND (i.user_verdict = 'LAPORAN' OR (i.user_verdict IS NULL AND i.verdict IN ('LAPORAN', 'CEK')))
+        ORDER BY i.message_time ASC, i.id ASC"""
+    )
+    suspend fun reportsBetween(from: Long, to: Long): List<BdItemEntity>
+
+    /** Laporan (mungkin di grup lain) tempat pesan-pesan grup ini digabung. */
+    @Query("SELECT DISTINCT merged_into FROM bd_items WHERE conversation_id = :conversationId AND merged_into IS NOT NULL AND message_time BETWEEN :from AND :to")
+    suspend fun mergedInto(conversationId: Long, from: Long, to: Long): List<Long>
+
+    /** Grup lain tempat laporan ini juga dikirim. */
+    @Query("SELECT DISTINCT conversation_id FROM bd_items WHERE merged_into = :id")
+    suspend fun childConversations(id: Long): List<Long>
 
     /** Pesan lain dari pengirim yang sama di grup yang sama (foto + rincian, saran unit). */
     @Query(

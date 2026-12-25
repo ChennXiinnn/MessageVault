@@ -348,7 +348,9 @@ class AssistantChat(
         val q = left.firstOrNull() ?: return ChatEngine.practiceDone(answered).copy(memory = m)
         val from = "${q.sender}, ${BdStory.clock(q.sentAt, zoneProvider())}"
         val ask = q.unitAsk
-        return if (q.asksUnit && ask != null) ChatEngine.practiceUnit(q.id, q.text, from, ask.note, q.unitOptions, left.size, m, first)
+        // Kabar tanpa kode unit: laporan yang mungkin dibalas disebut beserta masalahnya.
+        val open = q.replyOptions.filter { it.unit != null }.joinToString("") { "\n• ${it.unit}: ${it.quote.ifBlank { "problem tidak tertulis" }}, dari ${it.sender} ${BdStory.clock(it.at, zoneProvider())}" }
+        return if (q.asksUnit && ask != null) ChatEngine.practiceUnit(q.id, q.text, from, ask.note + if (open.isEmpty()) "" else ":$open\nLaporan yang mana", q.unitOptions, left.size, m, first)
         else ChatEngine.practice(q.id, q.text, from, left.size, m, first)
     }
 

@@ -67,6 +67,8 @@ import com.messagevault.app.core.bd.BdIntent
 import com.messagevault.app.core.bd.BdKnowledge
 import com.messagevault.app.core.bd.BdOrigin
 import com.messagevault.app.core.bd.BdPart
+import com.messagevault.app.core.bd.BdRecord
+import com.messagevault.app.core.bd.BdReplyLink
 import com.messagevault.app.core.bd.BdSheet
 import com.messagevault.app.core.bd.BdStatus
 import com.messagevault.app.core.bd.BdStory
@@ -142,6 +144,9 @@ fun ReportSheetScreen(itemId: Long, navigator: Navigator) {
                     item(key = "kepala") { Head(sheet, onKind = { choosingKind = true }) }
                     if (item.unitOpen && item.effective != BdVerdict.OBROLAN) item(key = "tanya-unit") {
                         UnitQuestion(item, onUnit = { vm.actions.chooseUnit(item.id, it) }, onNoUnit = { vm.actions.withoutUnit(item) })
+                    }
+                    item.reply?.takeIf { item.units.isEmpty() && !item.unitOpen }?.let { link ->
+                        item(key = "balasan") { ReplyCard(item, link, onOpen = { navigator.report(link.itemId) }, onUnit = { vm.actions.chooseUnit(item.id, it) }) }
                     }
                     item(key = "isian") {
                         FieldsCard(
@@ -258,9 +263,41 @@ private fun UnitQuestion(item: BdItem, onUnit: (String) -> Unit, onNoUnit: () ->
             Text("Unitnya yang mana?", style = MaterialTheme.typography.titleMedium, color = panel.ink)
             Text(item.unitAsk?.note.orEmpty().asHeadline() + "." + if (item.unitAsk?.word.isNullOrEmpty()) "" else " Jawaban Anda diingat untuk pesan berikutnya.", style = MaterialTheme.typography.bodyMedium, color = panel.ink2, modifier = Modifier.padding(top = 3.dp))
             Spacer(Modifier.height(12.dp))
+            if (item.units.isEmpty() && item.replyOptions.any { it.unit != null }) {
+                ReplyChoices(item.replyOptions, onUnit)
+                Spacer(Modifier.height(9.dp))
+            }
             FlowRow(horizontalArrangement = Arrangement.spacedBy(9.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
                 UnitChoices(item, onUnit)
                 if (item.units.isEmpty()) PanelButton("Tanpa unit", onNoUnit, kind = ButtonKind.OUTLINE, compact = true)
+            }
+        }
+    }
+}
+
+/** Laporan yang dibalas pesan ini: dari sanalah unitnya diambil. Bila keliru, bisa diganti di sini. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun ReplyCard(item: BdItem, link: BdReplyLink, onOpen: () -> Unit, onUnit: (String) -> Unit) {
+    val panel = LocalPanel.current
+    var changing by remember(item.id, link.itemId) { mutableStateOf(false) }
+    PanelCard(Modifier.padding(bottom = 14.dp).testTag("balasan")) {
+        Column(Modifier.padding(15.dp)) {
+            Text("Laporan yang dibalas", style = MaterialTheme.typography.titleMedium, color = panel.ink)
+            ReplyQuote(link, Modifier.padding(top = 9.dp), onClick = onOpen)
+            Text(
+                if (item.chosenUnit != null) "Unitnya Anda pilih dari laporan ini." else "Pesannya tidak menulis unit, jadi unitnya diambil dari laporan ini: ${link.why}.",
+                style = MaterialTheme.typography.bodyMedium, color = panel.ink2, modifier = Modifier.padding(top = 9.dp)
+            )
+            Spacer(Modifier.height(12.dp))
+            if (!changing) PanelButton("Bukan laporan ini", { changing = true }, kind = ButtonKind.OUTLINE, compact = true, modifier = Modifier.testTag("bukan_laporan_ini"))
+            else {
+                val others = item.replyOptions.filter { it.itemId != link.itemId && it.unit != null }
+                if (others.isNotEmpty()) {
+                    ReplyChoices(others, onUnit)
+                    Spacer(Modifier.height(9.dp))
+                }
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(9.dp)) { UnitChoices(item, onUnit) }
             }
         }
     }
@@ -315,8 +352,12 @@ private fun FieldsCard(
             val rows = rowsOf(sheet)
             rows.forEachIndexed { i, part ->
                 val entry = sheet[part]
-                // Jam mulai RFU biasanya sudah ditulis di laporan BD-nya; ditampilkan sebagai keterangan, bukan isian baru.
-                val from = episode?.takeIf { part == BdPart.MULAI && entry == null && it.startWritten && it.events.first().itemId != item.id }
+                // Jam mulai dan problem RFU biasanya sudah ditulis di laporan BD-nya; ditampilkan sebagai keterangan, bukan isian baru.
+                val from: Pair<String, BdRecord>? = if (entry != null || episode == null) null else when (part) {
+                    BdPart.MULAI -> episode.events.first().takeIf { episode.startWritten && it.itemId != item.id }?.let { Format.time(episode.startedAt) to it }
+                    BdPart.PROBLEM -> episode.events.firstOrNull { it.problem != null && it.itemId != item.id }?.let { it.problem.orEmpty().asHeadline() to it }
+                    else -> null
+                }
                 val onClick: (() -> Unit)? = when (part) {
                     BdPart.TANGGAL, BdPart.SHIFT -> null
                     BdPart.UNIT -> if (item.units.size <= 1) ({ onEdit(part, entry) }) else onExplainUnit
@@ -340,11 +381,11 @@ private fun FieldsCard(
                     Column(Modifier.weight(1f)) {
                         when {
                             entry != null -> Text(entry.value, style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Medium), color = panel.ink)
-                            from != null -> Text(Format.time(from.startedAt), style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Medium), color = panel.ink)
+                            from != null -> Text(from.first, style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Medium), color = panel.ink)
                             else -> Text("belum tertulis", style = MaterialTheme.typography.bodyLarge, color = panel.ink3)
                         }
                         val note = when {
-                            from != null -> "dari laporan ${kindLabel(from.events.first().job, from.events.first().status)} ${Format.time(from.events.first().sentAt)}"
+                            from != null -> "dari laporan ${kindLabel(from.second.job, from.second.status)} ${Format.time(from.second.sentAt)}"
                             entry == null -> null
                             !entry.sure -> "dibaca asisten, perlu cek"
                             entry.note != null -> entry.note

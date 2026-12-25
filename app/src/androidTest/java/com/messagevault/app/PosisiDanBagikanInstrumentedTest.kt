@@ -247,4 +247,76 @@ class PosisiDanBagikanInstrumentedTest {
         berkas.delete()
         Unit
     }
+
+    // ------------------------------------------------------------------ balasan "Ready per jam sekarang" (2.2.1)
+
+    @Test
+    fun readyPerJamSekarangDisambungkanKeLaporanYangDibalas() = runBlocking {
+        val hp = Hp()
+        val now = System.currentTimeMillis()
+        fun jam(menitLalu: Int) = com.messagevault.app.ui.common.Format.time(now - menitLalu * 60_000L)
+        val grup = hp.kirim("Grup Operator Uji", "Sari Uji", "selamat pagi", now - 90 * 60_000)
+        val lain = hp.kirim("Grup Lain Uji", "Sari Uji", "selamat pagi", now - 90 * 60_000)
+        hp.bd.setGroupSelected(grup, true, now)
+        hp.bd.setGroupSelected(lain, true, now)
+        suspend fun g(pengirim: String, teks: String, menitLalu: Int, nama: String = "Grup Operator Uji") = hp.kirim(nama, pengirim, teks, now - menitLalu * 60_000L)
+        // Selalu dibaca lewat repositori baru: isinya harus benar sesudah disandikan dan disimpan, bukan hanya di memori.
+        suspend fun box() = BdRepository(hp.db, crypto, settings, hp.skills).loadBox(now)
+        suspend fun dari(pengirim: String, awal: String) = box().single { it.sender == pengirim && it.text.startsWith(awal) }
+
+        g("Tono Uji", "LAPORAN KERUSAKAN UNIT\nNO UNIT : DT 901\nPROBLEM : greasing inspeksi, tayer no 5 keluar kawat", 60)
+        g("Budi Uji", "EX 950 BD radio tidak bisa melempar", 50)
+        g("Tono Uji", "Ready per jam sekarang", 30)
+        val bd = dari("Tono Uji", "LAPORAN")
+        val rfu = dari("Tono Uji", "Ready")
+        assertEquals(listOf("DT-901"), rfu.effectiveUnits.map { it.code })
+        assertEquals(com.messagevault.app.core.bd.BdStatus.RFU, rfu.status)
+        assertEquals(jam(30), rfu.finish)
+        assertEquals("laporan yang dibalas", bd.id to "Tono Uji", rfu.reply?.let { it.itemId to it.sender })
+        assertTrue("langsung siap disalin", rfu.readyToCopy && !rfu.needsCheck)
+        assertEquals("DT-901 Ready jam ${jam(30)}", rfu.copyPreview.text)
+        assertEquals("DT-901 sudah tidak BD", listOf("EX-950"), hp.bd.openUnits(box(), now).map { it.unit })
+
+        // Kalimat yang sama dari orang lain: bukan pesan yang sama, dan unitnya ditanyakan.
+        g("Rudi Uji", "Ready per jam sekarang", 25)
+        val tanya = dari("Rudi Uji", "Ready")
+        assertTrue(tanya.asksUnit && !tanya.readyToCopy)
+        assertEquals(listOf("EX-950"), tanya.unitOptions)
+        assertEquals("EX-950" to "Budi Uji", tanya.replyOptions.single().let { it.unit to it.sender })
+        val pilihan = hp.bd.chooseUnit(tanya.id, "EX-950", now)!!
+        assertNull("tidak ada ejaan yang diingat", pilihan.lesson)
+        dari("Rudi Uji", "Ready").let {
+            assertTrue(it.readyToCopy)
+            assertEquals("Budi Uji", it.reply?.sender)
+            assertEquals(listOf("EX-950"), it.effectiveUnits.map { u -> u.code })
+        }
+        assertTrue(hp.bd.openUnits(box(), now).isEmpty())
+        hp.bd.undo(pilihan, now)
+        assertTrue(dari("Rudi Uji", "Ready").asksUnit)
+
+        // Grup lain: laporan di grup sebelah bukan yang dibalas.
+        g("Tono Uji", "Unit sudah ready per jam sekarang", 20, nama = "Grup Lain Uji")
+        assertNull(dari("Tono Uji", "Unit sudah").reply)
+
+        // Laporan BD-nya sendiri belum jelas unitnya: begitu dijawab, balasannya ikut terisi.
+        g("Sari Uji", "LAPORAN KERUSAKAN UNIT\nNO UNIT : Merah 975\nPROBLEM : lampu depan mati", 15)
+        g("Sari Uji", "Sudah ready per jam sekarang", 10)
+        val asal = dari("Sari Uji", "LAPORAN")
+        assertTrue(asal.asksUnit)
+        dari("Sari Uji", "Sudah ready").let { assertEquals(asal.id to null, it.reply!!.itemId to it.reply!!.unit) }
+        hp.bd.chooseUnit(asal.id, "EX 975", now)
+        dari("Sari Uji", "Sudah ready").let {
+            assertEquals(listOf("EX-975"), it.effectiveUnits.map { u -> u.code })
+            assertTrue(it.readyToCopy)
+        }
+
+        // Laporan BD-nya dihapus karena salah: balasannya tidak lagi memakai unit itu.
+        hp.bd.delete(listOf(asal.id), wrongReport = true, now = now)
+        assertFalse(dari("Sari Uji", "Sudah ready").effectiveUnits.any { it.code == "EX-975" })
+
+        // Menilai ulang (seperti sesudah pembaruan aplikasi) tidak mengubah yang sudah benar.
+        hp.bd.reclassifyRecent(now)
+        assertEquals(listOf("DT-901"), dari("Tono Uji", "Ready per").effectiveUnits.map { it.code })
+        settings.setBdExtraUnitPrefixes("")
+    }
 }

@@ -602,6 +602,18 @@ def tunggu_kabar(isi, detik=40):
     return None
 
 
+def tunggu_judul(awal, detik=40):
+    """Kabar yang JUDULNYA (laporan terbaru) diawali [awal]; laporan yang lebih lama bisa masih tertulis di daftar di bawah judulnya."""
+    batas = time.time() + detik
+    k = None
+    while time.time() < batas:
+        k = notif(PKG, awal)
+        if k and k[0].startswith(awal):
+            return k
+        time.sleep(0.4)
+    return k
+
+
 def layar_mati():
     sh("input keyevent 3")  # layar utama: MessageVault di latar belakang
     time.sleep(2)
@@ -764,6 +776,60 @@ def periksa_unit_salah_ketik():
     kabar = tunggu_kabar("EX-973")
     cek("Salah ketik yang sama langsung terbaca di pesan berikutnya", kabar and "EX-973" in kabar[0], str(kabar))
     layar_nyala()
+
+
+def periksa_balasan():
+    """
+    Permintaan pengguna: "Ready per jam sekarang" yang membalas laporan BD dikenali sebagai RFU untuk unit di laporan yang dibalas. Notifikasi
+    WhatsApp tidak memuat pesan yang dikutip, jadi laporannya dicari dari pengirim dan isinya; yang belum pasti ditanyakan.
+    """
+    catat("== Balasan ready ==")
+    grup = "Grup Balasan Uji"
+    layar_mati()
+    for nama, isi, unit in [
+        ("Raka Uji", "LAPORAN KERUSAKAN UNIT\nNO UNIT <=> DT 981\nPROBLEM / KENDALA <=> radio tidak bisa melempar", "DT-981"),
+        ("Wira Uji", "EX 982 BD hose arm bocor", "EX-982"),
+        ("Joni Uji", "DT 983 BD greasing inspeksi, tayer no 5 keluar kawat", "DT-983"),
+    ]:
+        kirim("balas", grup, nama, isi)
+        cek(f"Laporan BD {unit} masuk", tunggu_kabar(unit) is not None)
+        time.sleep(7)
+    kirim("balas", grup, "Raka Uji", "Ready per jam sekarang")
+    kabar = tunggu_judul("DT-981 RFU")
+    cek('"Ready per jam sekarang" dari pelapornya dibaca RFU untuk unit di laporannya', kabar and "DT-981 RFU" in kabar[0], str(kabar))
+    time.sleep(7)
+    kirim("balas", grup, "Sena Uji", "Ready prjam skrg greasing inspeksi tayer blm di ganti")
+    kabar = tunggu_judul("DT-983")
+    cek("Balasan orang lain dikenali dari isinya", kabar and kabar[0].startswith("DT-983"), str(kabar))
+    time.sleep(7)
+    kirim("balas", grup, "Joni Uji", "EX 984 BD swing berat")
+    tunggu_kabar("EX-984")
+    time.sleep(7)
+    kirim("balas", grup, "Vino Uji", "Unit sudah ready per jam sekarang")
+    tanya = tunggu_kabar("untuk unit yang mana?")
+    cek("Yang belum pasti ditanyakan di notifikasinya", tanya and tanya[0] == "RFU untuk unit yang mana?", str(tanya))
+    layar_nyala()
+    ke_laporan()
+    gulir_ke("Ready: untuk unit yang mana?", turun=False)
+    cek("Pertanyaannya menampilkan masalah tiap laporan", tunggu("Hose arm bocor", 15) and cari("Swing berat"), ringkas(900))
+    foto("10i-tanya-balasan")
+    ketuk("Hose arm bocor")
+    time.sleep(3)
+    cek("Laporan yang dibalas tampil seperti kutipan", gulir_ke("Membalas Wira Uji", sama=False) or cari("Membalas Wira Uji", False), ringkas(900))
+    foto("10j-kutipan")
+    ke_laporan()
+    salin = next((k for k in layar() if re.fullmatch(r"Salin \d+ laporan", k.text or "")), None)
+    if salin:
+        sh(f"input tap {salin.cx} {salin.cy}")
+        tunggu_papan_klip()
+        tempel = tempel_di_coba_baca()
+        pola = [r"Raka Uji: DT-981 Ready jam \d\d\.\d\d$", r"Sena Uji: DT-983 Ready jam \d\d\.\d\d greasing inspeksi tayer blm di ganti$", r"Vino Uji: EX-982 Unit sudah ready jam \d\d\.\d\d$"]
+        kurang = [q for q in pola if not re.search(q, tempel, re.M)]
+        cek("Teks salinannya memuat unit dan jamnya", not kurang, f"kurang {kurang}; isi {tempel[-900:]!r}" if kurang else "")
+        tutup_keyboard()
+        kembali()
+    else:
+        cek("Tombol salin semua ada", False, ringkas(900))
 
 
 def periksa_posisi():
@@ -1100,6 +1166,7 @@ def main():
         "baca langsung": periksa_baca_langsung,
         "notifikasi sungguhan": periksa_notifikasi_sungguhan,
         "unit salah ketik": periksa_unit_salah_ketik,
+        "balasan": periksa_balasan,
         "posisi": periksa_posisi,
         "disembunyikan": periksa_disembunyikan,
         "uji mandiri": periksa_uji_mandiri,
