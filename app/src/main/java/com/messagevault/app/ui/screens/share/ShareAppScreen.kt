@@ -63,6 +63,7 @@ import com.messagevault.app.ui.screens.bd.MessageEvents
 import com.messagevault.app.ui.theme.LocalPanel
 import com.messagevault.app.ui.theme.PlateNumber
 import java.io.File
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -73,6 +74,7 @@ import kotlinx.coroutines.launch
 class ShareAppViewModel(private val container: AppContainer) : ViewModel() {
     val contents = MutableStateFlow<ShareContents?>(null)
     val busy = MutableStateFlow(false)
+    val progress: StateFlow<Float?> = container.sharing.progress
 
     /** Berkasnya sudah jadi: menu Bagikan dibuka oleh halamannya. */
     private val _ready = MutableSharedFlow<File>(extraBufferCapacity = 1)
@@ -89,6 +91,8 @@ class ShareAppViewModel(private val container: AppContainer) : ViewModel() {
             busy.value = true
             try {
                 block()
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 _events.emit("$failure: ${e.message ?: e.javaClass.simpleName}")
             } finally {
@@ -111,6 +115,7 @@ fun ShareAppScreen(navigator: Navigator) {
     val vm = vaultViewModel { ShareAppViewModel(it) }
     val contents by vm.contents.collectAsStateWithLifecycle()
     val busy by vm.busy.collectAsStateWithLifecycle()
+    val progress by vm.progress.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
     val context = LocalContext.current
     val container = LocalAppContainer.current
@@ -165,7 +170,7 @@ fun ShareAppScreen(navigator: Navigator) {
                 )
             }
             item {
-                PanelButton(if (busy && contents != null) "Menyiapkan…" else "Bagikan", { vm.share(options) }, icon = Icons.Outlined.IosShare, enabled = allowed, modifier = Modifier.fillMaxWidth().testTag("bagikan_kirim"))
+                PanelButton(if (busy && contents != null) "Menyiapkan…${progress?.let { " ${(it * 100).toInt()}%" }.orEmpty()}" else "Bagikan", { vm.share(options) }, icon = Icons.Outlined.IosShare, enabled = allowed, modifier = Modifier.fillMaxWidth().testTag("bagikan_kirim"))
                 Spacer(Modifier.height(9.dp))
                 PanelButton(
                     "Simpan ke HP dulu",
@@ -175,7 +180,7 @@ fun ShareAppScreen(navigator: Navigator) {
                     },
                     kind = ButtonKind.OUTLINE, enabled = allowed, modifier = Modifier.fillMaxWidth().testTag("bagikan_simpan")
                 )
-                contents?.let { Text("Sekitar ${Format.bytes(it.appBytes)}. Di WhatsApp, kirim sebagai dokumen.", style = MaterialTheme.typography.bodySmall, color = panel.ink2, modifier = Modifier.padding(start = 2.dp, top = 9.dp)) }
+                contents?.let { Text(sizeNote(it.appBytes), style = MaterialTheme.typography.bodySmall, color = panel.ink2, modifier = Modifier.padding(start = 2.dp, top = 9.dp)) }
             }
             item { SectionHeader("Di HP penerima") }
             item {
@@ -203,6 +208,10 @@ fun ShareAppScreen(navigator: Navigator) {
         }
     }
 }
+
+/** Berkas yang membawa otak bawaan besar: yang perlu diketahui sebelum dikirim. Batas WhatsApp untuk satu berkas 2 GB. */
+private fun sizeNote(bytes: Long): String = "Sekitar ${Format.bytes(bytes)}. Di WhatsApp, kirim sebagai dokumen." +
+    (if (bytes > 500L * 1024 * 1024) " Pakai Wi-Fi, karena otak asistennya ikut di dalamnya. HP penerima perlu ruang kosong sekitar ${Format.bytes(bytes * 2)} saat memasang." else "")
 
 private fun taughtNote(c: ShareContents): String {
     val parts = listOfNotNull(

@@ -72,6 +72,18 @@ class SharingTest {
         }
     }
 
+    /** Aplikasi dengan otak bawaan lebih dari 1,5 GB: kemajuannya terlihat, dan bisa dihentikan di tengah jalan. */
+    @Test
+    fun kemajuannyaDilaporkanDanBisaDihentikan() {
+        val source = apk()
+        val steps = ArrayList<Long>()
+        val out = folder.newFile().also { f -> f.outputStream().use { ApkPack.write(source, byteArrayOf(1, 2, 3), it) { n -> steps += n } } }
+        assertArrayEquals(byteArrayOf(1, 2, 3), ApkPack.read(out))
+        assertTrue(steps.isNotEmpty() && steps == steps.sorted() && steps.last() <= source.length())
+        val stopped = runCatching { ApkPack.write(source, null, java.io.ByteArrayOutputStream()) { throw IllegalStateException("berhenti") } }
+        assertEquals("berhenti", stopped.exceptionOrNull()?.message)
+    }
+
     private fun indexOf(all: ByteArray, part: ByteArray): Int = (0..all.size - part.size).firstOrNull { i -> part.indices.all { all[i + it] == part[it] } } ?: -1
 
     @Test
