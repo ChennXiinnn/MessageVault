@@ -7,8 +7,8 @@ Control (Laporan BD)*, Tahap 1 (bagian 9 dan 12).
 
 Sejak 1.3.0 penyaringan memakai **AI kecil yang berjalan di HP**, digabung dengan aturan panduan. Tidak ada layanan AI
 di internet: isi pesan hanya dinilai di HP. Laporannya bisa disalin, atau sejak 2.3.0 dikirim langsung ke alat Base Control bila Anda menyambungkannya
-([KIRIM_BASE_CONTROL.md](KIRIM_BASE_CONTROL.md)). Sejak 2.0.0 isi laporannya juga dibaca ke dalam isian dan asistennya
-belajar tiap malam: lihat [ASISTEN.md](ASISTEN.md).
+([KIRIM_BASE_CONTROL.md](KIRIM_BASE_CONTROL.md)). Sejak 2.0.0 isi laporannya juga dibaca ke dalam isian, dan sejak 2.4.0 asistennya
+belajar saat itu juga dari yang Anda betulkan: lihat [ASISTEN.md](ASISTEN.md).
 
 > Google Spreadsheet Base Control tetap data resmi. MessageVault tidak mengisi Major Component, Sub Component,
 > Reason, atau CODE, dan tidak menulis ke spreadsheet. Ia hanya menyiapkan laporannya untuk alat Base Control.
@@ -99,7 +99,10 @@ kartunya diberi tanda, karena alat Base Control bisa membacanya sebagai BD. "Bel
 | "DT 940" tidak ada di daftar unit, tetapi HM-nya cocok dengan DT-904 | Ditanyakan: nomornya mungkin tertukar. Bila memang benar DT-940, unit itu diingat dan tidak ditanyakan lagi |
 
 - **Jawabannya diingat.** Sekali Anda memilih EX-950 untuk "Merah 950", kata *merah* berarti EX untuk nomor lain juga, dan pesan lain yang menunggu ikut dibaca ulang.
-  Kata yang ternyata dipakai untuk dua jenis dinilai dari daftar unit, atau ditanyakan. Semuanya ada di **Asisten → Yang sudah dipelajari → Ejaan unit** dan bisa dilupakan.
+  Kata yang ternyata dipakai untuk dua jenis dinilai dari daftar unit, atau ditanyakan. Semuanya ada di **Asisten → Yang sudah dipelajari → Tulisan unit** dan bisa dilupakan.
+- **Unit yang Anda ganti juga langsung diingat** (sejak 2.4.0), dan laporan lain yang menulisnya sama ikut dibetulkan. Ada dua pengaman supaya unit lain tidak ikut berubah:
+  kode yang memang ada (di daftar unit, atau dilaporkan orang lain) tidak pernah diingat sebagai unit lain; dan bila daftar unitnya belum dimasukkan, penggantian "DT 950" hanya pasti
+  untuk **pengirim yang sama**. Dari orang lain laporannya dipakai seperti tertulis sambil ditanyakan. Mengembalikan unitnya ke tulisan aslinya membuat penggantiannya dilupakan.
 - **Selalu terlihat.** Kartunya menulis *Ditulis "Exa 950"*, dan lembarnya menulis alasannya. Tidak ada yang diganti diam-diam; pesan aslinya tidak pernah berubah.
 - Laporan yang unitnya masih ditanyakan ada di *Perlu cek* dan **tidak ikut disalin** sampai dijawab.
 - Unit yang salah dibaca bisa diganti: ketuk unitnya di lembar laporan.

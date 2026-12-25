@@ -7,6 +7,9 @@ Sejak versi 1.1.0 ada juga **Story Analytics** (siapa saja yang melihat Status A
 (galeri, riwayat, dan cadangan media WhatsApp dari folder yang Anda izinkan), serta sejak 1.2.0 penyaring laporan
 breakdown dari grup WhatsApp pilihan Anda, siap disalin ke alat Base Control.
 
+**Versi 2.4.0** langsung belajar dari laporan yang Anda edit: unit yang dibetulkan, jenisnya, dan isiannya berlaku untuk pesan berikutnya saat itu juga. Asistennya membalas
+sesuai pesan yang ditulis, bisa membetulkan laporan lewat obrolan, menyusunkan balasan untuk WhatsApp, dan diajari cara menjawab.
+
 **Versi 2.3.0** bisa mengirim laporan langsung ke alat Base Control, tanpa salin-tempel. Mati sampai Anda mengisi alamat servernya, masuk, dan menyetujuinya.
 
 **Versi 2.2.1** menyambungkan balasan "Ready per jam sekarang" dengan laporan BD yang dibalas: unitnya dari laporan itu, jamnya jam pesannya dikirim, dan bila belum
@@ -21,14 +24,14 @@ dalam satu berkas.
 dengan ejaan ketentuan.
 
 **Versi 2.0.0** merombak tampilannya dan menjadikan laporan sebagai halaman utama: jam shift dengan unit yang belum RFU, lembar tiap
-laporan, dan **Asisten** yang membaca isi laporan, menjawab pertanyaan, dan belajar tiap malam dari jawaban Anda. Bila laporan tidak masuk,
+laporan, dan **Asisten** yang membaca isi laporan, menjawab pertanyaan, dan belajar dari jawaban Anda. Bila laporan tidak masuk,
 aplikasi menulis penyebabnya beserta tombol perbaikannya. Membaca dan memilahnya berjalan di HP, tanpa layanan AI di internet.
 
-> **Status jujur (versi 2.3.0)**
-> - **Tes otomatis lolos di GitHub Actions**: 298 unit test (termasuk 26 contoh uji dari dokumen Base Control dan 428 soal ujian AI) dan 53 uji
+> **Status jujur (versi 2.4.0)**
+> - **Tes otomatis lolos di GitHub Actions**: 316 unit test (termasuk 26 contoh uji dari dokumen Base Control dan 428 soal ujian AI) dan 55 uji
 >   di **emulator Android 14** (Room + Keystore asli, migrasi database, semua layar baru, dan notifikasi grup sungguhan dari aplikasi
 >   pengirim tiruan).
-> - **Pembaruan dari 1.3.0 lewat 2.2.1 ke 2.3.0 diuji di emulator Android 14, 15, dan 16**: data dan pengaturan lama tetap ada, dan laporan grup masuk sendiri
+> - **Pembaruan dari 1.3.0 lewat 2.3.0 ke 2.4.0 diuji di emulator Android 14, 15, dan 16**: data dan pengaturan lama tetap ada, dan laporan grup masuk sendiri
 >   saat layar mati tanpa membuka aplikasi apa pun.
 > - APK release ditandatangani dengan kunci yang sama seperti versi-versi sebelumnya, sehingga bisa dipasang sebagai update.
 >   Sejak 2.3.0 ada izin INTERNET, dipakai hanya oleh *Kirim ke Base Control*; workflow rilis menolak APK yang izinnya tidak persis seperti daftar di bawah.
@@ -57,12 +60,12 @@ aplikasi menulis penyebabnya beserta tombol perbaikannya. Membaca dan memilahnya
 | **Keamanan** | Isi pesan, nama pengirim, judul chat, dan nama file dienkripsi AES-256-GCM. Kuncinya dibungkus Android Keystore. Tersedia kunci aplikasi (PIN + sidik jari), blokir screenshot, dan tombol hapus permanen (kunci enkripsi ikut diganti). |
 | **Pembaca** (2.0.0) | Keadaan pembaca dalam satu kartu: bekerja, atau penyebab laporan tidak masuk dan satu tombol perbaikannya (izin, grup, terputus, dibisukan, disetel *Sorotan*, baterai, isi yang **disembunyikan Android 15+**). *Tes baca* mengirim tiga contoh laporan lewat notifikasi dan memeriksa apakah isinya sampai. |
 | **Baca langsung** (2.1.0) | Tiap pesan grup dibaca saat itu juga dari notifikasinya, tanpa membuka WhatsApp atau grupnya dan tanpa Ekspor chat. **Kabar laporan baru** muncul di HP dengan tombol *Salin*; obrolan tidak dikabarkan. Grup bisa dipilih lewat namanya sebelum ada notifikasinya. |
-| **Asisten** (2.0.0, obrolan 2.2.0) | Membaca problem, tindakan, lokasi, dan mekanik dari kalimat bebas; belajar tiap malam dari jawaban Anda dengan ujian sebelum dipakai; diajak mengobrol biasa dengan pertanyaan lanjutan ("DT 901 kenapa?", "siapa mekaniknya?"), diajari, dan ditempeli pesan grup. Detail: [docs/ASISTEN.md](docs/ASISTEN.md). |
+| **Asisten** (2.0.0, obrolan 2.2.0, balasan 2.4.0) | Membaca problem, tindakan, lokasi, dan mekanik dari kalimat bebas; belajar dari jawaban dan pembetulan Anda saat itu juga, dengan ujian sebelum dipakai; diajak mengobrol biasa dengan pertanyaan lanjutan ("DT 901 kenapa?", "siapa mekaniknya?"), membetulkan laporan lewat obrolan, menyusunkan pesan WhatsApp, diajari menjawab, dan ditempeli pesan grup. Detail: [docs/ASISTEN.md](docs/ASISTEN.md). |
 | **Posisi dan HM unit** (2.2.0) | Tempat dan HM terakhir tiap unit dari semua pesan grup yang dipilih, laporan atau bukan, dengan jam dan pengirimnya. HM yang turun, melonjak, atau kehilangan titiknya ditandai. Tidak masuk ke Laporan. Detail: [docs/ASISTEN.md](docs/ASISTEN.md#posisi-dan-hm-unit-sejak-220). |
 | **Bagikan aplikasi** (2.2.0) | Satu berkas APK berisi aplikasi dan semua yang sudah diajarkan; penerima cukup memasangnya. Bisa dikunci kata sandi. Laporan, arsip pesan, dan PIN tidak ikut. Detail: [docs/BAGIKAN_APLIKASI.md](docs/BAGIKAN_APLIKASI.md). |
 | **Kirim ke Base Control** (2.3.0) | Laporan dari grup yang dipilih langsung muncul di alat Base Control di komputer. Mati sampai disambungkan dan disetujui; obrolan, chat pribadi, dan arsip tidak pernah dikirim. Yang gagal menunggu dan dicoba lagi. Detail: [docs/KIRIM_BASE_CONTROL.md](docs/KIRIM_BASE_CONTROL.md). |
 | **Balasan ready** (2.2.1) | "Ready per jam sekarang" tanpa nomor unit disambungkan dengan laporan BD yang dibalas, dari pengirim, nama, dan isinya; laporannya tampil seperti kutipan. Yang belum pasti ditanyakan, juga lewat notifikasi. Detail: [docs/PENYARING_BD.md](docs/PENYARING_BD.md#balasan-ready-per-jam-sekarang-sejak-221). |
-| **Unit salah ketik** (2.1.1) | "Exa 950", "dumtruk 901", "DT.901", atau hanya "904" dibaca menjadi kode bakunya dari ejaannya, HM terakhir, tempat, dan isi laporannya. Yang belum pasti ditanyakan (juga lewat notifikasi), lalu jawabannya diingat untuk nomor lain. Tulisan aslinya selalu terlihat. Detail: [docs/PENYARING_BD.md](docs/PENYARING_BD.md). |
+| **Unit salah ketik** (2.1.1) | "Exa 950", "dumtruk 901", "DT.901", atau hanya "904" dibaca menjadi kode bakunya dari ejaannya, HM terakhir, tempat, dan isi laporannya. Yang belum pasti ditanyakan (juga lewat notifikasi), lalu jawabannya diingat untuk nomor lain. Sejak 2.4.0 unit yang Anda ganti di laporannya juga langsung diingat, kecuali unit yang tertulis memang ada. Tulisan aslinya selalu terlihat. Detail: [docs/PENYARING_BD.md](docs/PENYARING_BD.md). |
 | **Pengetahuan Base Control** (2.1.0) | Berkas milik pengguna (unit, man power, lokasi, ketentuan, kasus log) dipakai asisten untuk mengenali nama dan unit serta menyarankan Major Component, Sub Component, Reason, dan Code. Tersimpan terenkripsi, tidak ada di repo ini. Detail: [docs/PENGETAHUAN.md](docs/PENGETAHUAN.md). |
 | **Diagnostik** | Status layanan, statistik penangkapan, uji mandiri 7 skenario lewat notifikasi simulasi (termasuk Penyaring BD), uji saat layar mati, sambung ulang layanan, panduan baterai. |
 | **Story Analytics** (1.1.0) | Daftar penonton Status milik Anda dari layar "Dilihat oleh" (layanan Aksesibilitas, hanya membaca, hanya WhatsApp): nama, foto profil (opsional), waktu melihat, tanda suka bila terlihat, jumlah penonton unik vs angka di judul, riwayat Status, grafik kumulatif & per jam, peringkat penonton, profil tiap penonton. **Jumlah pemutaran ulang: Tidak tersedia** (tidak ditampilkan WhatsApp, tidak ada angka perkiraan). |
@@ -133,7 +136,7 @@ MessageVault/
 │       │   │   │   ├── status/ (StatusScreenParser, TimeExpressionParser, StatusIdentity, CalibrationDump)
 │       │   │   │   ├── media/ (MediaPathClassifier, SenderMatcher) · stats/ (StatsMath)
 │       │   │   │   ├── bd/ (BdFilter, BdBrain, BdLearner, BdStory, BdUnitSense, BdUnitBook — laporan & unit, tanpa Android)
-│       │   │   │   ├── chat/ (ChatEngine, ChatBrain, ChatAnswers, ChatUnits — obrolan asisten) · share/ (ApkPack, SkillPack — bekal yang ikut dibagikan)
+│       │   │   │   ├── chat/ (ChatEngine, ChatBrain, ChatBank, ChatAnswers, ChatUnits, ChatEdit, ChatDraft — obrolan asisten) · share/ (ApkPack, SkillPack — bekal yang ikut dibagikan)
 │       │   │   ├── service/                    # NotificationListenerService & pendukung
 │       │   │   │   ├── WhatsAppNotificationListener.kt, CaptureProcessor.kt
 │       │   │   │   ├── NotificationSnapshotFactory.kt, ListenerControl.kt
@@ -172,7 +175,7 @@ Alasan memakai target 36, bukan Android 17 (API 37), ada di [docs/ARSITEKTUR.md]
 - [docs/PENYARING_BD.md](docs/PENYARING_BD.md): halaman Laporan — cara memakai, penyebab laporan tidak masuk, aturan saring, format salinan, kasus khusus, Ambil pesan lama, batasan
 - [docs/KIRIM_BASE_CONTROL.md](docs/KIRIM_BASE_CONTROL.md): mengirim laporan ke alat Base Control — cara menyambungkan, yang dikirim, keamanan, dan kontraknya
 - [docs/PENGETAHUAN.md](docs/PENGETAHUAN.md): berkas pengetahuan Base Control, saran komponen, cara dan hasil ujinya
-- [docs/ASISTEN.md](docs/ASISTEN.md): cara asisten membaca isian, belajar tiap malam, menghitung ketepatannya, dan menjawab pertanyaan
+- [docs/ASISTEN.md](docs/ASISTEN.md): cara asisten membaca isian, belajar dari pembetulan, menghitung ketepatannya, dan mengobrol
 
 ## Penggunaan yang bertanggung jawab
 
