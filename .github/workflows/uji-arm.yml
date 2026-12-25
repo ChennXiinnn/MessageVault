@@ -1,0 +1,64 @@
+# Sementara: APK rilisnya sendiri diuji di prosesor ARMv9 sungguhan (runner ARM GitHub), di lingkungan Android (bionic) dari Termux: mesinnya diambil dari
+# lib/arm64-v8a dan modelnya dibaca langsung dari dalam berkas APK-nya.
+name: Uji mesin di ARM
+on:
+  push:
+    branches: ["uji/arm**"]
+permissions:
+  contents: write
+  actions: read
+env:
+  GH_TOKEN: ${{ github.token }}
+jobs:
+  bangun:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          set -euo pipefail
+          python3 tools/otak/ambil.py mesin
+          curl -fsSL https://github.com/ggml-org/llama.cpp/archive/refs/tags/b13710.tar.gz | tar xz
+          NDK="${ANDROID_NDK_LATEST_HOME:-$ANDROID_NDK_HOME}"
+          mkdir hasil && cp uji-arm/*.soal uji-arm/*.x86 hasil/
+          "$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android29-clang++" -O2 -std=c++17 uji-arm/uji_arm.cpp -I llama.cpp-b13710/include -I llama.cpp-b13710/ggml/include -L app/src/main/jniLibs/arm64-v8a -lllama -lggml -lggml-base -ldl -o hasil/uji_arm
+      - uses: actions/upload-artifact@v4
+        with: { name: uji-arm, path: hasil, retention-days: 1 }
+  jalankan:
+    needs: bangun
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: uji-arm, path: hasil }
+      - run: |
+          set -uo pipefail
+          sudo rm -rf /usr/share/dotnet /opt/hostedtoolcache || true
+          df -h / | tail -1; nproc; free -g | sed -n 2p
+          RUN="$(gh run list -R "$GITHUB_REPOSITORY" -w "Build APK" -s success -L 1 --json databaseId,headSha --jq '.[0]|"\(.databaseId) \(.headSha[0:7])"')"
+          echo "APK dari Build APK $RUN"
+          mkdir apk && gh run download "${RUN% *}" -R "$GITHUB_REPOSITORY" -n MessageVault-apk -D apk
+          APK="$(ls -S apk/*.apk | head -1)"; ls -la apk
+          (cd hasil && unzip -q -o -j "../$APK" 'lib/arm64-v8a/*')
+          LETAK="$(python3 - "$APK" <<'P'
+          import struct, sys, zipfile
+          f = open(sys.argv[1], "rb"); z = zipfile.ZipFile(f).getinfo("assets/otak.gguf")
+          assert z.compress_type == 0
+          f.seek(z.header_offset + 26); n, x = struct.unpack("<HH", f.read(4)); at = z.header_offset + 30 + n + x
+          f.seek(at); assert f.read(4) == b"GGUF"
+          print(at)
+          P
+          )"
+          mv "$APK" hasil/app.apk; echo "model di dalam APK pada $LETAK"; ls hasil/*.so
+          chmod -R a+rX hasil; chmod a+x hasil/uji_arm
+          docker pull -q termux/termux-docker:aarch64
+          jalan() { docker run --rm --security-opt seccomp=unconfined -v "$PWD/hasil:/uji:ro" --entrypoint /system/bin/sh termux/termux-docker:aarch64 -c "cd /uji && LD_LIBRARY_PATH=/uji ./uji_arm app.apk@$LETAK /uji $1 $2 $3 /uji/libggml-cpu-*.so" 2>&1 | grep -v "linker: Warning"; }
+          {
+            echo "APK dari Build APK $RUN, $(stat -c %s hasil/app.apk) bita, model pada $LETAK"
+            echo "===== dipilih sendiri"; jalan 4 1 auto
+            echo "===== tanpa tata ulang (memori sedikit)"; jalan 4 0 auto
+            echo "===== 3 utas"; jalan 3 1 auto
+          } | tee "$RUNNER_TEMP/arm.txt"
+          grep RINGKASAN "$RUNNER_TEMP/arm.txt"
+      - if: always()
+        run: bash .github/scripts/upload-ci-log.sh "arm-${GITHUB_SHA::7}" "$RUNNER_TEMP/arm.txt"
