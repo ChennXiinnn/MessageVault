@@ -562,6 +562,66 @@ class LayarBaruUiTest {
         runBlocking { app.container.knowledge.remove() }
     }
 
+    /** Unit salah ketik: yang pasti langsung terbaca, yang belum dikenal ditanyakan sekali, lalu jawabannya berlaku untuk pesan berikutnya. */
+    @Test
+    fun cd_unitYangBelumDikenalDitanyakan() {
+        izinkanPembaca()
+        runBlocking { app.container.settings.setBdAllGroups(true) }
+        fun form(unit: String, problem: String) = "LAPORAN KERUSAKAN UNIT\nNO UNIT <=> $unit\nHOUR METER (HM) <=> 1574.0\nLOKASI / POSISI <=> pit utara\nPROBLEM / KENDALA <=> $problem"
+        fun berisi(teks: String) = runBlocking { app.container.bd.loadBox() }.firstOrNull { teks in it.text }
+        ActivityScenario.launch(MainActivity::class.java).use {
+            tungguTag("nav_bd")
+            menu("bd")
+            tungguTag("daftar_laporan")
+            kirimNotifikasi("lain", "Grup Lain Uji", "Seno Uji", form("Exa 971", "radio tidak bisa melempar"))
+            compose.waitUntil(30_000) { berisi("Exa 971")?.units?.singleOrNull()?.code == "EX-971" }
+            gulir("daftar_laporan", "Ditulis \"Exa 971\"")
+            foto("39-unit-salah-ketik")
+
+            // Belum dikenal: ditanyakan di notifikasi dan di Laporan, dan tidak ikut disalin dulu.
+            kirimNotifikasi("lain", "Grup Lain Uji", "Seno Uji", form("Merah 972", "tidak bisa start"))
+            compose.waitUntil(30_000) { berisi("Merah 972")?.asksUnit == true }
+            tungguKabar("Unit \"Merah 972\" yang mana?")
+            gulir("daftar_laporan", "Unitnya yang mana?")
+            tunggu("Unitnya tertulis \"Merah 972\", belum dikenal", sebagian = true)
+            foto("39b-tanya-unit")
+            compose.onNodeWithTag("unit_lain").performClick()
+            tungguTag("isi_nilai")
+            compose.onNodeWithTag("isi_nilai").performTextInput("EX 972")
+            foto("39c-tulis-unit")
+            ketukSampai("isi_simpan", "Unitnya EX-972. Diingat: merah = EX.")
+            foto("39d-unit-diingat")
+            assertTrue("sekarang ikut disalin", berisi("Merah 972")?.let { it.readyToCopy && "NO UNIT : EX-972 (Merah 972)" in it.copyPreview.text } == true)
+
+            // Salah ketik yang sama tidak ditanyakan lagi, walaupun nomornya lain.
+            kirimNotifikasi("lain", "Grup Lain Uji", "Seno Uji", form("merah 973", "lampu depan mati"))
+            compose.waitUntil(30_000) { berisi("merah 973")?.units?.singleOrNull()?.code == "EX-973" }
+
+            // Unit yang salah dibaca bisa diganti dari lembarnya, dan pesan aslinya tidak berubah.
+            gulir("daftar_laporan", "Lampu depan mati")
+            bukaLembar("Lampu depan mati")
+            compose.onNodeWithTag("isian_UNIT").performScrollTo().performClick()
+            tungguTag("isi_nilai")
+            compose.onNodeWithTag("isi_nilai").performTextClearance()
+            compose.onNodeWithTag("isi_nilai").performTextInput("DT 973")
+            ketukSampai("isi_simpan", "Unitnya DT-973. Diingat: merah = EX atau DT.")
+            compose.waitUntil(15_000) { berisi("merah 973")?.units?.singleOrNull()?.code == "DT-973" }
+            foto("39e-unit-diganti")
+            kembali()
+
+            // Yang diingat terlihat dan bisa dilupakan.
+            menu("asisten")
+            tungguTag("ketepatan")
+            compose.onNodeWithTag("menu_asisten").performClick()
+            compose.onNodeWithText("Yang sudah dipelajari").performClick()
+            gulir("pelajaran", "merah = EX", sebagian = true)
+            foto("39f-ejaan-unit")
+            kembali()
+        }
+        app.container.alerts.cancel()
+        runBlocking { app.container.settings.setBdExtraUnitPrefixes("") }
+    }
+
     @Test
     fun d_fiturLamaDiLainnya() {
         ActivityScenario.launch(MainActivity::class.java).use {

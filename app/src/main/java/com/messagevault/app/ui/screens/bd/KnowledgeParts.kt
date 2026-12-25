@@ -42,6 +42,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.messagevault.app.core.bd.BdPart
 import com.messagevault.app.core.bd.BdSheet
+import com.messagevault.app.core.bd.BdUnitSense
 import com.messagevault.app.core.bd.BdVerdict
 import com.messagevault.app.core.bd.BkAdvice
 import com.messagevault.app.core.bd.BkConfidence
@@ -77,7 +78,7 @@ data class SheetKnowledge(
             val k = ready.knowledge
             val names = ready.names(sheet)
             val problem = sheet.value(BdPart.PROBLEM) ?: story
-            val hm = sheet.value(BdPart.HM)?.takeWhile { it.isDigit() || it == '.' }?.substringBefore(',')?.filter { it.isDigit() }?.toIntOrNull()
+            val hm = BdUnitSense.hmOf(sheet.value(BdPart.HM))
             val place = sheet.value(BdPart.LOKASI)
             return SheetKnowledge(
                 unit = sheet.unit?.code?.let { k.checkUnit(it, hm, place) }?.takeIf { k.units.isNotEmpty() },

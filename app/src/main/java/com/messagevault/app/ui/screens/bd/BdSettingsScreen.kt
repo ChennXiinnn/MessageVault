@@ -134,14 +134,14 @@ fun BdSettingsScreen(navigator: Navigator) {
                 PanelCard {
                     Column(Modifier.padding(15.dp)) {
                         Text(
-                            "Asisten sudah mengenali istilah bengkel yang umum dan kode unit ADT, EX, EXHJP, DZ, D, DT, RB, LP, MH, ST, WT, FT, LV, MG, VB, CP, CT, GS, TL. " +
-                                "Tambahkan bila ada yang lain, dipisah koma.",
+                            "Asisten sudah mengenali istilah bengkel yang umum, kode unit ADT, EX, EXHJP, DZ, D, DT, RB, LP, MH, ST, WT, FT, LV, MG, VB, CP, CT, GS, TL, " +
+                                "dan ejaan lain seperti exa, exca, dump truck, atau dozer. Tambahkan bila ada yang lain, dipisah koma. Untuk ejaan lain, tulis artinya: exka=EX.",
                             style = MaterialTheme.typography.bodyMedium, color = panel.ink2
                         )
                         Spacer(Modifier.height(12.dp))
                         OutlinedTextField(value = words, onValueChange = { words = it }, label = { Text("Kata masalah") }, placeholder = { Text("ngadat, getar") }, shape = MaterialTheme.shapes.medium, modifier = Modifier.fillMaxWidth())
                         Spacer(Modifier.height(8.dp))
-                        OutlinedTextField(value = prefixes, onValueChange = { prefixes = it }, label = { Text("Awalan kode unit") }, placeholder = { Text("hjp, bs") }, shape = MaterialTheme.shapes.medium, modifier = Modifier.fillMaxWidth())
+                        OutlinedTextField(value = prefixes, onValueChange = { prefixes = it }, label = { Text("Awalan dan ejaan kode unit") }, placeholder = { Text("hjp, bs, exka=EX") }, shape = MaterialTheme.shapes.medium, modifier = Modifier.fillMaxWidth())
                         Spacer(Modifier.height(12.dp))
                         val changed = words != s.bdExtraProblemWords || prefixes != s.bdExtraUnitPrefixes
                         PanelButton("Simpan", { vm.saveWords(words, prefixes) }, enabled = changed, compact = true)

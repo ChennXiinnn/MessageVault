@@ -68,7 +68,7 @@ class KnowledgeViewModel(private val container: AppContainer) : ViewModel() {
     fun import(uri: Uri) {
         if (busy.value) return
         busy.value = true
-        viewModelScope.launch {
+        container.saveScope.launch {
             _events.emit(
                 try {
                     val k = container.knowledge.import(uri)
@@ -92,7 +92,7 @@ class KnowledgeViewModel(private val container: AppContainer) : ViewModel() {
     }
 
     fun remove() {
-        viewModelScope.launch {
+        container.saveScope.launch {
             container.knowledge.remove()
             _events.emit("Pengetahuannya dihapus dari HP ini.")
         }

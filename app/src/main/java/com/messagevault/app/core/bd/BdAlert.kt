@@ -1,10 +1,12 @@
 package com.messagevault.app.core.bd
 
-/** Satu laporan yang belum disalin, untuk isi notifikasi "laporan baru". */
-data class BdAlertItem(val unit: String?, val label: String, val headline: String?, val sender: String, val sentAt: Long)
+/** Satu laporan yang belum disalin, untuk isi notifikasi "laporan baru". [ask] = tulisan unitnya yang belum pasti, dengan pilihannya di [options]. */
+data class BdAlertItem(
+    val unit: String?, val label: String, val headline: String?, val sender: String, val sentAt: Long, val ask: String? = null, val options: List<String> = emptyList(), val id: Long = 0
+)
 
-/** Isi notifikasinya. [copy] null = tanpa tombol Salin. */
-data class BdAlertText(val title: String, val text: String, val lines: List<String>, val copy: String?)
+/** Isi notifikasinya. [copy] null = tanpa tombol Salin; [ask] = laporan yang unitnya ditanyakan, dengan satu tombol per pilihan. */
+data class BdAlertText(val title: String, val text: String, val lines: List<String>, val copy: String?, val ask: BdAlertItem? = null)
 
 /**
  * Kalimat notifikasi "laporan baru". Terpisah dari Android supaya bisa diuji. Satu notifikasi mewakili semua laporan yang belum disalin; yang
@@ -24,11 +26,19 @@ object BdAlert {
         val waiting = if (n == 1) "1 laporan belum disalin" else "$n laporan belum disalin"
         if (locked) return BdAlertText("Laporan baru", waiting, emptyList(), null)
         val newest = sorted.first()
-        val detail = newest.headline ?: "problem tidak tertulis"
+        val ready = sorted.count { it.ask == null }
+        val detail = (if (newest.ask != null) "${newest.label}: " else "") + (newest.headline ?: "problem tidak tertulis")
         val lines = if (n == 1) emptyList() else sorted.take(MAX_LINES).map { "${head(it)}: ${it.headline ?: "problem tidak tertulis"}" } +
             if (n > MAX_LINES) listOf("dan ${n - MAX_LINES} lagi") else emptyList()
-        return BdAlertText(head(newest), if (n == 1) "$detail, dari ${newest.sender}" else "$detail. $waiting", lines, if (n == 1) "Salin" else "Salin $n laporan")
+        return BdAlertText(
+            title = if (newest.ask != null) "Unit \"${newest.ask}\" yang mana?" else head(newest),
+            text = if (n == 1) "$detail, dari ${newest.sender}" else "$detail. $waiting",
+            lines = lines,
+            // Yang unitnya masih ditanyakan tidak ikut disalin.
+            copy = if (ready == 0) null else if (ready == 1) "Salin" else "Salin $ready laporan",
+            ask = newest.takeIf { it.ask != null }
+        )
     }
 
-    private fun head(item: BdAlertItem): String = listOfNotNull(item.unit ?: "Unit belum jelas", item.label).joinToString(" ")
+    private fun head(item: BdAlertItem): String = listOfNotNull(item.unit ?: item.ask?.let { "\"$it\" (unit?)" } ?: "Unit belum jelas", item.label).joinToString(" ")
 }

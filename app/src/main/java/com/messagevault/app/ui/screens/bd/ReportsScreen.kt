@@ -38,17 +38,22 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.repeatOnLifecycle
 import com.messagevault.app.core.bd.BdEpisode
 import com.messagevault.app.core.bd.BdStatus
 import com.messagevault.app.core.bd.BdStory
@@ -70,8 +75,11 @@ import com.messagevault.app.ui.navigation.Routes
 import com.messagevault.app.ui.screens.reader.ReaderStrip
 import com.messagevault.app.ui.theme.LocalPanel
 import com.messagevault.app.ui.theme.PlateNumber
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withTimeoutOrNull
 
 /** Menampilkan hasil [ReportActions] di bawah layar, dengan "Urungkan" untuk yang bisa dibatalkan. */
 @Composable
@@ -89,12 +97,16 @@ fun ReportEvents(actions: ReportActions, snackbar: SnackbarHostState, onDeleted:
                     if (undoable("${event.count} laporan dihapus.$similar")) actions.undoDelete(event.undo)
                 }
                 is BdEvent.Copied -> {
-                    val extra = if (event.adjusted > 0) " ${event.adjusted} ditambah kode unit yang Anda pilih." else ""
+                    val extra = if (event.adjusted > 0) " ${event.adjusted} disesuaikan supaya terbaca alatnya." else ""
                     if (undoable("${event.count} laporan disalin. Tempel di alat Base Control.$extra")) actions.undoCopy(event.ids)
                 }
                 is BdEvent.Answered -> {
                     val similar = if (event.similar > 0) " ${event.similar} pesan serupa ikut dinilai ulang." else ""
                     if (undoable((if (event.report) "Masuk ke Laporan." else "Disaring sebagai bukan laporan.") + similar)) actions.undoAnswer(event.itemId)
+                }
+                is BdEvent.UnitChosen -> {
+                    val learned = event.choice.lesson?.let { " Diingat: ${spellingLabel(it)}." }.orEmpty()
+                    if (undoable("Unitnya ${event.choice.code}.$learned")) actions.undoUnit(event.choice)
                 }
             }
         }
@@ -118,9 +130,22 @@ fun ReportsScreen(navigator: Navigator) {
     val snackbar = remember { SnackbarHostState() }
     val listState = rememberLazyListState()
     var searching by rememberSaveable { mutableStateOf(false) }
+    var seen by rememberSaveable { mutableLongStateOf(0L) }
     var deleteIds by remember { mutableStateOf<Set<Long>>(emptySet()) }
 
     LaunchedEffect(tab) { listState.scrollToItem(0) }
+    // Laporan dan pertanyaan yang masuk selama halaman ini tidak dilihat ada di paling atas: daftarnya dibuka dari sana, bukan dari tempat terakhir digulir.
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    LaunchedEffect(lifecycle) {
+        lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            try {
+                if (seen > 0 && withTimeoutOrNull(2_000) { snapshotFlow { state.newest }.first { it > seen } } != null) listState.scrollToItem(0)
+                awaitCancellation()
+            } finally {
+                seen = maxOf(seen, state.newest)
+            }
+        }
+    }
     ReportEvents(vm.actions, snackbar)
 
     val box = state.box
@@ -218,6 +243,8 @@ private fun LazyListScope.questions(state: ReportsState, tab: BdTab, vm: Reports
             onYes = { vm.actions.answer(item, true) },
             onNo = { if (item.effective == com.messagevault.app.core.bd.BdVerdict.LAPORAN) onDelete(item.id) else vm.actions.answer(item, false) },
             onUseUnit = { vm.actions.useSuggestedUnit(item) },
+            onUnit = { vm.actions.chooseUnit(item.id, it) },
+            onNoUnit = { vm.actions.withoutUnit(item) },
             onKeepRevoked = { vm.actions.keepRevoked(item) },
             onOpen = { navigator.report(item.id) },
             modifier = Modifier.padding(bottom = 11.dp).testTag("tanya_${item.id}")

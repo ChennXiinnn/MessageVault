@@ -280,7 +280,7 @@ class BdCopyTest {
     }
 
     @Test fun kodeUnitDariSaranDitambahkanDiDepan() {
-        val adj = BdCopy.adjust("Unit sudah ready ya pak", prefixUnit = "DT-901")
+        val adj = BdCopy.adjust("Unit sudah ready ya pak", chosen = "DT-901")
         assertEquals("DT-901 Unit sudah ready ya pak", adj.text)
         assertEquals(1, adj.adjustments.size)
     }
@@ -304,10 +304,10 @@ class BdExtraTest {
     }
 
     @Test fun awalanUnitTambahanPengguna() {
-        assertEquals(BdVerdict.CEK, BdFilter.classify(BdInput("hjp 3005 bd rem blong", at(3, 9, 0), zone)).verdict)
-        val r = BdFilter.classify(BdInput("hjp 3005 bd rem blong", at(3, 9, 0), zone, extraUnitPrefixes = listOf("hjp")))
+        assertEquals(BdVerdict.CEK, BdFilter.classify(BdInput("hjp 905 bd rem blong", at(3, 9, 0), zone)).verdict)
+        val r = BdFilter.classify(BdInput("hjp 905 bd rem blong", at(3, 9, 0), zone, extraUnitPrefixes = listOf("hjp")))
         assertEquals(BdVerdict.LAPORAN, r.verdict)
-        assertEquals("HJP-3005", r.units.single().code)
+        assertEquals("HJP-905", r.units.single().code)
     }
 
     @Test fun kataMasalahTambahanPengguna() {

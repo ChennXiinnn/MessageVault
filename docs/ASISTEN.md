@@ -15,14 +15,16 @@ Satu baris berisi dua unit atau lebih ("DT 903 kopling slip, DT 906 lampu mati")
 problemnya sendiri.
 
 **Yang disalin tetap pesan aslinya.** Isian yang Anda betulkan dipakai untuk tampilan, rekap, dan pelajaran asisten; teks yang ditempel ke alat Base
-Control tidak berubah. Satu-satunya tambahan adalah kode unit yang Anda pilih atau ketik sendiri, dan itu ditulis di laporannya.
+Control tidak berubah, kecuali kode unit yang salah ketik dan pemisah label berhias ([rinciannya](PENYARING_BD.md#teks-salinan-bagian-71--97)). Perubahannya selalu ditulis
+di lembar laporannya.
 
 ## Cara asisten belajar
 
 1. **Dari jawaban Anda.** *Ya, laporan* / *Bukan* pada pesan yang ia ragukan, *Hapus → Bukan laporan*, *Ini laporan* di Disaring, dan ganti jenis.
 2. **Dari pembetulan isian.** Ketuk isian yang salah di lembar laporan, lalu ketik atau ketuk katanya di pesan.
-3. **Langsung berlaku** untuk pesan yang mirip (nomor unit dan jam boleh berbeda).
-4. **Tiap malam, sekitar pukul 02.30,** semua jawaban dilatih menjadi penyesuaian kecil di atas model bawaan. Perlu sedikitnya 5 jawaban atau 5 pembetulan.
+3. **Dari unit yang ia tanyakan** (sejak 2.1.1). Jawaban "Merah 950 itu EX-950" membuat kata *merah* dibaca EX untuk nomor lain juga.
+4. **Langsung berlaku** untuk pesan yang mirip (nomor unit dan jam boleh berbeda).
+5. **Tiap malam, sekitar pukul 02.30,** semua jawaban dilatih menjadi penyesuaian kecil di atas model bawaan. Perlu sedikitnya 5 jawaban atau 5 pembetulan.
 
 Hasil belajar **diuji dulu sebelum dipakai**:
 

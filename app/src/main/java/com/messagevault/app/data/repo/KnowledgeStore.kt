@@ -28,10 +28,12 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 
 /**
  * Pengetahuan Base Control: daftar unit, man power, lokasi, ketentuan, dan kasus log dari berkas yang dipilih pengguna.
@@ -61,6 +63,18 @@ class KnowledgeStore(private val context: Context, private val db: AppDatabase, 
     private val mutex = Mutex()
     private val _state = MutableStateFlow<State>(State.Loading)
     val state: StateFlow<State> = _state.asStateFlow()
+
+    /** Daftar unitnya baru dimasukkan: laporan yang unitnya belum pasti dibaca lagi. */
+    var onImported: suspend () -> Unit = {}
+
+    /** Pengetahuannya bila sudah dimasukkan; menunggu sebentar bila berkasnya masih dibuka. */
+    suspend fun current(): BdKnowledge? {
+        if (_state.value == State.Loading) {
+            prepare(advice = false)
+            withTimeoutOrNull(4_000) { _state.first { it != State.Loading } }
+        }
+        return (_state.value as? State.Ready)?.knowledge
+    }
 
     /** Membuka datanya; dengan [advice] saran komponennya ikut disiapkan. Aman dipanggil berkali-kali. */
     fun prepare(advice: Boolean = true) {
@@ -127,6 +141,7 @@ class KnowledgeStore(private val context: Context, private val db: AppDatabase, 
             // Datanya langsung bisa dipakai; saran komponennya menyusul begitu modelnya selesai dilatih.
             val ready = State.Ready(knowledge, null, System.currentTimeMillis(), own().nicknames)
             _state.value = ready
+            scope.launch { onImported() }
             train(ready)
         }
         knowledge

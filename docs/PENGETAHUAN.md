@@ -18,7 +18,7 @@ seluruh arsip*.
 
 | Di lembar laporan | Yang dilakukan |
 |---|---|
-| **Unit** | Kode yang tidak ada di daftar diberi tanda beserta unit yang paling mungkin (nomor sama, jenis sekeluarga, HM terdekat). "920 ban bocor" mendapat saran unit bila hanya ada satu unit bernomor itu |
+| **Unit** | Kode yang tidak ada di daftar diberi tanda beserta unit yang paling mungkin (nomor sama, jenis sekeluarga, HM terdekat). Sejak 2.1.1 daftar ini juga dipakai untuk memastikan unit yang salah ketik atau hanya ditulis nomornya: [cara menilainya](PENYARING_BD.md) |
 | **Lokasi** | Tulisan baku di Base Control, mis. "ce3" → CE 3. Angkanya tidak pernah diubah |
 | **Mekanik** | Nama panggilan dicocokkan ke nama resmi. Nama kembar **tidak dipilihkan**: Anda yang memilih orangnya, lalu pilihan itu diingat. Pengawas, admin, dan driver diberi tanda *bukan mekanik* dan tidak masuk baris Man Power |
 | **Saran untuk Base Control** | Major Component, Sub Component, Reason, dan Code dengan ejaan ketentuan, tingkat keyakinan, alasannya, contoh kasus di log, dan kemungkinan lain |

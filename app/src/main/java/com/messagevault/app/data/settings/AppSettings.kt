@@ -45,7 +45,7 @@ data class AppSettings(
     val mediaBackupTreeUri: String? = null,
     /** Penyaring BD: kata masalah tambahan dari pengguna (dipisah koma). Khusus perangkat ini. */
     val bdExtraProblemWords: String = "",
-    /** Penyaring BD: awalan kode unit tambahan (mis. "hjp"), dipisah koma. */
+    /** Penyaring BD: awalan kode unit tambahan ("hjp") dan ejaan lain yang diajarkan pengguna ("exka=ex"), dipisah koma. */
     val bdExtraUnitPrefixes: String = "",
     /** Pengingat 06.30 & 18.30 berisi jumlah saja (tanpa isi pesan). Bawaan mati. */
     val bdRemindersEnabled: Boolean = false,
@@ -68,6 +68,9 @@ data class AppSettings(
 ) {
     fun bdProblemWords(): List<String> = splitList(bdExtraProblemWords)
     fun bdUnitPrefixes(): List<String> = splitList(bdExtraUnitPrefixes)
+
+    /** Ejaan jenis unit yang diajarkan pengguna: "exka=ex". */
+    fun bdUnitSpellings(): List<String> = bdUnitPrefixes().filter { '=' in it }
 
     val pinConfigured: Boolean get() = !pinHash.isNullOrBlank() && !pinSalt.isNullOrBlank()
 

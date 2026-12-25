@@ -109,7 +109,7 @@ import kotlinx.coroutines.launch
 data class ChatEntry(val id: Int, val question: String? = null, val answer: AskAnswer? = null)
 
 class AssistantViewModel(private val container: AppContainer) : ViewModel() {
-    val actions = ReportActions(container, viewModelScope)
+    val actions = ReportActions(container)
     private val skipped = MutableStateFlow<Set<Long>>(emptySet())
     val chat = MutableStateFlow<List<ChatEntry>>(emptyList())
     val thinking = MutableStateFlow(false)
@@ -213,6 +213,8 @@ fun AssistantScreen(navigator: Navigator) {
                         onYes = { vm.actions.answer(question, true) },
                         onNo = { vm.actions.answer(question, false) },
                         onUseUnit = { vm.actions.useSuggestedUnit(question) },
+                        onUnit = { vm.actions.chooseUnit(question.id, it) },
+                        onNoUnit = { vm.actions.withoutUnit(question) },
                         onSkip = { vm.skip(question) },
                         onOpen = { navigator.report(question.id) },
                         modifier = Modifier.testTag("latihan")

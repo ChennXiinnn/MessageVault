@@ -140,12 +140,15 @@ fun ReportSheetScreen(itemId: Long, navigator: Navigator) {
                 }
                 if (sheet != null) {
                     item(key = "kepala") { Head(sheet, onKind = { choosingKind = true }) }
+                    if (item.unitOpen && item.effective != BdVerdict.OBROLAN) item(key = "tanya-unit") {
+                        UnitQuestion(item, onUnit = { vm.actions.chooseUnit(item.id, it) }, onNoUnit = { vm.actions.withoutUnit(item) })
+                    }
                     item(key = "isian") {
                         FieldsCard(
                             item, sheet, episode, known,
                             onEdit = { part, entry -> if (part == BdPart.STATUS) choosingKind = true else editing = Editing(unit, part, entry) },
                             onName = { naming = it },
-                            onExplainUnit = { vm.actions.say("Kode unit diambil dari teks aslinya dan ikut disalin apa adanya. Bila salah tulis, betulkan di alat Base Control.") }
+                            onExplainUnit = { vm.actions.say("Pesan ini berisi beberapa unit, jadi kodenya disalin seperti di pesan aslinya. Bila salah tulis, betulkan di alat Base Control.") }
                         )
                     }
                 }
@@ -175,11 +178,17 @@ fun ReportSheetScreen(itemId: Long, navigator: Navigator) {
             }
         }
 
-        editing?.let { e ->
+        editing?.takeIf { it.part == BdPart.UNIT }?.let {
+            UnitSheet(item, onSave = { value ->
+                vm.actions.chooseUnit(item.id, value)
+                editing = null
+            }, onDismiss = { editing = null })
+        }
+        editing?.takeIf { it.part != BdPart.UNIT }?.let { e ->
             EditSheet(
                 e, item.text,
                 onSave = { value ->
-                    if (e.part == BdPart.UNIT) vm.chooseUnit(value) else vm.edit(e.unit, e.part, value)
+                    vm.edit(e.unit, e.part, value)
                     editing = null
                 },
                 onRestore = {
@@ -239,6 +248,24 @@ private fun SheetMenu(item: BdItem, vm: ReportSheetViewModel, navigator: Navigat
     }
 }
 
+/** "Unitnya yang mana?" untuk laporan yang unitnya salah ketik dan belum dikenal. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun UnitQuestion(item: BdItem, onUnit: (String) -> Unit, onNoUnit: () -> Unit) {
+    val panel = LocalPanel.current
+    PanelCard(Modifier.padding(bottom = 14.dp).testTag("tanya_unit"), highlighted = true) {
+        Column(Modifier.padding(15.dp)) {
+            Text("Unitnya yang mana?", style = MaterialTheme.typography.titleMedium, color = panel.ink)
+            Text(item.unitAsk?.note.orEmpty().asHeadline() + "." + if (item.unitAsk?.word.isNullOrEmpty()) "" else " Jawaban Anda diingat untuk pesan berikutnya.", style = MaterialTheme.typography.bodyMedium, color = panel.ink2, modifier = Modifier.padding(top = 3.dp))
+            Spacer(Modifier.height(12.dp))
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(9.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                UnitChoices(item, onUnit)
+                if (item.units.isEmpty()) PanelButton("Tanpa unit", onNoUnit, kind = ButtonKind.OUTLINE, compact = true)
+            }
+        }
+    }
+}
+
 @Composable
 private fun Head(sheet: BdSheet, onKind: () -> Unit) {
     val panel = LocalPanel.current
@@ -292,7 +319,7 @@ private fun FieldsCard(
                 val from = episode?.takeIf { part == BdPart.MULAI && entry == null && it.startWritten && it.events.first().itemId != item.id }
                 val onClick: (() -> Unit)? = when (part) {
                     BdPart.TANGGAL, BdPart.SHIFT -> null
-                    BdPart.UNIT -> if (item.units.isEmpty()) ({ onEdit(part, entry) }) else onExplainUnit
+                    BdPart.UNIT -> if (item.units.size <= 1) ({ onEdit(part, entry) }) else onExplainUnit
                     else -> ({ onEdit(part, entry) })
                 }
                 Row(
@@ -328,10 +355,12 @@ private fun FieldsCard(
                         }
                         if (note != null) Text(note, style = MaterialTheme.typography.bodySmall, color = if (entry?.sure == false) panel.check.text else panel.ink3)
                         if (known != null) when (part) {
-                            BdPart.UNIT -> known.unit?.note?.let { n ->
+                            BdPart.UNIT -> known.unit?.takeIf { !it.known }?.note?.let { n ->
                                 val near = known.unit.options.takeIf { it.isNotEmpty() }?.joinToString(" atau ")
                                 Text(n.asHeadline() + if (near != null) ", mungkin $near" else "", style = MaterialTheme.typography.bodySmall, color = panel.check.text)
                             }
+                            // Untuk unit yang dikenal, catatannya tentang HM-nya.
+                            BdPart.HM -> known.unit?.takeIf { it.known }?.note?.let { Text(it.asHeadline(), style = MaterialTheme.typography.bodySmall, color = panel.check.text) }
                             BdPart.LOKASI -> known.place?.let { Text("di Base Control: $it", style = MaterialTheme.typography.bodySmall, color = panel.ink3) }
                             BdPart.MEKANIK -> if (known.names.isNotEmpty()) NameLines(known.names, onName)
                             else -> Unit
@@ -342,7 +371,7 @@ private fun FieldsCard(
         }
     }
     Text(
-        "Ketuk isian yang salah untuk membetulkannya. Asisten belajar dari pembetulan itu; teks yang disalin tetap pesan aslinya.",
+        "Ketuk isian yang salah untuk membetulkannya. Asisten belajar dari pembetulan itu; teks yang disalin tetap pesan aslinya, kecuali kode unitnya.",
         style = MaterialTheme.typography.bodySmall, color = panel.ink3, modifier = Modifier.padding(start = 2.dp, end = 2.dp, top = 8.dp)
     )
 }
@@ -489,7 +518,7 @@ private fun EditSheet(editing: Editing, text: String, onSave: (String) -> Unit, 
     val bad = time && value.isNotBlank() && asTime(value) == null
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = panel.card) {
         Column(Modifier.fillMaxWidth().imePadding().verticalScroll(rememberScrollState()).padding(start = 18.dp, end = 18.dp, bottom = 24.dp)) {
-            Text(if (part == BdPart.UNIT) "Unit untuk laporan ini" else part.label, style = MaterialTheme.typography.titleLarge, color = panel.ink)
+            Text(part.label, style = MaterialTheme.typography.titleLarge, color = panel.ink)
             Spacer(Modifier.height(10.dp))
             OutlinedTextField(
                 value = value,
@@ -499,12 +528,12 @@ private fun EditSheet(editing: Editing, text: String, onSave: (String) -> Unit, 
                     to = -1
                 },
                 isError = bad,
-                placeholder = { Text(if (part == BdPart.UNIT) "Contoh: DT 901" else if (time) "Contoh: 08.15" else "Tulis ${part.label.lowercase()}") },
+                placeholder = { Text(if (time) "Contoh: 08.15" else "Tulis ${part.label.lowercase()}") },
                 supportingText = if (bad) ({ Text("Tulis jam seperti 08.15") }) else null,
                 shape = MaterialTheme.shapes.medium,
                 modifier = Modifier.fillMaxWidth().testTag("isi_nilai")
             )
-            if (part != BdPart.UNIT && words.isNotEmpty()) {
+            if (words.isNotEmpty()) {
                 Text("Atau ketuk kata pertama dan terakhirnya di pesan:", style = MaterialTheme.typography.bodySmall, color = panel.ink2, modifier = Modifier.padding(top = 12.dp, bottom = 8.dp))
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     words.take(220).forEachIndexed { i, w ->
@@ -533,7 +562,7 @@ private fun EditSheet(editing: Editing, text: String, onSave: (String) -> Unit, 
             Spacer(Modifier.height(18.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(9.dp)) {
                 PanelButton("Simpan", { onSave(if (time) asTime(value) ?: value else value.trim()) }, enabled = value.isNotBlank() && !bad, modifier = Modifier.weight(1f).testTag("isi_simpan"))
-                if (editing.entry != null && part != BdPart.UNIT) {
+                if (editing.entry != null) {
                     if (editing.entry.origin == BdOrigin.ANDA) PanelButton("Kembalikan", onRestore, kind = ButtonKind.OUTLINE)
                     else PanelButton("Memang kosong", { onSave("") }, kind = ButtonKind.OUTLINE)
                 }

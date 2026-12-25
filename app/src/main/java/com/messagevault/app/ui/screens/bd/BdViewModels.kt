@@ -17,18 +17,19 @@ import com.messagevault.app.core.bd.BdReader
 import com.messagevault.app.core.bd.BdSheet
 import com.messagevault.app.core.bd.BdShift
 import com.messagevault.app.core.bd.BdStory
+import com.messagevault.app.core.bd.BdVerdict
 import com.messagevault.app.core.bd.BkPart
 import com.messagevault.app.data.repo.BdBox
 import com.messagevault.app.data.repo.BdItem
 import com.messagevault.app.data.repo.BdRuleView
 import com.messagevault.app.data.repo.BdUndo
 import com.messagevault.app.data.repo.KnowledgeStore
+import com.messagevault.app.data.repo.UnitChoice
 import com.messagevault.app.data.settings.AppSettings
 import com.messagevault.app.service.ReaderState
 import com.messagevault.app.service.WorkScheduler
 import java.time.LocalDate
 import java.time.ZoneId
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
@@ -101,17 +102,20 @@ sealed interface BdEvent {
 
     /** Jawaban "Ini laporan?" yang masih bisa dibatalkan. */
     data class Answered(val itemId: Long, val report: Boolean, val similar: Int) : BdEvent
+
+    /** Unit yang dipilih untuk satu laporan, beserta ejaan yang ikut diingat; masih bisa dibatalkan. */
+    data class UnitChosen(val choice: UnitChoice) : BdEvent
     data class Message(val text: String) : BdEvent
 }
 
 /** Tindakan atas laporan yang dipakai Beranda, Laporan, lembar laporan, dan Asisten; hasilnya bisa diurungkan. */
-class ReportActions(private val container: AppContainer, private val scope: CoroutineScope) {
+class ReportActions(private val container: AppContainer) {
     private val bd = container.bd
     private val _events = MutableSharedFlow<BdEvent>(extraBufferCapacity = 8)
     val events: SharedFlow<BdEvent> = _events.asSharedFlow()
 
     private fun run(failure: String, block: suspend () -> Unit) {
-        scope.launch {
+        container.saveScope.launch {
             try {
                 block()
             } catch (e: Exception) {
@@ -165,7 +169,23 @@ class ReportActions(private val container: AppContainer, private val scope: Coro
     }
 
     fun undoAnswer(itemId: Long) = run("Gagal mengurungkan") { bd.undoAnswer(itemId) }
-    fun useSuggestedUnit(item: BdItem) = run("Gagal menyimpan pilihan") { bd.chooseSuggestedUnit(item.id) }
+    fun useSuggestedUnit(item: BdItem) = item.suggestedUnit?.let { chooseUnit(item.id, it) }
+
+    /** Unit yang dipilih atau diketik pengguna. Ejaannya diingat, jadi salah ketik yang sama berikutnya langsung terbaca. */
+    fun chooseUnit(itemId: Long, typed: String) = run("Gagal menyimpan unit") {
+        val choice = bd.chooseUnit(itemId, typed)
+        if (choice == null) say("\"$typed\" bukan kode unit yang dikenal. Contoh: DT 901.") else _events.emit(BdEvent.UnitChosen(choice))
+    }
+
+    fun undoUnit(choice: UnitChoice) = run("Gagal mengurungkan") { bd.undo(choice) }
+
+    /** Laporannya dipakai tanpa kode unit; pertanyaannya selesai. */
+    fun withoutUnit(item: BdItem) = run("Gagal menyimpan pilihan") {
+        bd.skipUnit(item.id)
+        if (item.effective == BdVerdict.LAPORAN) say("Dipakai tanpa kode unit. Kodenya bisa ditulis nanti di lembarnya.")
+        else _events.emit(BdEvent.Answered(item.id, true, bd.answer(item.id, true)))
+    }
+
     fun keepRevoked(item: BdItem) = run("Gagal menyimpan pilihan") { bd.setKeepRevoked(item.id, true) }
     fun restore(item: BdItem) = run("Gagal menyimpan pilihan") {
         bd.setUserVerdict(item.id, null)
@@ -189,7 +209,10 @@ data class ReportsState(
     val questions: List<BdItem> = emptyList(),
     val links: StoryLinks = emptyMap(),
     val now: Long = System.currentTimeMillis()
-)
+) {
+    /** Nomor laporan atau pertanyaan yang paling akhir masuk; 0 = belum ada. */
+    val newest: Long = box.groups.maxOfOrNull { g -> (g.check + g.pending + g.copied).maxOfOrNull { it.id } ?: 0L } ?: 0L
+}
 
 data class ReportSection(val date: LocalDate, val shift: BdShift, val open: List<BdItem>, val copied: List<BdItem>)
 
@@ -203,7 +226,7 @@ fun minutes(): Flow<Long> = flow {
 /** [followsHome] = halaman Laporan sendiri, yang menuruti saringan yang diketuk di Beranda. */
 class ReportsViewModel(private val container: AppContainer, followsHome: Boolean = false) : ViewModel() {
     private val bd = container.bd
-    val actions = ReportActions(container, viewModelScope)
+    val actions = ReportActions(container)
 
     val tab = MutableStateFlow(BdTab.SEMUA)
     val query = MutableStateFlow("")
@@ -276,19 +299,19 @@ class ReportsViewModel(private val container: AppContainer, followsHome: Boolean
     }
 
     fun acceptRule(rule: BdRuleView) {
-        viewModelScope.launch {
+        container.saveScope.launch {
             bd.acceptRule(rule.id)
             actions.say("Aturan dibuat. Bisa dihapus di Pengaturan laporan.")
         }
     }
 
     fun dismissRule(rule: BdRuleView) {
-        viewModelScope.launch { bd.dismissRule(rule.id) }
+        container.saveScope.launch { bd.dismissRule(rule.id) }
     }
 }
 
 /** Halaman "Disaring": pesan yang bukan laporan dari grup yang dibaca (3 hari terakhir), termasuk yang dihapus pengguna. */
-class BdFilteredViewModel(container: AppContainer) : ViewModel() {
+class BdFilteredViewModel(private val container: AppContainer) : ViewModel() {
     private val bd = container.bd
     val items: StateFlow<List<BdItem>?> = bd.observeFiltered().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
     val kind = MutableStateFlow(BdFilteredKind.SEMUA)
@@ -297,14 +320,14 @@ class BdFilteredViewModel(container: AppContainer) : ViewModel() {
     val events: SharedFlow<String> = _events.asSharedFlow()
 
     fun markReport(item: BdItem) {
-        viewModelScope.launch {
+        container.saveScope.launch {
             val similar = bd.setUserVerdict(item.id, BdItem.USER_LAPORAN)
             _events.emit("Masuk ke Laporan." + if (similar > 0) " $similar pesan serupa ikut dinilai ulang." else "")
         }
     }
 
     fun restore(item: BdItem) {
-        viewModelScope.launch {
+        container.saveScope.launch {
             bd.setUserVerdict(item.id, null)
             _events.emit("Dikembalikan ke Laporan.")
         }
@@ -321,7 +344,7 @@ class BdSettingsViewModel(private val container: AppContainer) : ViewModel() {
     val events: SharedFlow<String> = _events.asSharedFlow()
 
     fun saveWords(words: String, prefixes: String) {
-        viewModelScope.launch {
+        container.saveScope.launch {
             container.settings.setBdExtraProblemWords(words)
             container.settings.setBdExtraUnitPrefixes(prefixes)
             val n = bd.reclassifyRecent()
@@ -330,18 +353,18 @@ class BdSettingsViewModel(private val container: AppContainer) : ViewModel() {
     }
 
     fun deleteRule(rule: BdRuleView) {
-        viewModelScope.launch {
+        container.saveScope.launch {
             bd.deleteRule(rule.id)
             _events.emit("Aturan dihapus.")
         }
     }
 
     fun acceptRule(rule: BdRuleView) {
-        viewModelScope.launch { bd.acceptRule(rule.id) }
+        container.saveScope.launch { bd.acceptRule(rule.id) }
     }
 
     fun setReminders(enabled: Boolean, permissionGranted: Boolean = true) {
-        viewModelScope.launch {
+        container.saveScope.launch {
             container.settings.setBdReminders(enabled)
             if (enabled) WorkScheduler.scheduleBdReminder(container.app, ExistingWorkPolicy.REPLACE)
             else WorkScheduler.cancelBdReminder(container.app)
@@ -356,7 +379,7 @@ class BdSettingsViewModel(private val container: AppContainer) : ViewModel() {
     }
 
     fun setAlerts(enabled: Boolean, permissionGranted: Boolean = true) {
-        viewModelScope.launch {
+        container.saveScope.launch {
             container.settings.setBdAlerts(enabled)
             if (!enabled) container.alerts.cancel()
             _events.emit(
@@ -370,7 +393,7 @@ class BdSettingsViewModel(private val container: AppContainer) : ViewModel() {
     }
 
     fun setCopiedRetention(days: Int) {
-        viewModelScope.launch { container.settings.setBdCopiedRetentionDays(days) }
+        container.saveScope.launch { container.settings.setBdCopiedRetentionDays(days) }
     }
 }
 
@@ -378,7 +401,7 @@ class BdSettingsViewModel(private val container: AppContainer) : ViewModel() {
 @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
 class ReportSheetViewModel(private val container: AppContainer, private val itemId: Long) : ViewModel() {
     private val bd = container.bd
-    val actions = ReportActions(container, viewModelScope)
+    val actions = ReportActions(container)
 
     sealed interface State {
         data object Loading : State
@@ -410,7 +433,7 @@ class ReportSheetViewModel(private val container: AppContainer, private val item
     val knowledge: BdKnowledge? get() = (container.knowledge.state.value as? KnowledgeStore.State.Ready)?.knowledge
 
     fun chooseComponent(sheet: BdSheet, problem: String?, part: BkPart, value: String) {
-        viewModelScope.launch {
+        container.saveScope.launch {
             container.knowledge.choose(sheet, problem, part, value)
             actions.say("${part.label} diganti. Asisten memakainya untuk laporan serupa.")
         }
@@ -418,7 +441,7 @@ class ReportSheetViewModel(private val container: AppContainer, private val item
 
     fun chooseName(typed: String, fullName: String) {
         val person = (container.knowledge.state.value as? KnowledgeStore.State.Ready)?.knowledge?.people?.firstOrNull { it.name == fullName } ?: return
-        viewModelScope.launch {
+        container.saveScope.launch {
             container.knowledge.chooseName(typed, person)
             actions.say("\"$typed\" diingat sebagai $fullName.")
         }
@@ -431,22 +454,16 @@ class ReportSheetViewModel(private val container: AppContainer, private val item
 
     /** Membetulkan satu isian; [value] null = kembali ke bacaan asisten, kosong = memang tidak ada. */
     fun edit(unit: String?, part: BdPart, value: String?) {
-        viewModelScope.launch {
+        container.saveScope.launch {
             val learned = bd.editField(itemId, unit, part, value)
             if (value != null) actions.say(if (learned) "Tersimpan. Asisten belajar dari isian ini." else "Tersimpan di laporan ini.")
         }
     }
 
     fun setKind(unit: String?, kind: BdIntent) {
-        viewModelScope.launch {
+        container.saveScope.launch {
             bd.setKind(itemId, unit, kind)
             actions.say("Jenis laporan diganti. Asisten belajar dari pilihan ini.")
-        }
-    }
-
-    fun chooseUnit(typed: String) {
-        viewModelScope.launch {
-            actions.say(if (bd.chooseUnit(itemId, typed)) "Unit ditambahkan di depan teks salinannya." else "\"$typed\" bukan kode unit yang dikenal. Contoh: DT 901.")
         }
     }
 

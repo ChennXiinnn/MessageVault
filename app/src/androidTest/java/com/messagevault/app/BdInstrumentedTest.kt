@@ -21,6 +21,8 @@ import com.messagevault.app.core.RevocationDetector
 import com.messagevault.app.core.SnapshotMessage
 import com.messagevault.app.core.WhatsAppExportParser
 import com.messagevault.app.core.bd.BdCategory
+import com.messagevault.app.core.bd.BdKnowledge
+import com.messagevault.app.core.bd.BdPart
 import com.messagevault.app.core.bd.BdStatus
 import com.messagevault.app.core.bd.BdVerdict
 import com.messagevault.app.data.db.AppDatabase
@@ -274,6 +276,33 @@ class BdInstrumentedTest {
             assertEquals(3, box().size)
         } finally {
             alerts.cancel()
+        }
+    }
+
+    /** Unit yang belum dikenal ditanyakan di notifikasinya, dan bisa dijawab dari sana. */
+    @Test
+    fun kabarMenanyakanUnitYangBelumPasti() = runBlocking<Unit> {
+        if (Build.VERSION.SDK_INT >= 33) InstrumentationRegistry.getInstrumentation().uiAutomation.grantRuntimePermission(context.packageName, Manifest.permission.POST_NOTIFICATIONS)
+        val now = System.currentTimeMillis()
+        val settings = SettingsRepository(context)
+        val sebelum = settings.current().bdExtraUnitPrefixes
+        val alerts = ReportAlerts(context, settings, bd, DiagnosticsRepository(context))
+        bd.knowledge = { daftar }
+        bd.onNewReports = { alerts.onNewReports(it) }
+        try {
+            settings.setBdExtraUnitPrefixes("")
+            bd.setGroupSelected(kirim(produksi, "Tono", "selamat pagi", now - 60_000).conversationId, true, now)
+            kirim(produksi, "Tono", "LAPORAN BD\nNO UNIT : Merah 950\nPROBLEM : tidak bisa start", now - 40_000)
+            tungguJudul("Unit \"Merah 950\" yang mana?")
+            assertEquals("BD: Tidak bisa start, dari Tono", kabar()!!.extras.getCharSequence(Notification.EXTRA_TEXT).toString())
+            assertEquals(listOf("EX-950", "DT-950", "Buka"), kabar()!!.actions.map { it.title.toString() })
+            alerts.chooseUnit(box().single().id, "EX-950", now)
+            tungguJudul("EX-950 BD")
+            assertEquals(listOf("Salin", "Buka"), kabar()!!.actions.map { it.title.toString() })
+            assertEquals(listOf("merah=ex"), settings.current().bdUnitSpellings())
+        } finally {
+            alerts.cancel()
+            settings.setBdExtraUnitPrefixes(sebelum)
         }
     }
 
@@ -750,13 +779,116 @@ class BdInstrumentedTest {
         assertTrue(number.needsCheck)
         assertEquals("DT-920", number.suggestedUnit)
         assertEquals(BdItem.SUGGEST_NUMBER, number.suggestedFrom)
+        // Kode yang ditulis longgar langsung terbaca, tetap terlihat tulisan aslinya, dan disalin dengan kode bakunya.
         val loose = box().single { it.sender == "Dedi" }
-        assertEquals("DT-901", loose.suggestedUnit)
-        assertEquals(BdItem.SUGGEST_TEXT, loose.suggestedFrom)
+        assertEquals("DT-901", loose.units.single().code)
+        assertEquals(listOf("DT.901"), loose.rewritten)
+        assertTrue(loose.readyToCopy)
+        assertEquals("DT.901 BD rem blong jam 08.15", loose.text)
+        assertEquals("DT-901 BD rem blong jam 08.15", loose.copyPreview.text)
 
         bd.chooseSuggestedUnit(number.id)
         val chosen = box().single { it.id == number.id }
-        assertEquals("DT-920 920 ban bocor di km 14", chosen.copyPreview.text)
+        assertEquals("DT-920 ban bocor di km 14", chosen.copyPreview.text)
         assertEquals(setOf(BdCategory.BD), chosen.categories)
+    }
+
+    /** Daftar unit fiktif: nomor 904 milik tiga jenis, 950 milik dua jenis, 905 hanya satu. */
+    private val daftar = BdKnowledge.parse(
+        """{"units": {"DT-904": {"hm": 6097, "pos": ["Parkiran Timur"], "n": 14}, "EX-904": {"hm": 1400, "pos": ["Quarry"], "n": 9}, "D-904": {"hm": 10100, "pos": [], "n": 4},
+            "DT-905": {"hm": 6902, "pos": [], "n": 12}, "EX-950": {"hm": 1560, "pos": ["Quarry"], "n": 12}, "DT-950": {"hm": 8800, "pos": [], "n": 6}},
+            "manpower": [["Tono Uji", "REGU", "M1", "Mekanik", true]]}"""
+    )
+
+    /** Unit yang salah ketik: yang pasti langsung terbaca, yang belum dikenal ditanyakan sekali, lalu jawabannya berlaku untuk pesan lain. */
+    @Test
+    fun unitSalahKetikDitanyakanSekaliLaluDiingat() = runBlocking<Unit> {
+        val settings = SettingsRepository(context)
+        val sebelum = settings.current().bdExtraUnitPrefixes
+        try {
+            settings.setBdExtraUnitPrefixes("hjp")
+            bd.knowledge = { daftar }
+            val dikabarkan = ArrayList<Long>()
+            bd.onNewReports = { dikabarkan += it }
+            val now = System.currentTimeMillis()
+            val a = kirim(produksi, "Tono", "Pagi", now - 3_600_000).conversationId
+            bd.setGroupSelected(a, true, now - 3_500_000)
+            fun form(unit: String, hm: String, place: String, problem: String) =
+                "🚨 LAPORAN KERUSAKAN UNIT 🚨\n🚜 NO UNIT <=> $unit\n⏱️ HOUR METER (HM) <=> $hm\n📍 LOKASI / POSISI <=> $place\n❌ PROBLEM / KENDALA <=> $problem"
+            kirim(produksi, "Exa", form("Exa 950", "1574.0", "kuwari", "radio tdk bisa melempar"), now - 3_000_000)
+            kirim(produksi, "Nomor", form("904", "615001", "parkiran timor", "tayer no 5 keluar kawat"), now - 2_900_000)
+            kirim(produksi, "Merah", form("Merah 950", "-", "km 12", "tidak bisa start"), now - 2_800_000)
+            kirim(produksi, "Lagi", form("merah 904", "-", "km 12", "tidak bisa start"), now - 2_700_000)
+            assertEquals("yang unitnya belum pasti tetap dikabarkan, sebagai pertanyaan", 4, dikabarkan.size)
+
+            fun dari(items: List<BdItem>, sender: String) = items.single { it.sender == sender }
+            var items = box()
+            val exa = dari(items, "Exa")
+            assertEquals("EX-950", exa.units.single().code)
+            assertEquals(listOf("Exa 950"), exa.rewritten)
+            assertTrue(exa.copyPreview.text, "🚜 NO UNIT : EX-950 (Exa 950)" in exa.copyPreview.text && "<=>" !in exa.copyPreview.text)
+            assertTrue("pesan aslinya tidak berubah", "NO UNIT <=> Exa 950" in exa.text)
+            assertEquals("DT-904", dari(items, "Nomor").units.single().code)
+
+            // Yang belum dikenal: pasti laporan, tetapi menunggu jawaban dan tidak ikut disalin dulu.
+            val merah = dari(items, "Merah")
+            assertTrue(merah.asksUnit && merah.needsCheck && !merah.readyToCopy)
+            assertEquals(setOf("EX-950", "DT-950"), merah.unitOptions.toSet())
+            assertEquals("Merah 950", merah.unitAsk?.written)
+            assertEquals(2, bd.buildCopy().count)
+
+            // Dijawab sekali: kata "merah" diingat, dan pesan lain dengan kata itu langsung terbaca.
+            val pilihan = bd.chooseUnit(merah.id, "EX-950")!!
+            assertEquals("merah=ex", pilihan.lesson)
+            assertEquals(listOf("hjp", "merah=ex"), settings.current().bdUnitPrefixes())
+            items = box()
+            assertTrue(dari(items, "Merah").readyToCopy)
+            assertTrue("NO UNIT : EX-950 (Merah 950)" in dari(items, "Merah").copyPreview.text)
+            assertEquals("EX-904", dari(items, "Lagi").units.single().code)
+            assertTrue("NO UNIT : EX-904 (merah 904)" in dari(items, "Lagi").copyPreview.text)
+            assertEquals(4, bd.buildCopy().count)
+
+            // Dibatalkan: jawabannya dan ingatannya dikembalikan.
+            bd.undo(pilihan)
+            assertEquals(listOf("hjp"), settings.current().bdUnitPrefixes())
+            items = box()
+            assertTrue(dari(items, "Merah").asksUnit)
+            assertTrue(dari(items, "Lagi").asksUnit)
+
+            // Tanpa unit: pertanyaannya selesai, laporannya tetap bisa disalin apa adanya.
+            bd.skipUnit(dari(items, "Lagi").id)
+            assertTrue(dari(box(), "Lagi").readyToCopy)
+
+            // Unit yang sudah terbaca tetapi salah bisa diganti; pesan aslinya tidak berubah.
+            assertNull("bukan kode unit", bd.chooseUnit(exa.id, "entah"))
+            bd.chooseUnit(exa.id, "DT 950")
+            val ganti = dari(box(), "Exa")
+            assertEquals("DT-950", ganti.units.single().code)
+            assertEquals("DT-950", ganti.sheets.single().value(BdPart.UNIT))
+            assertTrue(ganti.copyPreview.text, "NO UNIT : DT-950 (Exa 950)" in ganti.copyPreview.text)
+            assertTrue("NO UNIT <=> Exa 950" in ganti.text)
+
+            // Ejaan yang dilupakan ditanyakan lagi.
+            bd.chooseUnit(merah.id, "EX-950")
+            bd.forgetSpelling("merah=ex")
+            assertTrue(settings.current().bdUnitSpellings().none { it.startsWith("merah") })
+        } finally {
+            settings.setBdExtraUnitPrefixes(sebelum)
+        }
+    }
+
+    /** Laporan yang unitnya belum pasti karena daftar unitnya belum dimasukkan terbaca sendiri begitu daftarnya ada. */
+    @Test
+    fun laporanLamaTerbacaBegituDaftarUnitDimasukkan() = runBlocking<Unit> {
+        val now = System.currentTimeMillis()
+        val a = kirim(produksi, "Tono", "Pagi", now - 3_600_000).conversationId
+        bd.setGroupSelected(a, true, now - 3_500_000)
+        kirim(produksi, "Budi", "LAPORAN BD\nNO UNIT : 905\nPROBLEM : tidak bisa start", now - 3_000_000)
+        assertTrue(box().single().asksUnit)
+        assertTrue(box().single().unitOptions.isEmpty())
+        bd.knowledge = { daftar }
+        bd.reclassifyRecent(now)
+        assertEquals("DT-905", box().single().units.single().code)
+        assertTrue(box().single().readyToCopy)
     }
 }

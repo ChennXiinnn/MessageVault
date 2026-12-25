@@ -2,12 +2,16 @@ package com.messagevault.app.core.bd
 
 import java.time.Instant
 import java.time.ZoneId
+import java.util.Locale
 
 /**
  * Teks salinan untuk ditempel ke alat Base Control (bagian 7.1 & 9.7):
  * `[JJ.MM, H/B/TTTT] Nama: teks asli`, satu pesan per blok, urut waktu kirim, tanpa baris tambahan.
  * Teks aslinya disalin apa adanya; sebutan @nama, judul satu baris, dan tanda tanya dibaca sendiri oleh alat
- * (versi 23 Desember 2026 atau lebih baru). Satu-satunya tambahan: kode unit dari saran yang dipilih pengguna.
+ * (versi 23 Desember 2026 atau lebih baru).
+ *
+ * Yang berbeda hanya dua hal, dan selalu ditulis di laporannya: kode unit yang tidak ditulis baku diganti kode yang sudah dipastikan
+ * ("Exa 950" menjadi "EX-950"), dan pemisah label berhias ("NO UNIT <=> …") ditulis ":", karena alat tidak membacanya.
  */
 object BdCopy {
 
@@ -15,9 +19,58 @@ object BdCopy {
 
     data class Block(val sentAt: Long, val sender: String?, val text: String)
 
-    fun adjust(original: String, prefixUnit: String? = null): Adjusted =
-        if (prefixUnit == null) Adjusted(original, emptyList())
-        else Adjusted("$prefixUnit $original", listOf("kode unit $prefixUnit (saran yang Anda pilih) ditambahkan di depan"))
+    private val DECORATED = Regex("\\s*[<>~-]*[:=][:=<>~]*")
+
+    /**
+     * [chosen] = kode yang dipilih pengguna untuk laporan yang unitnya belum terbaca; [typed] = tulisan unit yang meragukan itu, bila ada.
+     * [readings] = tulisan yang sudah dibaca asisten → kode bakunya.
+     */
+    fun adjust(original: String, chosen: String? = null, typed: String? = null, readings: List<Pair<String, String>> = emptyList()): Adjusted {
+        val lines = original.split('\n').toMutableList()
+        val labels = lines.map { BdFilter.labelOf(BdFilter.normalize(it).lowercase(Locale.ROOT))?.first }
+        val notes = ArrayList<String>()
+        var mark: String? = null
+        for (i in lines.indices) {
+            if (labels[i] == null) continue
+            val sep = DECORATED.find(lines[i]) ?: continue
+            if (sep.value.none { it == '<' || it == '>' }) continue
+            mark = mark ?: sep.value.trim()
+            lines[i] = lines[i].replaceRange(sep.range, " :")
+        }
+        val unitLine = labels.indexOf(BdFilter.Field.UNIT)
+        // "920 ban bocor" dengan unit pilihan DT-920: nomornya diganti kodenya, bukan ditulis dua kali.
+        val loose = typed ?: chosen?.substringAfterLast('-')?.let { number -> BdFilter.bareNumber(BdFilter.normalize(original).lowercase(Locale.ROOT))?.takeIf { it.trimStart('0') == number } }
+        val fixes = readings + listOfNotNull(chosen?.let { loose.orEmpty() to it })
+        for ((raw, code) in fixes) {
+            val by = if (code == chosen) " (pilihan Anda)" else ""
+            val value = unitLine.takeIf { it >= 0 }?.let { lines[it].substring(DECORATED.find(lines[it])!!.range.last + 1).trim() }
+            val pattern = raw.takeIf { it.isNotBlank() }?.let { r -> Regex("(?<![\\p{L}\\d])" + r.trim().split(Regex("\\s+")).joinToString("[\\s*_~]+") { Regex.escape(it) } + "(?!\\d)", RegexOption.IGNORE_CASE) }
+            when {
+                value != null && (code == chosen || pattern?.containsMatchIn(value) == true) -> {
+                    val head = lines[unitLine].substring(0, DECORATED.find(lines[unitLine])!!.range.last + 1)
+                    // Tulisan aslinya tetap ikut, di dalam kurung.
+                    lines[unitLine] = "$head $code" + if (value.any { it.isLetterOrDigit() }) " ($value)" else ""
+                    notes += if (value.any { it.isLetterOrDigit() }) "unit \"$value\" ditulis $code$by" else "unit $code$by ditambahkan"
+                }
+                pattern != null && lines.any { pattern.containsMatchIn(it) } -> {
+                    val at = lines.indexOfFirst { pattern.containsMatchIn(it) }
+                    notes += "\"${pattern.find(lines[at])!!.value}\" ditulis $code$by"
+                    lines[at] = pattern.replaceFirst(lines[at], code)
+                }
+                // Formulir tanpa baris unit: kode di depan judulnya membuat alat membaca dua laporan, jadi ditulis sebagai baris sendiri.
+                labels.count { it != null } >= 2 -> {
+                    lines += "UNIT : $code"
+                    notes += "baris \"UNIT : $code\"$by ditambahkan di akhir"
+                }
+                else -> {
+                    lines[0] = "$code ${lines[0]}"
+                    notes += "kode unit $code$by ditambahkan di depan"
+                }
+            }
+        }
+        if (mark != null) notes += "tanda \"$mark\" ditulis \":\" supaya terbaca alat Base Control"
+        return Adjusted(lines.joinToString("\n"), notes)
+    }
 
     /** Nama pengirim: tanpa titik dua & @, maksimal 40 karakter, kosong menjadi "Tanpa Nama". */
     fun cleanName(name: String?): String =

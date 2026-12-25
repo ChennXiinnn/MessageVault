@@ -29,6 +29,9 @@ import xml.etree.ElementTree as ET
 PKG = "com.messagevault.app"
 MAIN = f"{PKG}/.MainActivity"
 LISTENER = f"{PKG}/{PKG}.service.WhatsAppNotificationListener"
+
+# Bawaan Android yang sejak Android 15 menandai notifikasi berisi kode rahasia; isinya lalu disembunyikan dari aplikasi seperti MessageVault.
+ASISTEN_ANDROID = "com.google.android.ext.services/android.ext.services.notification.Assistant"
 GRUP = "Grup BD Contoh"
 
 # (pengirim, isi, tab yang diharapkan; None = harus disaring)
@@ -691,14 +694,56 @@ def periksa_notifikasi_sungguhan():
     cek("Info RNI dari notifikasi tidak ikut masuk", "DT-932" not in ada, str(ada))
 
 
+def periksa_unit_salah_ketik():
+    """Permintaan pengguna: unit yang salah ketik tetap terbaca; yang belum dikenal ditanyakan sekali, lalu tidak mengganggu lagi."""
+    catat("== Unit salah ketik ==")
+    if API >= 35:
+        # Android 15 mengira formulir berangka seperti ini kode rahasia lalu menyembunyikan isinya. Itu diperiksa di bagian tersendiri sesudah ini.
+        sh(f"cmd notification disallow_assistant {ASISTEN_ANDROID}", ok=False)
+        time.sleep(6)
+
+    def lapor(unit, masalah):
+        return f"LAPORAN KERUSAKAN UNIT\nNO UNIT <=> {unit}\nHOUR METER (HM) <=> 1574.0\nLOKASI / POSISI <=> pit utara\nPROBLEM / KENDALA <=> {masalah}"
+
+    layar_mati()
+    kirim("nyata", "Grup Nyata Uji", "Wawan Uji", lapor("Exa 971", "radio tidak bisa melempar"))
+    kabar = tunggu_kabar("EX-971")
+    cek('"NO UNIT <=> Exa 971" dibaca EX-971 dan dikabarkan', kabar and "EX-971" in kabar[0], str(kabar))
+    time.sleep(7)
+    kirim("nyata", "Grup Nyata Uji", "Wawan Uji", lapor("Merah 972", "tidak bisa start"))
+    tanya = tunggu_kabar("Merah 972")
+    cek("Unit yang belum dikenal ditanyakan di notifikasinya", tanya and "yang mana?" in tanya[0], str(tanya))
+    layar_nyala()
+    ke_laporan()
+    # Daftarnya masih tergulir dari pemeriksaan sebelumnya; pertanyaannya di paling atas.
+    gulir_ke("Unitnya yang mana?", turun=False)
+    cek("Pertanyaannya juga ada di Laporan", cari("Unitnya yang mana?"))
+    foto("10e-tanya-unit")
+    gulir_ke("Tulis unitnya")
+    ketuk("Tulis unitnya")
+    tunggu("Unit untuk laporan ini")
+    kolom = next(k for k in layar() if k.cls.endswith("EditText"))
+    sh(f"input tap {kolom.cx} {kolom.cy}")
+    time.sleep(1)
+    sh("input text 'EX%s972'")
+    time.sleep(1.5)
+    ketuk("Simpan", bawah=True)
+    cek("Jawabannya diingat", tunggu("Diingat: merah = EX", 20, sama=False))
+    foto("10f-unit-diingat")
+    layar_mati()
+    kirim("nyata", "Grup Nyata Uji", "Dedi Uji", lapor("merah 973", "lampu depan mati"))
+    kabar = tunggu_kabar("EX-973")
+    cek("Salah ketik yang sama langsung terbaca di pesan berikutnya", kabar and "EX-973" in kabar[0], str(kabar))
+    layar_nyala()
+
+
 def periksa_disembunyikan():
     """Android 15+: isi yang dikira kode rahasia tidak diberikan ke aplikasi ini. Aplikasinya harus mengatakannya."""
     catat("== Isi yang disembunyikan Android ==")
     if API < 35:
         catat("Dilewati: Android ini belum menyembunyikan isi notifikasi.")
         return
-    asisten = "com.google.android.ext.services/android.ext.services.notification.Assistant"
-    catat(f"Menyalakan asisten notifikasi: {sh(f'cmd notification allow_assistant {asisten}', ok=False).strip() or 'ok'}")
+    catat(f"Menyalakan asisten notifikasi: {sh(f'cmd notification allow_assistant {ASISTEN_ANDROID}', ok=False).strip() or 'ok'}")
     time.sleep(10)
     lama = "*Shift: 1 (day)*\n\nCode Unit : ST 90\nHM/KM : 12314\nSTART : \nFINISH : 16.15\nLocation : Workshop\nProblem : Schedule greasing\nAction : Greasing, Inspeksi\nStatus : RFU\nMP : Dedi, Yoga"
     kirim("tutup", "Grup Tertutup Uji", "Rudi Uji", lama)
@@ -733,7 +778,7 @@ def periksa_disembunyikan():
         time.sleep(1)
     foto("11-tes-baca")
     cek("Tes baca sesuai dengan keadaan sebenarnya", kesimpulan and kesimpulan.startswith("Android menyembunyikan") == tersembunyi, str(kesimpulan))
-    sh(f"cmd notification disallow_assistant {asisten}", ok=False)
+    sh(f"cmd notification disallow_assistant {ASISTEN_ANDROID}", ok=False)
 
 
 def periksa_uji_mandiri():
@@ -807,6 +852,7 @@ def periksa_pengetahuan():
     foto("16-pengetahuan")
     ke_laporan()
     saring("BD")
+    gulir_ke("DT-901")
     ketuk("DT-901")
     tunggu("Lembar laporan")
     gulir_ke("Saran untuk Base Control")
@@ -903,6 +949,7 @@ def main():
         "salin": periksa_salin,
         "baca langsung": periksa_baca_langsung,
         "notifikasi sungguhan": periksa_notifikasi_sungguhan,
+        "unit salah ketik": periksa_unit_salah_ketik,
         "disembunyikan": periksa_disembunyikan,
         "uji mandiri": periksa_uji_mandiri,
         "pengetahuan": periksa_pengetahuan,

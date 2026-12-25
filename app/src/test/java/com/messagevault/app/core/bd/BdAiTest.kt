@@ -169,14 +169,13 @@ class BdAiTest {
     // ------------------------------------------------------------------ unit yang tidak dibaca alat
 
     @Test
-    fun unitTertulisLonggarDitawarkanBukanDiisi() {
+    fun unitTertulisLonggarDibacaDanTetapTerlihat() {
         for ((text, unit) in listOf("DT.901 BD rem blong jam 08.15" to "DT-901", "exca 950 hose bucket pecah" to "EX-950", "dt no 901 rem blong" to "DT-901")) {
-            val r = nilai(text)
-            assertEquals(text, BdVerdict.CEK, r.verdict)
-            assertTrue(r.units.isEmpty())
-            assertEquals(unit, r.looseUnit)
+            val r = laporan(text)
+            assertEquals(unit, r.units.single().code)
+            assertTrue(r.reasons.toString(), r.reasons.any { it.startsWith("unit ditulis \"") && it.contains("dibaca $unit") })
         }
-        assertTrue(nilai("hjp 3005 bd rem blong").flags.single().contains("\"hjp 3005\" belum dikenal"))
+        assertEquals(listOf("unitnya tertulis \"hjp 905\", belum dikenal"), nilai("hjp 905 bd rem blong").flags)
         assertEquals(listOf("unit tidak tertulis"), nilai("tolong mekanik, rem blong di km 14").flags)
         val r = nilai("920 ban bocor di km 14")
         assertEquals(BdVerdict.CEK, r.verdict)

@@ -67,6 +67,7 @@ import com.messagevault.app.ui.navigation.Navigator
 import com.messagevault.app.ui.screens.bd.MessageEvents
 import com.messagevault.app.ui.screens.bd.asHeadline
 import com.messagevault.app.ui.screens.bd.kindLabel
+import com.messagevault.app.ui.screens.bd.spellingLabel
 import com.messagevault.app.ui.theme.LocalPanel
 import java.time.ZoneId
 import kotlinx.coroutines.Dispatchers
@@ -92,7 +93,7 @@ class LearnedViewModel(private val container: AppContainer) : ViewModel() {
     val events: SharedFlow<String> = _events.asSharedFlow()
 
     private fun run(block: suspend () -> String?) {
-        viewModelScope.launch {
+        container.saveScope.launch {
             try {
                 block()?.let { _events.emit(it) }
             } catch (e: Exception) {
@@ -136,9 +137,15 @@ class LearnedViewModel(private val container: AppContainer) : ViewModel() {
         } else "Dilupakan. Berlaku penuh sesudah belajar berikutnya."
     }
 
+    fun forgetSpelling(entry: String) = run {
+        container.bd.forgetSpelling(entry)
+        "Dilupakan. Bila muncul lagi, asisten bertanya dulu."
+    }
+
     fun revert() = run { if (assistant.revert()) "Kembali ke kemampuan sebelum belajar terakhir." else "Asisten masih memakai kemampuan bawaannya." }
 
     fun forgetAll() = run {
+        settings.value?.let { s -> container.settings.setBdExtraUnitPrefixes((s.bdUnitPrefixes() - s.bdUnitSpellings().toSet()).joinToString(", ")) }
         assistant.forgetEverything()
         container.knowledge.retrain()
         "Semua pelajaran dihapus. Asisten kembali ke kemampuan bawaannya."
@@ -154,6 +161,7 @@ fun LearnedScreen(navigator: Navigator) {
     val trainings by vm.trainings.collectAsStateWithLifecycle()
     val settings by vm.settings.collectAsStateWithLifecycle()
     val learning by vm.learning.collectAsStateWithLifecycle()
+    val spellings = settings?.bdUnitSpellings().orEmpty()
     val snackbar = remember { SnackbarHostState() }
     val panel = LocalPanel.current
     var allLessons by rememberSaveable { mutableStateOf(false) }
@@ -186,6 +194,18 @@ fun LearnedScreen(navigator: Navigator) {
             }
             more("pesan-lagi", lessons.size, allLessons) { allLessons = !allLessons }
 
+            item(key = "unit-judul") { SectionHeader("Ejaan unit · ${spellings.size}") }
+            if (spellings.isEmpty()) note("unit-kosong", "Belum ada. Bila jenis unitnya salah ketik dan belum dikenal, asisten bertanya sekali, lalu ejaan itu diingat di sini.")
+            items(spellings, key = { "u-$it" }) { s ->
+                val type = s.substringAfter('=').uppercase()
+                val detail = when {
+                    type.any(Char::isDigit) -> "unit yang Anda pastikan benar"
+                    '/' in type -> "jenisnya dilihat dari daftar unit"
+                    else -> "misalnya \"${s.substringBefore('=')} 901\" dibaca $type-901"
+                }
+                Learned(spellingLabel(s), detail) { vm.forgetSpelling(s) }
+            }
+
             item(key = "isian-judul") { SectionHeader("Isian yang dibetulkan · ${fields.size}") }
             if (fields.isEmpty()) note("isian-kosong", "Belum ada. Betulkan isian di lembar laporan, lalu asisten belajar mengenalinya di pesan lain.")
             items(if (allFields) fields else fields.take(PREVIEW), key = { "i-${it.id}" }) { f ->
@@ -200,7 +220,7 @@ fun LearnedScreen(navigator: Navigator) {
             item(key = "hapus") {
                 Row(Modifier.padding(top = 14.dp), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
                     PanelButton("Batalkan terakhir", vm::revert, kind = ButtonKind.OUTLINE, compact = true, enabled = trainings.any { it.active }, modifier = Modifier.weight(1f))
-                    PanelButton("Lupakan semua", { confirmForget = true }, kind = ButtonKind.OUTLINE, compact = true, enabled = lessons.isNotEmpty() || fields.isNotEmpty() || trainings.isNotEmpty(), modifier = Modifier.weight(1f))
+                    PanelButton("Lupakan semua", { confirmForget = true }, kind = ButtonKind.OUTLINE, compact = true, enabled = lessons.isNotEmpty() || fields.isNotEmpty() || trainings.isNotEmpty() || spellings.isNotEmpty(), modifier = Modifier.weight(1f))
                 }
             }
         }

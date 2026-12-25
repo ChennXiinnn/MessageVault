@@ -155,6 +155,10 @@ interface BdDao {
     )
     suspend fun reclassifiable(since: Long): List<BdItemEntity>
 
+    /** Laporan yang dipastikan pengguna dan belum disalin. */
+    @Query("SELECT * FROM bd_items WHERE message_time >= :since AND user_verdict = 'LAPORAN' AND copied_at IS NULL AND merged_into IS NULL")
+    suspend fun confirmedUncopied(since: Long): List<BdItemEntity>
+
     @Query(
         """SELECT i.*, m.deleted_status AS msg_deleted, r.deleted_status AS root_deleted, c.title_encrypted AS group_title
         FROM bd_items i

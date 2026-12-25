@@ -106,7 +106,7 @@ data class HomeState(
 )
 
 class HomeViewModel(private val container: AppContainer) : ViewModel() {
-    val actions = ReportActions(container, viewModelScope)
+    val actions = ReportActions(container)
 
     val state: StateFlow<HomeState> = combine(container.bd.observeBox(), minutes()) { box, now ->
         val zone = ZoneId.systemDefault()
@@ -140,7 +140,7 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
     fun refresh() = container.reader.refresh()
     fun lockNow() = container.appLock.lockNow()
     fun hideSetup() {
-        viewModelScope.launch { container.settings.setSetupDone(true) }
+        container.saveScope.launch { container.settings.setSetupDone(true) }
     }
 }
 

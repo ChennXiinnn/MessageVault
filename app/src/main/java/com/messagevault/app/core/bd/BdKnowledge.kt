@@ -110,6 +110,9 @@ class BdKnowledge(
 
     // ------------------------------------------------------------------ unit
 
+    /** Unit bernomor itu di daftar, apa adanya. */
+    fun numbered(number: Int): List<BkUnit> = byNumber[number].orEmpty()
+
     /** Unit bernomor sama, yang paling mungkin dulu. */
     fun unitsNumbered(number: Int, typed: String? = null, hm: Int? = null, place: String? = null): List<String> {
         val family = typed?.let { t -> FAMILY.firstOrNull { t in it } ?: setOf(t) }
@@ -129,7 +132,7 @@ class BdKnowledge(
         if (known != null) {
             val last = known.hm
             if (hm != null && last != null && hm < last - 30) return BkUnitCheck(true, note = "HM lebih kecil dari yang terakhir tercatat ($last)")
-            return BkUnitCheck(true)
+            return BkUnitCheck(true, note = if (hm == null || last == null) null else missingPoint(hm, last)?.let { "titiknya mungkin tidak ditulis: $it (terakhir $last)" })
         }
         val type = code.substringBeforeLast('-')
         val digits = code.substringAfterLast('-')
@@ -272,6 +275,13 @@ class BdKnowledge(
     companion object {
         /** Jenis yang satu keluarga: RB adalah excavator dengan breaker, DZ sama dengan D, TL dan LP sama-sama lampu tower. */
         private val FAMILY = listOf(setOf("EX", "RB"), setOf("D", "DZ"), setOf("LP", "TL"), setOf("VB", "CP"), setOf("TH", "LB"))
+
+        /** "615001" padahal HM terakhirnya 6097: hampir pasti 6150.01. Null bila angkanya memang cocok atau tetap tidak masuk akal. */
+        internal fun missingPoint(hm: Int, last: Int): String? = if (hm < 100_000 || hm - last in -30..1500) null
+        else listOf(10 to 1, 100 to 2).firstOrNull { (by, _) -> hm / by - last in -30..1500 }?.let { (by, len) -> "${hm / by}." + (hm % by).toString().padStart(len, '0') }
+
+        /** Jenis yang bisa tertukar tulisannya, termasuk [type] sendiri. */
+        internal fun family(type: String): Set<String> = FAMILY.firstOrNull { type in it } ?: setOf(type)
         private val PLACE_SHORT = mapOf("ws" to "workshop", "bengkel" to "workshop", "workshoop" to "workshop")
         private val FILLER = setOf(
             "pak", "p", "bpk", "bapak", "mas", "bang", "ojt", "om", "kak", "mr", "bp", "ibu", "bu", "schedule", "sch", "team", "tim", "crew", "helper", "dll", "itu",

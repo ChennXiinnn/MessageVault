@@ -74,8 +74,8 @@ class StatusSetupViewModel(private val container: AppContainer) : ViewModel() {
         enabled.value = AccessibilityControl.isEnabled(container.app)
     }
 
-    fun setRecording(value: Boolean) = viewModelScope.launch { container.settings.setStatusRecording(value) }
-    fun setAvatars(value: Boolean) = viewModelScope.launch { container.settings.setStatusAvatarCapture(value) }
+    fun setRecording(value: Boolean) = container.saveScope.launch { container.settings.setStatusRecording(value) }
+    fun setAvatars(value: Boolean) = container.saveScope.launch { container.settings.setStatusAvatarCapture(value) }
 
     fun deleteAll(onDone: () -> Unit) = viewModelScope.launch {
         container.status.deleteAll()

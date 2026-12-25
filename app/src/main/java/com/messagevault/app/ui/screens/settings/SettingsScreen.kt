@@ -102,22 +102,22 @@ class SettingsViewModel(private val container: AppContainer) : ViewModel() {
         wabInstalled.value = ListenerControl.isAppInstalled(app, MonitoredApps.WHATSAPP_BUSINESS)
     }
 
-    fun setArchiving(v: Boolean) = viewModelScope.launch { container.settings.setArchivingEnabled(v) }
-    fun setMonitorWa(v: Boolean) = viewModelScope.launch { container.settings.setMonitorWhatsApp(v) }
-    fun setMonitorWab(v: Boolean) = viewModelScope.launch { container.settings.setMonitorWhatsAppBusiness(v) }
-    fun setRecordHidden(v: Boolean) = viewModelScope.launch { container.settings.setRecordHidden(v) }
-    fun setTheme(mode: ThemeMode) = viewModelScope.launch { container.settings.setThemeMode(mode) }
-    fun setSecureScreen(v: Boolean) = viewModelScope.launch { container.settings.setSecureScreen(v) }
-    fun setAutoLock(seconds: Int) = viewModelScope.launch { container.settings.setAutoLockSeconds(seconds) }
-    fun setBiometric(v: Boolean) = viewModelScope.launch { container.settings.setBiometricEnabled(v) }
+    fun setArchiving(v: Boolean) = container.saveScope.launch { container.settings.setArchivingEnabled(v) }
+    fun setMonitorWa(v: Boolean) = container.saveScope.launch { container.settings.setMonitorWhatsApp(v) }
+    fun setMonitorWab(v: Boolean) = container.saveScope.launch { container.settings.setMonitorWhatsAppBusiness(v) }
+    fun setRecordHidden(v: Boolean) = container.saveScope.launch { container.settings.setRecordHidden(v) }
+    fun setTheme(mode: ThemeMode) = container.saveScope.launch { container.settings.setThemeMode(mode) }
+    fun setSecureScreen(v: Boolean) = container.saveScope.launch { container.settings.setSecureScreen(v) }
+    fun setAutoLock(seconds: Int) = container.saveScope.launch { container.settings.setAutoLockSeconds(seconds) }
+    fun setBiometric(v: Boolean) = container.saveScope.launch { container.settings.setBiometricEnabled(v) }
 
-    fun setRetention(days: Int, keepDeleted: Boolean) = viewModelScope.launch {
+    fun setRetention(days: Int, keepDeleted: Boolean) = container.saveScope.launch {
         container.settings.setRetention(days, keepDeleted)
         if (days > 0) WorkScheduler.runMaintenanceNow(app)
         _events.emit(if (days == 0) "Arsip disimpan selamanya" else "Pesan lebih lama dari $days hari akan dihapus otomatis")
     }
 
-    fun enableLock(pin: String) = viewModelScope.launch {
+    fun enableLock(pin: String) = container.saveScope.launch {
         container.appLock.enableLock(pin)
         _events.emit("Kunci aplikasi aktif")
     }
@@ -135,7 +135,7 @@ class SettingsViewModel(private val container: AppContainer) : ViewModel() {
         _events.emit("Kunci aplikasi dimatikan")
     }
 
-    fun wipeAll() = viewModelScope.launch {
+    fun wipeAll() = container.saveScope.launch {
         container.wipeEverything()
         _events.emit("Seluruh arsip telah dihapus permanen")
     }

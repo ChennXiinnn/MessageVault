@@ -17,6 +17,7 @@ import com.messagevault.app.core.bd.BdFilter
 import com.messagevault.app.core.bd.BdInput
 import com.messagevault.app.core.bd.BdIntent
 import com.messagevault.app.core.bd.BdJob
+import com.messagevault.app.core.bd.BdKnowledge
 import com.messagevault.app.core.bd.BdLearner
 import com.messagevault.app.core.bd.BdLesson
 import com.messagevault.app.core.bd.BdLessonBook
@@ -32,6 +33,8 @@ import com.messagevault.app.core.bd.BdSkill
 import com.messagevault.app.core.bd.BdStatus
 import com.messagevault.app.core.bd.BdStory
 import com.messagevault.app.core.bd.BdUnit
+import com.messagevault.app.core.bd.BdUnitGuess
+import com.messagevault.app.core.bd.BdUnitSense
 import com.messagevault.app.core.bd.BdVerdict
 import com.messagevault.app.data.db.AppDatabase
 import com.messagevault.app.data.db.ArchivedMessageEntity
@@ -128,7 +131,11 @@ data class BdItem(
     /** Lembar laporan per unit, hasil bacaan asisten; isian yang dibetulkan pengguna sudah termasuk. */
     val sheets: List<BdSheet> = emptyList(),
     /** Jenis atau statusnya diubah pengguna. */
-    val kindChanged: Boolean = false
+    val kindChanged: Boolean = false,
+    /** Unitnya tertulis tetapi belum pasti yang mana; pilihannya ditanyakan ke pengguna. */
+    val unitAsk: BdUnitGuess? = null,
+    /** Pengguna memilih melanjutkan tanpa unit. */
+    val unitSkipped: Boolean = false
 ) {
     /** Kalimat pendek untuk kartu: masalah atau pekerjaannya. */
     val headline: String?
@@ -137,7 +144,9 @@ data class BdItem(
     /** Seberapa perlu ditanyakan ke pengguna: 100 = benar-benar ragu, 0 = yakin. */
     val doubt: Int
         get() = when {
-            userVerdict != null || copiedAt != null || decryptFailed -> 0
+            copiedAt != null || decryptFailed -> 0
+            asksUnit -> 100
+            userVerdict != null -> 0
             verdict == BdVerdict.CEK -> 100
             confidence == null || rule == 0 -> 0
             confidence < 85 -> 100 - confidence
@@ -173,13 +182,28 @@ data class BdItem(
     /** Ditarik dan pengguna belum memutuskan tetap disalin. */
     val revokedUnconfirmed: Boolean get() = revoked && !keepRevoked
 
+    /** Pilihan untuk pertanyaan "Unitnya yang mana?": yang disebut di pesan lain grup ini lebih dulu, lalu menurut daftar unit. */
+    val unitOptions: List<String>
+        get() = if (unitAsk == null) emptyList() else (listOfNotNull(suggestedUnit?.takeIf { suggestedFrom != SUGGEST_HISTORY && unitAsk.doubt == null }) + unitAsk.options).distinct().take(4)
+
+    /** Unit yang tulisannya di pesan berbeda dengan kodenya, dengan huruf besar kecil aslinya ("Exa 950"). */
+    val rewritten: List<String>
+        get() = if (units.isEmpty()) listOfNotNull(unitAsk?.written?.takeIf { chosenUnit != null })
+        else BdReader.readings(units).map { (raw, _) -> text.indexOf(raw, ignoreCase = true).let { if (it < 0) raw else text.substring(it, it + raw.length) } }
+
+    /** Sudah pasti laporan, tinggal unitnya yang ditanyakan ("Merah 950" itu unit apa?). */
+    val asksUnit: Boolean get() = unitOpen && effective == BdVerdict.LAPORAN
+
+    /** Pertanyaan tentang unitnya belum dijawab. */
+    val unitOpen: Boolean get() = unitAsk != null && units.size <= 1 && chosenUnit == null && !unitSkipped
+
     /** Tampil di bagian "Perlu cek". */
     val needsCheck: Boolean
         get() = copiedAt == null &&
-            (decryptFailed || effective == BdVerdict.CEK || (effective == BdVerdict.LAPORAN && revokedUnconfirmed))
+            (decryptFailed || effective == BdVerdict.CEK || (effective == BdVerdict.LAPORAN && revokedUnconfirmed) || asksUnit)
 
-    /** Ikut "Salin semua". */
-    val readyToCopy: Boolean get() = effective == BdVerdict.LAPORAN && !revokedUnconfirmed && !decryptFailed
+    /** Ikut "Salin semua". Yang unitnya masih ditanyakan menunggu jawabannya dulu. */
+    val readyToCopy: Boolean get() = effective == BdVerdict.LAPORAN && !revokedUnconfirmed && !decryptFailed && !asksUnit
 
     /** Unit yang dipakai untuk "BD terbuka": unit tertulis, atau unit saran yang dipilih pengguna. */
     val effectiveUnits: List<BdUnit>
@@ -222,6 +246,9 @@ data class BdRuleView(
     val state: String,
     val corrections: Int
 )
+
+/** Unit yang dipilih pengguna untuk satu laporan, kata yang diingat karenanya ("exka=ex"), dan keadaan sebelumnya untuk dibatalkan. */
+data class UnitChoice(val code: String, val lesson: String?, val itemId: Long, val previousUnit: String?, val previousVerdict: String?, val previousWords: String)
 
 /** Satu koreksi pengguna yang dipakai AI untuk menilai pesan serupa. */
 data class BdLessonView(val id: Long, val isReport: Boolean, val text: String, val createdAt: Long)
@@ -292,8 +319,8 @@ class BdRepository(
     private val skills: SkillStore = SkillStore(db, crypto),
     private val zoneProvider: () -> ZoneId = { ZoneId.systemDefault() }
 ) {
-    /** Unit bernomor itu di daftar unit yang dimasukkan pengguna; kosong bila daftarnya belum ada. */
-    var unitsNumbered: (Int) -> List<String> = { emptyList() }
+    /** Pengetahuan Base Control yang dimasukkan pengguna (daftar unit), untuk memastikan kode unit; null bila belum ada. */
+    var knowledge: suspend () -> BdKnowledge? = { null }
 
     /** Dipanggil begitu pesan grup yang baru masuk dinilai laporan (bukan dari impor atau pengisian awal), untuk kabar "laporan baru". */
     var onNewReports: suspend (List<Long>) -> Unit = {}
@@ -595,12 +622,12 @@ class BdRepository(
         )
     }
 
-    private class Prefs(val words: List<String>, val prefixes: List<String>, val lessons: BdLessonBook, val skill: BdSkill?)
+    private class Prefs(val words: List<String>, val prefixes: List<String>, val lessons: BdLessonBook, val skill: BdSkill?, val knowledge: BdKnowledge?)
 
     private suspend fun prefs(): Prefs {
         val s: AppSettings = settings.current()
         val prefixes = s.bdUnitPrefixes()
-        return Prefs(s.bdProblemWords(), prefixes, lessonBook(prefixes), skills.current().skill)
+        return Prefs(s.bdProblemWords(), prefixes, lessonBook(prefixes), skills.current().skill, knowledge())
     }
 
     @Volatile
@@ -632,7 +659,8 @@ class BdRepository(
 
     private fun classify(text: String?, sentAt: Long, isMedia: Boolean, prefs: Prefs): BdResult = BdFilter.classify(
         BdInput(
-            text, sentAt, zone, isMedia = isMedia, extraProblemWords = prefs.words, extraUnitPrefixes = prefs.prefixes, lessons = prefs.lessons, skill = prefs.skill
+            text, sentAt, zone, isMedia = isMedia, extraProblemWords = prefs.words, extraUnitPrefixes = prefs.prefixes, lessons = prefs.lessons, skill = prefs.skill,
+            knowledge = prefs.knowledge
         )
     )
 
@@ -659,13 +687,14 @@ class BdRepository(
     private suspend fun suggestFor(judged: Judged, conversationId: Long, senderKey: String, t: Long): Suggestion? {
         val result = judged.result
         if (judged.verdict == BdVerdict.OBROLAN || result.units.isNotEmpty()) return null
-        result.looseUnit?.let { return Suggestion(it, null, BdItem.SUGGEST_TEXT) }
+        // Hanya nomornya yang ditulis: riwayat grup ini lebih kuat daripada urutan di daftar unit.
+        result.looseUnit?.takeIf { result.numberOnly == null }?.let { return Suggestion(it, null, BdItem.SUGGEST_TEXT) }
         result.numberOnly?.let { number ->
             val hits = dao.itemsInRange(conversationId, t - NUMBER_WINDOW_MS, t)
                 .flatMap { item -> payloadOf(item).units.filter { it.code.substringAfterLast('-') == number }.map { it.code to item.messageTime } }
             if (hits.map { it.first }.distinct().size == 1) return Suggestion(hits.first().first, hits.maxOf { it.second }, BdItem.SUGGEST_NUMBER)
             // Belum pernah disebut di grup ini: daftar unit, bila hanya ada satu yang bernomor itu.
-            return if (hits.isEmpty()) number.toIntOrNull()?.let { unitsNumbered(it).singleOrNull() }?.let { Suggestion(it, null, BdItem.SUGGEST_LIST) } else null
+            return if (hits.isEmpty()) number.toIntOrNull()?.let { knowledge()?.unitsNumbered(it)?.singleOrNull() }?.let { Suggestion(it, null, BdItem.SUGGEST_LIST) } else null
         }
         for (cand in dao.senderItems(conversationId, senderKey, t - SUGGEST_WINDOW_MS, t, -1)) {
             val unit = payloadOf(cand).units.firstOrNull() ?: continue
@@ -681,7 +710,7 @@ class BdRepository(
             units = r.units, start = r.start, finish = r.finish, reasons = judged.reasons, flags = r.flags, rule = judged.rule,
             writtenDate = r.writtenDate?.toString(), detailFollows = r.detailFollows, titleUnit = r.titleUnit, titleKind = r.titleKind,
             intent = r.intent?.name, confidence = r.confidence,
-            suggestedUnit = suggestion?.unit, suggestedAt = suggestion?.at, suggestedFrom = suggestion?.from
+            suggestedUnit = suggestion?.unit, suggestedAt = suggestion?.at, suggestedFrom = suggestion?.from, unitAsk = r.unitAsk
         )
     }
 
@@ -760,7 +789,8 @@ class BdRepository(
             suggestedFrom = suggestion?.from,
             fromImport = fromImport,
             intent = result.intent?.name,
-            confidence = result.confidence
+            confidence = result.confidence,
+            unitAsk = result.unitAsk
         )
         val entity = BdItemEntity(
             conversationId = conversationId,
@@ -816,7 +846,21 @@ class BdRepository(
     /** Menyaring ulang laporan yang belum diputuskan & belum disalin (setelah kata/awalan/aturan berubah). */
     suspend fun reclassifyRecent(now: Long = System.currentTimeMillis()): Int = withContext(Dispatchers.IO) {
         crypto.ensureReady()
-        mutex.withLock { rejudgeLocked(now, RECLASSIFY_MS).size }
+        mutex.withLock {
+            resolveUnitsLocked(now)
+            rejudgeLocked(now, RECLASSIFY_MS).size
+        }
+    }
+
+    /** Laporan yang sudah dipastikan pengguna tetapi unitnya masih ditanyakan: unitnya dibaca lagi dengan yang baru dipelajari. */
+    private suspend fun resolveUnitsLocked(now: Long) {
+        val prefs = prefs()
+        for (item in dao.confirmedUncopied(now - CHAT_KEEP_MS)) {
+            val old = payloadOf(item)
+            if (old.decryptFailed || old.unitAsk == null || old.chosenUnit != null) continue
+            val r = classify(old.text, item.messageTime, old.isMedia, prefs)
+            if (r.units != old.units || r.unitAsk != old.unitAsk) updateItem(item.copy(payloadEncrypted = encryptPayload(old.copy(units = r.units, unitAsk = r.unitAsk, reasons = r.reasons)), updatedAt = now))
+        }
     }
 
     /**
@@ -826,7 +870,10 @@ class BdRepository(
     suspend fun upgradeEngine(now: Long = System.currentTimeMillis()): Int = withContext(Dispatchers.IO) {
         if (settings.current().bdEngineVersion >= BdBrain.VERSION) return@withContext 0
         crypto.ensureReady()
-        val changed = mutex.withLock { rejudgeLocked(now, CHAT_KEEP_MS).size }
+        val changed = mutex.withLock {
+            resolveUnitsLocked(now)
+            rejudgeLocked(now, CHAT_KEEP_MS).size
+        }
         settings.setBdEngineVersion(BdBrain.VERSION)
         changed
     }
@@ -917,7 +964,7 @@ class BdRepository(
             if (payload.decryptFailed) return@withLock
             dao.deleteLessonByText(textHashOf(payload.text))
             lessonCache = null
-            if (payload.kinds.isNotEmpty()) updateItem(item.copy(payloadEncrypted = encryptPayload(payload.copy(kinds = emptyMap())), updatedAt = now))
+            if (payload.kinds.isNotEmpty() || payload.unitSkipped) updateItem(item.copy(payloadEncrypted = encryptPayload(payload.copy(kinds = emptyMap(), unitSkipped = false)), updatedAt = now))
         }
     }
 
@@ -1109,37 +1156,69 @@ class BdRepository(
     suspend fun setKeepRevoked(itemId: Long, keep: Boolean, now: Long = System.currentTimeMillis()): Unit =
         withContext(Dispatchers.IO) { dao.setKeepRevoked(itemId, keep, now) }
 
-    /** Memakai unit saran (ditambahkan di depan teks salinan) dan sekaligus menandai sebagai laporan. */
-    suspend fun chooseSuggestedUnit(itemId: Long, now: Long = System.currentTimeMillis()) {
-        val chosen = withContext(Dispatchers.IO) {
+    /** Memakai unit saran dan sekaligus menandai sebagai laporan. */
+    suspend fun chooseSuggestedUnit(itemId: Long, now: Long = System.currentTimeMillis()): UnitChoice? {
+        val unit = withContext(Dispatchers.IO) {
             crypto.ensureReady()
-            mutex.withLock {
-                val item = dao.item(itemId) ?: return@withLock false
-                val payload = payloadOf(item)
-                val unit = payload.suggestedUnit ?: return@withLock false
-                updateItem(item.copy(payloadEncrypted = encryptPayload(payload.copy(chosenUnit = unit)), updatedAt = now))
-                true
-            }
+            dao.item(itemId)?.let { payloadOf(it).suggestedUnit }
         }
-        if (chosen) setUserVerdict(itemId, BdItem.USER_LAPORAN, now)
+        return unit?.let { chooseUnit(itemId, it, now) }
     }
 
     /**
-     * Kode unit yang diketik pengguna untuk pesan yang unitnya tidak tertulis. Sama seperti saran unit: ditulis di depan teks
-     * salinannya, dan pesan aslinya tidak berubah. False bila bukan kode unit, atau pesannya sudah punya unit sendiri.
+     * Kode unit yang dipilih atau diketik pengguna: untuk pesan yang unitnya tidak tertulis, belum pasti, atau salah dibaca. Pesan aslinya tidak
+     * berubah; yang berubah hanya laporannya dan teks salinannya. Kata jenisnya diingat ("exka" = EX), jadi pesan lain dengan salah ketik yang
+     * sama langsung terbaca. Null bila yang diketik bukan kode unit.
      */
-    suspend fun chooseUnit(itemId: Long, typed: String, now: Long = System.currentTimeMillis()): Boolean = withContext(Dispatchers.IO) {
-        val code = BdFilter.unitCodeOf(typed, settings.current().bdUnitPrefixes()) ?: return@withContext false
+    suspend fun chooseUnit(itemId: Long, typed: String, now: Long = System.currentTimeMillis()): UnitChoice? = withContext(Dispatchers.IO) {
+        val prefixes = settings.current().bdUnitPrefixes()
+        val code = BdFilter.unitCodeOf(typed, prefixes.filterNot(BdUnitSense::isSpelling))
+            ?: typed.trim().lowercase().let { t -> BdUnitSense.find(t, prefixes, knowledge(), label = t).firstOrNull { it.sure }?.code } ?: return@withContext null
         crypto.ensureReady()
-        val chosen = mutex.withLock {
-            val item = dao.item(itemId) ?: return@withLock false
+        val (before, verdict) = mutex.withLock {
+            val item = dao.item(itemId) ?: return@withContext null
             val payload = payloadOf(item)
-            if (payload.decryptFailed || payload.units.isNotEmpty()) return@withLock false
-            updateItem(item.copy(payloadEncrypted = encryptPayload(payload.copy(chosenUnit = code)), updatedAt = now))
-            true
+            if (payload.decryptFailed || payload.units.size > 1) return@withContext null
+            updateItem(item.copy(payloadEncrypted = encryptPayload(payload.copy(chosenUnit = code, unitSkipped = false)), updatedAt = now))
+            payload to item.userVerdict
         }
-        if (chosen) setUserVerdict(itemId, BdItem.USER_LAPORAN, now)
-        chosen
+        val guess = before.unitAsk ?: before.units.singleOrNull()?.let { BdUnitSense.guessOf(it.raw) }
+        val previous = settings.current().bdExtraUnitPrefixes
+        val entries = guess?.let { BdUnitSense.lesson(it, code) }?.let { BdUnitSense.learned(prefixes, it) }?.takeIf { it != prefixes }
+        val lesson = entries?.firstOrNull { it !in prefixes }
+        if (lesson != null) settings.setBdExtraUnitPrefixes(entries.joinToString(", "))
+        setUserVerdict(itemId, BdItem.USER_LAPORAN, now)
+        if (lesson != null) reclassifyRecent(now)
+        UnitChoice(code, lesson, itemId, before.chosenUnit, verdict, previous)
+    }
+
+    /** Membatalkan [chooseUnit], termasuk kata yang diingat karenanya. */
+    suspend fun undo(choice: UnitChoice, now: Long = System.currentTimeMillis()): Unit = withContext(Dispatchers.IO) {
+        crypto.ensureReady()
+        mutex.withLock {
+            val item = dao.item(choice.itemId) ?: return@withLock
+            updateItem(item.copy(payloadEncrypted = encryptPayload(payloadOf(item).copy(chosenUnit = choice.previousUnit)), updatedAt = now))
+        }
+        setUserVerdict(choice.itemId, choice.previousVerdict, now)
+        if (choice.lesson != null) {
+            settings.setBdExtraUnitPrefixes(choice.previousWords)
+            reclassifyRecent(now)
+        }
+    }
+
+    /** Melupakan satu ejaan jenis unit yang diajarkan ("exka=ex"). */
+    suspend fun forgetSpelling(entry: String, now: Long = System.currentTimeMillis()): Int {
+        settings.setBdExtraUnitPrefixes((settings.current().bdUnitPrefixes() - entry).joinToString(", "))
+        return reclassifyRecent(now)
+    }
+
+    /** Laporannya dipakai tanpa kode unit; pertanyaannya tidak diulang. */
+    suspend fun skipUnit(itemId: Long, now: Long = System.currentTimeMillis()): Unit = withContext(Dispatchers.IO) {
+        crypto.ensureReady()
+        mutex.withLock {
+            val item = dao.item(itemId) ?: return@withLock
+            updateItem(item.copy(payloadEncrypted = encryptPayload(payloadOf(item).copy(unitSkipped = true)), updatedAt = now))
+        }
     }
 
     /** Memisahkan pesan yang digabung ke laporan ini (bila ternyata kejadian berbeda). */
@@ -1256,7 +1335,9 @@ class BdRepository(
         val e = row.item
         val p = payloadOf(e)
         val (status, job) = applyKind(p.kinds[""] ?: p.units.singleOrNull()?.let { p.kinds[it.code] }, BdStatus.fromName(e.status) ?: BdStatus.BELUM_TERTULIS, BdJob.fromName(e.job))
-        val units = if (p.kinds.isEmpty()) p.units else p.units.map { u -> applyKind(p.kinds[u.code] ?: p.kinds[""], u.status, u.job).let { (s, j) -> u.copy(status = s, job = j) } }
+        val units = (if (p.kinds.isEmpty()) p.units else p.units.map { u -> applyKind(p.kinds[u.code] ?: p.kinds[""], u.status, u.job).let { (s, j) -> u.copy(status = s, job = j) } })
+            // Unit yang salah dibaca lalu diganti pengguna.
+            .let { list -> if (p.chosenUnit != null && list.size == 1) list.map { it.copy(code = p.chosenUnit) } else list }
         val shiftDate = runCatching { LocalDate.parse(e.shiftDate) }.getOrElse { Instant.ofEpochMilli(e.messageTime).atZone(zone).toLocalDate() }
         val chosen = p.chosenUnit?.takeIf { units.isEmpty() }?.let { listOf(BdUnit(it, it, status, p.start, p.finish, job)) }
         val groupTitle = crypto.decryptOrNull(row.groupTitleEncrypted, Field.CONVERSATION_TITLE) ?: p.group
@@ -1274,7 +1355,9 @@ class BdRepository(
         val photos = children.count { it.textHash != e.textHash }
         val userVerdict = e.userVerdict
         val copy = if (p.decryptFailed) BdCopy.Adjusted("", emptyList())
-        else BdCopy.adjust(p.text, prefixUnit = p.chosenUnit.takeIf { p.units.isEmpty() })
+        else p.chosenUnit?.takeIf { it != p.units.singleOrNull()?.code }.let { chosen ->
+            BdCopy.adjust(p.text, chosen, typed = p.unitAsk?.typed ?: p.units.singleOrNull()?.raw, readings = if (chosen != null && p.units.size == 1) emptyList() else BdReader.readings(p.units))
+        }
         return BdItem(
             id = e.id,
             conversationId = e.conversationId,
@@ -1317,7 +1400,9 @@ class BdRepository(
             copyPreview = copy,
             decryptFailed = p.decryptFailed,
             sheets = if (reading == null || p.decryptFailed) emptyList() else sheetsOf(e, p, chosen ?: units, status, job, shiftDate, reading),
-            kindChanged = p.kinds.isNotEmpty()
+            kindChanged = p.kinds.isNotEmpty(),
+            unitAsk = p.unitAsk,
+            unitSkipped = p.unitSkipped
         )
     }
 
@@ -1469,7 +1554,9 @@ data class BdPayload(
     /** Jenis pilihan pengguna: kode unit ("" = seluruh pesan) → nama BdIntent. */
     val kinds: Map<String, String> = emptyMap(),
     /** Isian yang dibetulkan pengguna: kode unit ("" = seluruh pesan) → nama BdPart → nilai. */
-    val edits: Map<String, Map<String, String>> = emptyMap()
+    val edits: Map<String, Map<String, String>> = emptyMap(),
+    val unitAsk: BdUnitGuess? = null,
+    val unitSkipped: Boolean = false
 ) {
     companion object {
         fun unreadable() = BdPayload(
@@ -1518,6 +1605,10 @@ object BdPayloadCodec {
         putOpt("suggestedFrom", p.suggestedFrom)
         putOpt("intent", p.intent)
         putOpt("confidence", p.confidence)
+        p.unitAsk?.let { g ->
+            put("unitAsk", JSONObject().put("typed", g.typed).put("written", g.written).put("word", g.word).put("number", g.number).put("options", JSONArray(g.options)).put("why", JSONArray(g.why)).putOpt("doubt", g.doubt))
+        }
+        if (p.unitSkipped) put("unitSkipped", true)
         if (p.kinds.isNotEmpty()) put("kinds", JSONObject(p.kinds))
         if (p.edits.isNotEmpty()) put("edits", JSONObject().apply { p.edits.forEach { (unit, parts) -> put(unit, JSONObject(parts)) } })
     }.toString()
@@ -1568,7 +1659,12 @@ object BdPayloadCodec {
             intent = str("intent"),
             confidence = if (o.has("confidence") && !o.isNull("confidence")) o.getInt("confidence") else null,
             kinds = o.optJSONObject("kinds")?.strings().orEmpty(),
-            edits = o.optJSONObject("edits")?.let { e -> e.keys().asSequence().associateWith { e.getJSONObject(it).strings() } }.orEmpty()
+            edits = o.optJSONObject("edits")?.let { e -> e.keys().asSequence().associateWith { e.getJSONObject(it).strings() } }.orEmpty(),
+            unitAsk = o.optJSONObject("unitAsk")?.let { g ->
+                fun strings(name: String) = g.optJSONArray(name)?.let { a -> (0 until a.length()).map { a.getString(it) } }.orEmpty()
+                BdUnitGuess(g.getString("typed"), g.optString("word"), g.optInt("number"), false, strings("options"), strings("why"), g.optString("written", g.getString("typed")), g.optString("doubt").ifEmpty { null })
+            },
+            unitSkipped = o.optBoolean("unitSkipped", false)
         )
     }
 

@@ -112,7 +112,7 @@ class ReaderViewModel(private val container: AppContainer) : ViewModel() {
     }
 
     private fun change(block: suspend () -> String) {
-        viewModelScope.launch {
+        container.saveScope.launch {
             busy.value = true
             try {
                 _events.emit(block())
@@ -146,7 +146,7 @@ class ReaderViewModel(private val container: AppContainer) : ViewModel() {
     private suspend fun askSetting() = container.settings.setGroupsSetToAll(false)
 
     fun setGroupsSetToAll() {
-        viewModelScope.launch { container.settings.setGroupsSetToAll(true) }
+        container.saveScope.launch { container.settings.setGroupsSetToAll(true) }
     }
 
     fun copySummary() = change {
@@ -167,7 +167,7 @@ class ReaderViewModel(private val container: AppContainer) : ViewModel() {
     }
 
     fun finishSetup() {
-        viewModelScope.launch { container.settings.setSetupDone(true) }
+        container.saveScope.launch { container.settings.setSetupDone(true) }
     }
 }
 

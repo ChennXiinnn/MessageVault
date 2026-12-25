@@ -110,6 +110,12 @@ sealed interface IncomingShare {
 class AppContainer(val app: MessageVaultApp) {
     val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
+    /**
+     * Untuk menyimpan sesuatu dari sebuah halaman: tetap selesai walaupun halamannya langsung ditutup. Dengan `viewModelScope`, jawaban yang diketuk
+     * sesaat sebelum tombol Kembali bisa batal tersimpan.
+     */
+    val saveScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+
     val crypto = CryptoManager(app)
     val settings = SettingsRepository(app)
     val diagnostics = DiagnosticsRepository(app)
@@ -123,14 +129,14 @@ class AppContainer(val app: MessageVaultApp) {
     val skills: SkillStore by lazy { SkillStore(database, crypto) }
     val bd: BdRepository by lazy {
         BdRepository(database, crypto, settings, skills).apply {
-            unitsNumbered = { number -> (knowledge.state.value as? KnowledgeStore.State.Ready)?.knowledge?.unitsNumbered(number).orEmpty() }
+            knowledge = { this@AppContainer.knowledge.current() }
             onNewReports = { ids -> alerts.onNewReports(ids) }
         }
     }
 
     /** Kabar "laporan baru" beserta tombol Salin-nya. */
     val alerts: ReportAlerts by lazy { ReportAlerts(app, settings, bd, diagnostics) }
-    val knowledge: KnowledgeStore by lazy { KnowledgeStore(app, database, crypto, appScope) }
+    val knowledge: KnowledgeStore by lazy { KnowledgeStore(app, database, crypto, appScope).apply { onImported = { bd.reclassifyRecent() } } }
     val assistant: AssistantRepository by lazy { AssistantRepository(database, crypto, settings, bd, skills, knowledge) }
     val reader: ReaderMonitor by lazy { ReaderMonitor(app, database, crypto, settings, diagnostics, appScope) }
     val readingProbe: ReadingProbe by lazy { ReadingProbe(app) }

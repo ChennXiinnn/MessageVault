@@ -13,19 +13,30 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material3.Checkbox
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -259,7 +270,8 @@ private fun Marks(item: BdItem) {
         if (item.alsoIn.isNotEmpty()) add("Ada di ${item.alsoIn.map { it.first }.distinct().size + 1} grup")
         if (item.resentTimes.isNotEmpty()) add("Dikirim ${item.resentTimes.size + 1} kali")
         if (item.fromImport) add("Dari chat yang dimasukkan")
-        item.chosenUnit?.takeIf { item.copyPreview.adjustments.isNotEmpty() }?.let { add("Unit $it ditambahkan saat disalin") }
+        for (typed in item.rewritten) add("Ditulis \"$typed\"")
+        if (item.units.isEmpty() && item.unitAsk == null) item.chosenUnit?.let { add("Unit $it ditambahkan saat disalin") }
     }
     if (marks.isEmpty()) return
     FlowRow(Modifier.padding(top = 7.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
@@ -324,8 +336,8 @@ fun ShiftHeader(date: LocalDate, shift: BdShift, note: String?, modifier: Modifi
 }
 
 /**
- * Pertanyaan untuk pesan yang belum pasti: "Ini laporan?". Jawabannya sekaligus mengajari asisten. Yang ditarik pengirimnya
- * ditanya lain: tetap dipakai atau dihapus.
+ * Pertanyaan untuk pesan yang belum pasti: "Ini laporan?", atau "Unitnya yang mana?" bila unitnya salah ketik dan belum dikenal. Jawabannya
+ * sekaligus mengajari asisten. Yang ditarik pengirimnya ditanya lain: tetap dipakai atau dihapus.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -335,6 +347,8 @@ fun QuestionCard(
     onNo: () -> Unit,
     modifier: Modifier = Modifier,
     onUseUnit: (() -> Unit)? = null,
+    onUnit: ((String) -> Unit)? = null,
+    onNoUnit: (() -> Unit)? = null,
     onKeepRevoked: (() -> Unit)? = null,
     onOpen: (() -> Unit)? = null,
     onSkip: (() -> Unit)? = null,
@@ -342,14 +356,23 @@ fun QuestionCard(
 ) {
     val panel = LocalPanel.current
     val revoked = onKeepRevoked != null && item.effective == BdVerdict.LAPORAN && item.revokedUnconfirmed
+    val asksUnit = !revoked && onUnit != null && item.unitOpen
     PanelCard(modifier, highlighted = true, onClick = onOpen) {
         Column(Modifier.padding(15.dp)) {
-            Text(if (revoked) "Laporan ini ditarik pengirimnya. Tetap dipakai?" else "Ini laporan?", style = MaterialTheme.typography.titleMedium, color = panel.ink)
+            Text(
+                when {
+                    revoked -> "Laporan ini ditarik pengirimnya. Tetap dipakai?"
+                    !asksUnit -> "Ini laporan?"
+                    item.effective == BdVerdict.LAPORAN -> "Unitnya yang mana?"
+                    else -> "Ini laporan? Unitnya yang mana?"
+                },
+                style = MaterialTheme.typography.titleMedium, color = panel.ink
+            )
             Spacer(Modifier.height(4.dp))
             Text("“${item.text.trim().ifBlank { "Media tanpa keterangan" }}”", style = MaterialTheme.typography.bodyMedium, color = panel.ink, maxLines = maxLines, overflow = TextOverflow.Ellipsis)
             Text("${item.sender} · ${item.group} · ${Format.time(item.sentAt)}", style = MaterialTheme.typography.bodySmall, color = panel.ink2, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 3.dp))
             // Kenapa ditanyakan: yang kurang di pesannya lebih dulu, baru pendapat asistennya.
-            (item.flags.firstOrNull() ?: item.reasons.lastOrNull())?.takeIf { !revoked }?.let {
+            (item.unitAsk?.note?.takeIf { asksUnit } ?: item.flags.firstOrNull() ?: item.reasons.lastOrNull())?.takeIf { !revoked }?.let {
                 Text(it.asHeadline(), style = MaterialTheme.typography.bodySmall, color = panel.check.text, modifier = Modifier.padding(top = 3.dp))
             }
             Spacer(Modifier.height(12.dp))
@@ -357,6 +380,10 @@ fun QuestionCard(
                 if (revoked) {
                     PanelButton("Tetap dipakai", onKeepRevoked!!, compact = true)
                     PanelButton("Hapus", onNo, kind = ButtonKind.OUTLINE, compact = true, modifier = Modifier.testTag("bukan_${item.id}"))
+                } else if (asksUnit) {
+                    UnitChoices(item, onUnit!!)
+                    if (onNoUnit != null && item.units.isEmpty()) PanelButton("Tanpa unit", onNoUnit, kind = ButtonKind.OUTLINE, compact = true, modifier = Modifier.testTag("tanpa_unit_${item.id}"))
+                    PanelButton("Bukan laporan", onNo, kind = ButtonKind.OUTLINE, compact = true, modifier = Modifier.testTag("bukan_${item.id}"))
                 } else {
                     val unit = item.suggestedUnit?.takeIf { onUseUnit != null && item.units.isEmpty() }
                     if (unit != null) PanelButton("Ya, unit $unit", onUseUnit!!, compact = true)
@@ -365,6 +392,52 @@ fun QuestionCard(
                 }
                 if (onSkip != null) PanelButton("Lewati", onSkip, kind = ButtonKind.QUIET, compact = true)
             }
+        }
+    }
+}
+
+/** "exka=ex/d" → "exka = EX atau D". */
+fun spellingLabel(entry: String): String = "${entry.substringBefore('=')} = ${entry.substringAfter('=').uppercase(Locale.ROOT).replace("/", " atau ")}"
+
+/** Satu tombol per kemungkinan unit, lalu "Unit lain" untuk mengetiknya sendiri. */
+@Composable
+fun UnitChoices(item: BdItem, onUnit: (String) -> Unit) {
+    var typing by remember(item.id) { mutableStateOf(false) }
+    val options = item.unitOptions
+    options.forEachIndexed { i, code ->
+        PanelButton(code, { onUnit(code) }, kind = if (i == 0) ButtonKind.PRIMARY else ButtonKind.OUTLINE, compact = true, modifier = Modifier.testTag("unit_$code"))
+    }
+    PanelButton(if (options.isEmpty()) "Tulis unitnya" else "Unit lain", { typing = true }, kind = if (options.isEmpty()) ButtonKind.PRIMARY else ButtonKind.OUTLINE, compact = true, modifier = Modifier.testTag("unit_lain"))
+    if (typing) UnitSheet(item, onSave = {
+        typing = false
+        onUnit(it)
+    }, onDismiss = { typing = false })
+}
+
+/** Mengetik atau membetulkan kode unit satu laporan. */
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@Composable
+fun UnitSheet(item: BdItem, onSave: (String) -> Unit, onDismiss: () -> Unit) {
+    val panel = LocalPanel.current
+    val now = item.units.singleOrNull()?.code ?: item.chosenUnit
+    val typed = item.unitAsk?.written ?: item.rewritten.firstOrNull()
+    var value by remember { mutableStateOf(now.orEmpty()) }
+    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = panel.card) {
+        Column(Modifier.fillMaxWidth().imePadding().verticalScroll(rememberScrollState()).padding(start = 18.dp, end = 18.dp, bottom = 24.dp)) {
+            Text("Unit untuk laporan ini", style = MaterialTheme.typography.titleLarge, color = panel.ink)
+            if (typed != null) Text("Di pesannya ditulis \"$typed\".", style = MaterialTheme.typography.bodyMedium, color = panel.ink2, modifier = Modifier.padding(top = 3.dp))
+            Spacer(Modifier.height(10.dp))
+            OutlinedTextField(
+                value = value, onValueChange = { value = it }, singleLine = true, placeholder = { Text("Contoh: DT 901") }, shape = MaterialTheme.shapes.medium,
+                modifier = Modifier.fillMaxWidth().testTag("isi_nilai")
+            )
+            Text(
+                (if (typed?.any(Char::isLetter) == true) "Kata jenisnya diingat, jadi salah ketik yang sama berikutnya langsung terbaca. " else "") +
+                    "Pesan aslinya tidak berubah; yang dibetulkan hanya laporannya dan teks salinannya.",
+                style = MaterialTheme.typography.bodySmall, color = panel.ink2, modifier = Modifier.padding(top = 8.dp)
+            )
+            Spacer(Modifier.height(18.dp))
+            PanelButton("Simpan", { onSave(value.trim()) }, enabled = value.isNotBlank() && value.trim() != now, modifier = Modifier.fillMaxWidth().testTag("isi_simpan"))
         }
     }
 }

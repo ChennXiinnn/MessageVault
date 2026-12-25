@@ -88,12 +88,14 @@ object BdReader {
         edits: Map<BdPart, String> = emptyMap()
     ): List<BdSheet> {
         val bd = BdText.of(text)
+        // Unit yang tulisannya tidak baku ("exa 950") dikenali lagi di teksnya lewat bacaan penyaring.
+        val words = extraUnitPrefixes.toList() + readings(units, extraUnitPrefixes).map { (raw, code) -> BdUnitSense.entry(raw, code) }
         val lines = linesOf(bd)
         val labeled = readLabels(bd, lines)
         // Laporan berlabel = minimal dua label, dan bukan daftar beberapa unit.
         val form = labeled.fields.size >= 2 && units.size <= 1
         val list = units.ifEmpty { listOf(null) }
-        val segments = if (form) emptyList() else segmentsOf(bd, lines, extraUnitPrefixes)
+        val segments = if (form) emptyList() else segmentsOf(bd, lines, words)
         return list.map { unit ->
             val found = LinkedHashMap<BdPart, BdEntry>()
             fun put(e: BdEntry?) {
@@ -103,17 +105,17 @@ object BdReader {
                 labeled.fields.forEach { put(it) }
                 // Formulir yang problem atau tindakannya ditulis di luar label: barisnya tetap dibaca AI.
                 if (BdPart.PROBLEM !in found && BdPart.TINDAKAN !in found && labeled.free.isNotEmpty()) {
-                    readSentence(bd, labeled.free, skill, extraUnitPrefixes).forEach { put(it) }
+                    readSentence(bd, labeled.free, skill, words).forEach { put(it) }
                 }
             } else {
                 val segment = segments.firstOrNull { s -> unit != null && unit.code in s.codes }
                     ?: segments.firstOrNull { s -> unit != null && s.lines.any { bd.norm.substring(it.from, it.to).contains(unit.code.substringAfterLast('-')) } }
                 val own = segment?.lines ?: lines
                 labeled.fields.filter { e -> e.range == null || own.any { l -> inLine(bd, l, e.range) } }.forEach { put(it) }
-                readSentence(bd, own, skill, extraUnitPrefixes).forEach { put(it) }
+                readSentence(bd, own, skill, words).forEach { put(it) }
                 // Kalimat pembuka sebelum unit pertama berlaku untuk semua unit ("Di workshop:\nDT 901 …").
                 val head = segments.firstOrNull { it.codes.isEmpty() }
-                if (head != null && head !== segment) readSentence(bd, head.lines, skill, extraUnitPrefixes)
+                if (head != null && head !== segment) readSentence(bd, head.lines, skill, words)
                     .filter { it.part == BdPart.LOKASI || it.part == BdPart.MEKANIK || it.part == BdPart.PENGAWAS }.forEach { put(it) }
             }
             val st = unit?.status ?: status
@@ -145,6 +147,13 @@ object BdReader {
             withEdits(BdSheet(unit, st, jb, found.values.sortedBy { it.part.ordinal }, missingOf(found.keys, st, jb)), edits)
         }
     }
+
+    /**
+     * Tulisan unit di pesan yang tidak sama dengan kode bakunya, dan tidak akan dibaca begitu saja: "exa 950" → EX-950, "904" → DT-904.
+     * Nomor lanjutan ("DT 901, 905") sudah dibaca alat Base Control sendiri.
+     */
+    fun readings(units: List<BdUnit>, extraUnitPrefixes: Collection<String> = emptyList()): List<Pair<String, String>> =
+        units.filter { u -> u.raw.any(Char::isDigit) && (u.raw.any(Char::isLetter) || units.size == 1) && BdFilter.unitCodeOf(u.raw, extraUnitPrefixes) != u.code }.map { it.raw to it.code }.distinct()
 
     /** Isian yang dibetulkan pengguna selalu menang; nilai kosong = isiannya memang tidak ada. */
     fun withEdits(sheet: BdSheet, edits: Map<BdPart, String>): BdSheet {
@@ -205,8 +214,8 @@ object BdReader {
             lastEnd = line.to
             val label = BdFilter.labelOf(s)
             if (label != null) {
-                val at = s.indexOfFirst { it == ':' || it == '=' }
-                current = Open(partOf(label.first, s.substring(0, at)), arrayListOf(Line(line.from + at + 1, line.to))).also { opens += it }
+                val (at, after) = BdFilter.separatorOf(s)!!
+                current = Open(partOf(label.first, s.substring(0, at)), arrayListOf(Line(line.from + after, line.to))).also { opens += it }
                 continue
             }
             // "Analisa :", "major comp :" — label lain mengakhiri isian sebelumnya.

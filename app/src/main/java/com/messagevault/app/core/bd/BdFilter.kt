@@ -56,6 +56,8 @@ data class BdInput(
     val extraUnitPrefixes: Collection<String> = emptyList(),
     /** Koreksi pengguna sebelumnya; pesan yang mirip ikut dinilai menurut koreksi itu. */
     val lessons: BdLessonBook = BdLessonBook.EMPTY,
+    /** Daftar unit pengguna, untuk memastikan kode yang salah ketik; null bila belum dimasukkan. */
+    val knowledge: BdKnowledge? = null,
     /** False = aturan saja (untuk pengujian). */
     val useAi: Boolean = true,
     /** Kemampuan yang dipelajari di HP ini ([BdLearner]); null = model bawaan saja. */
@@ -107,8 +109,10 @@ data class BdResult(
     val keywords: List<String> = emptyList(),
     /** "920 ban bocor": hanya nomor yang tertulis, jenis unitnya tidak. */
     val numberOnly: String? = null,
-    /** "DT.901" atau "exca 950": ditulis dengan cara yang tidak dibaca alat; kode bakunya ditawarkan. */
-    val looseUnit: String? = null
+    /** Kode yang ditawarkan untuk [unitAsk] atau tulisan seperti "DT : 901"; belum pasti, jadi tidak diisi sendiri. */
+    val looseUnit: String? = null,
+    /** Unitnya tertulis, tetapi belum pasti yang mana ("Merah 950"): ditanyakan ke pengguna. */
+    val unitAsk: BdUnitGuess? = null
 ) {
     /** Keputusannya dipengaruhi koreksi pengguna yang mirip. */
     val lessonUsed: Boolean get() = rule == BdFilter.RULE_LESSON
@@ -198,35 +202,74 @@ object BdFilter {
         "adt", "exhjp", "ex", "dz", "dt", "rb", "lp", "mh", "st", "wt", "ft", "lv", "mg", "vb", "cp", "ct", "gs", "tl", "d"
     )
 
-    /** Pola kode unit (bawaan + awalan tambahan pengguna), untuk teks huruf kecil. */
-    fun unitPatternFor(extra: Collection<String> = emptyList()): Regex = unitRegex(extra)
+    /** Pola kode unit untuk teks huruf kecil: bawaan, awalan tambahan pengguna, dan yang diajarkan ("exka=ex"). */
+    fun unitPatternFor(extra: Collection<String> = emptyList()): Regex = unitPattern(extra).regex
+
+    /**
+     * Pola kode unit beserta cara membacanya. Isi daftarnya: awalan ("hjp"), sebutan lain untuk satu jenis ("exka=ex"), atau satu tulisan untuk
+     * satu unit ("exa 950=ex-950", dari [BdUnitSense]).
+     */
+    internal class UnitPattern(val regex: Regex, val words: Set<String>, private val types: Map<String, String>, private val exact: Map<String, String>) {
+        fun code(m: MatchResult): String = exact[key(m.value)] ?: (typeOf(m) + "-" + m.groupValues[3].trimStart('0').ifEmpty { "0" })
+        fun typeOf(m: MatchResult): String = exact[key(m.value)]?.substringBeforeLast('-') ?: key(m.groupValues[2]).let { types[it] ?: it.uppercase(Locale.ROOT) }
+        fun digits(m: MatchResult): String = m.groupValues[3].ifEmpty { exact[key(m.value)]?.substringAfterLast('-').orEmpty() }
+    }
+
+    private fun key(s: String): String = s.trim().replace(BLANKS, " ")
+
+    private val patterns = java.util.concurrent.ConcurrentHashMap<List<String>, UnitPattern>()
+
+    internal fun unitPattern(extra: Collection<String>): UnitPattern {
+        val list = extra as? List<String> ?: extra.toList()
+        patterns[list]?.let { return it }
+        if (patterns.size > 60) patterns.clear()
+        return compile(list).also { patterns[list.toList()] = it }
+    }
+
+    private fun compile(extra: List<String>): UnitPattern {
+        val types = HashMap<String, String>()
+        val exact = LinkedHashMap<String, String>()
+        val words = LinkedHashSet(DEFAULT_PREFIXES)
+        for (raw in extra) {
+            val e = raw.trim().lowercase(Locale.ROOT)
+            val left = key(e.substringBefore('='))
+            val right = e.substringAfter('=', "").trim()
+            when {
+                '=' !in e -> if (left.matches(Regex("[a-z]{1,8}"))) words += left
+                // Sebutan untuk dua jenis ("komatsu=ex/d") tetap unit; jenisnya di sini yang pertama.
+                right.matches(Regex("[a-z]{1,8}(?:-[a-z]{1,4})?(?:/[a-z]{1,8})*")) && left.matches(Regex("[a-z][a-z ]{0,20}")) -> {
+                    words += left
+                    types[left] = right.substringBefore('/').uppercase(Locale.ROOT)
+                }
+                right.matches(Regex("[a-z]{1,8}(?:-[a-z]{1,4})?-\\d{1,5}")) && left.isNotEmpty() -> exact[left] = right.uppercase(Locale.ROOT)
+            }
+        }
+        fun loose(s: String) = s.split(' ').joinToString("\\s+") { Regex.escape(it) }
+        // Awalan panjang dulu (exhjp sebelum ex); satu tulisan untuk satu unit paling dulu.
+        val one = exact.keys.sortedByDescending { it.length }.joinToString("|") { loose(it) }.ifEmpty { "(?!)" }
+        val all = words.sortedByDescending { it.length }.joinToString("|") { loose(it) }
+        // "EX 5 unit", "DT 20 unit" adalah jumlah, bukan kode unit.
+        return UnitPattern(Regex("(?<![\\p{L}\\d])(?:($one)|($all)\\s*-?\\s*(?!\\d{1,2}\\s*(?:unit|buah)\\b)(\\d{1,5}))\\b"), words, types, exact)
+    }
 
     /** Baris pertama berupa judul laporan (pola JUDUL bagian 6, bukan judul format aplikasi). */
     fun isTitleLine(line: String): Boolean = JUDUL.containsMatchIn(normalize(line).lowercase(Locale.ROOT))
-
-    private fun unitRegex(extra: Collection<String>): Regex {
-        val all = (DEFAULT_PREFIXES + extra.map { it.trim().lowercase(Locale.ROOT) }.filter { it.matches(Regex("[a-z]{1,8}")) })
-            .distinct()
-            .sortedByDescending { it.length } // awalan panjang dulu (exhjp sebelum ex)
-        // "EX 5 unit", "DT 20 unit" adalah jumlah, bukan kode unit.
-        return Regex("\\b(" + all.joinToString("|") + ")\\s*-?\\s*(?!\\d{1,2}\\s*(?:unit|buah)\\b)(\\d{1,5})\\b")
-    }
 
     /** Satu kode unit yang ditemukan; [listed] = nomor lanjutan tanpa jenis ("DT 901, 905" → DT-905). */
     private class UnitHit(val code: String, val raw: String, val listed: Boolean = false)
 
     private val LIST_NUMBER = Regex("\\G\\s*(?:,|&|\\+|dan\\b|sama\\b)\\s*(\\d{2,5})\\b(?![.:,]\\d|\\s*(?:unit|buah|jam|menit|ton|liter|ltr|rit|ret|km|pcs|orang|persen|%))")
 
-    private fun findUnits(text: String, pattern: Regex): List<UnitHit> {
+    private fun findUnits(text: String, pattern: UnitPattern): List<UnitHit> {
         val out = ArrayList<UnitHit>()
-        for (m in pattern.findAll(text)) {
-            out += UnitHit(unitCode(m), m.value)
+        for (m in pattern.regex.findAll(text)) {
+            out += UnitHit(pattern.code(m), m.value)
             var at = m.range.last + 1
             while (true) {
                 val next = LIST_NUMBER.find(text, at)?.takeIf { it.range.first == at } ?: break
                 val number = next.groupValues[1]
-                if (number.length != m.groupValues[2].length) break
-                out += UnitHit(m.groupValues[1].uppercase(Locale.ROOT) + "-" + number.trimStart('0').ifEmpty { "0" }, number, listed = true)
+                if (number.length != pattern.digits(m).length) break
+                out += UnitHit(pattern.typeOf(m) + "-" + number.trimStart('0').ifEmpty { "0" }, number, listed = true)
                 at = next.range.last + 1
             }
         }
@@ -244,11 +287,15 @@ object BdFilter {
             ")\\s*(?:[.:_#/-]|\\bno(?:mor)?\\b\\.?|\\bunit\\b)?\\s*(\\d{1,5})\\b(?!\\s*(?:unit|buah)\\b|[.:,]\\d)"
     )
 
-    /** "hjp 3005 bd rem blong": tampak seperti kode unit, tetapi awalannya belum ada di daftar. */
+    /** "hjp 905 bd rem blong": tampak seperti kode unit, tetapi awalannya belum ada di daftar. */
     private val CODE_LIKE = Regex("^\\W*(?:(?:unit|info|izin|ijin|lapor|laporan|pak|bang)\\W+){0,3}(([a-z]{2,6})\\s?-?\\s?\\d{2,5})\\b(?![.:]\\d)")
 
-    private fun unknownPrefix(lower: String): String? =
-        CODE_LIKE.find(lower)?.takeIf { !BdLexicon.isKnown(it.groupValues[2]) }?.groupValues?.get(1)
+    /** "hjp 905" yang awalannya belum dikenal: ditanyakan, dan jawabannya diingat. */
+    private fun unknownCode(lower: String, knowledge: BdKnowledge?): BdUnitGuess? = CODE_LIKE.find(lower)?.takeIf { !BdLexicon.isKnown(it.groupValues[2]) }?.let { m ->
+        val typed = m.groupValues[1]
+        val number = typed.filter { it.isDigit() }.toInt()
+        BdUnitGuess(typed, m.groupValues[2], number, false, knowledge?.unitsNumbered(number).orEmpty().take(4), emptyList())
+    }
 
     private fun looseUnitOf(lower: String): String? = LOOSE_UNIT.find(lower)?.let { m ->
         val type = m.groupValues[1].replace(Regex("\\s+"), " ")
@@ -283,6 +330,9 @@ object BdFilter {
     private val BARE_NUMBER = Regex(
         "^\\W*(?:(?:unit|no|nomor|info|izin|ijin|lapor|laporan|update|pak|bang)\\W+){0,3}(\\d{2,4})\\b(?![.,:/-]\\d|\\s*(?:unit|jam|menit|ton|liter|ltr|rit|ret|km|pcs|orang|persen|%))"
     )
+
+    /** "920" di "920 ban bocor"; null bila pesannya tidak diawali nomor seperti itu. */
+    internal fun bareNumber(lower: String): String? = BARE_NUMBER.find(lower)?.groupValues?.get(1)
 
     private val DEFAULT_PROBLEM_WORDS = listOf(
         "blong", "bocor", "mati", "pecah", "patah", "putus", "lepas", "retak", "panas", "overheat", "macet", "slip",
@@ -353,21 +403,38 @@ object BdFilter {
 
     private val CORE_FIELDS = setOf(Field.PROBLEM, Field.ACTION, Field.STATUS, Field.START, Field.FINISH)
 
+    private val PARENTHESES = Regex("\\([^)]*\\)")
+    private val LABEL_MARKS = Regex("[*_.]")
+    private val SLASHES = Regex("\\s*/\\s*")
+    private val BLANKS = Regex("\\s+")
+
+    /**
+     * Letak pemisah label di satu baris: awal tandanya, dan awal isiannya. Tandanya ":" atau "=", juga yang dihias seperti "<=>", "=>", atau "::".
+     * Null bila tidak ada dalam 40 huruf pertama.
+     */
+    internal fun separatorOf(line: String): Pair<Int, Int>? {
+        val at = line.take(40).indexOfFirst { it == ':' || it == '=' }
+        if (at <= 0) return null
+        var from = at
+        while (from > 0 && line[from - 1] in "<>~-=" ) from--
+        var to = at + 1
+        while (to < line.length && line[to] in ":=<>~") to++
+        return if (from == 0) null else from to to
+    }
+
     /** Label = teks sebelum ':' atau '=' pertama (dalam 40 karakter pertama); isi kurung & tanda *_. diabaikan. */
     fun labelOf(line: String): Pair<Field, String>? {
-        val head = line.take(40)
-        val idx = head.indexOfFirst { it == ':' || it == '=' }
-        if (idx <= 0) return null
+        val (idx, after) = separatorOf(line) ?: return null
         val rawLabel = line.substring(0, idx)
         val label = rawLabel
-            .replace(Regex("\\([^)]*\\)"), " ")
-            .replace(Regex("[*_.]"), "")
+            .replace(PARENTHESES, " ")
+            .replace(LABEL_MARKS, "")
             .lowercase(Locale.ROOT)
-            .replace(Regex("\\s*/\\s*"), "/")
-            .replace(Regex("\\s+"), " ")
-            .trim()
+            .replace(SLASHES, "/")
+            .replace(BLANKS, " ")
+            .trim { !it.isLetterOrDigit() }
         if (label.isEmpty() || label.any { it.isDigit() }) return null
-        val value = line.substring(idx + 1).trim()
+        val value = line.substring(after).trim()
         for ((field, names) in LABELS) {
             if (label in names) return field to value
         }
@@ -394,27 +461,42 @@ object BdFilter {
      * maksud kalimatnya, karena kode unit saja belum berarti laporan ("DT 911 perdana RNI" adalah info ritase).
      * Yang tertulis jelas (format laporan, kata BD/RFU) tidak pernah dibuang hanya karena AI.
      */
-    fun classify(input: BdInput): BdResult {
+    fun classify(input: BdInput): BdResult = classify(input, null)
+
+    /** [accepted] = nomor tanpa jenis yang sudah dipastikan dari isi pesannya. */
+    private fun classify(input: BdInput, accepted: BdUnitGuess?): BdResult {
         val zone = input.zone
         val sentDate = Instant.ofEpochMilli(input.sentAt).atZone(zone).toLocalDate()
-        val unitPattern = unitRegex(input.extraUnitPrefixes)
         val problemPattern = problemRegex(input.extraProblemWords)
 
         val normalized = normalize(input.text)
         val lower = normalized.lowercase(Locale.ROOT)
         val lines = lower.split('\n').filter { it.isNotBlank() }
         val firstLine = lines.firstOrNull().orEmpty()
+        val labels = lines.mapNotNull { labelOf(it) }
+
+        // Unit yang jenisnya salah ketik atau tidak ditulis. Yang pasti dibaca sebagai unit di semua langkah berikutnya; yang belum, ditanyakan.
+        val hm = BdUnitSense.hmOf(labels.firstOrNull { it.first == Field.HM }?.second)
+        fun asWritten(g: BdUnitGuess): BdUnitGuess = normalized.indexOf(g.typed, ignoreCase = true).let { at -> if (at < 0) g else g.copy(written = normalized.substring(at, at + g.typed.length)) }
+        val guesses = if (accepted != null) listOf(accepted) else BdUnitSense.find(
+            lower, input.extraUnitPrefixes, input.knowledge, label = labels.firstOrNull { it.first == Field.UNIT }?.second,
+            hm = hm, place = labels.firstOrNull { it.first == Field.LOCATION }?.second
+        ).map(::asWritten)
+        // Ejaan yang diajarkan ("exka=ex") sudah dinilai di atas bersama daftar unit; yang pasti masuk sebagai satu tulisan untuk satu unit.
+        val prefixes = input.extraUnitPrefixes.filterNot(BdUnitSense::isSpelling) + guesses.filter { it.sure }.map { it.entry }
+        val unitPattern = unitPattern(prefixes)
 
         fun analysis(labeled: Boolean, ai: BdOpinion?) =
-            analyze(lower, unitPattern, sentDate, zone, input.sentAt, labeled, ai, input.extraUnitPrefixes, input.skill)
+            analyze(lower, unitPattern, sentDate, zone, input.sentAt, labeled, ai, prefixes, input.skill)
 
         fun result(
             verdict: BdVerdict, rule: Int, reasons: List<String>, a: Analysis, extraFlags: List<String> = emptyList(),
-            ai: BdOpinion? = null, keywords: List<String> = emptyList(), numberOnly: String? = null, looseUnit: String? = null
+            ai: BdOpinion? = null, keywords: List<String> = emptyList(), numberOnly: String? = null, looseUnit: String? = null, ask: BdUnitGuess? = null
         ) = BdResult(
             verdict = verdict,
             rule = rule,
-            reasons = reasons,
+            // Yang dibetulkan selalu terlihat: tulisan aslinya, bacaannya, dan alasannya.
+            reasons = if (verdict == BdVerdict.OBROLAN) reasons else reasons + guesses.filter { it.sure && it.code in a.units.map { u -> u.code } }.map(::readingNote),
             units = a.units,
             status = a.units.firstOrNull()?.status ?: a.statusWithoutUnit ?: BdStatus.BELUM_TERTULIS,
             job = a.job,
@@ -431,26 +513,26 @@ object BdFilter {
             confidence = ai?.confidence,
             keywords = keywords,
             numberOnly = numberOnly,
-            looseUnit = looseUnit
+            looseUnit = looseUnit,
+            unitAsk = ask
         )
 
         // --- Aturan 1: kosong, pesan sistem, media tanpa keterangan, "Laporan … sudah/diterima" ---
         val dismissed = when {
             input.isSystem || isWhatsAppSystemText(lower) -> "pesan sistem WhatsApp"
             normalized.isBlank() -> if (input.isMedia) "media tanpa keterangan" else "pesan kosong"
-            lines.size <= 1 && !unitPattern.containsMatchIn(lower) && LAPORAN_SUDAH.containsMatchIn(firstLine) ->
+            lines.size <= 1 && !unitPattern.regex.containsMatchIn(lower) && LAPORAN_SUDAH.containsMatchIn(firstLine) ->
                 "kalimat \"Laporan … sudah/diterima\" tanpa kode unit"
             else -> null
         }
         if (dismissed != null) return result(BdVerdict.OBROLAN, 1, listOf(dismissed), analysis(false, null))
 
-        val prepared = BdFeatures.prepare(input.text, input.extraUnitPrefixes)
+        val prepared = BdFeatures.prepare(input.text, prefixes)
         val ai = if (input.useAi) BdBrain.read(prepared, input.skill) else null
 
         // --- Aturan 2 & 3: judul laporan, atau minimal dua label termasuk unit dan salah satu problem/tindakan/status/jam ---
         val appTitle = JUDUL_APLIKASI.find(firstLine)
         val plainTitle = appTitle == null && JUDUL.containsMatchIn(firstLine)
-        val labels = lines.mapNotNull { labelOf(it) }
         val fields = labels.map { it.first }.toSet()
         val form = fields.size >= 2 && Field.UNIT in fields && fields.any { it in CORE_FIELDS }
         val formatted = appTitle != null || plainTitle || form
@@ -480,13 +562,21 @@ object BdFilter {
         } else {
             freeTextRules(normalized, lower, a, statusWord, problemWord, hasTime, unitText)
         }
-        if (ai == null) return result(rule.verdict, rule.number, rule.reasons, a, rule.flags)
+        // Unitnya ditulis tetapi belum pasti: pertanyaannya hanya bila tidak ada unit lain yang terbaca.
+        val misnumbered = a.units.singleOrNull()?.takeIf { u -> guesses.none { it.sure && it.code == u.code } }
+            ?.let { BdUnitSense.misnumbered(it, hm ?: hmIn(lower), input.extraUnitPrefixes, input.knowledge) }?.let(::asWritten)
+        val ask = if (hasUnit) misnumbered else guesses.firstOrNull { !it.sure } ?: unknownCode(lower, input.knowledge)?.let(::asWritten)
+        if (ai == null) return result(rule.verdict, rule.number, rule.reasons, a, rule.flags, ask = ask)
+        // "905 rem blong", hanya satu unit bernomor itu di daftar, dan isinya jelas laporan kerusakan.
+        if (accepted == null && !hasUnit && ask != null && ask.word.isEmpty() && ask.options.size == 1 && input.knowledge != null && problemWord != null && ai.report >= 0.9f) {
+            return classify(input, ask.copy(sure = true))
+        }
 
         // --- AI menilai maksudnya ---
         val view = a.best ?: (prepared to ai) // pesan berisi beberapa unit: bagian yang paling mirip laporan
         val p = view.second.report
-        val looseUnit = if (hasUnit) null else looseUnitOf(lower)
-        val numberOnly = if (hasUnit || looseUnit != null) null else BARE_NUMBER.find(lower)?.groupValues?.get(1)
+        val looseUnit = if (hasUnit) null else ask?.code ?: looseUnitOf(lower)
+        val numberOnly = if (hasUnit || looseUnit != null) null else bareNumber(lower)
         // Isian yang memang isi laporan: problem, tindakan, atau status yang dikenali.
         val contentful = appTitle != null || labels.any { (f, v) ->
             v.any { it.isLetterOrDigit() } && (f == Field.PROBLEM || f == Field.ACTION || (f == Field.STATUS && statusOfLabelValue(v) != null))
@@ -557,18 +647,26 @@ object BdFilter {
         if (learned == BdVerdict.CEK && !hasUnit) {
             flags.remove("unit tidak tertulis")
             flags += when {
+                ask != null -> ask.note
                 looseUnit != null -> "kode unit $looseUnit ditulis dengan cara yang tidak dibaca alat Base Control"
                 numberOnly != null -> "jenis unit tidak tertulis (hanya nomor $numberOnly)"
-                else -> unknownPrefix(lower)?.let { "\"$it\" belum dikenal sebagai kode unit; bila benar, tambahkan awalannya di pengaturan" } ?: "unit tidak tertulis"
+                else -> "unit tidak tertulis"
             }
-        }
+        } else if (learned != BdVerdict.OBROLAN && ask != null) flags += ask.note
+        a.units.singleOrNull()?.let { BdUnitSense.hmNote(it.code, hm ?: hmIn(lower), input.knowledge) }?.let { flags += it }
         val number = when {
             learned != decided -> RULE_LESSON
             decided != rule.verdict -> RULE_AI
             else -> rule.number
         }
-        return result(learned, number, reasons, a, flags, view.second, keywords, numberOnly, looseUnit)
+        return result(learned, number, reasons, a, flags, view.second, keywords, numberOnly, looseUnit, ask)
     }
+
+    private fun readingNote(g: BdUnitGuess): String = "unit ditulis \"${g.written}\", dibaca ${g.code}" + if (g.why.isEmpty()) "" else ": ${g.why.joinToString(", ")}"
+
+    /** HM di kalimat bebas ("DT 901 HM 14.023 rem blong"). */
+    private fun hmIn(lower: String): Int? = FREE_HM.find(lower)?.groupValues?.get(1)?.let(BdUnitSense::hmOf)
+    private val FREE_HM = Regex("\\bhm\\s*[:=]?\\s*(\\d[\\d.,]*)")
 
     private class Draft(val verdict: BdVerdict, val number: Int, val reasons: List<String>, val flags: List<String> = emptyList())
 
@@ -694,7 +792,7 @@ object BdFilter {
 
     private fun analyze(
         lower: String,
-        unitPattern: Regex,
+        unitPattern: UnitPattern,
         sentDate: LocalDate,
         zone: ZoneId,
         sentAt: Long,
@@ -747,7 +845,7 @@ object BdFilter {
         if (labeled && !listed) {
             // Satu unit per laporan berformat: dari label unit, judul, atau kode unit pertama.
             val unitValue = labels.firstOrNull { it.first == Field.UNIT }?.second
-            val m = unitValue?.let { unitPattern.find(it) } ?: titleUnitRaw?.let { unitPattern.find(it) } ?: unitPattern.find(lower)
+            val m = unitValue?.let { unitPattern.regex.find(it) } ?: titleUnitRaw?.let { unitPattern.regex.find(it) } ?: unitPattern.regex.find(lower)
             val scheduledDone = job.isScheduled && (labeledFinish?.let(::labelTime) != null || SCHEDULED_DONE.containsMatchIn(lower))
             // Isian "Status :" paling dipercaya, lalu judul format aplikasi, lalu kata status di teks, lalu maksudnya menurut AI.
             val status = statusFromLabel ?: statusFromTitle ?: statusOfText(lower) ?: when {
@@ -756,7 +854,7 @@ object BdFilter {
             }
             val start = times.firstOrNull { !it.isFinish }?.text?.let { formatTime(it) }
             val finish = times.firstOrNull { it.isFinish }?.text?.let { formatTime(it) }
-            if (m != null) unitEntries += BdUnit(unitCode(m), m.value, status, start, finish, job)
+            if (m != null) unitEntries += BdUnit(unitPattern.code(m), m.value, status, start, finish, job)
         } else {
             val free = unitsFromFreeText(lines, unitPattern, job, ai, prefixes, skill)
             unitEntries += free.units
@@ -805,7 +903,7 @@ object BdFilter {
             shift = shift,
             flags = flags.distinct(),
             detailFollows = detailFollows,
-            titleUnit = titleUnitRaw?.let { raw -> unitPattern.find(raw)?.let { unitCode(it) } ?: raw.uppercase(Locale.ROOT) },
+            titleUnit = titleUnitRaw?.let { raw -> unitPattern.regex.find(raw)?.let { unitPattern.code(it) } ?: raw.uppercase(Locale.ROOT) },
             titleKind = titleKind,
             best = best
         )
@@ -825,7 +923,6 @@ object BdFilter {
         val whole = listOf(line.indices)
         val groups = ArrayList<IntRange>()
         for (m in unitPatternFor(prefixes).findAll(line)) {
-            if (unitCodeOf(m.value, prefixes) == null) continue
             val last = groups.lastOrNull()
             if (last != null && LIST_GAP.matches(line.substring(last.last + 1, m.range.first))) groups[groups.size - 1] = last.first..m.range.last else groups += m.range
         }
@@ -849,7 +946,7 @@ object BdFilter {
      * Bila ada beberapa bagian, AI menilai tiap bagian sendiri: di satu pesan bisa ada unit BD dan unit yang hanya info.
      */
     private fun unitsFromFreeText(
-        lines: List<String>, unitPattern: Regex, job: BdJob, ai: BdOpinion?, prefixes: Collection<String>, skill: BdSkill?
+        lines: List<String>, unitPattern: UnitPattern, job: BdJob, ai: BdOpinion?, prefixes: Collection<String>, skill: BdSkill?
     ): FreeUnits {
         /** [whole] = berisi baris utuh; potongan satu baris hanya dipakai untuk status tiap unit, bukan untuk menilai pesannya. */
         class Segment(val units: List<UnitHit>, val text: StringBuilder, val whole: Boolean) {
@@ -975,10 +1072,7 @@ object BdFilter {
     }
 
     /** "dt901" → DT-901; null bila bukan kode unit. */
-    internal fun unitCodeOf(raw: String, extra: Collection<String> = emptyList()): String? = unitRegex(extra).find(raw.lowercase(Locale.ROOT))?.let { unitCode(it) }
-
-    private fun unitCode(m: MatchResult): String =
-        m.groupValues[1].uppercase(Locale.ROOT) + "-" + m.groupValues[2].trimStart('0').ifEmpty { "0" }
+    internal fun unitCodeOf(raw: String, extra: Collection<String> = emptyList()): String? = unitPattern(extra).let { p -> p.regex.find(raw.lowercase(Locale.ROOT))?.let { p.code(it) } }
 
     /** Jenis pekerjaan menurut kata tertulis (7.7), dibantu AI untuk salah ketik ("gresing") dan "hose grease bocor". */
     private fun jobFor(lower: String, titleKind: String?, ai: BdOpinion?): BdJob {
@@ -1091,7 +1185,7 @@ object BdFilter {
     fun shape(text: String?, extraUnitPrefixes: Collection<String> = emptyList()): String {
         var t = normalize(text).lowercase(Locale.ROOT)
         val question = t.trimEnd().endsWith("?")
-        t = unitRegex(extraUnitPrefixes).replace(t, " UNIT ")
+        t = unitPatternFor(extraUnitPrefixes).replace(t, " UNIT ")
         t = TIME.replace(t, " JAM ")
         t = Regex("\\d+").replace(t, " N ")
         t = t.replace(Regex("[^\\p{L}\\p{N}@ ]"), " ")

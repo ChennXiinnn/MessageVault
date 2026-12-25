@@ -34,6 +34,7 @@ import kotlinx.coroutines.withContext
 /**
  * Kabar "laporan baru": begitu pesan grup yang dipilih dinilai laporan, HP memberi tahu saat itu juga, dengan tombol Salin di notifikasinya.
  * Hanya laporan yang berbunyi, bukan semua chat grupnya. Satu notifikasi untuk semua yang belum disalin, jadi tidak menumpuk.
+ * Bila unitnya salah ketik dan belum dikenal, notifikasinya bertanya, dengan satu tombol per pilihan.
  *
  * Bila kunci aplikasi menyala, yang ditulis hanya jumlahnya dan tidak ada tombol Salin.
  */
@@ -74,6 +75,13 @@ class ReportAlerts(private val context: Context, private val settings: SettingsR
         )
     }
 
+    /** Jawaban "Unitnya yang mana?" dari tombol di notifikasi; sesudahnya laporannya siap disalin. */
+    suspend fun chooseUnit(id: Long, code: String, now: Long = System.currentTimeMillis()) = mutex.withLock {
+        if (settings.current().appLockEnabled) return@withLock
+        bd.chooseUnit(id, code, now)
+        show(waiting(now), quiet = true)
+    }
+
     suspend fun undoCopy(ids: List<Long>, now: Long = System.currentTimeMillis()) = mutex.withLock {
         bd.unmarkCopied(ids, now)
         show(waiting(now), quiet = true)
@@ -81,7 +89,8 @@ class ReportAlerts(private val context: Context, private val settings: SettingsR
 
     fun cancel() = cancel(context)
 
-    private suspend fun waiting(now: Long): List<BdItem> = bd.loadBox(now).filter { it.copiedAt == null && it.readyToCopy && now - it.sentAt <= BdAlert.WINDOW_MS }
+    private suspend fun waiting(now: Long): List<BdItem> =
+        bd.loadBox(now).filter { it.copiedAt == null && (it.readyToCopy || it.asksUnit && !it.revokedUnconfirmed) && now - it.sentAt <= BdAlert.WINDOW_MS }
 
     private suspend fun show(items: List<BdItem>, quiet: Boolean) {
         val text = BdAlert.text(items.map(::alertItem), settings.current().appLockEnabled)
@@ -93,6 +102,8 @@ class ReportAlerts(private val context: Context, private val settings: SettingsR
             .setPublicVersion(builder().setContentTitle("Laporan baru").setContentText("${items.size} laporan belum disalin").build())
         if (text.lines.isNotEmpty()) builder.setStyle(NotificationCompat.InboxStyle().also { style -> text.lines.forEach(style::addLine) })
         else builder.setStyle(NotificationCompat.BigTextStyle().bigText(text.text))
+        // Android menampilkan paling banyak tiga tombol: pilihan unitnya lebih dulu.
+        text.ask?.let { ask -> ask.options.take(2).forEach { code -> builder.addAction(0, code, action(ReportAlertReceiver.UNIT, listOf(ask.id), code)) } }
         text.copy?.let { builder.addAction(0, it, action(ReportAlertReceiver.COPY, emptyList())) }
         builder.addAction(0, "Buka", open())
         post(builder)
@@ -103,7 +114,8 @@ class ReportAlerts(private val context: Context, private val settings: SettingsR
         val units = item.effectiveUnits.map { it.code }
         return BdAlertItem(
             unit = units.firstOrNull()?.let { if (units.size > 1) "$it dan ${units.size - 1} unit lain" else it },
-            label = kindLabel(sheet?.job ?: item.job, sheet?.status ?: item.status), headline = item.headline?.asHeadline(), sender = item.sender, sentAt = item.sentAt
+            label = kindLabel(sheet?.job ?: item.job, sheet?.status ?: item.status), headline = item.headline?.asHeadline(), sender = item.sender, sentAt = item.sentAt,
+            ask = item.unitAsk?.written?.takeIf { item.asksUnit }, options = item.unitOptions, id = item.id
         )
     }
 
@@ -127,8 +139,9 @@ class ReportAlerts(private val context: Context, private val settings: SettingsR
         PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
     )
 
-    private fun action(name: String, ids: List<Long>): PendingIntent = PendingIntent.getBroadcast(
-        context, name.hashCode(), Intent(context, ReportAlertReceiver::class.java).setAction(name).putExtra(ReportAlertReceiver.EXTRA_IDS, ids.toLongArray()),
+    private fun action(name: String, ids: List<Long>, unit: String? = null): PendingIntent = PendingIntent.getBroadcast(
+        context, (name + unit.orEmpty()).hashCode(),
+        Intent(context, ReportAlertReceiver::class.java).setAction(name).putExtra(ReportAlertReceiver.EXTRA_IDS, ids.toLongArray()).putExtra(ReportAlertReceiver.EXTRA_UNIT, unit),
         PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
     )
 
@@ -157,7 +170,7 @@ class ReportAlerts(private val context: Context, private val settings: SettingsR
     }
 }
 
-/** Tombol "Salin" dan "Batalkan" di notifikasi laporan baru. Hanya bisa dipanggil aplikasi ini sendiri. */
+/** Tombol "Salin", "Batalkan", dan pilihan unit di notifikasi laporan baru. Hanya bisa dipanggil aplikasi ini sendiri. */
 class ReportAlertReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val container = (context.applicationContext as MessageVaultApp).container
@@ -167,6 +180,11 @@ class ReportAlertReceiver : BroadcastReceiver() {
                 when (intent.action) {
                     COPY -> container.alerts.copyAll()
                     UNDO -> container.alerts.undoCopy(intent.getLongArrayExtra(EXTRA_IDS)?.toList().orEmpty())
+                    UNIT -> {
+                        val id = intent.getLongArrayExtra(EXTRA_IDS)?.firstOrNull()
+                        val code = intent.getStringExtra(EXTRA_UNIT)
+                        if (id != null && code != null) container.alerts.chooseUnit(id, code)
+                    }
                 }
             } catch (e: Exception) {
                 container.diagnostics.recordError(System.currentTimeMillis(), "Tombol notifikasi laporan gagal: ${e.javaClass.simpleName}")
@@ -179,6 +197,8 @@ class ReportAlertReceiver : BroadcastReceiver() {
     companion object {
         const val COPY = "com.messagevault.app.SALIN_LAPORAN"
         const val UNDO = "com.messagevault.app.BATAL_SALIN"
+        const val UNIT = "com.messagevault.app.PILIH_UNIT"
         const val EXTRA_IDS = "ids"
+        const val EXTRA_UNIT = "unit"
     }
 }

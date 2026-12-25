@@ -39,5 +39,23 @@ class BdAlertTest {
         assertEquals("2 laporan belum disalin", t.text)
     }
 
+    @Test fun unitYangBelumPastiDitanyakan() {
+        val ask = BdAlertItem(null, "BD", "Tidak bisa start", "Budi", 40, ask = "Merah 950", options = listOf("EX-950", "DT-950"), id = 7)
+        val one = BdAlert.text(listOf(ask), locked = false)!!
+        assertEquals("Unit \"Merah 950\" yang mana?", one.title)
+        assertEquals("BD: Tidak bisa start, dari Budi", one.text)
+        assertNull("belum bisa disalin", one.copy)
+        assertEquals(7L, one.ask?.id)
+        val more = BdAlert.text(listOf(ask, item("DT 901", "BD", "Rem blong", 10)), locked = false)!!
+        assertEquals("BD: Tidak bisa start. 2 laporan belum disalin", more.text)
+        assertEquals("hanya yang unitnya sudah pasti", "Salin", more.copy)
+        assertEquals(listOf("\"Merah 950\" (unit?) BD: Tidak bisa start", "DT 901 BD: Rem blong"), more.lines)
+        val locked = BdAlert.text(listOf(ask), locked = true)!!
+        assertNull(locked.ask)
+        assertFalse((locked.title + locked.text).contains("950"))
+        // Yang ditanyakan lebih lama daripada laporan terbaru: judulnya tetap laporan terbaru.
+        assertNull(BdAlert.text(listOf(ask.copy(sentAt = 5), item("DT 901", "BD", "Rem blong", 10)), locked = false)!!.ask)
+    }
+
     @Test fun tanpaLaporanTanpaKabar() = assertNull(BdAlert.text(emptyList(), locked = false))
 }

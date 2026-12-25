@@ -23,7 +23,7 @@ belajar tiap malam: lihat [ASISTEN.md](ASISTEN.md).
 4. Di akhir shift: **Salin … laporan** → tempel di alat Base Control. Sesudahnya laporan pindah ke *Sudah disalin*. **Urungkan** membatalkannya.
 5. Ada yang salah masuk? Ketuk ikon hapus di kartunya (lihat di bawah).
 
-Yang benar-benar meragukan ditanyakan sebagai kartu **Ini laporan?**, di atas daftar Laporan dan di halaman Asisten.
+Yang benar-benar meragukan ditanyakan sebagai kartu **Ini laporan?** atau **Unitnya yang mana?**, di atas daftar Laporan dan di halaman Asisten.
 
 ### Baca langsung dan kabar laporan baru (sejak 2.1.0)
 
@@ -86,11 +86,22 @@ penentu: rem, blong)*. Aturan panduan (bagian 9.3) tetap dipakai untuk membaca f
 Bila kata statusnya tidak tertulis ("DT 901 sudah bisa jalan lagi, ganti hose rem"), AI membacanya dari maksud kalimat dan
 kartunya diberi tanda, karena alat Base Control bisa membacanya sebagai BD. "Belum ready/RFU/selesai" dibaca CONTINUE.
 
-### Kode unit yang tidak dibaca alat
+### Unit yang salah ketik atau hanya ditulis nomornya (sejak 2.1.1)
 
-"DT.901", "dt no 901", "exca 950", atau hanya "920 ban bocor" masuk *Perlu cek* dengan **saran unit**: dari tulisannya sendiri,
-dari satu-satunya unit bernomor itu di grup yang sama (7 hari terakhir), atau unit terakhir dari pengirim yang sama (12 jam).
-Tombol **Pakai DT-…**, atau kode yang Anda ketik di lembarnya, ditambahkan di depan teks salinan; tidak pernah diisi otomatis.
+| Tulisan di pesan | Yang terjadi |
+|---|---|
+| "Exa 950", "exka 950", "dumtruk 901", "DT.901", "dt no 901", "grader 12" | Langsung dibaca EX-950, DT-901, MG-12. Ejaan lain yang bunyinya mirip ikut dikenali |
+| Hanya nomor ("904"), dan nomor itu milik beberapa jenis unit | Dipilih dari petunjuk di laporannya: ban berarti bukan excavator atau dozer, boom berarti bukan truk, HM dicocokkan dengan yang terakhir di daftar unit (juga bila titiknya lupa ditulis, 615001 = 6150.01), dan tempat yang biasa. Perlu berkas [pengetahuan Base Control](PENGETAHUAN.md) |
+| Jenisnya tidak dikenal ("Merah 950"), petunjuknya kurang, atau bertentangan | **Ditanyakan dulu**: "Unitnya yang mana?", dengan satu tombol per kemungkinan, *Unit lain*, dan *Tanpa unit*. Pertanyaannya juga muncul di notifikasi, jadi bisa dijawab dari sana |
+| "DT 940" tidak ada di daftar unit, tetapi HM-nya cocok dengan DT-904 | Ditanyakan: nomornya mungkin tertukar. Bila memang benar DT-940, unit itu diingat dan tidak ditanyakan lagi |
+
+- **Jawabannya diingat.** Sekali Anda memilih EX-950 untuk "Merah 950", kata *merah* berarti EX untuk nomor lain juga, dan pesan lain yang menunggu ikut dibaca ulang.
+  Kata yang ternyata dipakai untuk dua jenis dinilai dari daftar unit, atau ditanyakan. Semuanya ada di **Asisten → Yang sudah dipelajari → Ejaan unit** dan bisa dilupakan.
+- **Selalu terlihat.** Kartunya menulis *Ditulis "Exa 950"*, dan lembarnya menulis alasannya. Tidak ada yang diganti diam-diam; pesan aslinya tidak pernah berubah.
+- Laporan yang unitnya masih ditanyakan ada di *Perlu cek* dan **tidak ikut disalin** sampai dijawab.
+- Unit yang salah dibaca bisa diganti: ketuk unitnya di lembar laporan.
+- Tanpa kata jenis dan tanpa daftar unit, sarannya diambil dari satu-satunya unit bernomor itu di grup yang sama (7 hari terakhir), atau unit terakhir dari pengirim
+  yang sama (12 jam). Saran seperti ini tidak pernah diisi otomatis.
 
 ## Menghapus laporan, dan AI belajar
 
@@ -124,9 +135,14 @@ per pengirim (bagian 9.9). Aturan baru berlaku setelah Anda setujui dan bisa dih
 ```
 
 Teks asli disalin **apa adanya**, termasuk sebutan `@nama`, judul satu baris, dan tanda tanya; alat Base Control versi
-23 Desember 2026 atau lebih baru membacanya sendiri. Satu-satunya tambahan adalah kode unit dari saran yang Anda pilih, dan itu
-tertulis di kartunya. Satu pesan per blok, urut jam kirim, tanpa baris tambahan. *Perlu cek* dan pesan yang ditarik tidak ikut,
+23 Desember 2026 atau lebih baru membacanya sendiri. Satu pesan per blok, urut jam kirim, tanpa baris tambahan. *Perlu cek* dan pesan yang ditarik tidak ikut,
 kecuali sudah Anda konfirmasi.
+
+Sejak 2.1.1 ada dua hal yang disesuaikan, karena alatnya tidak membacanya. Keduanya ditulis di lembar laporannya, di bawah pesan aslinya:
+
+- **Kode unit yang tidak ditulis baku** diganti kode yang sudah dipastikan. Di formulir, tulisan aslinya tetap ada: `NO UNIT : EX-950 (Exa 950)`. Bila formulirnya tidak
+  punya baris unit, kode yang Anda pilih ditulis sebagai baris `UNIT : …` di akhir.
+- **Pemisah label berhias** (`NO UNIT <=> …`) ditulis `:`.
 
 ## Kasus khusus (bagian 9.5)
 

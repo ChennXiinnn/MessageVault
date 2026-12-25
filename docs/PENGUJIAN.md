@@ -5,12 +5,12 @@ Sesuai permintaan proyek, tidak ada fitur yang dinyatakan "berhasil di HP" sebel
 
 ## Ringkasan status
 
-| Lapisan uji | Jumlah | Status (versi 2.1.0) |
+| Lapisan uji | Jumlah | Status (versi 2.1.1) |
 |---|---|---|
-| Unit test JVM, logika inti + pengaturan backup dengan data simulasi (`app/src/test`) | 200 test, termasuk **26 contoh uji bagian 9.10**, 428 soal ujian AI, belajar di HP, cerita unit, tanya jawab, pengetahuan Base Control, keadaan pembaca, dan kabar laporan baru | ✅ **Lulus di GitHub Actions** (`./gradlew testDebugUnitTest`, Kotlin 2.2.20) dan lokal. |
+| Unit test JVM, logika inti + pengaturan backup dengan data simulasi (`app/src/test`) | 217 test, termasuk **26 contoh uji bagian 9.10**, 428 soal ujian AI, unit yang salah ketik, belajar di HP, cerita unit, tanya jawab, pengetahuan Base Control, keadaan pembaca, dan kabar laporan baru | ✅ **Lulus di GitHub Actions** (`./gradlew testDebugUnitTest`, Kotlin 2.2.20) dan lokal. |
 | Kompilasi asli seluruh aplikasi + APK uji (`assembleDebug`, `assembleDebugAndroidTest`) | 1 build | ✅ **Lulus** di workflow *Periksa kode*. |
 | Validasi SQL Room: setiap `@Query` dijalankan ke SQLite dengan skema identik | 183 query | ✅ **Semua valid**, kolom hasil cocok dengan kelas tujuan. |
-| Instrumented test di **emulator Android 14 (API 34)**: Room + Keystore asli, migrasi 1→2 sampai 4→5, penyaring dan asisten, Story Analytics, pembaca pohon Aksesibilitas, media, dan uji UI semua layar baru dalam tema gelap dan terang, termasuk **Tes baca** dan notifikasi grup dari aplikasi pengirim tiruan, serta pengetahuan Base Control, cadangan pelajaran asisten, grup yang dipilih sebelum notifikasinya masuk, dan kabar laporan baru | 34 test | ✅ **34 dari 34 lulus** di workflow *Periksa kode*. |
+| Instrumented test di **emulator Android 14 (API 34)**: Room + Keystore asli, migrasi 1→2 sampai 4→5, penyaring dan asisten, Story Analytics, pembaca pohon Aksesibilitas, media, dan uji UI semua layar baru dalam tema gelap dan terang, termasuk **Tes baca** dan notifikasi grup dari aplikasi pengirim tiruan, serta pengetahuan Base Control, cadangan pelajaran asisten, grup yang dipilih sebelum notifikasinya masuk, kabar laporan baru, dan unit yang salah ketik | 38 test | ✅ **38 dari 38 lulus** di workflow *Periksa kode*. |
 | **Uji pembaruan APK rilis** (`.github/scripts/uji_rilis.py`): v1.3.0 berisi data contoh, v2.0.0 lalu v2.1.0 dipasang di atasnya, semuanya diperiksa lewat layar, termasuk memasukkan berkas pengetahuan (data fiktif); laporan grup dibaca dan dikabarkan saat layar mati (waktunya diukur), lalu disalin dari notifikasinya; lalu pemasangan baru | Android 14, 15, dan 16 | ✅ Rilis 2.1.0: data, laporan, dan pengaturan 1.3.0 tetap ada di ketiganya. Dengan layar mati, HP mengabari laporan **0,22 sampai 0,24 detik** sesudah notifikasi grupnya muncul (diukur dengan jam emulator), termasuk dari grup yang dulu dipilih lewat Ekspor chat; Salin dari notifikasinya sama persis dengan salinan di aplikasi. Hasilnya 43 dari 44 (Android 14), 45 dari 46 (15 dan 16); satu yang gagal adalah hitungan di skripnya sendiri, karena aplikasi yang baru dipasang ikut membaca notifikasi yang masih tampil, dan sudah dibetulkan. Kecepatan di HP dan WhatsApp sungguhan ⏳ belum diukur. Rilis 2.0.0 ✅ lulus di ketiganya: data, laporan, dan pengaturan 1.3.0 tetap ada; laporan grup masuk sendiri saat layar mati tanpa membuka aplikasi apa pun; Salin sama persis dengan pesannya. |
 | **Percobaan isi yang disembunyikan Android 15** (`.github/uji-notif`) | 3 versi Android | ✅ Di Android 15 dengan asisten notifikasi menyala, laporan format operator, greasing, dan Base Control tertutup; ketikan pendek tetap terbaca. Di Android 14 dan emulator Android 16 tidak ada yang tertutup. Belum dipastikan di HP Samsung sungguhan; *Tes baca* di aplikasi menunjukkannya. |
 | Uji mandiri di aplikasi (notifikasi simulasi lewat `NotificationListenerService` sungguhan) | 7 skenario + uji layar mati | ✅ **7 dari 7** di emulator Android 14, 15, dan 16. Uji layar mati di HP ⏳ belum dijalankan. |
@@ -51,9 +51,10 @@ placeholder "Pesan ini telah dihapus", chat terkunci tanpa isi, dan format lama 
 
 | `BdFilterTest`, `BdReaderTest`, `BdStoryAskTest` | 69 | 26 contoh panduan; info operasional disaring; isian dibaca dari kalimat bebas, format aplikasi, dan laporan yang disalin dari grup lain; START dan FINISH di satu baris; cerita unit dan tanya jawab |
 | `BdAiTest`, `BdLearnerTest` | 24 | ujian AI (428 soal), belajar di HP dengan ujian sebelum dipakai |
+| `BdUnitSenseTest` | 16 | unit yang salah ketik, hanya nomor, atau nomornya tertukar: kapan langsung dibaca, kapan ditanyakan, apa yang diingat, dan bagaimana teks salinannya; kata biasa yang mirip tidak dibaca sebagai unit |
 | `BdKnowledgeTest` | 10 | nama, unit, lokasi, dan saran komponen dari berkas pengetahuan fiktif; ejaan ketentuan tidak pernah berubah |
 | `ReaderHealthTest` | 8 | penyebab laporan tidak masuk ditulis menurut urutannya; di grup ramai, laporan yang disembunyikan Android tetap dilaporkan walaupun obrolannya terbaca; ingatan "Semua, bukan Sorotan"; grup yang menunggu notifikasi pertamanya |
-| `BdAlertTest`, `ReaderSummaryTest` | 7 | kalimat kabar laporan baru, dan tanpa isi bila kunci aplikasi menyala; ringkasan pembaca tidak memuat isi pesan, nama, atau unit |
+| `BdAlertTest`, `ReaderSummaryTest` | 8 | kalimat kabar laporan baru, dan tanpa isi bila kunci aplikasi menyala; ringkasan pembaca tidak memuat isi pesan, nama, atau unit |
 
 ## 2. Instrumented test (Room + Keystore asli)
 
@@ -84,11 +85,14 @@ Jalankan dengan HP (USB debugging aktif) atau emulator Android 10+:
 | `BdInstrumentedTest.hapusBelajarUrungkanDanKembalikan` | "Bukan laporan" → pesan serupa yang ada dan yang berikutnya ikut disaring; Urungkan mengembalikan semuanya (juga untuk hapus banyak); laporan tertulis BD tidak ikut hilang; "Laporannya salah" tidak mengajari AI; pesan yang diperbaiki pengirim masuk lagi; pelajaran bisa dilupakan |
 | `BdInstrumentedTest.semuaGrupOtomatisTanpaChatPribadi` | grup lama dan baru ikut, chat pribadi tidak pernah, grup yang dilepas tetap tidak disaring |
 | `BdInstrumentedTest.riwayatImporIkutDipilahSaatGrupnyaDipilih` | riwayat chat diimpor sebelum grupnya dipilih: laporan 48 jam terakhir masuk begitu grup dipilih, info operasional disaring; mengimpor berkas yang sama lagi tidak menggandakan |
-| `BdInstrumentedTest.nomorTanpaJenisUnitMendapatSaranDariPesanLain` | "920 ban bocor" → saran DT-920 dari pesan lain di grup; "DT.901" → saran DT-901; kode yang dipilih ditambahkan di depan salinan |
+| `BdInstrumentedTest.nomorTanpaJenisUnitMendapatSaranDariPesanLain` | "920 ban bocor" → saran DT-920 dari pesan lain di grup, nomornya diganti kode itu di salinan; "DT.901" langsung dibaca DT-901, tulisan aslinya tetap terlihat |
+| `BdInstrumentedTest.unitSalahKetikDitanyakanSekaliLaluDiingat` | formulir `<=>` dengan "Exa 950" → EX-950, dan nomor saja dengan HM tanpa titik → DT-904; "Merah 950" ditanyakan dan tidak ikut disalin; satu jawaban berlaku untuk "merah 904" yang sudah menunggu; Urungkan mengembalikan jawaban dan ingatannya; *Tanpa unit*; unit yang salah dibaca diganti tanpa mengubah pesan aslinya; ejaan dilupakan |
+| `BdInstrumentedTest.laporanLamaTerbacaBegituDaftarUnitDimasukkan` | laporan yang unitnya hanya nomor terbaca sendiri begitu daftar unitnya dimasukkan |
+| `BdInstrumentedTest.kabarMenanyakanUnitYangBelumPasti` | notifikasi "Unit "Merah 950" yang mana?" dengan tombol pilihannya; sesudah dijawab, notifikasinya menjadi laporan biasa dengan tombol Salin |
 | `BdInstrumentedTest.grupYangDipilihLebihDuluDibacaBegituNotifikasinyaMasuk` | grup yang dipilih lewat namanya atau lewat Ekspor chat langsung dibaca saat notifikasi pertamanya masuk dan tampil sebagai satu baris; pesan hasil impor tidak dikabarkan; grup yang dilepas tetap dilepas |
 | `BdInstrumentedTest.grupLamaDisambungkanDenganNotifikasinya` | pemasangan lama yang mencatat grup yang sama dua kali (impor dan notifikasi) disambungkan sekali saat aplikasi dibuka |
 | `BdInstrumentedTest.kabarLaporanBaruBisaDisalinDanDibatalkan` | hanya laporan yang dikabarkan, bukan obrolan atau RNI; beberapa laporan jadi satu notifikasi; Salin dan Batalkan dari notifikasinya; pesan kemarin yang baru terbaca tidak dikabarkan |
-| `LayarBaruUiTest.a_…` sampai `e_…` | dengan data contoh, seperti pengguna mengetuknya: layar selamat datang, empat langkah, dan setelan Semua → Beranda (jam shift, unit belum RFU, pembaca menyala) → Laporan → lembar laporan (betulkan isian, ganti jenis) → hapus, Disaring, kembalikan, Salin → Asisten (tanya jawab, yang dipelajari, coba baca) → Pembaca (**Tes baca sungguhan**, tambah grup lewat namanya, **notifikasi dari aplikasi lain masuk sendiri dan dikabarkan**, Salin dan Batalkan dari notifikasinya, Baca semua grup, ringkasan) → Ambil pesan lama → pengingat → Lainnya (arsip, Status, izin, pengaturan, percakapan) → tema terang. Tiap layar difoto dan diperiksa satu per satu |
+| `LayarBaruUiTest.a_…` sampai `e_…` | dengan data contoh, seperti pengguna mengetuknya: layar selamat datang, empat langkah, dan setelan Semua → Beranda (jam shift, unit belum RFU, pembaca menyala) → Laporan → lembar laporan (betulkan isian, ganti jenis) → hapus, Disaring, kembalikan, Salin → Asisten (tanya jawab, yang dipelajari, coba baca) → Pembaca (**Tes baca sungguhan**, tambah grup lewat namanya, **notifikasi dari aplikasi lain masuk sendiri dan dikabarkan**, Salin dan Batalkan dari notifikasinya, Baca semua grup, ringkasan) → Ambil pesan lama → pengingat → unit salah ketik (ditanyakan, dijawab, diingat, diganti) → Lainnya (arsip, Status, izin, pengaturan, percakapan) → tema terang. Tiap layar difoto dan diperiksa satu per satu |
 
 ## 3. Uji mandiri di aplikasi (di HP)
 
@@ -122,10 +126,12 @@ ditandatangani) di Android 14, 15, dan 16, tanpa kode uji di dalamnya: skripnya 
    tiga laporan ke grup yang di v1.3.0 dipilih dari Ekspor chat. HP harus mengabari tiap laporan; jeda dari notifikasi grup sampai kabarnya diukur dengan jam HP yang
    sama. Info RNI tidak boleh dikabarkan. Lalu **Salin** ditekan di notifikasinya, dan isinya ditempel untuk dibandingkan dengan teks aslinya. Sesudah itu *Baca semua
    grup* dinyalakan dan grup baru harus ikut masuk sendiri saat layar mati.
-5. Di Android 15 dengan asisten notifikasi menyala, laporan format greasing dikirim: bila isinya disembunyikan Android, Beranda dan *Tes baca* harus mengatakannya.
-6. Diagnostik → uji mandiri 7 skenario.
-7. Berkas pengetahuan fiktif dipilih lewat pemilih berkas Android, lalu lembar laporannya harus menyarankan komponen dengan ejaan ketentuan (sejak 2.1.0).
-8. Aplikasi dihapus, versi baru dipasang dari awal: empat langkah, lalu Ekspor chat dibagikan dan masuk lewat satu tombol.
+5. **Unit salah ketik** (sejak 2.1.1), dengan layar mati: formulir `NO UNIT <=> Exa 971` harus dikabarkan sebagai EX-971; "Merah 972" harus ditanyakan di notifikasi dan di
+   Laporan; sesudah dijawab EX 972, "merah 973" harus langsung dikabarkan sebagai EX-973.
+6. Di Android 15 dengan asisten notifikasi menyala, laporan format greasing dikirim: bila isinya disembunyikan Android, Beranda dan *Tes baca* harus mengatakannya.
+7. Diagnostik → uji mandiri 7 skenario.
+8. Berkas pengetahuan fiktif dipilih lewat pemilih berkas Android, lalu lembar laporannya harus menyarankan komponen dengan ejaan ketentuan (sejak 2.1.0).
+9. Aplikasi dihapus, versi baru dipasang dari awal: empat langkah, lalu Ekspor chat dibagikan dan masuk lewat satu tombol.
 
 Jika ada yang gagal, lihat kartu **Kesehatan layanan pengarsipan** di halaman yang sama. Isinya: izin, status
 terhubung, waktu notifikasi/tangkapan terakhir, jumlah notifikasi dilihat/disimpan/duplikat/dilewati,
