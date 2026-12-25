@@ -178,6 +178,12 @@ class ChatSmartTest {
             "dt 907 kenapa?", "dt 907 sudah rfu belum", "kapan dt 907 rfu", "siapa mekanik dt 907", "lokasi dt 907", "jam mulai dt 907", "problem dt 907 apa", "cara ganti unit yang salah", "kenapa dt 907 bukan rfu", "unit apa yang masih bd", "dt 907 bd", "berapa lama dt 907 bd",
             "bukan laporan: DT 907 perdana RNI", "apakah dt 907 seharusnya rfu"
         )) assertFalse(q, fresh(q).action is ChatAction.Edit)
+        // Kalimat biasa yang kebetulan menyebut unit dan mekanik tidak mengubah isian apa pun.
+        for (q in listOf(
+            "tolong koreksi: hari ini dt 907 bd lagi karena rem blong, mekanik blm datang", "catat besok pagi dt 907 masuk workshop, mekanik dedi yang pegang", "tambahkan mekanik dt 907 belum ada", "mekanik dt 907 harusnya belum datang"
+        )) assertFalse(q, fresh(q).action is ChatAction.Edit)
+        assertTrue(fresh("mekanik dt 907 harusnya belum datang").text.startsWith("Nama mekaniknya siapa"))
+        assertEquals(ChatChange.Field(BdPart.MEKANIK, "Dedi"), (fresh("koreksi: mekanik dt 907 Dedi").action as ChatAction.Edit).change)
         assertTrue("kabar baru bukan pembetulan", fresh("DT 907 itu sudah ready").let { it.action !is ChatAction.Edit && it.after!!.contains("DT-907 tercatat BD sejak 09.00") })
     }
 
@@ -191,6 +197,10 @@ class ChatSmartTest {
         assertTrue(fresh("buatkan balasan untuk pesan ini: dt 901 sudah ready belum?").text.contains("DT 901 sudah RFU jam 10.25"))
         assertTrue(fresh("buatkan pesan minta laporan dilengkapi").text.contains("Mohon rekan-rekan melengkapi laporan berikut:\n- "))
         assertTrue(fresh("buatkan laporan shift untuk atasan").text.contains("REKAP SHIFT 1"))
+        // Titipan kalimat tidak tersimpan sebagai pelajaran dan tidak dinilai sebagai laporan.
+        for (q in listOf("buatkan pesan untuk grup: mulai besok laporan wajib tulis jam mulai dan jam selesai", "rapikan kalimat ini: unit tadi sdh di cek mekanik tp blm bs jalan krn nunggu part")) fresh(q).let { r ->
+            assertTrue(q, r.action == null && r.memory.pending == null && "belum bisa saya susunkan" in r.text)
+        }
         assertFalse("menegur jawaban, bukan minta dibuatkan", fresh("jawab yang benar dong").text.contains("Balasan"))
         assertTrue("laporan baru tetap laporan", fresh("tolong buatkan laporan bd dt 912 ban pecah di km 5 jam 13.20").memory.pending is ChatPending.Insert)
     }

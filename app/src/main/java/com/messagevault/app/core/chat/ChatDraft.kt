@@ -113,12 +113,21 @@ internal class ChatDraft(private val f: ChatFacts, private val typed: String, pr
 
     companion object {
         const val COPY = "Salin balasannya"
+
+        /** "buatkan pesan untuk grup: ...", "rapikan: ...", "terjemahkan ...": meminta dibuatkan tulisan. Isinya bukan laporan dan bukan pelajaran. */
+        fun asksWriting(typed: String): Boolean = WRITING.containsMatchIn(typed.lowercase(Locale.ROOT).trim())
         private const val PLEASE = "(?:tolong |coba |bisa |bisakah |mohon |boleh |bantu |saya mau )*"
         private const val REPLY_TO = "^$PLEASE(?:(?:buat|buatkan|bikin|bikinkan|susun|susunkan|tulis|tuliskan|carikan) )?(?:balas|balasan|jawab|jawaban|balaskan|jawabkan)(?: untuk| buat| dari| atas)?(?: pesan| chat| wa| pertanyaan)?"
         private val REPLY = Regex("$REPLY_TO\\b")
 
         /** "balas pesan ini ...", "balasan untuk: ...": sesudahnya barulah pesan orangnya. */
         private val THIS = Regex("$REPLY_TO(?:(?: orang| grup)?(?: ini| berikut)(?: ini)?|(?= ?[:\n]))")
+        private const val WISH = "(?:tolong |coba |bisa |bisakah |mohon |boleh |bantu |minta |saya mau |saya minta )*"
+        private val WRITING = Regex(
+            "^$WISH(?:(?:rapikan|rapihkan|rapiin|benerin|betulkan|perbaiki|koreksi|ringkas|ringkaskan|persingkat|singkatkan|panjangkan|ubah|ganti)(?: \\S+){0,3} (?:kalimat|kata|kata-kata|tulisan|pesan|teks|bahasa|ejaan)\\b|" +
+                "(?:rapikan|rapihkan|ringkas|ringkaskan|persingkat|terjemahkan|terjemahin|translate|artikan)\\b|(?:koreksi|betulkan|benerin|perbaiki|edit) ?:|(?:apa )?bahasa (?:inggris|indonesia|jawa|bugis|makassar|mandarin|cina)(?:nya)?\\b|" +
+                "(?:buat|buatkan|buatin|bikin|bikinkan|bikinin|tulis|tuliskan|tulisin|susun|susunkan|karang|karangkan)(?: \\S+){0,4} (?:pesan|kalimat|ucapan|surat|caption|pengumuman|puisi|cerita|email|balasan|status|judul|teks|kata|pantun|pidato|sambutan|undangan|permintaan|izin|contoh|daftar|jadwal)\\b)"
+        )
         private val ASK = Regex("^$PLEASE(?:buat|buatkan|bikin|bikinkan|susun|susunkan|tulis|tuliskan|siapkan|karang|rangkai)\\b")
     }
 }

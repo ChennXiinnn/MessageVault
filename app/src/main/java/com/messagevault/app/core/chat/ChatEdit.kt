@@ -63,13 +63,23 @@ internal class ChatEdit(private val f: ChatFacts, private val typed: String, pri
         if (!(VERB.containsMatchIn(lower) || ADD.containsMatchIn(lower) || SHOULD.containsMatchIn(lower) || NOT.containsMatchIn(lower) && BUT.containsMatchIn(lower))) return null
         // Nilainya sesudah kata penghubung yang terakhir; "tambahkan mekanik DT 921 Yoga" nilainya sesudah unitnya.
         val link = (BUT.findAll(lower) + TO.findAll(lower) + SHOULD.findAll(lower)).filter { it.range.first > name.range.first }.maxByOrNull { it.range.last }
+        // Tanpa "jadi" atau "harusnya", isiannya disebut tepat sesudah perintahnya. "koreksi: hari ini DT 901 BD lagi, mekanik belum datang" kalimat biasa.
+        if (link == null && (VERB.find(lower) ?: ADD.find(lower) ?: SHOULD.find(lower))?.let { v -> distance(v.range.last + 1, name.range.first) > 1 } != false) return null
         val from = link?.range?.last ?: maxOf(name.range.last, unit.findAll(lower).lastOrNull()?.range?.last ?: -1)
         val value = original(from + 1)?.trim(' ', ':', '=', ',', '.', '-', '!')?.replace(TAIL, "")?.trim().orEmpty()
         if (value.isEmpty()) return ChatReply("Diisi apa? Tulis misalnya \"${name.value.trim()} ${units.firstOrNull() ?: m.units.firstOrNull() ?: "DT 901"} harusnya ${EXAMPLE[part]}\".", memory = m)
         val clean = if (part == BdPart.MULAI || part == BdPart.SELESAI) clock(value) ?: return ChatReply("Saya butuh jamnya, misalnya 12.30.", memory = m) else value
         val of = units.firstOrNull() ?: m.units.singleOrNull() ?: return which("${part.label} laporan yang mana?")
+        // "mekanik belum datang", "mekaniknya tidak ada": bukan nama orang.
+        if (part == BdPart.MEKANIK && clean.split(' ').all { w -> ChatWords.known(w) && w.lowercase(Locale.ROOT) !in f.names }) return ChatReply(
+            "Nama mekaniknya siapa? Tulis misalnya \"mekanik ${of.replace('-', ' ')} harusnya ${EXAMPLE[part]}\".", memory = m.copy(units = listOf(of))
+        )
         return change(of, ChatChange.Field(part, clean))
     }
+
+    /** Banyaknya kata lain di antara perintah dan nama isiannya. */
+    private fun distance(from: Int, to: Int): Int =
+        if (to <= from) 0 else lower.substring(from, to).replace(unit, " ").split(Regex("[^\\p{L}\\d]+")).count { it.isNotEmpty() && it !in LIGHT }
 
     private fun clock(s: String): String? {
         val g = Regex("^(?:jam |pukul )?(\\d{1,2})(?:[.:](\\d{2}))?(?: ?(?:wita|wib|wit))?( ?(?:pagi|siang|sore|malam))?$", RegexOption.IGNORE_CASE).find(s)?.groupValues ?: return null
@@ -173,6 +183,7 @@ internal class ChatEdit(private val f: ChatFacts, private val typed: String, pri
             Regex("menunggu|nunggu|tunggu|\\bpart") to BdPart.TUNGGU
         )
         private val FIELD = Regex("\\b(?:jam mulai|jam bd|jam rusak|jam berhenti|jam selesai|jam rfu|jam ready|mulai|problem|masalah|kendala|keluhan|kerusakan|tindakan|lokasi|posisi|tempat|mekanik|mp|man ?power|teknisi|hm|hour ?meter|part yang ditunggu|yang ditunggu|menunggu|nunggu)(?:nya)?\\b")
+        private val LIGHT = setOf("laporan", "unit", "di", "pada", "untuk", "yang", "itu", "ini", "tadi", "isi", "isian", "nama", "dong", "ya")
         private val TAIL = Regex("(?: (?:ya|dong|pak|bos|saja|aja|itu|nih))+$", RegexOption.IGNORE_CASE)
         private val EXAMPLE = mapOf(BdPart.MULAI to "08.30", BdPart.SELESAI to "13.05", BdPart.PROBLEM to "rem blong", BdPart.TINDAKAN to "ganti kampas rem", BdPart.LOKASI to "km 12", BdPart.MEKANIK to "Dedi", BdPart.HM to "14023", BdPart.TUNGGU to "kampas rem")
 

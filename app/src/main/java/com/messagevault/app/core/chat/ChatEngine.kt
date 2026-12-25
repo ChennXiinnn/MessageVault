@@ -147,6 +147,10 @@ class ChatEngine(private val phrases: ChatPhrases = ChatPhrases(), private val j
         var intent = guess.best
         var share = guess.share
         val q = ChatQuery.of(text, f, personHint = intent == ChatIntent.ORANG)
+        // "buatkan pesan untuk grup: mulai besok ..." meminta tulisan: yang sesudah titik dua bukan laporan dan bukan pelajaran.
+        if (ChatDraft.asksWriting(text.original) && (intent == ChatIntent.PESAN || intent == ChatIntent.AJAR_BUKAN || intent == ChatIntent.AJAR_LAPORAN)) return ChatReply(
+            "Kalimat bebas seperti itu belum bisa saya susunkan. Yang bisa: balasan pesan grup, izin, dan permintaan melengkapi laporan.", chips = listOf("Buatkan pesan minta laporan dilengkapi"), memory = m, understood = false
+        )
         // Hanya pesan yang benar-benar berbentuk laporan atau info grup yang dinilai sebagai pesan.
         if (intent == ChatIntent.PESAN && !looksLikeMessage(text, q)) {
             guess.ranked.first { it.first != ChatIntent.PESAN }.let { (i, s) ->
