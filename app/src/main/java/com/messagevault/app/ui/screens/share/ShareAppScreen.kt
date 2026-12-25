@@ -206,7 +206,7 @@ fun ShareAppScreen(navigator: Navigator) {
 
 private fun taughtNote(c: ShareContents): String {
     val parts = listOfNotNull(
-        c.lessons.takeIf { it > 0 }?.let { "$it contoh pesan" }, c.fields.takeIf { it > 0 }?.let { "$it isian yang dibetulkan" }, c.phrases.takeIf { it > 0 }?.let { "$it cara bertanya" }, c.words.takeIf { it > 0 }?.let { "$it istilah" }
+        c.lessons.takeIf { it > 0 }?.let { "$it contoh pesan" }, c.fields.takeIf { it > 0 }?.let { "$it isian yang dibetulkan" }, c.phrases.takeIf { it > 0 }?.let { "$it cara bertanya" }, c.replies.takeIf { it > 0 }?.let { "$it balasan" }, c.words.takeIf { it > 0 }?.let { "$it istilah" }
     )
     return if (parts.isEmpty()) "Belum ada pelajaran dari Anda" else parts.joinToString(", ") + (c.percent?.let { ". Ketepatannya $it% dari ${c.checked} laporan" } ?: "")
 }

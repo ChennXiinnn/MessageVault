@@ -474,7 +474,7 @@ class LayarBaruUiTest {
             kembali()
             tungguTag("menu_asisten")
             pilihMenuAsisten("Yang sudah dipelajari")
-            tunggu("Belajar tiap malam")
+            tunggu("Belajar sendiri")
             foto("18-dipelajari")
             gulir("pelajaran", "Riwayat belajar")
             kembali()

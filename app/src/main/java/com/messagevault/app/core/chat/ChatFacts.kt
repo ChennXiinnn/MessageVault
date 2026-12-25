@@ -28,7 +28,7 @@ data class ChatFiltered(val itemId: Long, val text: String, val sender: String, 
 /** Seberapa jauh asisten sudah belajar; semua angkanya hitungan sungguhan. */
 data class ChatSelf(
     val percent: Int? = null, val checked: Int = 0, val level: BdLevel = BdLevel.BARU, val next: Pair<BdLevel, String>? = null,
-    val lessons: Int = 0, val fieldLessons: Int = 0, val phrases: Int = 0, val trainedAt: Long? = null
+    val lessons: Int = 0, val fieldLessons: Int = 0, val phrases: Int = 0, val trainedAt: Long? = null, val replies: Int = 0
 )
 
 data class ChatGroup(val title: String, val selected: Boolean, val read: Int, val senders: Int, val hidden: Int, val lastAt: Long)
@@ -44,7 +44,11 @@ class ChatFacts(
     records: List<BdRecord>, val now: Long, val zone: ZoneId, val filtered: List<ChatFiltered> = emptyList(), val knowledge: BdKnowledge? = null, val components: BdComponents? = null,
     val self: ChatSelf = ChatSelf(), val reader: ChatReader? = null, val prefixes: Collection<String> = emptyList(), private val bodies: ChatBodies = ChatBodies(),
     /** Posisi dan HM unit menurut pesan grup, laporan atau bukan. */
-    val book: BdUnitBook = BdUnitBook.EMPTY, known: BdPlaces? = null
+    val book: BdUnitBook = BdUnitBook.EMPTY, known: BdPlaces? = null,
+    /** Nama pengguna, panggilan asisten, dan catatan titipan. */
+    val me: ChatMe = ChatMe(),
+    /** Balasan yang diajarkan pengguna. */
+    val taught: ChatTaught = ChatTaught()
 ) {
     /** Tempat yang dikenal: dari Base Control, dan yang pernah disebut di grup. */
     val places: BdPlaces by lazy { known ?: BdPlaces(knowledge?.places.orEmpty() + book.units.flatMap { it.places }.map { it.text }.distinct().map { BkPlace(it, 2, BdKnowledge.placeKey(it)) }) }
@@ -64,7 +68,7 @@ class ChatFacts(
 
     /** Fakta yang sama, hanya untuk jenis unit itu: "exa yang masih BD". */
     fun only(types: Set<String>): ChatFacts = ChatFacts(
-        all.filter { isType(it.unit, types) }, now, zone, filtered, knowledge, components, self, reader, prefixes, bodies, book, places
+        all.filter { isType(it.unit, types) }, now, zone, filtered, knowledge, components, self, reader, prefixes, bodies, book, places, me, taught
     )
 
     /** Nama yang pernah tertulis sebagai mekanik atau pengirim, per kata. */
@@ -134,6 +138,17 @@ data class ChatMemory(
     val unclear: String? = null,
     val offered: List<ChatIntent> = emptyList(),
     val asked: String? = null,
+    /** Kalimat pengguna sebelum [asked], dan jawaban atasnya. */
+    val before: String? = null,
+    val said: String? = null,
+    /** [said] obrolan biasa, bukan jawaban dari laporan. */
+    val saidTalk: Boolean = false,
+    val saidLines: List<ChatLine> = emptyList(),
+    /** Topik [ChatBank] yang terakhir dijawab; lanjutannya ("sudah", "belum") hanya berlaku tepat sesudahnya. */
+    val topic: String? = null,
+    val topicTurn: Int = 0,
+    /** Kalimat yang disusunkan untuk dikirim pengguna, menunggu disalin. */
+    val draft: String? = null,
     val turn: Int = 0
 ) {
     fun about(text: String): ChatMemory = copy(message = text, messageTurn = turn)
@@ -162,6 +177,21 @@ sealed interface ChatPending {
     /** Latihan: menunggu unit yang dimaksud tulisan yang belum dikenal. */
     data class Unit(val itemId: Long) : ChatPending
     data class Group(val text: String, val titles: List<String>) : ChatPending
+
+    /** Menunggu nama pengguna. */
+    data object Name : ChatPending
+
+    /** Menunggu jawaban tebak-tebakan. */
+    data class Riddle(val index: Int) : ChatPending
+
+    /** Menunggu kode unit yang benar untuk satu laporan: "unitnya salah". */
+    data class Rename(val itemId: Long, val unit: String) : ChatPending
+
+    /** Pembetulan [text] sudah jelas, tinggal unitnya yang mana. */
+    data class Which(val text: String) : ChatPending
+
+    /** Menunggu balasan yang seharusnya untuk [question]. */
+    data class Reply(val question: String) : ChatPending
 }
 
 /** Pekerjaan yang diminta lewat obrolan; dikerjakan aplikasi, hasilnya disampaikan [ChatEngine.done]. */
@@ -184,6 +214,15 @@ sealed interface ChatAction {
     data class Phrase(val text: String, val intent: ChatIntent) : ChatAction
     data class CopyReports(val ids: List<Long>) : ChatAction
     data class CopyText(val text: String) : ChatAction
+
+    /** Membetulkan satu laporan; [unit] = unitnya sekarang. */
+    data class Edit(val itemId: Long, val unit: String?, val change: ChatChange) : ChatAction
+
+    /** Mengingat balasan yang diajarkan pengguna untuk [question]. */
+    data class TeachReply(val question: String, val answer: String) : ChatAction
+
+    /** Mengingat tentang pengguna: nama, panggilan asisten, atau catatan. */
+    data class Remember(val me: ChatMe, val what: String) : ChatAction
     data class Open(val page: Page) : ChatAction
     data object Undo : ChatAction
     data object Clear : ChatAction
@@ -196,7 +235,9 @@ data class ChatReply(
     val text: String, val lines: List<ChatLine> = emptyList(), val chips: List<String> = emptyList(), val action: ChatAction? = null,
     val memory: ChatMemory = ChatMemory(), val understood: Boolean = true,
     /** Kalimat tambahan sesudah daftarnya. */
-    val after: String? = null
+    val after: String? = null,
+    /** Obrolan biasa, bukan jawaban dari laporan: boleh dijawab dengan kalimat lain yang lebih pas. */
+    val talk: Boolean = false
 )
 
 internal fun ZoneId.shiftOf(now: Long) = BdFilter.currentShift(now, this)

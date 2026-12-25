@@ -212,9 +212,9 @@ object BdFilter {
      * satu unit ("exa 950=ex-950", dari [BdUnitSense]).
      */
     internal class UnitPattern(val regex: Regex, val words: Set<String>, private val types: Map<String, String>, private val exact: Map<String, String>) {
-        fun code(m: MatchResult): String = exact[key(m.value)] ?: (typeOf(m) + "-" + m.groupValues[3].trimStart('0').ifEmpty { "0" })
-        fun typeOf(m: MatchResult): String = exact[key(m.value)]?.substringBeforeLast('-') ?: key(m.groupValues[2]).let { types[it] ?: it.uppercase(Locale.ROOT) }
-        fun digits(m: MatchResult): String = m.groupValues[3].ifEmpty { exact[key(m.value)]?.substringAfterLast('-').orEmpty() }
+        fun code(m: MatchResult): String = exact[BdUnitSense.squash(m.value)] ?: (typeOf(m) + "-" + m.groupValues[3].trimStart('0').ifEmpty { "0" })
+        fun typeOf(m: MatchResult): String = exact[BdUnitSense.squash(m.value)]?.substringBeforeLast('-') ?: key(m.groupValues[2]).let { types[it] ?: it.uppercase(Locale.ROOT) }
+        fun digits(m: MatchResult): String = m.groupValues[3].ifEmpty { exact[BdUnitSense.squash(m.value)]?.substringAfterLast('-').orEmpty() }
     }
 
     private fun key(s: String): String = s.trim().replace(BLANKS, " ")
@@ -230,7 +230,8 @@ object BdFilter {
 
     private fun compile(extra: List<String>): UnitPattern {
         val types = HashMap<String, String>()
-        val exact = LinkedHashMap<String, String>()
+        val exact = HashMap<String, String>()
+        val forms = LinkedHashSet<String>()
         val words = LinkedHashSet(DEFAULT_PREFIXES)
         for (raw in extra) {
             val e = raw.trim().lowercase(Locale.ROOT)
@@ -243,16 +244,23 @@ object BdFilter {
                     words += left
                     types[left] = right.substringBefore('/').uppercase(Locale.ROOT)
                 }
-                right.matches(Regex("[a-z]{1,8}(?:-[a-z]{1,4})?-\\d{1,5}")) && left.isNotEmpty() -> exact[left] = right.uppercase(Locale.ROOT)
+                // "#904=dt-904" hanya berlaku di tempat unit biasa ditulis, dan itu dinilai [BdUnitSense.find].
+                right.matches(Regex("[a-z]{1,8}(?:-[a-z]{1,4})?-\\d{1,5}")) && left.any(Char::isDigit) && !left.startsWith(BdUnitSense.NUMBER) -> {
+                    exact[BdUnitSense.squash(left)] = right.uppercase(Locale.ROOT)
+                    forms += left
+                }
             }
         }
         fun loose(s: String) = s.split(' ').joinToString("\\s+") { Regex.escape(it) }
         // Awalan panjang dulu (exhjp sebelum ex); satu tulisan untuk satu unit paling dulu.
-        val one = exact.keys.sortedByDescending { it.length }.joinToString("|") { loose(it) }.ifEmpty { "(?!)" }
+        val one = forms.sortedByDescending { it.length }.joinToString("|") { f -> PIECES.findAll(f).joinToString("[^\\p{L}\\d\\n]{0,6}") { it.value } }.ifEmpty { "(?!)" }
         val all = words.sortedByDescending { it.length }.joinToString("|") { loose(it) }
         // "EX 5 unit", "DT 20 unit" adalah jumlah, bukan kode unit.
         return UnitPattern(Regex("(?<![\\p{L}\\d])(?:($one)|($all)\\s*-?\\s*(?!\\d{1,2}\\s*(?:unit|buah)\\b)(\\d{1,5}))\\b"), words, types, exact)
     }
+
+    /** Potongan huruf dan angka satu tulisan unit: "dt.950" → "dt", "950". */
+    private val PIECES = Regex("\\p{L}+|\\d+")
 
     /** Baris pertama berupa judul laporan (pola JUDUL bagian 6, bukan judul format aplikasi). */
     fun isTitleLine(line: String): Boolean = JUDUL.containsMatchIn(normalize(line).lowercase(Locale.ROOT))
@@ -508,7 +516,7 @@ object BdFilter {
             hm = hm, place = labels.firstOrNull { it.first == Field.LOCATION }?.second
         ).map(::asWritten)
         // Ejaan yang diajarkan ("exka=ex") sudah dinilai di atas bersama daftar unit; yang pasti masuk sebagai satu tulisan untuk satu unit.
-        val prefixes = input.extraUnitPrefixes.filterNot(BdUnitSense::isSpelling) + guesses.filter { it.sure }.map { it.entry }
+        val prefixes = input.extraUnitPrefixes.filter { '=' !in it } + guesses.filter { it.sure }.map { it.entry }
         val unitPattern = unitPattern(prefixes)
 
         fun analysis(labeled: Boolean, ai: BdOpinion?) =
@@ -688,8 +696,23 @@ object BdFilter {
             decided != rule.verdict -> RULE_AI
             else -> rule.number
         }
-        return result(learned, number, reasons, a, flags, view.second, keywords, numberOnly, looseUnit, ask).copy(taught = lesson?.takeIf { it.similarity >= BdLikeness.SAME }?.lesson?.isReport)
+        val same = lesson?.takeIf { it.similarity >= BdLikeness.SAME }?.lesson
+        val r = result(learned, number, reasons, a, flags, view.second, keywords, numberOnly, looseUnit, ask).copy(taught = same?.isReport)
+        // Jenis pesan yang praktis sama pernah diganti pengguna: laporan ini mengikutinya.
+        val kind = same?.takeIf { it.isReport && learned != BdVerdict.OBROLAN && a.units.size <= 1 && it.written == statusMatch(lower)?.first }?.intent ?: return r
+        val (status, job) = kind.applyTo(r.status, r.job)
+        if (status == r.status && job == r.job) return r
+        val units = r.units.map { it.copy(status = status, job = job) }
+        return r.copy(
+            status = status, job = job, units = units, reasons = r.reasons + "jenisnya mengikuti laporan serupa yang Anda ganti: \"${same.text.replace('\n', ' ').take(60)}\"",
+            // Tanda yang menyangkut status lamanya diganti dengan yang sesuai status barunya.
+            flags = r.flags.filterNot { it.startsWith(NO_FINISH) || it.startsWith("status ") || it.endsWith(STILL_RUNNING) } + units.mapNotNull(::statusFlag)
+        )
     }
+
+    private const val NO_FINISH = "jam selesai tidak tertulis"
+    private const val STILL_RUNNING = "masih running: pengingat, bukan BD"
+    private fun statusFlag(u: BdUnit): String? = if (u.status == BdStatus.RFU && u.finish == null) "$NO_FINISH (${u.code})" else if (u.status == BdStatus.RUNNING) "${u.code} $STILL_RUNNING" else null
 
     private fun readingNote(g: BdUnitGuess): String = "unit ditulis \"${g.written}\", dibaca ${g.code}" + if (g.why.isEmpty()) "" else ": ${g.why.joinToString(", ")}"
 
@@ -897,8 +920,7 @@ object BdFilter {
 
         // --- Tanda tambahan ---
         for (u in unitEntries) {
-            if (u.status == BdStatus.RFU && u.finish == null) flags += "jam selesai tidak tertulis (${u.code})"
-            if (u.status == BdStatus.RUNNING) flags += "${u.code} masih running: pengingat, bukan BD"
+            statusFlag(u)?.let { flags += it }
         }
 
         // --- Tanggal tertulis & tanggal shift (9.4) ---

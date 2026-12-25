@@ -1207,7 +1207,7 @@ def periksa_bagikan(apk):
     cek("Penerima diberi tahu bekalnya", tunggu("Asistennya sudah dibekali", 40), ringkas(700))
     foto("19-dibekali")
     ketuk("Lihat isinya")
-    tunggu("Belajar tiap malam")
+    tunggu("Belajar sendiri")
     gulir_ke("DT 988 parkir manis di mess", sama=False)
     gulir_ke("merah = EX", sama=False)
     cek("Contoh pesan dan ejaan unit yang diajarkan ada di HP penerima", True)

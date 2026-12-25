@@ -175,7 +175,7 @@ class BdAiTest {
             assertEquals(unit, r.units.single().code)
             assertTrue(r.reasons.toString(), r.reasons.any { it.startsWith("unit ditulis \"") && it.contains("dibaca $unit") })
         }
-        assertEquals(listOf("unitnya tertulis \"hjp 905\", belum dikenal"), nilai("hjp 905 bd rem blong").flags)
+        assertEquals(listOf("unitnya tertulis \"xkz 905\", belum dikenal"), nilai("xkz 905 bd rem blong").flags)
         assertEquals(listOf("unit tidak tertulis"), nilai("tolong mekanik, rem blong di km 14").flags)
         val r = nilai("920 ban bocor di km 14")
         assertEquals(BdVerdict.CEK, r.verdict)

@@ -75,7 +75,8 @@ class ChatEngineTest {
 
     @Test
     fun yangTidakDiketahuiDikatakanTerusTerang() {
-        assertFalse(ask("siapa presiden").understood)
+        assertTrue(ask("siapa presiden").text.contains("tidak tersambung ke internet"))
+        assertFalse(ask("jelaskan teori relativitas").understood)
         assertFalse(ask("???").understood)
         assertFalse(ask("zxqw vbnk").understood)
         assertTrue(ask("DT 777 kenapa?").text.startsWith("Belum ada laporan DT-777"))

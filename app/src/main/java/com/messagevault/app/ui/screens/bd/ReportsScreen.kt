@@ -104,13 +104,12 @@ fun ReportEvents(actions: ReportActions, snackbar: SnackbarHostState, onDeleted:
                     val similar = if (event.similar > 0) " ${event.similar} pesan serupa ikut dinilai ulang." else ""
                     if (undoable((if (event.report) "Masuk ke Laporan." else "Disaring sebagai bukan laporan.") + similar)) actions.undoAnswer(event.itemId)
                 }
-                is BdEvent.UnitChosen -> {
-                    val learned = event.choice.lesson?.let { " Diingat: ${spellingLabel(it)}." }.orEmpty()
-                    if (undoable("Unitnya ${event.choice.code}.$learned")) actions.undoUnit(event.choice)
-                }
+                is BdEvent.UnitChosen -> if (undoable(event.choice.message)) actions.undoUnit(event.choice)
             }
         }
     }
+    // Menunggu sampai pesan "Urungkan" di atas selesai, supaya tidak menutupinya.
+    LaunchedEffect(actions) { actions.news.collect { snackbar.showSnackbar(it) } }
 }
 
 @Composable

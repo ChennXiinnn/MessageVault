@@ -31,12 +31,12 @@ import kotlinx.coroutines.withContext
 
 /** Yang bisa ikut saat aplikasi dibagikan; semuanya hitungan sungguhan dari HP ini. */
 data class ShareContents(
-    val lessons: Int, val fields: Int, val phrases: Int, val words: Int,
+    val lessons: Int, val fields: Int, val phrases: Int, val replies: Int, val words: Int,
     /** Null = pengetahuan Base Control belum dimasukkan. */
     val knowledge: String?,
     val groups: List<String>, val checked: Int, val percent: Int?, val appBytes: Long
 ) {
-    val taught: Int get() = lessons + fields + phrases + words
+    val taught: Int get() = lessons + fields + phrases + replies + words
 }
 
 /** Pilihan pengguna di halaman Bagikan aplikasi. [password] null atau kosong = tidak dikunci. */
@@ -90,7 +90,8 @@ class SkillSharing(
         knowledge.prepare(advice = false)
         val known = (knowledge.state.first { it != KnowledgeStore.State.Loading } as? KnowledgeStore.State.Ready)?.knowledge
         ShareContents(
-            lessons = db.bdDao().lessons().size, fields = fields.count { it.part != AssistantRepository.PHRASE }, phrases = fields.count { it.part == AssistantRepository.PHRASE },
+            lessons = db.bdDao().lessons().size, fields = fields.count { it.part != AssistantRepository.PHRASE && it.part != AssistantRepository.REPLY }, phrases = fields.count { it.part == AssistantRepository.PHRASE },
+            replies = fields.count { it.part == AssistantRepository.REPLY },
             words = s.bdProblemWords().size + s.bdUnitPrefixes().size,
             knowledge = known?.let { "${it.units.size} unit, ${it.people.size} nama, ${it.cases.size} kasus dari log" },
             groups = chosenGroups(), checked = p.checked, percent = p.percent, appBytes = installed.length()

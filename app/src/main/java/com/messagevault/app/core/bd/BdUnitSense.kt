@@ -34,6 +34,9 @@ data class BdUnitGuess(
     val entry: String get() = BdUnitSense.entry(typed, options.first())
 }
 
+/** Yang diingat dari satu unit yang dipilih atau diganti pengguna. [entry] null = tidak ada yang diingat. [said] = kalimat untuk pengguna; null bila tidak ada yang perlu dikatakan. */
+class BdUnitLesson(val entry: String?, val said: String?)
+
 /**
  * Mengenali unit yang jenisnya salah ketik ("exa", "exka", "dumtruk"), memakai sebutan lapangan ("grader", "dump truck"), atau hanya ditulis
  * nomornya. Cara menilainya sama dengan alat Base Control: jenis yang ditulis, HM terakhir di daftar unit, dan kata di laporannya. Yang belum
@@ -73,7 +76,33 @@ object BdUnitSense {
     /** Awal pesan, paling banyak tiga kata pembuka: di sinilah kode unit yang belum dikenal biasanya ditulis. */
     private val OPENING = Regex("^\\W*(?:(?:unit|info|izin|ijin|lapor|laporan|update|pak|bang|bd|rfu|no|nomor|breakdown)\\W+){0,3}$")
 
-    internal fun entry(typed: String, code: String): String = typed.trim() + "=" + code.lowercase(Locale.ROOT)
+    internal fun entry(typed: String, code: String): String = typed.trim().trimStart('#', ' ') + "=" + code.lowercase(Locale.ROOT)
+
+    /** Tanda di depan nomor yang ditulis tanpa jenisnya: "#904=dt-904". Hanya berlaku di tempat unit biasa ditulis, bukan untuk setiap angka di pesannya. */
+    internal const val NUMBER = "#"
+
+    /** Satu tulisan yang sudah dipastikan pengguna untuk satu unit: "dt 950=ex-950", "#904=dt-904". */
+    internal fun isRemembered(entry: String): Boolean = '=' in entry && !isSpelling(entry)
+
+    /** "DT-950", "dt.950", dan "dt 950" adalah tulisan yang sama. */
+    internal fun squash(s: String): String = s.lowercase(Locale.ROOT).filter { it.isLetterOrDigit() }
+
+    /** Yang pernah dipastikan atau diganti pengguna. */
+    private class Memory(extra: Collection<String>) {
+        private val written = HashMap<String, String>()
+        private val numbers = HashMap<Int, List<String>>()
+
+        init {
+            for (e in extra) if (isRemembered(e)) {
+                val left = e.substringBefore('=').trim()
+                val codes = e.substringAfter('=').split('/').map { it.trim().uppercase(Locale.ROOT) }.filter { it.any(Char::isDigit) }
+                if (left.startsWith(NUMBER)) left.drop(1).trim().toIntOrNull()?.let { numbers[it] = codes } else codes.firstOrNull()?.let { written[squash(left)] = it }
+            }
+        }
+
+        fun written(typed: String): String? = written[squash(typed)]
+        fun numbered(n: Int): List<String> = numbers[n].orEmpty()
+    }
 
     /** "ks" dibaca "x", "c" dibaca "k", huruf ganda jadi satu: "eksavator" dan "exavator" terdengar sama. */
     internal fun sound(s: String): String {
@@ -109,7 +138,7 @@ object BdUnitSense {
     private fun letters(s: String): String = s.lowercase(Locale.ROOT).filter { it in 'a'..'z' }
 
     private fun wordsOf(extra: Collection<String>): Words = Words(
-        BdFilter.unitPattern(extra.filterNot(::isSpelling)),
+        BdFilter.unitPattern(extra.filter { '=' !in it }),
         extra.filter(::isSpelling).associate { e -> letters(e.substringBefore('=')) to e.substringAfter('=').split('/').map { it.trim().uppercase(Locale.ROOT) }.filter { it.isNotEmpty() } }
     )
 
@@ -132,13 +161,16 @@ object BdUnitSense {
     }
 
     /** Yang diketahui dari laporannya, untuk memilih di antara unit yang nomornya sama. */
-    private class Clues(val knowledge: BdKnowledge?, val hm: Int?, val place: String?, val text: String, several: Boolean) {
+    private class Clues(val knowledge: BdKnowledge?, val hm: Int?, val place: String?, val text: String, several: Boolean, val memory: Memory) {
         /** Isi laporannya hanya menjadi petunjuk bila pesannya tentang satu unit. */
         val content: String = if (several) "" else text
 
         /** Bagian yang hanya dimiliki sebagian jenis unit: ada ban berarti bukan excavator atau dozer, ada boom berarti bukan truk. */
         val ruled: Pair<String, Set<String>>? = TYRE.find(content)?.let { "ada ${it.value}" to TRACKED } ?: ARM.find(content)?.let { "ada ${it.value}" to TRUCKS }
         val hms: List<Int> = listOfNotNull(hm) + if (hm != null && hm >= 100_000) listOf(hm / 10, hm / 100) else emptyList()
+
+        /** Isi laporannya tidak mungkin untuk jenis unit itu: "boom" untuk DT, "ban" untuk EX. */
+        fun rulesOut(code: String): Boolean = ruled?.second?.contains(code.substringBeforeLast('-').substringAfterLast('-')) == true
     }
 
     /**
@@ -148,10 +180,13 @@ object BdUnitSense {
     fun find(lower: String, extra: Collection<String>, knowledge: BdKnowledge?, label: String? = null, hm: Int? = null, place: String? = null): List<BdUnitGuess> {
         val words = wordsOf(extra)
         val pattern = words.pattern
-        val known = pattern.regex.findAll(lower).map { it.range }.toList()
+        val coded = pattern.regex.findAll(lower).toList()
+        val known = coded.map { it.range }
         val mentions = MENTION.findAll(lower).filter { m -> known.none { it.first <= m.range.last && m.range.first <= it.last } }.toList()
-        val clues = Clues(knowledge, hm, place, lower, several = label == null && known.size + mentions.count { kindOf(it.groupValues[1].split(' ', '-').last(), words) != null } > 1)
+        val clues = Clues(knowledge, hm, place, lower, several = label == null && known.size + mentions.count { kindOf(it.groupValues[1].split(' ', '-').last(), words) != null } > 1, memory = Memory(extra))
         val out = ArrayList<BdUnitGuess>()
+        // "DT 950" yang dulu diganti pengguna menjadi EX-950: dibaca begitu lagi.
+        for (m in coded) remembered(m.value.trim(), pattern.typeOf(m).lowercase(Locale.ROOT), pattern.digits(m).toIntOrNull() ?: continue, pattern.code(m), clues)?.let { out += it }
         if (label != null && !pattern.regex.containsMatchIn(label)) fromLabel(label, words, clues)?.let { out += it }
         for (m in mentions) {
             if (out.any { it.typed in m.value }) continue
@@ -182,6 +217,7 @@ object BdUnitSense {
         }
         val from = if (pair != null || site) m.range.first else m.range.first + m.groupValues[1].lastIndexOf(lone)
         val typed = lower.substring(from, m.range.last + 1)
+        remembered(typed, word, number, kind?.takeIf { !it.strict }?.let { "${it.types.first()}-$number" }, clues)?.let { return it }
         // "DT : 45" di rekap adalah jumlah; titik dua hanya dipercaya untuk nomor panjang yang ada di daftar unit.
         val colon = ':' in between
         if (colon && m.groupValues[3].length < 3) return null
@@ -191,6 +227,13 @@ object BdUnitSense {
         if (!opening || colon || lone in PLAIN || lone.length < 2 || m.groupValues[3].length < 3 || BdLexicon.isKnown(lone)) return null
         if (clues.knowledge?.numbered(number).isNullOrEmpty()) return null
         return judge(typed, lone, number, near(lone, known.pattern.words), clues, needsList = true)
+    }
+
+    /** Tulisan yang sama pernah diganti pengguna. [literal] = kode menurut tulisannya. Null bila belum pernah, atau isi laporannya kali ini menunjuk sebaliknya. */
+    private fun remembered(typed: String, word: String, number: Int, literal: String?, clues: Clues): BdUnitGuess? {
+        val code = clues.memory.written(typed) ?: return null
+        if (code == literal || clues.rulesOut(code)) return null
+        return BdUnitGuess(typed, word, number, sure = true, options = listOfNotNull(code, literal), why = listOf("Anda pernah menggantinya"))
     }
 
     /** "td" atau "dy" untuk "dt": terlalu pendek untuk dipastikan, tetapi cukup untuk mengurutkan pilihannya. */
@@ -209,6 +252,7 @@ object BdUnitSense {
         val site = "hjp" in m.groupValues[1]
         val word = words.joinToString(" ")
         val kind = kindOf(words.joinToString(""), known) ?: words.lastOrNull()?.let { kindOf(it, known) } ?: near(words.joinToString(""), known.pattern.words)
+        if (word.isNotEmpty()) remembered(m.value.trim(), word, number, kind?.takeIf { !it.strict }?.let { "${it.types.first()}-$number" }, clues)?.let { return it }
         return judge(m.value.trim(), word, number, kind, clues, needsList = kind == null, site = site)
             ?: BdUnitGuess(m.value.trim(), word, number, false, byContent(number, clues), emptyList())
     }
@@ -224,6 +268,13 @@ object BdUnitSense {
     private fun judge(typed: String, word: String, number: Int, kind: Kind?, clues: Clues, needsList: Boolean, site: Boolean = false, evidence: Boolean = false): BdUnitGuess? {
         val direct = kind?.types.orEmpty().map { "$it-$number" }
         val same = clues.knowledge?.numbered(number).orEmpty()
+        // Hanya nomornya yang ditulis, dan pengguna pernah memastikan unitnya.
+        if (kind == null && word.isEmpty()) clues.memory.numbered(number).filterNot(clues::rulesOut).takeIf { it.isNotEmpty() }?.let { codes ->
+            // HM-nya justru cocok dengan unit lain bernomor sama: ditanyakan lagi.
+            val rivals = same.filter { u -> u.hm != null && clues.hms.any { it - u.hm in 0..500 } }.map { shortCode(it.code) }.filter { it !in codes }
+            val others = same.map { shortCode(it.code) }.filterNot(clues::rulesOut)
+            return BdUnitGuess(typed, word, number, sure = codes.size == 1 && rivals.isEmpty(), options = (rivals + codes + others).distinct().take(4), why = listOf("nomor $number pernah Anda pastikan ${codes.joinToString(" dan ")}"))
+        }
         if (same.isEmpty()) {
             if (needsList || direct.isEmpty()) return null
             // Tidak ada daftar unit, atau unitnya belum pernah ada di sana: cukup dari jenis yang ditulis.
@@ -304,7 +355,7 @@ object BdUnitSense {
     }
 
     /** "ABC-LV-93" di daftar cukup ditulis "LV-93", seperti di grup. */
-    private fun shortCode(code: String): String = code.split('-').let { if (it.size > 2) it.takeLast(2).joinToString("-") else code }.let { c -> c.substringBeforeLast('-') + "-" + c.substringAfterLast('-').trimStart('0').ifEmpty { "0" } }
+    internal fun shortCode(code: String): String = code.split('-').let { if (it.size > 2) it.takeLast(2).joinToString("-") else code }.let { c -> c.substringBeforeLast('-') + "-" + c.substringAfterLast('-').trimStart('0').ifEmpty { "0" } }
 
     /** Unit yang berjalan dengan track, jadi tidak punya ban. */
     private val TRACKED = setOf("EX", "RB", "D", "DZ")
@@ -369,30 +420,55 @@ object BdUnitSense {
     }
 
     /**
-     * Pelajaran dari jawaban pengguna: "exka 950" adalah EX-950 → "exka=ex", berlaku untuk nomor lain juga. "DT 3104" yang memang benar → unit itu
-     * diingat sebagai unit yang dikenal. Null bila tidak ada yang bisa diingat (hanya nomor, atau nomornya yang salah ketik).
+     * Pelajaran dari unit yang dipilih atau diganti pengguna, langsung berlaku untuk pesan berikutnya:
+     * - "exka 950" adalah EX-950 → "exka" berarti EX, untuk semua nomor;
+     * - "904" adalah DT-904 → nomor itu diingat untuk DT-904;
+     * - "DT 950" adalah EX-950 → tulisan itu diingat, kecuali DT-950 memang ada. Yang memang ada tidak boleh selalu diganti.
+     *
+     * [real] = kode unit yang memang ada, menurut daftar unit dan laporan lain.
      */
-    fun lesson(guess: BdUnitGuess, code: String): String? {
+    fun lesson(guess: BdUnitGuess, code: String, real: Set<String> = emptySet()): BdUnitLesson {
         val word = guess.word.trim().lowercase(Locale.ROOT)
         val type = code.substringBeforeLast('-').lowercase(Locale.ROOT)
         val base = BdFilter.unitPattern(emptyList()).words
-        if (guess.doubt != null) return if (code == "${word.uppercase(Locale.ROOT)}-${guess.number}") entry(guess.typed, code) else null
-        if (word.length < 2 || word in PLAIN || word.any { !it.isLetter() && it != ' ' }) return null
-        // "DT 950" atau "exa 950" yang ternyata unit jenis lain adalah kekeliruan sekali itu, bukan arti baru; begitu juga nama komponen.
-        if (word in base || BdLexicon.groupsOf(BdLexicon.canonical(word)).any { it == BdLexicon.Group.KOMPONEN || it == BdLexicon.Group.RUSAK }) return null
-        if (kindOf(word, wordsOf(emptyList()))?.takeIf { !it.strict }?.types?.none { type.uppercase(Locale.ROOT) in BdKnowledge.family(it) } == true) return null
-        return if (code.substringAfterLast('-').toIntOrNull() == guess.number) "$word=$type" else null
+        val same = code.substringAfterLast('-').toIntOrNull() == guess.number
+        val written = guess.written.trim()
+        // Kodenya ditulis baku tetapi diragukan, dan memang benar.
+        if (guess.doubt != null && code == "${word.uppercase(Locale.ROOT)}-${guess.number}") return BdUnitLesson(entry(guess.typed, code), "$code memang ada")
+        if (word.isEmpty() || word in NUMBER_WORDS) {
+            if (guess.number < 10) return BdUnitLesson(null, null)
+            // "904" yang ternyata DT-905: nomor 904 mungkin milik unit lain.
+            if (!same) real.firstOrNull { it.substringAfterLast('-') == guess.number.toString() }?.let { return BdUnitLesson(null, "\"$written\" tidak diingat, karena $it memang ada") }
+            return BdUnitLesson("$NUMBER${guess.number}=${code.lowercase(Locale.ROOT)}", "nomor ${guess.number} berarti $code")
+        }
+        if (word.length < 2 || word in PLAIN || word.any { !it.isLetter() && it != ' ' }) return BdUnitLesson(null, null)
+        // Nama komponen di depan angka bukan sebutan unit.
+        if (word !in base && BdLexicon.groupsOf(BdLexicon.canonical(word)).any { it == BdLexicon.Group.KOMPONEN || it == BdLexicon.Group.RUSAK }) return BdUnitLesson(null, null)
+        val kind = kindOf(word, wordsOf(emptyList()))?.takeIf { !it.strict }
+        if (same && word !in base && (kind == null || kind.types.any { type.uppercase(Locale.ROOT) in BdKnowledge.family(it) })) return BdUnitLesson("$word=$type", "\"$word\" berarti ${type.uppercase(Locale.ROOT)}")
+        val literal = if (word in base) "${word.uppercase(Locale.ROOT)}-${guess.number}" else kind?.let { "${it.types.first()}-${guess.number}" }
+        return when (literal) {
+            code -> BdUnitLesson(null, null)
+            in real -> BdUnitLesson(null, "\"$written\" tidak diingat, karena $literal memang ada")
+            else -> BdUnitLesson(entry(guess.typed, code), "\"$written\" berarti $code")
+        }
     }
 
     /**
      * Daftar ejaan sesudah [lesson] diingat. Kata yang sudah diajarkan untuk jenis lain memakai keduanya ("komatsu=ex/d"): mana yang dimaksud lalu
-     * dilihat dari daftar unit, atau ditanyakan.
+     * dilihat dari daftar unit, atau ditanyakan. Begitu juga nomor yang dimiliki dua unit ("#904=dt-904/ex-904"). Tulisan lain memakai yang terakhir.
      */
     fun learned(entries: List<String>, lesson: String): List<String> {
         val left = lesson.substringBefore('=')
-        val old = entries.firstOrNull { it.substringBefore('=') == left && isSpelling(it) }
-        if (old == null || !isSpelling(lesson)) return (entries + lesson).distinct()
-        val types = (old.substringAfter('=').split('/') + lesson.substringAfter('=')).map { it.trim() }.distinct()
-        return entries.map { if (it == old) "$left=${types.joinToString("/")}" else it }
+        val number = left.startsWith(NUMBER)
+        val old = entries.firstOrNull { e -> '=' in e && isSpelling(e) == isSpelling(lesson) && e.substringBefore('=').let { if (number || it.startsWith(NUMBER) || isSpelling(e)) it == left else squash(it) == squash(left) } }
+            ?: return (entries + lesson).distinct()
+        val was = old.substringAfter('=').split('/').map { it.trim() }
+        val now = lesson.substringAfter('=').trim()
+        val right = if (isSpelling(lesson)) (was + now).distinct() else if (number) (listOf(now) + was).distinct().take(3) else listOf(now)
+        return entries.map { if (it == old) "$left=${right.joinToString("/")}" else it }
     }
+
+    /** Tulisan yang diingat, tanpa tandanya: "#904=dt-904" → "904". */
+    internal fun shown(entry: String): String = entry.substringBefore('=').removePrefix(NUMBER)
 }

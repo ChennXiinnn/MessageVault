@@ -152,8 +152,7 @@ fun ReportSheetScreen(itemId: Long, navigator: Navigator) {
                         FieldsCard(
                             item, sheet, episode, known, unit?.let { ready.hm[it] },
                             onEdit = { part, entry -> if (part == BdPart.STATUS) choosingKind = true else editing = Editing(unit, part, entry) },
-                            onName = { naming = it },
-                            onExplainUnit = { vm.actions.say("Pesan ini berisi beberapa unit, jadi kodenya disalin seperti di pesan aslinya. Bila salah tulis, betulkan di alat Base Control.") }
+                            onName = { naming = it }
                         )
                     }
                 }
@@ -183,9 +182,10 @@ fun ReportSheetScreen(itemId: Long, navigator: Navigator) {
             }
         }
 
-        editing?.takeIf { it.part == BdPart.UNIT }?.let {
-            UnitSheet(item, onSave = { value ->
-                vm.actions.chooseUnit(item.id, value)
+        editing?.takeIf { it.part == BdPart.UNIT }?.let { e ->
+            val of = e.unit?.takeIf { item.units.size > 1 }
+            UnitSheet(item, of, onSave = { value ->
+                vm.actions.chooseUnit(item.id, value, of)
                 editing = null
             }, onDismiss = { editing = null })
         }
@@ -261,7 +261,7 @@ private fun UnitQuestion(item: BdItem, onUnit: (String) -> Unit, onNoUnit: () ->
     PanelCard(Modifier.padding(bottom = 14.dp).testTag("tanya_unit"), highlighted = true) {
         Column(Modifier.padding(15.dp)) {
             Text("Unitnya yang mana?", style = MaterialTheme.typography.titleMedium, color = panel.ink)
-            Text(item.unitAsk?.note.orEmpty().asHeadline() + "." + if (item.unitAsk?.word.isNullOrEmpty()) "" else " Jawaban Anda diingat untuk pesan berikutnya.", style = MaterialTheme.typography.bodyMedium, color = panel.ink2, modifier = Modifier.padding(top = 3.dp))
+            Text(item.unitAsk?.note.orEmpty().asHeadline() + "." + if (item.unitAsk?.typed.isNullOrBlank()) "" else " Jawaban Anda langsung diingat.", style = MaterialTheme.typography.bodyMedium, color = panel.ink2, modifier = Modifier.padding(top = 3.dp))
             Spacer(Modifier.height(12.dp))
             if (item.units.isEmpty() && item.replyOptions.any { it.unit != null }) {
                 ReplyChoices(item.replyOptions, onUnit)
@@ -344,7 +344,7 @@ private fun colorOf(part: BdPart, sheet: BdSheet, panel: PanelColors): Color = w
 
 @Composable
 private fun FieldsCard(
-    item: BdItem, sheet: BdSheet, episode: BdEpisode?, known: SheetKnowledge?, hmProblem: String?, onEdit: (BdPart, BdEntry?) -> Unit, onName: (BkName) -> Unit, onExplainUnit: () -> Unit
+    item: BdItem, sheet: BdSheet, episode: BdEpisode?, known: SheetKnowledge?, hmProblem: String?, onEdit: (BdPart, BdEntry?) -> Unit, onName: (BkName) -> Unit
 ) {
     val panel = LocalPanel.current
     PanelCard {
@@ -360,7 +360,6 @@ private fun FieldsCard(
                 }
                 val onClick: (() -> Unit)? = when (part) {
                     BdPart.TANGGAL, BdPart.SHIFT -> null
-                    BdPart.UNIT -> if (item.units.size <= 1) ({ onEdit(part, entry) }) else onExplainUnit
                     else -> ({ onEdit(part, entry) })
                 }
                 Row(
@@ -412,7 +411,7 @@ private fun FieldsCard(
         }
     }
     Text(
-        "Ketuk isian yang salah untuk membetulkannya. Asisten belajar dari pembetulan itu; teks yang disalin tetap pesan aslinya, kecuali kode unitnya.",
+        "Ketuk isian yang salah untuk membetulkannya. Asisten langsung mempelajarinya; teks yang disalin tetap pesan aslinya, kecuali kode unitnya.",
         style = MaterialTheme.typography.bodySmall, color = panel.ink3, modifier = Modifier.padding(start = 2.dp, end = 2.dp, top = 8.dp)
     )
 }

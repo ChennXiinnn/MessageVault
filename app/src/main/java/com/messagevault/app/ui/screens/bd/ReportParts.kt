@@ -59,6 +59,7 @@ import com.messagevault.app.core.bd.BdSheet
 import com.messagevault.app.core.bd.BdShift
 import com.messagevault.app.core.bd.BdStatus
 import com.messagevault.app.core.bd.BdStory
+import com.messagevault.app.core.bd.BdUnitSense
 import com.messagevault.app.core.bd.BdVerdict
 import com.messagevault.app.data.repo.BdItem
 import com.messagevault.app.ui.common.ButtonKind
@@ -489,8 +490,8 @@ fun QuestionCard(
     }
 }
 
-/** "exka=ex/d" → "exka = EX atau D". */
-fun spellingLabel(entry: String): String = "${entry.substringBefore('=')} = ${entry.substringAfter('=').uppercase(Locale.ROOT).replace("/", " atau ")}"
+/** "exka=ex/d" → "exka = EX atau D", "#904=dt-904" → "904 = DT-904". */
+fun spellingLabel(entry: String): String = "${BdUnitSense.shown(entry)} = ${entry.substringAfter('=').uppercase(Locale.ROOT).replace("/", " atau ")}"
 
 /** Satu tombol per kemungkinan unit, lalu "Unit lain" untuk mengetiknya sendiri. Laporan yang mungkin dibalas sudah ditampilkan [ReplyChoices]. */
 @Composable
@@ -512,10 +513,11 @@ fun UnitChoices(item: BdItem, onUnit: (String) -> Unit) {
 /** Mengetik atau membetulkan kode unit satu laporan. */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
-fun UnitSheet(item: BdItem, onSave: (String) -> Unit, onDismiss: () -> Unit) {
+fun UnitSheet(item: BdItem, of: String? = null, onSave: (String) -> Unit, onDismiss: () -> Unit) {
     val panel = LocalPanel.current
-    val now = item.units.singleOrNull()?.code ?: item.chosenUnit ?: item.reply?.unit
-    val typed = (item.unitAsk?.written ?: item.rewritten.firstOrNull())?.takeIf { it.isNotBlank() }
+    val now = of ?: item.units.singleOrNull()?.code ?: item.chosenUnit ?: item.reply?.unit
+    // Yang tertulis di pesannya, bila tidak sama dengan kodenya.
+    val typed = (item.unitAsk?.written ?: item.units.firstOrNull { it.code == now }?.raw?.takeIf { BdUnitSense.squash(it) != BdUnitSense.squash(now.orEmpty()) }?.let { raw -> item.rewritten.firstOrNull { it.equals(raw, ignoreCase = true) } ?: raw })?.takeIf { it.isNotBlank() }
     var value by remember { mutableStateOf(now.orEmpty()) }
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = panel.card) {
         Column(Modifier.fillMaxWidth().imePadding().verticalScroll(rememberScrollState()).padding(start = 18.dp, end = 18.dp, bottom = 24.dp)) {
@@ -527,8 +529,7 @@ fun UnitSheet(item: BdItem, onSave: (String) -> Unit, onDismiss: () -> Unit) {
                 modifier = Modifier.fillMaxWidth().testTag("isi_nilai")
             )
             Text(
-                (if (typed?.any(Char::isLetter) == true) "Kata jenisnya diingat, jadi salah ketik yang sama berikutnya langsung terbaca. " else "") +
-                    "Pesan aslinya tidak berubah; yang dibetulkan hanya laporannya dan teks salinannya.",
+                "Tulisan di pesannya langsung diingat, jadi laporan lain yang menulisnya sama ikut dibetulkan. Pesan aslinya tidak berubah; yang dibetulkan hanya laporannya dan teks salinannya.",
                 style = MaterialTheme.typography.bodySmall, color = panel.ink2, modifier = Modifier.padding(top = 8.dp)
             )
             Spacer(Modifier.height(18.dp))
