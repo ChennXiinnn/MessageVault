@@ -120,7 +120,19 @@ internal class ChatAnswers(private val f: ChatFacts, private val q: ChatQuery, p
         return say(text, list.map(::line), listOf("${first.unit} kenapa?", "Unit yang menunggu part", "Rekap shift ini"), after = oldNote)
     }
 
+    /** "unit yang sudah lama tidak service": service terakhir tiap unit menurut laporan yang tersimpan. */
+    private fun lastService(): ChatReply {
+        val last = f.sure.filter { it.job == BdJob.SERVICE && it.unit != null }.groupBy { it.unit!! }.map { (_, list) -> list.maxBy { it.sentAt } }.sortedBy { it.sentAt }
+        if (last.isEmpty()) return say("Belum ada laporan service yang tersimpan, jadi saya tidak tahu kapan service terakhirnya. Yang pasti ada di jadwal service dari planner.")
+        val without = f.sure.mapNotNull { it.unit }.distinct().size - last.size
+        return say(
+            "Service terakhir menurut laporan yang tersimpan, yang paling lama dulu:", last.map(::line), after = "Yang service-nya sebelum laporan pertama di sini tidak terlihat" + (if (without > 0) ", termasuk $without unit yang belum ada laporan service-nya." else "."),
+            units = last.mapNotNull { it.unit }
+        )
+    }
+
     fun longest(): ChatReply {
+        if (q.category == BdCategory.SERVICE && q.text.has("tidak", "belum", "terakhir")) return lastService()
         val closedAsked = q.text.has("selesai", "rfu") || q.range != null && q.range!!.label != "shift ini"
         val open = (if (q.range?.all == true) f.episodes.filter { it.open }.sortedBy { it.startedAt } else f.open).filter { it.job == BdJob.BREAKDOWN || it.open }
         if (!closedAsked && open.isNotEmpty()) {
@@ -407,11 +419,22 @@ internal class ChatAnswers(private val f: ChatFacts, private val q: ChatQuery, p
             return if (left.isEmpty()) say("Sudah. Semua laporan $name ${doneWord(own)}.", units = q.units)
             else say(if (left.size == own.size) "Belum, ini laporan $name yang belum disalin:" else "Baru sebagian. Yang belum disalin:", left.map(::line), listOf("Salin laporan ${q.units.first()}"), units = q.units)
         }
-        val done = q.text.matches(Regex("\\bsudah\\b")) && !q.text.has("belum")
         val range = q.range ?: ChatRange.ALL
-        val list = f.sure.filter(range::has).filter { it.copied == done }
-        if (list.isEmpty()) return say(if (done) "Belum ada laporan yang disalin (${range.label})." else "Tidak ada. Semua laporan ${doneWord(f.sure.filter(range::has))}.", chips = listOf("Rekap shift ini"))
-        return say("${list.size} laporan " + (if (done) doneWord(list) else "belum disalin") + (if (range.all) ":" else " (${range.label}):"), list.map(::line), if (done) emptyList() else listOf("Salin semua laporan", "Laporan yang belum lengkap"), range = range)
+        // "apakah semua laporan sudah disalin": yang ditanyakan masih adakah yang belum.
+        val whole = q.text.has("semua") && q.text.has("sudah")
+        if (whole) f.sure.filter(range::has).filter { !it.copied }.let { left ->
+            return if (left.isEmpty()) say("Sudah. Semua laporan ${doneWord(f.sure.filter(range::has))}.", chips = listOf("Rekap shift ini"))
+            else say("Belum. Masih ada ${left.size} laporan yang belum disalin" + (if (range.all) ":" else " (${range.label}):"), left.map(::line), listOf("Salin semua laporan"), range = range, units = left.mapNotNull { it.unit }.distinct())
+        }
+        val done = q.text.matches(Regex("\\bsudah\\b")) && !q.text.has("belum")
+        val kind = q.category?.let { it.label + " " }.orEmpty()
+        val within = f.sure.filter(range::has).filter { q.category == null || it.category == q.category }
+        val list = within.filter { it.copied == done }
+        if (list.isEmpty()) return say(
+            if (within.isEmpty() && q.category != null) "Tidak ada laporan $kind(${range.label})." else if (done) "Belum ada laporan ${kind}yang disalin (${range.label})." else "Tidak ada. Semua laporan $kind${doneWord(within)}.",
+            chips = listOf("Rekap shift ini")
+        )
+        return say("${list.size} laporan $kind" + (if (done) doneWord(list) else "belum disalin") + (if (range.all) ":" else " (${range.label}):"), list.map(::line), if (done) emptyList() else listOf("Salin semua laporan", "Laporan yang belum lengkap"), range = range)
     }
 
     // ------------------------------------------------------------------ yang paling sering
@@ -474,7 +497,7 @@ internal class ChatAnswers(private val f: ChatFacts, private val q: ChatQuery, p
 
     fun topPeople(): ChatReply {
         val range = q.range ?: ChatRange.ALL
-        val senders = q.text.has("kirim", "lapor", "melapor") || q.text.matches(Regex("(kirim|sering|banyak) laporan")) || REPORTER.containsMatchIn(q.text.original.lowercase(Locale.ROOT))
+        val senders = q.text.has("kirim", "lapor", "melapor") || Regex("\\b(?:lapor|melapor|kirim|mengirim)\\b").containsMatchIn(q.text.original.lowercase(Locale.ROOT)) || q.text.matches(Regex("(kirim|sering|banyak) laporan")) || REPORTER.containsMatchIn(q.text.original.lowercase(Locale.ROOT))
         val counts = LinkedHashMap<String, LinkedHashSet<String>>()
         if (senders) for (r in f.sure.filter(range::has)) counts.getOrPut(r.sender) { LinkedHashSet() } += r.itemId.toString()
         else for (e in f.episodes.filter { f.touching(it, range) }) for (r in e.events) for (n in f.mechanics(r)) counts.getOrPut(personName(n)) { LinkedHashSet() } += "${e.unit}|${e.startedAt}"
@@ -484,7 +507,11 @@ internal class ChatAnswers(private val f: ChatFacts, private val q: ChatQuery, p
         val top = list.first()
         val unit = if (senders) "laporan" else "pekerjaan"
         return say(
-            (if (senders) "Yang paling banyak mengirim laporan ${top.key}, ${top.value.size} laporan" else "Yang paling banyak tertulis sebagai mekanik ${top.key}, ${top.value.size} pekerjaan") + " (${range.label}).",
+            when {
+                q.text.has("berapa", "jumlah") && !q.text.has("banyak", "sering") -> if (senders) "${list.size} orang mengirim laporan" else "${list.size} mekanik tertulis di laporan"
+                senders -> "Yang paling banyak mengirim laporan ${top.key}, ${top.value.size} laporan"
+                else -> "Yang paling banyak tertulis sebagai mekanik ${top.key}, ${top.value.size} pekerjaan"
+            } + " (${range.label}).",
             list.take(24).map { (n, v) -> ChatLine(n, if (senders) "${v.size} $unit" else "${v.size} $unit · ${v.map { it.substringBefore('|') }.filter { it != "null" }.distinct().take(5).joinToString(", ")}", plate = false) },
             if (senders) emptyList() else listOf("${top.key.substringBefore(' ')} mengerjakan apa saja?"), after = if (senders) null else "Hitungannya dari nama yang tertulis di laporan, jadi yang tidak ditulis tidak terhitung.", range = range, units = emptyList()
         )

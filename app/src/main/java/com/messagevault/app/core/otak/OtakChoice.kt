@@ -30,11 +30,17 @@ object OtakChoice {
         memory = r.memory.copy(said = written, saidTalk = true, saidLines = emptyList(), written = true, draft = if (ask.writing) written else r.memory.draft, pending = null)
     )
 
+    /** Pengguna menghentikannya sebelum ada satu kalimat pun: jawaban lama yang tidak jadi diganti ("saya belum yakin maksudnya") tidak dimunculkan. */
+    fun stopped(r: ChatReply): ChatReply = ChatReply(STOPPED, talk = true, memory = r.memory.copy(said = STOPPED, saidTalk = true, saidLines = emptyList(), pending = null))
+
+    private const val STOPPED = "Baik, saya berhenti."
+
     /** [r] = jawaban yang sudah ada untuk [typed]; [before] = ingatan sebelum pesan ini. Null = jawaban itu sudah cukup. */
     fun of(typed: String, r: ChatReply, before: ChatMemory, f: ChatFacts, turns: List<OtakTurn>): OtakAsk? {
         val low = typed.lowercase(Locale.ROOT).trim()
         // "rapikan: unit sudah dicek, menunggu part": yang dititipkan kalimatnya, walau isinya mirip laporan.
-        val asked = ChatDraft.asksWriting(typed)
+        // "bisa ganti bahasa ke inggris tidak" menanyakan aplikasinya; jawabannya sudah pasti.
+        val asked = ChatDraft.asksWriting(typed) && !(r.talk && !r.loose && r.memory.draft == before.draft && CAN.containsMatchIn(low))
         val changes = before.draft != null && REWORK.containsMatchIn(low)
         // Pertanyaan balik yang menunggu ya atau tidak didahulukan, kecuali yang hanya meminta contoh pesan.
         val waiting = r.memory.pending.let { it != null && !asked && !(changes && it is ChatPending.Example) }
@@ -66,10 +72,11 @@ object OtakChoice {
             about.isNotEmpty() || data && !deeper && !onward && (text.question || advice || low.split(' ').any { it in ASKS }) -> OtakFacts.full(f, about)
             else -> ""
         }
-        val near = if (writing || onward || about.isNotEmpty() || follow && text.words.size <= SHORT) emptyList() else OtakNotes.find(text).filter { it.score >= OtakNotes.NEAR }.let { list -> list.filter { it.score >= list.first().score * 0.8 } }.map { it.text }
+        val app = !writing && units.isEmpty() && APP.containsMatchIn(low)
+        val near = if (app || writing || onward || about.isNotEmpty() || follow && text.words.size <= SHORT) emptyList() else OtakNotes.find(text).filter { it.score >= OtakNotes.NEAR }.let { list -> list.filter { it.score >= list.first().score * 0.8 } }.map { it.text }
         // Penjelasan istilah atau penyebab yang sudah ada tetap menjadi dasarnya, walau pertanyaannya agak lain.
         val cause = about.firstNotNullOfOrNull { u -> f.episodes.firstOrNull { it.unit == u }?.problem }?.let { ChatCauses.find(ChatWords.read(it, f.prefixes).plain) }
-        val notes = near + listOfNotNull(cause) + listOfNotNull(r.text.takeIf { !writing && r.understood && r.memory.intent in EXPLAINED && r.lines.isEmpty() && it.length in 40..600 })
+        val notes = near + listOfNotNull(OtakNotes.app.takeIf { app }, cause) + listOfNotNull(r.text.takeIf { !writing && r.understood && r.memory.intent in EXPLAINED && r.lines.isEmpty() && it.length in 40..600 })
         val shift = f.episodes.filter { !it.open }
         val open = f.open.map { it.unit }
         return OtakAsk(
@@ -95,6 +102,11 @@ object OtakChoice {
     private val EXPLAINED = setOf(ChatIntent.ISTILAH, ChatIntent.PENYEBAB)
     private val DEEPER = Regex("\\b(?:kalau|gejala|penyebab|fungsi|gunanya|cara|beda|bedanya|contoh|terus|lalu|akibat|bahaya|kenapa|ciri|letak|berapa lama)\\w*")
     private val UNITS = Regex("\\b(?:unit|laporan|bd|rfu|shift|mekanik|dt|exa|dozer|grader)\\b")
+
+    private val CAN = Regex("^(?:apa(?:kah)? )?(?:bisa|boleh|ada)\\b.*\\b(?:tidak|tdk|gak|ga|nggak|enggak|kah)\\W*$")
+
+    /** Pertanyaan tentang aplikasi ini sendiri; "aplikasi edit video yang bagus" bukan. */
+    private val APP = Regex("\\b(?:aplikasi (?:ini|kamu|kita|saya)|aplikasinya|messagevault|fitur(?:nya)?|tombol(?:nya)?|halaman (?:ini|laporan|pesan|asisten|beranda|lainnya)|menu (?:laporan|asisten|lainnya|pembaca))\\b|\\baplikasi(?: (?:bisa|minta|baca|membaca|sudah|tidak|gak|kok|jadi|sering)\\b.*)?\\W*$")
 
     /** Panjang jawaban paling banyak, dalam token. */
     fun limit(ask: OtakAsk): Int = if (ask.writing) 420 else if (EXPLAIN.containsMatchIn(ask.message.lowercase(Locale.ROOT)) || ask.message.startsWith("lanjut", ignoreCase = true)) 320 else 190

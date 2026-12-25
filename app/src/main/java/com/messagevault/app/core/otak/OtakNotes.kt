@@ -17,6 +17,9 @@ object OtakNotes {
     }
     private val index: ChatBank.Index<ChatBank.Topic> by lazy { ChatBank.Index(topics.flatMap { t -> t.examples.map { it to t } }) }
 
+    /** Halaman dan fitur aplikasi ini yang sebenarnya; tanpa ini modelnya mengarang nama menu. */
+    val app: String by lazy { topics.first { it.name == "peta-aplikasi" }.replies.joinToString("\n") }
+
     /** Yang paling cocok dulu; nilainya 0 sampai 1. Catatan tentang satu tempat tidak dipakai untuk pertanyaan yang tidak menyebutnya. */
     fun find(text: ChatText, max: Int = 2): List<Note> = index.rank(text).filter { (t, _) -> t.needs.isEmpty() || text.words.any { it in t.needs } }.take(max).map { (t, s) -> Note(t.name, t.replies.joinToString("\n"), s) }
 

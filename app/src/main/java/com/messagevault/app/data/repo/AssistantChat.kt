@@ -287,7 +287,7 @@ class AssistantChat(
             otak.write(ask, { stopping }) { _writing.value = it }
         } finally {
             _writing.value = null
-        } ?: return r
+        } ?: return if (stopping) OtakChoice.stopped(r) else r
         return OtakChoice.answer(ask, r, written)
     }
 

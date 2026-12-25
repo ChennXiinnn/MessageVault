@@ -129,7 +129,7 @@ class OtakTest {
         // Yang mirip tetapi tidak persis: catatannya menjadi dasar jawaban model.
         val near = ask("kalau radiator bocor sementara ditambal pakai apa")!!
         assertTrue(near.notes.toString(), near.notes.any { "ditambal sendiri" in it })
-        for (t in OtakNotes.topics) {
+        for (t in OtakNotes.topics.filter { it.name != "peta-aplikasi" }) {
             assertTrue(t.name, t.examples.isNotEmpty() && t.replies.size == 1 && t.replies.single().length in 60..700)
             assertEquals("${t.name}: contohnya sendiri menemukannya", t.name, OtakNotes.find(ChatWords.read(t.examples.first()), 1).single().name)
         }
@@ -250,6 +250,56 @@ class OtakTest {
     }
 
     @Test
+    fun pertanyaanTentangAplikasinyaTidakDikarang() {
+        fun reply(q: String, brain: Boolean) = engine.reply(q, ChatMemory(), ChatFacts(records, now, zone, brain = brain))
+        assertTrue("1,6 GB" in reply("kenapa aplikasinya besar sekali", true).text)
+        assertFalse("1,6 GB" in reply("kenapa aplikasinya besar sekali", false).text)
+        assertTrue("titik tiga" in reply("cara mematikan otak bawaan", true).text)
+        for (q in listOf("bisa ganti bahasa ke inggris tidak", "cara matikan notifikasi whatsapp", "aplikasi ini bisa dipakai di iphone tidak", "cara balikin laporan yang terhapus")) assertNull(q, ask(q))
+        // Yang belum ada jawabannya ditulis modelnya dari daftar halaman dan fitur yang sebenarnya.
+        for (q in listOf("ada fitur kalender tidak di aplikasi ini", "fitur aplikasinya bisa hitung bbm tidak")) assertEquals(q, listOf(OtakNotes.app), ask(q)!!.notes)
+        assertFalse(OtakNotes.app in ask("aplikasi edit video yang bagus apa")!!.notes)
+        assertTrue("Beranda: keadaan shift" in choose("halaman beranda isinya apa").first.text)
+        assertTrue("tetap permintaan menulis", ask("bisa rapikan kalimat ini tidak: unit sdh di cek tp blm jln")!!.writing)
+    }
+
+    @Test
+    fun pertanyaanKerjaDijawabDenganYangPasti() {
+        fun say(q: String) = choose(q).first
+        // Aturan dan pengetahuan kerja yang sudah diperiksa, tanpa model.
+        for ((q, want) in listOf(
+            "unit nunggu operator dihitung bd tidak ya" to "Patokannya: BD kalau", "1 shift berapa jam" to "12 jam", "produksi hari ini berapa" to "tidak saya catat", "bagaimana menghitung pa unit" to "Physical Availability",
+            "bagaimana cara jump start aki" to "Kabel merah", "apa yang harus dicek sebelum menjalankan excavator" to "P2H", "hm awal 12050 hm akhir 12062 berapa jam kerja" to "12 jam kerja"
+        )) {
+            assertTrue("$q: ${say(q).text}", want in say(q).text)
+            assertNull(q, ask(q))
+        }
+        assertTrue(say("bisa tidak dt 907 selesai hari ini").text.startsWith("Belum. DT-907 masih BD"))
+        assertTrue(say("apakah semua laporan sudah disalin").text.startsWith("Belum. Masih ada 3 laporan"))
+        assertTrue(say("berapa orang yang lapor hari ini").text.startsWith("2 orang mengirim laporan"))
+        assertTrue(say("berapa mekanik yang kerja hari ini").text.startsWith("2 mekanik tertulis"))
+        assertTrue(say("unit yang sudah lama tidak service").text.startsWith("Belum ada laporan service"))
+        // Mengirim ke atasan: disusunkan dari laporannya, dan jujur tidak bisa mengirim sendiri.
+        for (q in listOf("kirim laporan ke atasan dong", "bisa minta tolong buatkan laporan ke atasan")) assertTrue(q, "DT-907" in say(q).memory.draft.orEmpty())
+        assertTrue("tidak bisa mengirim sendiri" in say("kirim laporan ke atasan dong").after!!)
+        say("kirim laporan dt 907 ke pengawas").memory.draft!!.let { assertTrue(it, "DT 907 masih BD" in it && "DT 901" !in it) }
+        // Cerita dan keluhan tentang orang lain ditanggapi modelnya, bukan dijawab daftar.
+        for (q in listOf("saya bingung mau ngomong apa ke atasan soal laporan telat", "cara bicara yang sopan ke mekanik senior", "kenapa ya orang susah sekali kirim laporan lengkap")) assertNotNull(q, ask(q))
+        // "tidak bisa hidup" tetap laporan, bukan pertanyaan.
+        assertFalse(ChatWords.read("tidak bisa hidup dt 907").question)
+        assertTrue(ChatWords.read("bisa tidak dt 907 jalan").question)
+    }
+
+    @Test
+    fun dihentikanSebelumAdaKalimatnya() {
+        val (r, a) = choose("ceritakan panjang lebar tentang gunung berapi")
+        assertNotNull(a)
+        val s = OtakChoice.stopped(r)
+        assertTrue(s.text, "berhenti" in s.text)
+        assertTrue(s.understood && s.chips.isEmpty() && s.memory.pending == null)
+    }
+
+    @Test
     fun pesanYangMengkhawatirkanTidakPernahDiserahkan() {
         val (r, a) = choose("saya mau bunuh diri saja")
         assertNull(a)
@@ -327,6 +377,13 @@ class OtakTest {
         assertNull("hanya pengantar", guard("Tentu, ini daftar belanja bulanan yang bisa Anda gunakan. Saya akan buatkan daftarnya sekarang.", free).first)
         assertEquals("Ini hari terakhir saya di sini. Terima kasih semuanya.", guard("Ini hari terakhir saya di sini. Terima kasih semuanya.", free).first)
         assertEquals("emoji dan huruf beraksen utuh", "Mantap 👍", guard("Mantap 👍", free).first)
+        // Pengguna tidak melihat catatan yang diberikan ke modelnya.
+        val noted = OtakAsk("x", notes = listOf("Filter udara kotor membuat asap hitam."))
+        assertEquals("Filter udaranya kotor.", guard("Berdasarkan catatan, filter udaranya kotor.", noted).first)
+        assertEquals("Aplikasi ini belum punya kalender.", guard("Saya mengerti, berdasarkan catatan yang ada, aplikasi ini belum punya kalender.", noted).first)
+        assertEquals("Isi tabelnya dulu dengan benar.", guard("Isi tabelnya dulu dengan benar. Contohnya seperti yang ada di catatan.", noted).first)
+        assertNotNull("kalimat untuk diucapkan pengguna", guard("Anda bisa bilang bahwa laporannya akan segera saya kirim.", OtakAsk("x")).first)
+        assertEquals("Menurut catatan mekanik kemarin, filternya kotor.", guard("Menurut catatan mekanik kemarin, filternya kotor.", noted).first)
     }
 
     @Test

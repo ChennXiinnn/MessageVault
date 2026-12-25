@@ -3,6 +3,7 @@ package com.messagevault.app.data.repo
 import android.content.Context
 import android.net.Uri
 import android.provider.DocumentsContract
+import android.provider.OpenableColumns
 import android.util.AtomicFile
 import com.messagevault.app.BuildConfig
 import com.messagevault.app.core.BackupCrypto
@@ -173,8 +174,8 @@ class SkillSharing(
         }
     }
 
-    /** Langsung ditulis ke tempat yang dipilih pengguna, supaya ruang yang dipakai hanya sebesar satu berkas. */
-    suspend fun saveTo(uri: Uri, o: ShareOptions, now: Long = System.currentTimeMillis()): Unit = withContext(Dispatchers.IO) {
+    /** Langsung ditulis ke tempat yang dipilih pengguna, supaya ruang yang dipakai hanya sebesar satu berkas. Hasilnya nama berkasnya di sana. */
+    suspend fun saveTo(uri: Uri, o: ShareOptions, now: Long = System.currentTimeMillis()): String? = withContext(Dispatchers.IO) {
         checkWhole()
         crypto.ensureReady()
         mutex.withLock {
@@ -186,6 +187,9 @@ class SkillSharing(
                 throw e
             }
         }
+        runCatching {
+            resolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c -> if (c.moveToFirst()) c.getString(0) else null }
+        }.getOrNull()
     }
 
     /** Berkas sementara berisi pelajaran tanpa enkripsi, jadi tidak ditinggalkan lama. Yang baru saja dibagikan mungkin masih dibaca aplikasi lain. */

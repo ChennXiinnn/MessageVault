@@ -80,7 +80,9 @@ class ChatEngine(private val phrases: ChatPhrases = ChatPhrases(), private val j
         if (note != null && note.score >= OtakNotes.STRONG) return ChatReply(note.text, memory = clean.copy(written = true))
         // "teman saya kecelakaan, kakinya terjepit": langkah daruratnya sudah disiapkan dan selalu didahulukan.
         if (asked.units.isEmpty() && EMERGENCY.containsMatchIn(typed.lowercase())) ChatBank.topic("kecelakaan")?.let { return bank(ChatBank.Hit(it, 1.0), clean, f, talk).copy(settled = true) }
-        ChatMath.nextService(typed)?.let { return ChatReply(it, memory = clean) }
+        // "unit nunggu operator dihitung BD tidak ya": menanyakan aturannya, bukan daftar unitnya.
+        if (asked.units.isEmpty() && IS_BD.containsMatchIn(typed.lowercase())) OtakNotes.topics.first { it.name == "termasuk-bd" }.let { return ChatReply(it.replies.single(), memory = clean.copy(written = true)) }
+        (ChatMath.nextService(typed) ?: if (asked.units.isEmpty()) ChatMath.hours(typed) else null)?.let { return ChatReply(it, memory = clean) }
         ChatUnits(f, typed, asked, clean).answer()?.let { return it }
         followUp(typed, text, clean, f, talk)?.let { return it }
         ChatMath.answer(typed)?.let { a -> if (ChatBrain.guess(text)?.let { it[ChatIntent.HITUNG] > 0.2f } != false) return ChatReply(a, memory = clean) }
@@ -104,6 +106,9 @@ class ChatEngine(private val phrases: ChatPhrases = ChatPhrases(), private val j
         val q = asked
         // "laporan DT 901 sudah lengkap belum?"
         if (q.units.isNotEmpty() && text.has("lengkap") && !text.has("salin")) return act(ChatIntent.BELUM_LENGKAP, q, clean, f, talk)
+        // "unit mana yang belum pernah service", "service terakhir kapan": bukan tentang unit yang masih BD.
+        if (q.units.isEmpty() && q.category == BdCategory.SERVICE && text.has("belum", "tidak", "terakhir") && !text.has("salin", "lengkap", "selesai", "perlu", "masuk")) return act(ChatIntent.TERLAMA, q, clean, f, talk)
+        if (q.units.isEmpty() && HOW_MANY.containsMatchIn(typed.lowercase())) return act(ChatIntent.SERING_ORANG, q, clean, f, talk)
         if (q.units.isEmpty() && text.matches(URGENT) && text.has("unit", "apa", "mana", "alat") && !YOU.containsMatchIn(typed.lowercase()) && ':' !in typed) return act(ChatIntent.MASIH_BD, q, clean, f, talk)
         val guess = ChatBrain.guess(if (q.types.isEmpty()) text else ChatWords.read(q.general(typed), f.prefixes)) ?: return talk.outside()
         return decide(guess, text, clean, f, talk, hit, note)
@@ -173,7 +178,7 @@ class ChatEngine(private val phrases: ChatPhrases = ChatPhrases(), private val j
             intent = ChatIntent.MASIH_BD
             share = 1f
         }
-        if (q.units.isNotEmpty() && intent in ABOUT_ANY) {
+        if (q.units.isNotEmpty() && (intent in ABOUT_ANY || text.question && share < SURE && intent !in TALK)) {
             intent = ChatIntent.UNIT
             share = 1f
         }
@@ -214,8 +219,11 @@ class ChatEngine(private val phrases: ChatPhrases = ChatPhrases(), private val j
         val story = q.units.isEmpty() && !(text.has("unit") && text.has("mana", "apa", "berapa")) && (intent in STORY || intent == ChatIntent.CARA_AJAR && !TAUGHT.containsMatchIn(text.original) || OPINION.containsMatchIn(text.original.lowercase()))
         // "apa bedanya excavator PC200 dan PC300": menyebut jenis unit, tetapi bukan tentang laporannya.
         val general = q.units.isEmpty() && q.types.isNotEmpty() && GENERAL.containsMatchIn(text.original.lowercase())
+        if (intent == ChatIntent.KELUHAN && f.brain && q.units.isEmpty() && text.words.size >= TOLD_WORDS - 2 && OTHERS.containsMatchIn(text.original.lowercase())) return talk.outside().copy(loose = true)
         val exact = intent in EXACT && share >= CLEAR
-        return act(intent, q, m, f, talk).let { if (!exact && (stranger || story || general || !aboutData)) it.copy(loose = true) else it }
+        // "saya bingung mau ngomong apa ke atasan soal laporan telat": terlalu panjang untuk sekadar sapaan atau "kamu bisa apa".
+        val told = intent in TALK && share < CLEAR && text.words.count { it != "?" } >= TOLD_WORDS
+        return act(intent, q, m, f, talk).let { if (!exact && (stranger || story || general || told || !aboutData)) it.copy(loose = true) else it }
     }
 
     // ------------------------------------------------------------------ menjawab satu maksud
@@ -599,6 +607,12 @@ class ChatEngine(private val phrases: ChatPhrases = ChatPhrases(), private val j
             "unit", "alat", "laporan", "bd", "rfu", "ready", "rusak", "kerusakan", "problem", "rekap", "shift", "mekanik", "mp", "part", "lokasi", "komponen", "hm", "service", "greasing", "continue", "salin", "grup", "saring", "pesan", "workshop", "perbaikan",
             "menunggu", "lengkap", "disalin", "breakdown", "running"
         )
+        private const val TOLD_WORDS = 8
+        private val IS_BD = Regex("\\b(?:dihitung|terhitung|termasuk|masuk|itu|dianggap|disebut|tergolong|jadi) (?:bd|breakdown) (?:tidak|bukan|gak|ga|nggak|enggak|kah|atau (?:tidak|bukan|standby))\\b")
+        private val HOW_MANY = Regex("\\bberapa (?:orang|mekanik)\\b.*\\b(?:lapor|melapor|kirim|mengirim|kerja|bekerja|mengerjakan)\\b")
+
+        /** "laporan saya tidak dibaca atasan": keluhannya tentang orang lain, bukan tentang jawaban asisten. */
+        private val OTHERS = Regex("\\b(?:atasan|pengawas|bos|mekanik|operator|driver|teman|rekan|dia|mereka|orang|istri|suami|anak|grup)\\b")
         const val TEACH_IT = "Ajari jawabannya"
         const val COPY = ChatDraft.COPY
 
@@ -607,7 +621,7 @@ class ChatEngine(private val phrases: ChatPhrases = ChatPhrases(), private val j
         /** Maksud untuk cerita dan obrolan, bukan pertanyaan tentang laporan. */
         private val STORY = setOf(ChatIntent.PESAN, ChatIntent.CURHAT, ChatIntent.CANDA, ChatIntent.LUAR, ChatIntent.KABAR)
         private val OPINION = Regex(
-            "\\b(?:menurut (?:kamu|anda|mu)|menurutmu|lebih baik|mending|enakan|enaknya|sebaiknya|bagusnya|saran(?:nya)?|pendapat(?:mu)?|(?:bagaimana|gimana|cara) (?:supaya|agar)|harus (?:saya|aku|kita) (?:lakukan|bilang|jawab|buat|jelaskan)|(?:saya|aku) harus (?:bagaimana|gimana))\\b"
+            "\\b(?:menurut (?:kamu|anda|mu)|menurutmu|lebih baik|mending|enakan|enaknya|sebaiknya|bagusnya|saran(?:nya)?|pendapat(?:mu)?|(?:bagaimana|gimana|cara) (?:supaya|agar)|harus (?:saya|aku|kita) (?:lakukan|bilang|jawab|buat|jelaskan)|(?:saya|aku) harus (?:bagaimana|gimana))\\b|\\bcara (?:bicara|berbicara|ngomong|menegur|negur|menghadapi|hadapi|menyampaikan|meminta|minta|menolak|menagih|mengajak|membujuk)\\b|\\bkenapa (?:ya|sih)\\b.*\\b(?:orang|mekanik|mereka|dia|operator|teman)\\b"
         )
 
         private val GENERAL = Regex("\\b(?:beda|bedanya|perbedaan|perbedaannya|fungsi|fungsinya|gunanya|kapasitas|kapasitasnya|ukuran|ukurannya|beratnya|merek|merk|buatan|kelebihan|kekurangan|cara kerja|bagaimana kerja|sejarah|penemu)\\b")
@@ -630,7 +644,10 @@ class ChatEngine(private val phrases: ChatPhrases = ChatPhrases(), private val j
         /** Topik yang balasannya selalu dipakai apa adanya: tentang aplikasinya, dan saat pengguna sedang susah. */
         private val AS_IS = setOf(
             "sedih", "marah", "stres", "takut", "sendiri", "sakit", "duka", "musibah", "ngantuk", "siapa-kamu", "nama-kamu", "pembuat", "ai-apa", "manusia", "rahasia", "internet", "arsip", "ingat-apa", "belum-dibaca", "baterai", "ajar-balasan", "belajar-edit",
-            "presiden", "berita", "bola", "harga", "jadwal-sholat", "cuaca", "input-benar", "format-bd", "format-rfu", "format-continue", "kapan-pulang", "hp-hilang", "lambat", "kamu-capek", "mekanik-tercepat"
+            "presiden", "berita", "bola", "harga", "jadwal-sholat", "cuaca", "input-benar", "format-bd", "format-rfu", "format-continue", "kapan-pulang", "hp-hilang", "lambat", "kamu-capek", "mekanik-tercepat",
+            // Tentang aplikasinya sendiri: jawabannya pasti, jadi tidak ditulis ulang.
+            "tema", "warna-laporan", "perlu-cek-arti", "jam-beda", "penonton-status", "iphone", "ukuran", "otak-matikan", "salin-kenapa", "excel", "dua-hp", "bagikan", "atasan-pasang", "chat-rahasia", "resmi", "gratis", "notif-wa", "fitur-aplikasi",
+            "untung-aplikasi", "beda-halaman", "cari-laporan", "kembalikan", "hapus-arsip", "lihat-media", "status-orang", "balas-otomatis", "izin-aksesibilitas", "izin-notifikasi", "bahasa-aplikasi", "arsip-kosong", "lama-shift", "produksi"
         )
         private val COPY_IT = Regex("^(?:oke |iya |tolong )*salin(?: (?:itu|ini|saja|balasan|jawab|pesan|teks|kalimat))*$")
         private val FORGET_NOTES = Regex("^(?:tolong )?(?:hapus|lupa|bersih) (?:semua )?catat")

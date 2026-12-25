@@ -26,6 +26,7 @@ internal class ChatCompanion(private val f: ChatFacts, private val m: ChatMemory
             ChatBank.Live.LUCU -> talk.joke()
             ChatBank.Live.JAM -> talk.time(ChatWords.read(m.asked.orEmpty()))
             ChatBank.Live.TENTANG_SAYA -> aboutUser()
+            ChatBank.Live.BAGIKAN -> talk.sharing()
             ChatBank.Live.TANYA_NAMA -> if (f.me.name == null) ChatReply("", memory = next.copy(pending = ChatPending.Name)) else ChatReply("Kalau Anda, saya sudah kenal: ${f.me.name}.")
             ChatBank.Live.TEBAKAN -> riddle()
             ChatBank.Live.PANTUN -> talk.joke(rhyme = true)

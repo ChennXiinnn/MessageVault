@@ -15,7 +15,7 @@ object ChatBank {
     private const val RESOURCE = "/chat_ai/balasan.txt"
 
     /** Balasan yang disusun dari data, bukan kalimat tetap. */
-    enum class Live { KERJAAN, KEADAAN, TERBARU, TERPARAH, PAMIT, KELUHAN, PAHAM, ULANGI, BISA_APA, SIAPA, SAPA, LUCU, JAM, TENTANG_SAYA, TANYA_NAMA, TEBAKAN, PANTUN }
+    enum class Live { KERJAAN, KEADAAN, TERBARU, TERPARAH, PAMIT, KELUHAN, PAHAM, ULANGI, BISA_APA, SIAPA, SAPA, LUCU, JAM, TENTANG_SAYA, TANYA_NAMA, TEBAKAN, PANTUN, BAGIKAN }
 
     /** [needs] = kalimatnya harus memuat salah satu kata ini; kosong = tidak ada syaratnya. */
     class Topic(
@@ -124,7 +124,7 @@ object ChatBank {
 
     /** Berakhiran "mu" atau "ku", tetapi bukan milik siapa pun. */
     private val WHOLE = setOf("bertemu", "ketemu", "melaku", "berlaku", "laku", "perilaku", "sesuku", "membeku", "waktuku")
-    private val HOW = listOf("cara", "caranya", "bagaimana", "dimana", "lupa", "kenapa", "gimana", "kalau")
+    private val HOW = listOf("cara", "caranya", "bagaimana", "dimana", "mana", "lupa", "kenapa", "gimana", "kalau")
 
     /** Kata sapaan dan penegas yang tidak mengubah maksud kalimat. */
     private val LIGHT = setOf("dong", "pak", "sih", "nih", "tuh", "deh", "bos", "kah", "nya", "lah", "kok", "bang", "mas", "bu", "min", "asisten", "coba", "tolong", "sekali", "juga", "iya", "kan", "loh", "lho", "yuk", "bro", "gan", "om", "banget", "sangat")

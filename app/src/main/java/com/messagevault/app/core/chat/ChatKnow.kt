@@ -159,12 +159,28 @@ internal object ChatCauses {
 internal object ChatMath {
     private val CLOCKS = Regex("(\\d{1,2})[.:](\\d{2})(?!\\d).{0,24}?(?<![\\d.,])(\\d{1,2})[.:](\\d{2})(?!\\d)")
     private const val N = "(\\d{1,3}(?:\\.\\d{3})+(?:,\\d+)?|\\d+(?:[.,]\\d+)?)"
-    private val PLAIN = Regex("$N\\s*(x|\\*|×|kali|dikali|dikalikan|\\+|tambah|ditambah|plus|-|–|kurang|dikurang|dikurangi|minus|/|:|÷|bagi|dibagi)\\s*(?:dengan |oleh )?$N")
+
+    /** "12 ritase kali 20 ton": satuannya boleh ikut ditulis. */
+    private const val OF = "(?:\\s*(?:ton|rit|ritase|ret|liter|jam|menit|orang|unit|km|kg|hari|buah|kali jalan))?"
+    private val PLAIN = Regex("$N$OF\\s*(x|\\*|×|kali|dikali|dikalikan|\\+|tambah|ditambah|plus|-|–|kurang|dikurang|dikurangi|minus|/|:|÷|bagi|dibagi)\\s*(?:dengan |oleh )?$N")
     private val SPREAD = Regex("(?:selisih|beda|jarak)\\D{0,16}$N\\D{1,16}$N")
     private val PERCENT = Regex("$N\\s*(?:%|persen)\\s*(?:dari|x|\\*)?\\s*$N")
 
     /** "HM 14023, servis tiap 250 jam, berikutnya di berapa": kelipatan berikutnya dan sisa jamnya. */
     private val SERVICE = Regex("\\bhm\\D{0,12}$N.*?(?:servis|service|pm|ganti oli)\\D{0,30}?(?:tiap|setiap|per|interval|kelipatan)\\D{0,8}(\\d{2,4})(?!\\d)")
+
+    /** "HM awal 12050, HM akhir 12062, berapa jam kerja". */
+    private val METERS = Regex("\\bhm\\D{0,14}$N\\D{1,24}$N")
+
+    /** Selisih dua HM yang ditulis; null bila bukan itu yang ditanyakan. */
+    fun hours(text: String): String? {
+        val s = text.lowercase(Locale.ROOT)
+        val g = METERS.find(s)?.groupValues ?: return null
+        val a = num(g[1])
+        val b = num(g[2])
+        if (b <= a || b - a > 2_000 || a < 1_000 || !Regex("\\b(?:awal|akhir|berapa|selisih|jam|sampai|mulai|selesai)\\b").containsMatchIn(s)) return null
+        return "${show(b - a)} jam kerja: HM ${show(b)} dikurangi ${show(a)}."
+    }
 
     fun nextService(text: String): String? {
         val g = SERVICE.find(text.lowercase(Locale.ROOT))?.groupValues ?: return null

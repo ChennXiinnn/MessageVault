@@ -22,10 +22,10 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.IosShare
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -35,6 +35,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
@@ -59,7 +60,6 @@ import com.messagevault.app.ui.common.VaultScaffold
 import com.messagevault.app.ui.common.vaultViewModel
 import com.messagevault.app.ui.navigation.Navigator
 import com.messagevault.app.ui.navigation.Routes
-import com.messagevault.app.ui.screens.bd.MessageEvents
 import com.messagevault.app.ui.theme.LocalPanel
 import com.messagevault.app.ui.theme.PlateNumber
 import java.io.File
@@ -79,8 +79,11 @@ class ShareAppViewModel(private val container: AppContainer) : ViewModel() {
     /** Berkasnya sudah jadi: menu Bagikan dibuka oleh halamannya. */
     private val _ready = MutableSharedFlow<File>(extraBufferCapacity = 1)
     val ready: SharedFlow<File> = _ready.asSharedFlow()
-    private val _events = MutableSharedFlow<String>(extraBufferCapacity = 4)
-    val events: SharedFlow<String> = _events.asSharedFlow()
+
+    /** Kabar terakhirnya tetap tertulis di halaman: berkas sebesar ini ditulis cukup lama, jadi kabar yang lewat sekejap mudah terlewat. */
+    val result = MutableStateFlow<Result?>(null)
+
+    class Result(val text: String, val ok: Boolean)
 
     init {
         run("Gagal membaca isinya") { contents.value = container.sharing.contents() }
@@ -89,12 +92,13 @@ class ShareAppViewModel(private val container: AppContainer) : ViewModel() {
     private fun run(failure: String, block: suspend () -> Unit) {
         viewModelScope.launch {
             busy.value = true
+            result.value = null
             try {
                 block()
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                _events.emit("$failure: ${e.message ?: e.javaClass.simpleName}")
+                result.value = Result("$failure: ${e.message ?: e.javaClass.simpleName}", ok = false)
             } finally {
                 busy.value = false
             }
@@ -104,8 +108,8 @@ class ShareAppViewModel(private val container: AppContainer) : ViewModel() {
     fun share(options: ShareOptions) = run("Gagal menyiapkan aplikasinya") { _ready.emit(container.sharing.build(options)) }
 
     fun save(uri: Uri, options: ShareOptions) = run("Gagal menyimpan") {
-        container.sharing.saveTo(uri, options)
-        _events.emit("Tersimpan. Kirim berkasnya sebagai dokumen.")
+        val name = container.sharing.saveTo(uri, options)
+        result.value = Result("Tersimpan${name?.let { " sebagai $it" }.orEmpty()}. Kirim berkasnya sebagai dokumen.", ok = true)
     }
 }
 
@@ -116,7 +120,7 @@ fun ShareAppScreen(navigator: Navigator) {
     val contents by vm.contents.collectAsStateWithLifecycle()
     val busy by vm.busy.collectAsStateWithLifecycle()
     val progress by vm.progress.collectAsStateWithLifecycle()
-    val snackbar = remember { SnackbarHostState() }
+    val result by vm.result.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val container = LocalAppContainer.current
     val panel = LocalPanel.current
@@ -128,7 +132,12 @@ fun ShareAppScreen(navigator: Navigator) {
     val options = ShareOptions(taught, knowledge && contents?.knowledge != null, groups && contents?.groups?.isNotEmpty() == true, password.takeIf { locked })
     val allowed = contents != null && !busy && (!locked || password.length >= BackupCrypto.MIN_PASSWORD_LENGTH)
     val saver = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument(SkillSharing.MIME)) { uri -> if (uri != null) vm.save(uri, options) }
-    MessageEvents(vm.events, snackbar)
+    // Layarnya tidak padam selama berkasnya ditulis.
+    val view = LocalView.current
+    DisposableEffect(busy) {
+        view.keepScreenOn = busy
+        onDispose { view.keepScreenOn = false }
+    }
     LaunchedEffect(vm) {
         vm.ready.collect { file ->
             container.appLock.allowExternalTrip()
@@ -136,7 +145,7 @@ fun ShareAppScreen(navigator: Navigator) {
         }
     }
 
-    VaultScaffold(title = "Bagikan aplikasi", subtitle = "Satu berkas, tinggal dipasang", onBack = navigator::back, snackbarHostState = snackbar) { padding ->
+    VaultScaffold(title = "Bagikan aplikasi", subtitle = "Satu berkas, tinggal dipasang", onBack = navigator::back) { padding ->
         LazyColumn(Modifier.padding(padding).imePadding().testTag("bagikan"), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 6.dp, bottom = 32.dp)) {
             item {
                 Text(
@@ -180,6 +189,8 @@ fun ShareAppScreen(navigator: Navigator) {
                     },
                     kind = ButtonKind.OUTLINE, enabled = allowed, modifier = Modifier.fillMaxWidth().testTag("bagikan_simpan")
                 )
+                result?.let { Text(it.text, style = MaterialTheme.typography.bodyMedium, color = if (it.ok) panel.rfu.text else panel.bd.text, modifier = Modifier.padding(start = 2.dp, end = 2.dp, top = 11.dp).testTag("bagikan_hasil")) }
+                if (busy && progress != null) Text("Biarkan halaman ini terbuka sampai selesai.", style = MaterialTheme.typography.bodyMedium, color = panel.ink2, modifier = Modifier.padding(start = 2.dp, end = 2.dp, top = 11.dp))
                 contents?.let { Text(sizeNote(it.appBytes), style = MaterialTheme.typography.bodySmall, color = panel.ink2, modifier = Modifier.padding(start = 2.dp, top = 9.dp)) }
             }
             item { SectionHeader("Di HP penerima") }

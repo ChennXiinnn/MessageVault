@@ -101,6 +101,9 @@ object ChatWords {
         return if (w.length >= 3) w else word
     }
 
+    /** "bisa tidak DT 907 selesai hari ini": pertanyaan walau tanpa tanda tanya. "Tidak bisa hidup" bukan. */
+    private val ASKED = Regex("^(?:(?:kira-kira|pak|terus|jadi) )?(?:bisa|boleh|aman|mungkin|perlu) (?:tidak|tdk|gak|ga|nggak|enggak)\\b|^(?:apakah|bisakah|bolehkah|mungkinkah|perlukah)\\b", RegexOption.IGNORE_CASE)
+
     fun read(text: String, prefixes: Collection<String> = emptyList()): ChatText {
         val tokens = BdTokens.split(BdText.of(text), prefixes)
         val words = ArrayList<String>(tokens.size)
@@ -110,6 +113,6 @@ object ChatWords {
             BdTokenKind.MARK -> if (t.text == "?" || t.text == ":") words += t.text
             else -> words += t.key
         }
-        return ChatText(text, tokens, words, text.trimEnd().endsWith("?"))
+        return ChatText(text, tokens, words, text.trimEnd().endsWith("?") || ASKED.containsMatchIn(text.trimStart()))
     }
 }

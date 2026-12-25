@@ -21,7 +21,7 @@ class OtakGuard(private val ask: OtakAsk) {
         private set
 
     /** Yang boleh terlihat sekarang. */
-    val shown: String get() = tidy(accepted.toString(), cut = false).let { if (ask.writing) bare(it) else it }
+    val shown: String get() = tidy(accepted.toString(), cut = false).let { if (ask.writing) bare(it) else if (ask.notes.isNotEmpty() || ask.data.isNotBlank()) unsourced(it) else it }
 
     init {
         val given = (listOf(ask.data, ask.notes.joinToString("\n"), ask.message) + ask.history.flatMap { listOf(it.question, it.answer) }).joinToString("\n")
@@ -74,7 +74,9 @@ class OtakGuard(private val ask: OtakAsk) {
         if (ask.faithful) (numbers(s) - knownNumbers).firstOrNull()?.let { return "angka yang tidak ada di kalimat aslinya: $it" }
         // Jam dan jumlah laporan yang disebut tanpa unitnya juga harus ada di faktanya.
         if (!ask.writing && ask.data.isNotBlank()) COUNT.findAll(low).firstOrNull { m -> numbers(m.value).any { it !in knownNumbers } }?.let { return "jumlah yang tidak ada di laporan: ${it.value}" }
-        if (!ask.writing && PROMISE.containsMatchIn(low) && !CANNOT.containsMatchIn(low)) return "menjanjikan yang tidak bisa dikerjakan"
+        if (!ask.writing && PROMISE.find(low)?.let { m -> !SAYING.containsMatchIn(low.substring(0, m.range.first)) } == true && !CANNOT.containsMatchIn(low)) return "menjanjikan yang tidak bisa dikerjakan"
+        // Pengguna tidak melihat catatan yang diberikan ke modelnya.
+        if (ask.notes.isNotEmpty() && "catatan" !in ask.message.lowercase(Locale.ROOT) && accepted.isNotEmpty() && NOTED.containsMatchIn(low)) return "menyebut catatan"
         return null
     }
 
@@ -95,6 +97,19 @@ class OtakGuard(private val ask: OtakAsk) {
             }
             return t
         }
+
+        /** "Saya mengerti, berdasarkan catatan, aplikasinya ...": yang diminta isinya; pengguna tidak melihat catatannya. */
+        internal fun unsourced(s: String): String {
+            val t = s.replace(SOURCED, "").trimStart()
+            return if (t.length == s.length || t.isEmpty()) s else t.replaceFirstChar { it.uppercase(Locale.ROOT) }
+        }
+
+        private val SOURCED = Regex(
+            "^(?:(?:saya mengerti|baik(?:lah)?|oke|tentu)[,.] )?(?:berdasarkan|menurut|dari|sesuai)(?: (?:isi|data|informasi))?(?: di| dari| pada)? (?:catatan|laporan)(?:nya)?(?: (?:yang ada|yang tertulis|itu|ini|tersebut|saya|di laporan))*, ",
+            RegexOption.IGNORE_CASE
+        )
+
+        private val NOTED = Regex("\\b(?:di|dari|pada|menurut|sesuai|seperti)(?: yang)?(?: (?:ada|tertulis))?(?: (?:di|dalam|pada))? catatan\\b")
 
         private val SURE = Regex("^(?:tentu(?: saja)?|baiklah|baik|oke|siap)[,!.]\\s+(?=(?:ini|berikut|saya)\\b)", RegexOption.IGNORE_CASE)
         private val LEAD = Regex(
@@ -145,6 +160,9 @@ class OtakGuard(private val ask: OtakAsk) {
         private val STILL = Regex("\\b(?:masih (?:bd|rusak|dikerjakan|diperbaiki|berhenti|menunggu)|belum (?:rfu|ready|selesai|siap))\\b")
         private val UNSURE = Regex("\\b(?:belum|kalau|bila|jika|nanti|setelah|sesudah|sampai|semoga|apakah|begitu|supaya|agar|jam mulai)\\b")
         private val PROMISE = Regex("\\bsaya (?:akan |segera |sudah |langsung |bantu |nanti |bisa )*(?:ingatkan|kirim|kirimkan|catat|catatkan|hubungi|telepon|telpon|jadwalkan|pasang|pasangkan|setel|sampaikan ke|teruskan|laporkan ke|ubah|hapus|simpan|input|masukkan|carikan di internet|pantau terus)\\b|\\bsaya (?:akan|segera|nanti|bantu) (?:cek|periksa|cari tahu|tanyakan|urus|pantau)\\b")
+
+        /** "Anda bisa bilang bahwa laporannya segera saya kirim": kalimat untuk diucapkan pengguna, bukan janji asisten. */
+        private val SAYING = Regex("\\b(?:bilang|katakan|sampaikan|ucapkan|jawab|tulis|jelaskan|misalnya|contohnya|begini|seperti)\\b|[\"“:]")
         private val CANNOT = Regex("\\b(?:tidak bisa|belum bisa|tidak dapat|tak bisa|bukan)\\b")
     }
 }

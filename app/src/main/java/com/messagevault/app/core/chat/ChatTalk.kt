@@ -157,7 +157,8 @@ internal class ChatTalk(private val f: ChatFacts, private val m: ChatMemory) {
     /** Mengirim aplikasinya ke atasan atau teman, beserta yang sudah dipelajari. */
     fun sharing(): ChatReply = r(
         "Buka Lainnya, lalu Bagikan aplikasi. Jadinya satu berkas berisi aplikasi beserta semua yang sudah Anda ajarkan. Kirim lewat WhatsApp sebagai dokumen; penerimanya cukup memasang, tidak perlu mengajari dari awal. " +
-            "Laporan, arsip pesan, dan PIN Anda tidak ikut, dan bekalnya bisa dikunci dengan kata sandi.",
+            "Laporan, arsip pesan, dan PIN Anda tidak ikut, dan bekalnya bisa dikunci dengan kata sandi." +
+            (if (f.brain) " Berkasnya sekitar 1,6 GB karena otak bawaannya ikut, jadi pakai Wi-Fi." else ""),
         listOf("Bagikan aplikasi")
     )
 

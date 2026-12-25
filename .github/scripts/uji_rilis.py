@@ -555,11 +555,12 @@ def periksa_salin():
 
 def ketik(teks):
     """Mengetik di kolom yang sedang aktif. Emulator yang sibuk kadang menukar hurufnya ("hair ini"), jadi hasilnya dibaca lagi dan diulang bila perlu."""
-    for _ in range(4):
+    for kali in range(4):
         sh(f"input text '{teks.replace(' ', '%s')}'")
         time.sleep(1)
         isi = [k.text for k in layar() if k.cls.endswith("EditText")]
-        if teks in isi:
+        # Papan ketiknya boleh membesarkan huruf pertama.
+        if kali == 3 or teks.lower() in [i.lower() for i in isi]:
             return
         catat(f"Diketik ulang, terbaca {isi}")
         sh("input keycombination 113 29")  # Ctrl+A
@@ -1253,24 +1254,40 @@ def sertifikat(apk):
 
 
 def simpan_di_pemilih():
-    """Tombol Save di pemilih tempat Android; foldernya Download."""
+    """
+    Tombol Save di pemilih tempat Android; foldernya Download. Berkasnya bisa 1,6 GB: selama ditulis, angka persennya terus berubah sehingga
+    layarnya kadang tidak terbaca. Kabar hasilnya tetap tertulis di halaman itu.
+    """
     for _ in range(2):
-        batas = time.time() + 30
+        batas = time.time() + 40
         while time.time() < batas:
             n = [k for k in layar() if k.text.strip().lower() == "save"]
             if n:
                 sh(f"input tap {n[0].cx} {n[0].cy}")
                 break
             time.sleep(1)
-        # Berkasnya 1,6 GB: selama ditulis, tombolnya menyebut sudah berapa persen.
-        batas = time.time() + 420
-        while time.time() < batas and cari("Menyiapkan", False):
+        mulai, foto_persen = time.time(), False
+        batas = mulai + 480
+        while time.time() < batas:
+            try:
+                if not foto_persen and sh("ls /sdcard/Download/ | grep -c 'MessageVault.*apk' || true", ok=False).strip() not in ("", "0"):
+                    foto("18b-menyimpan")
+                    foto_persen = True
+                simpul = layar()
+            except Gagal:
+                continue
+            if cari("Tersimpan", False, simpul):
+                return True
+            if cari("Gagal menyimpan", False, simpul):
+                raise Gagal(f"berkasnya tidak tersimpan. Layar: {ringkas()}")
+            # Masih di pemilih berkas: foldernya belum bisa ditulisi, jadi dipilih dulu.
+            if time.time() - mulai > 10 and cari("Show roots", simpul=simpul) and [k for k in simpul if k.text.strip().lower() == "save"]:
+                ketuk("Show roots")
+                ketuk("Downloads", bawah=True)
+                break
             time.sleep(1)
-        try:
-            return tunggu("Tersimpan", 40, sama=False)
-        except Gagal:
-            ketuk("Show roots")
-            ketuk("Downloads", bawah=True)
+        else:
+            break
     raise Gagal(f"berkasnya tidak tersimpan. Layar: {ringkas()}")
 
 

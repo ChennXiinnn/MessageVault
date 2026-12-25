@@ -18,10 +18,11 @@ internal class ChatDraft(private val f: ChatFacts, private val typed: String, pr
 
     fun answer(): ChatReply? {
         quoted()?.let { return reply(it) }
+        if (SEND.containsMatchIn(lower)) return state().let { it.copy(after = "Saya tidak bisa mengirim sendiri. Salin, lalu kirim lewat WhatsApp.") }
         if (!ASK.containsMatchIn(lower)) return null
         return when {
             Regex("lengkap|melengkapi|dilengkapi|kelengkapan").containsMatchIn(lower) -> complete()
-            Regex("atasan|pengawas|bos\\b|pimpinan|manager|manajer|serah terima|kondisi|keadaan|rekap|laporan shift|shift ini").containsMatchIn(lower) && !Regex("izin|sakit|cuti").containsMatchIn(lower) -> state().let { if (REPORTING.containsMatchIn(lower) && !REQUESTING.containsMatchIn(lower)) it else it.copy(loose = true) }
+            Regex("atasan|pengawas|bos\\b|pimpinan|manager|manajer|serah terima|kondisi|keadaan|rekap|laporan shift|shift ini").containsMatchIn(lower) && !Regex("izin|sakit|cuti").containsMatchIn(lower) -> state().let { if (REPORTING.containsMatchIn(lower) && !REQUESTING.containsMatchIn(lower.replace(POLITE, ""))) it else it.copy(loose = true) }
             Regex("izin|cuti|sakit|tidak masuk").containsMatchIn(lower) -> leave()
             Regex("ucapan|sapaan|selamat|salam").containsMatchIn(lower) -> greeting()
             else -> null
@@ -83,6 +84,8 @@ internal class ChatDraft(private val f: ChatFacts, private val typed: String, pr
     }
 
     private fun state(): ChatReply {
+        // "buatkan laporan DT 907 ke atasan": hanya unit itu.
+        if (q.units.isNotEmpty()) return draft("Laporannya bisa begini:", "Izin melaporkan:\n" + q.units.take(6).joinToString("\n") { "- " + unit(it, text) }, null, q.units)
         val recap = ChatAnswers(f, q, m).recapText() ?: return draft("Laporannya bisa begini:", "Izin melaporkan, ${openList()}", null, emptyList())
         return draft("Laporannya bisa begini:", "Izin melaporkan kondisi unit:\n\n$recap", null, emptyList())
     }
@@ -116,7 +119,13 @@ internal class ChatDraft(private val f: ChatFacts, private val typed: String, pr
 
         /** "buatkan pesan untuk grup: ...", "rapikan: ...", "terjemahkan ...": meminta dibuatkan tulisan. Isinya bukan laporan dan bukan pelajaran. */
         fun asksWriting(typed: String): Boolean = WRITING.containsMatchIn(typed.lowercase(Locale.ROOT).trim())
-        private const val PLEASE = "(?:tolong |coba |bisa |bisakah |mohon |boleh |bantu |saya mau )*"
+        private const val PLEASE = "(?:tolong |coba |bisa |bisakah |mohon |boleh |bantu |minta |saya mau |saya minta )*"
+
+        /** "bisa minta tolong buatkan ...": "minta" di sini bukan yang diminta ke penerimanya. */
+        private val POLITE = Regex("^$PLEASE")
+
+        /** "kirim laporan ke atasan dong": disusunkan; yang mengirim tetap pengguna. */
+        private val SEND = Regex("^$PLEASE(?:kirim|kirimkan|kirimin|laporkan|lapor|kabarkan|kabari)(?: \\S+){0,4} (?:ke|kepada|sama|buat|untuk) (?:pak |bapak )?(?:atasan|pengawas|bos|pimpinan|manager|manajer|foreman|supervisor)\\b")
         private const val REPLY_TO = "^$PLEASE(?:(?:buat|buatkan|bikin|bikinkan|susun|susunkan|tulis|tuliskan|carikan) )?(?:balas|balasan|jawab|jawaban|balaskan|jawabkan)(?: untuk| buat| dari| atas)?(?: pesan| chat| wa| pertanyaan)?"
         private val REPLY = Regex("$REPLY_TO\\b")
 

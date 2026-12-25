@@ -16,7 +16,7 @@ turbo-supercharger
 = Keduanya memampatkan udara masuk supaya tenaga mesin lebih besar; bedanya di pemutarnya. Turbo diputar gas buang, jadi lebih hemat tetapi ada jeda sebelum tenaganya keluar. Supercharger diputar langsung oleh mesin lewat sabuk atau gigi, jadi tenaganya langsung terasa tetapi memakan sebagian tenaga mesin. Dump truck dan excavator umumnya memakai turbo.
 
 turbo
-? apa itu turbocharger | apa itu turbo | fungsi turbo | cara kerja turbo | turbo itu buat apa
+? apa itu turbocharger | apa itu turbo | jelaskan cara kerja turbo | fungsi turbo | cara kerja turbo | turbo itu buat apa
 = Turbo memanfaatkan gas buang untuk memutar kipas yang mendorong lebih banyak udara ke ruang bakar. Udaranya lebih banyak, solarnya bisa terbakar lebih banyak, jadi tenaganya naik tanpa memperbesar mesin.
 
 turbo-rusak
@@ -304,7 +304,7 @@ servis-berkala
 = Servis berkala mengikuti HM. Umumnya 250 jam ganti oli mesin dan filternya; 500 jam ditambah filter solar; 1000 jam ditambah oli transmisi, gardan, dan final drive; 2000 jam ditambah oli hidrolik dan setelan klep. Rincian tiap unit mengikuti buku manualnya.
 
 p2h
-? apa itu p2h | kenapa p2h penting | p2h apa saja yang dicek | pemeriksaan harian unit | apa yang harus dicek sebelum jalan pakai mobil lv | sebelum bawa lv cek apa saja
+? apa itu p2h | apa yang harus dicek sebelum menjalankan excavator | sebelum menghidupkan unit cek apa saja | pemeriksaan sebelum operasi | apa saja yang diperiksa sebelum unit jalan | kenapa p2h penting | p2h apa saja yang dicek | pemeriksaan harian unit | apa yang harus dicek sebelum jalan pakai mobil lv | sebelum bawa lv cek apa saja
 = P2H adalah pemeriksaan dan perawatan harian sebelum unit dipakai: oli, air radiator, solar, ban atau track, rem, lampu, klakson, alarm mundur, kebocoran, dan baut. Temuan kecil yang dilaporkan di P2H biasanya jauh lebih murah daripada BD di tengah shift.
 
 backlog
@@ -380,8 +380,8 @@ minta-jam
 = Minta jam mulai tidak salah, karena itu dasar hitungan lama BD. Supaya tidak terkesan menagih, kirim format singkatnya sekali di awal shift, lalu tanyakan yang spesifik: "DT 901 mulai berhenti jam berapa?" lebih mudah dijawab daripada "laporannya belum lengkap".
 
 mekanik-lambat
-? mekanik lambat kirim laporan | mekanik jarang lapor | laporan mekanik telat terus | mekanik tidak pernah tulis jam
-= Laporan yang telat biasanya karena tangan mekanik sedang kotor atau sinyalnya jelek. Coba minta kabar singkat dulu lewat radio atau pesan suara (unit, jam, masalahnya), rinciannya menyusul. Kalau tetap berulang, bicarakan dengan pengawasnya, bukan di grup.
+? mekanik lambat kirim laporan | cara supaya mekanik rajin lapor | bagaimana supaya mekanik rajin kirim laporan | mekanik malas lapor | mekanik jarang lapor | laporan mekanik telat terus | mekanik tidak pernah tulis jam
+= Laporan yang telat biasanya karena tangan mekanik sedang kotor atau sinyalnya jelek. Coba minta kabar singkat dulu lewat radio atau pesan suara (unit, jam, masalahnya), rinciannya menyusul. Beri satu contoh format pendek di grup, ingatkan di awal shift, dan ucapkan terima kasih ke yang laporannya lengkap. Kalau tetap berulang, bicarakan dengan pengawasnya, bukan di grup.
 
 data-beda
 ? data saya beda dengan mekanik | jam bd beda dengan operator | data bd tidak cocok | laporan beda beda
@@ -418,8 +418,24 @@ bawah-unit
 = Sebelum bekerja di bawah unit atau vessel yang terangkat, pasang penyangganya (safety pin atau stand), jangan hanya mengandalkan dongkrak atau hidrolik. Kunci mesinnya dicabut dan dipasangi LOTO.
 
 hm-penting
-? kenapa harus catat hm | kenapa hm penting | gunanya mencatat hm | kalau hm salah tulis akibatnya apa
+? kenapa harus isi hm di laporan | hm di laporan buat apa | kenapa harus catat hm | kenapa hm penting | gunanya mencatat hm | kalau hm salah tulis akibatnya apa
 = HM menentukan kapan unit diservis dan kapan komponennya diganti, dan dipakai menghitung ketersediaan unit. Salah satu digit saja bisa membuat servis terlewat atau terlalu cepat, jadi bandingkan dengan HM sebelumnya: harus naik, dan tidak lebih cepat daripada jamnya.
+
+termasuk-bd
+? kalau unit kehabisan solar itu bd bukan | hujan masuk bd atau tidak | unit tidak ada operator itu bd bukan | ban bocor termasuk bd tidak | unit dicuci masuk bd tidak | kapan unit dihitung bd | bedanya bd dan standby
+= Patokannya: BD kalau unitnya berhenti karena ada yang rusak atau harus diperbaiki, termasuk ban bocor. Berhenti karena hujan, tidak ada operator, antre, atau kehabisan solar bukan kerusakan, jadi biasanya standby. Kalau aturan di tempat Anda berbeda, ikuti aturan itu.
+
+unit-ditabrak
+? kalau unit ditabrak masuk bd atau tidak | unit kecelakaan masuk bd tidak | unit nabrak dicatat bagaimana | unit tabrakan apakah bd
+= Kalau sesudahnya unit tidak bisa dipakai atau harus diperbaiki, itu BD, dihitung sejak unitnya berhenti. Kejadiannya sendiri dilaporkan terpisah ke pengawas dan bagian keselamatan, dan unitnya jangan dipindah sebelum mereka izinkan.
+
+sering-bd
+? sebutkan 5 penyebab unit sering bd | kenapa unit sering rusak | apa penyebab unit sering breakdown | cara mengurangi bd | bagaimana supaya unit tidak sering bd
+= Lima yang paling sering: service terlambat, temuan kecil saat P2H dibiarkan, muatan atau kecepatan berlebih, jalan hauling yang rusak dan berdebu, dan perbaikan sementara yang tidak pernah dituntaskan. Yang paling cepat menurunkan BD biasanya service tepat waktu dan temuan P2H yang langsung dikerjakan.
+
+base-control-baru
+? saya baru jadi base control apa yang harus saya pelajari dulu | baru mulai kerja di base control | tips untuk base control baru | cara cepat paham kerjaan base control
+= Mulai dari empat hal: kode dan jenis unitnya, arti BD, Continue, dan RFU, isian laporan yang wajib (jam mulai, jam selesai, problem, tindakan, mekanik), lalu ketentuan Major Component, Sub Component, dan Reason. Sesudah itu kenali mekanik tiap section. Yang ragu ditanyakan dulu, sebelum datanya masuk sheet.
 
 bd-lama
 ? kalau unit bd lebih dari 2 jam harus gimana | unit bd lama harus bagaimana | bd tidak selesai selesai harus apa | apa yang dilakukan kalau unit bd terlalu lama
@@ -448,7 +464,7 @@ excel-selisih-jam
 = Pakai =MOD(B2-A2;1) dengan A2 jam mulai dan B2 jam selesai, lalu format selnya [h]:mm. MOD membuat jam yang melewati tengah malam tetap benar: 22:30 ke 02:00 menjadi 3:30. Kalau rumusnya ditolak, ganti titik koma dengan koma.
 
 excel-vlookup
-? rumus vlookup | cara pakai vlookup | vlookup itu buat apa | vlookup error n/a
+? rumus vlookup | cara membuat rumus vlookup | contoh rumus vlookup | cara pakai vlookup | vlookup itu buat apa | vlookup error n/a
 = VLOOKUP mencari nilai di kolom pertama tabel lalu mengambil data di sebelahnya: =VLOOKUP(A2;Tabel!A:C;3;FALSE) mencari isi A2 dan mengambil kolom ke-3. FALSE artinya harus persis sama. Kalau hasilnya #N/A, biasanya datanya tidak ada atau ada spasi berlebih; bungkus dengan TRIM.
 
 excel-if
@@ -583,6 +599,38 @@ kelas-excavator
 ? apa bedanya excavator pc200 sama pc300 | arti angka pc200 | pc200 berapa ton | beda pc300 dan pc400 | apa arti nomor di excavator
 = Angkanya menunjukkan kelas berat: PC200 sekitar 20 ton, PC300 sekitar 30 ton, dan PC400 sekitar 40 ton. Makin besar kelasnya, bucket dan tenaganya makin besar, tetapi makin boros solar dan perlu tempat kerja yang lebih luas.
 
+ganti-ban-dt
+? cara mengganti ban dump truck | cara ganti ban dt | langkah ganti ban unit | urutan mengganti ban alat berat
+= Ban unit besar dikerjakan tyreman, karena velg dan anginnya bisa melukai. Urutannya: parkir di tempat rata, mesin mati, LOTO, ganjal roda lain, dongkrak dan pasang penyangga, buang angin bannya sebelum bautnya dibuka, pasang yang baru, kencangkan baut menyilang sesuai torsinya, lalu isi angin dari samping, jangan di depan velg. Sesudah jalan sebentar, bautnya dikencangkan lagi.
+
+ukuran-ban
+? ban ukuran berapa untuk dump truck | ukuran ban dump truck | ukuran ban dt | ukuran ban adt
+= Dump truck jalan umumnya memakai ban 11.00-20 atau 11.00R20, yang lebih besar 12.00R24, dan articulated dump truck kelas 40 ton memakai 29.5R25. Ukuran yang benar tertulis di dinding bannya dan di buku unit. Ban yang berpasangan harus sama ukuran dan keausannya.
+
+berat-dt
+? berapa berat dump truck 20 ton kalau penuh | berat total dump truck bermuatan | berat kosong dump truck | dump truck beratnya berapa ton
+= "20 ton" biasanya kapasitas muatannya, belum termasuk unitnya. Dump truck kosong beratnya sendiri sekitar 10 sampai 15 ton, jadi saat penuh totalnya bisa 30 ton lebih. Angka pastinya ada di pelat spesifikasi unit: GVW untuk berat total dan payload untuk muatannya.
+
+jump-start
+? bagaimana cara jump start aki | cara jumper aki | cara jumper unit | urutan pasang kabel jumper | aki tekor cara menghidupkan unitnya
+= Tegangannya harus sama (alat berat umumnya 24 volt, mobil kecil 12 volt) dan kedua unit dimatikan dulu. Kabel merah: plus aki yang lemah, lalu plus aki penolong. Kabel hitam: minus aki penolong, lalu ke besi rangka unit yang mogok, jauh dari akinya. Hidupkan unit penolong beberapa menit, baru start yang mogok. Melepasnya dengan urutan terbalik. Di tambang, serahkan ke electrician.
+
+lampu-panel
+? lampu merah di dashboard artinya apa | arti lampu indikator di unit | lampu peringatan menyala | lampu kuning di monitor artinya apa | indikator merah menyala
+= Umumnya merah berarti segera berhenti di tempat aman, misalnya tekanan oli, suhu mesin, atau rem. Kuning atau oranye berarti masih bisa jalan tetapi harus segera diperiksa. Hijau dan biru hanya tanda fungsinya menyala. Catat gambar atau kodenya, lalu kabari mekanik.
+
+oli-gardan
+? kapan sebaiknya ganti oli gardan | berapa jam ganti oli gardan | jadwal ganti oli final drive | oli transmisi diganti tiap berapa jam
+= Oli gardan, final drive, dan transmisi diganti jauh lebih jarang daripada oli mesin, umumnya tiap 1.000 sampai 2.000 jam kerja; angka pastinya ada di buku service unitnya. Lebih cepat kalau olinya tercampur air atau ada serbuk besi yang tidak wajar di baut magnetnya.
+
+oli-hidrolik-warna
+? warna oli hidrolik yang normal seperti apa | oli hidrolik putih susu | oli hidrolik hitam kenapa | oli hidrolik keruh
+= Oli hidrolik yang sehat jernih, kuning muda sampai kecokelatan. Putih susu berarti tercampur air, hitam dan berbau gosong berarti pernah terlalu panas, dan keruh atau berbuih berarti ada udara atau kotoran. Kalau berubah, minta sampelnya diperiksa sebelum unitnya terus dipakai.
+
+beda-kabin-chassis
+? apa bedanya kabin sama chassis | beda kabin dan chassis | apa itu chassis | apa itu kabin unit
+= Kabin adalah ruang operator: kursi, setir atau tuas, monitor, pintu, dan kaca. Chassis atau rangka adalah tulang punggung unit, tempat mesin, kabin, gardan, dan bak dipasang. Pintu yang tidak bisa ditutup itu masalah kabin, rangka yang retak itu masalah chassis.
+
 ban-belakang-dt
 ? kenapa ban dump truck banyak di belakang | kenapa ban belakang dt dobel | kenapa dump truck bannya enam di belakang | fungsi ban dobel
 = Karena sebagian besar beban muatan ada di gandar belakang. Ban dobel membagi beban itu, menambah daya cengkeram di tanah lunak, dan unit masih bisa dibawa pelan ke tempat aman bila satu bannya bocor.
@@ -607,7 +655,20 @@ habibie
 ? siapa itu habibie | siapa bj habibie | habibie penemu apa | habibie presiden ke berapa | apa penemuan habibie
 = B.J. Habibie adalah presiden ketiga Indonesia (1998 sampai 1999) dan insinyur pesawat terbang. Ia memimpin pembuatan pesawat N-250 dan dikenal dunia lewat perhitungannya tentang retak pada badan pesawat. Lahir di Parepare, dan keluarga ayahnya dari Gorontalo.
 
+gorontalo-manado
+! manado
+? jarak gorontalo ke manado berapa km | gorontalo ke manado berapa jam | manado ke gorontalo lewat darat berapa lama | perjalanan ke manado dari gorontalo
+= Garis lurusnya sekitar 225 km, tetapi lewat jalan darat kira-kira 350 sampai 400 km karena mengikuti pantai dan pegunungan, biasanya 8 jam atau lebih. Naik pesawat sekitar 1 jam.
+
 gorontalo-provinsi
 ! gorontalo
 ? ibu kota provinsi gorontalo apa | kapan provinsi gorontalo berdiri | provinsi gorontalo pemekaran dari mana | sejarah provinsi gorontalo
 = Ibu kotanya Kota Gorontalo. Provinsinya berdiri tahun 2000 sebagai pemekaran dari Sulawesi Utara.
+
+# ================================================================== aplikasi ini (dipakai bila pertanyaannya tentang aplikasinya, lihat OtakNotes.app)
+
+peta-aplikasi
+= MessageVault adalah aplikasi Android buatan pengguna sendiri, gratis, dan hanya berbahasa Indonesia. Tidak ada versi iPhone atau komputer.
+= Halaman bawahnya: Beranda (keadaan shift), Laporan (BD, continue, RFU, service, greasing; ada pencarian, salin, dan hapus), Asisten (obrolan ini), Pesan (arsip pesan WhatsApp), Lainnya.
+= Isi Lainnya: Pembaca (izin, grup yang dibaca, tes baca), Kirim ke Base Control, Posisi dan HM unit, Pengaturan laporan (pengingat, istilah), Bagikan aplikasi, Pesan ditarik dan dihapus, Penonton Status, Media, Cadangan arsip, Impor seluruh chat, Izin aplikasi, Pengaturan (kunci PIN dan sidik jari, tampilan gelap atau terang, hapus arsip).
+= Yang tidak ada: mengirim atau membalas pesan WhatsApp, menjadwalkan pesan, ekspor Excel atau PDF, membaca isi foto atau suara, kalender, alarm, kalkulator, dan menyimpan Status orang lain.
