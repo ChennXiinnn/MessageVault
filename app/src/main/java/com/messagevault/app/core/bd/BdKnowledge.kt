@@ -218,7 +218,7 @@ class BdKnowledge(
         }
         val word = words.joinToString(" ")
         if (word.length < 3) return BkName(shown, BkName.State.TIDAK_ADA, null, note = "tidak ada di daftar man power")
-        // Satu huruf berbeda dan hanya satu orang yang cocok ("muklisin" → Mukhlisin): dianggap salah ketik. Selebihnya ditawarkan saja.
+        // Satu huruf berbeda dan hanya satu orang yang cocok: dianggap salah ketik. Selebihnya ditawarkan saja.
         val similar = people.filter { it.mechanic }.mapNotNull { p -> closeness(word, p)?.let { p to it } }.sortedBy { it.second }
         val typo = similar.filter { it.second <= 1.0 }
         if (word.length >= 6 && typo.size == 1) return BkName(shown, BkName.State.EJAAN, typo[0].first, note = "ejaan dibetulkan")
