@@ -18,7 +18,7 @@ internal class ChatDraft(private val f: ChatFacts, private val typed: String, pr
 
     fun answer(): ChatReply? {
         quoted()?.let { return reply(it) }
-        if (SEND.containsMatchIn(lower)) return state().let { it.copy(after = "Saya tidak bisa mengirim sendiri. Salin, lalu kirim lewat WhatsApp.") }
+        if (SEND.containsMatchIn(lower)) return state().copy(after = CANNOT_SEND)
         if (!ASK.containsMatchIn(lower)) return null
         return when {
             Regex("lengkap|melengkapi|dilengkapi|kelengkapan").containsMatchIn(lower) -> complete()
@@ -123,13 +123,18 @@ internal class ChatDraft(private val f: ChatFacts, private val typed: String, pr
 
         /** "buatkan pesan untuk grup: ...", "rapikan: ...", "terjemahkan ...": meminta dibuatkan tulisan. Isinya bukan laporan dan bukan pelajaran. */
         fun asksWriting(typed: String): Boolean = WRITING.containsMatchIn(typed.lowercase(Locale.ROOT).trim())
+
+        /** "balas pesan ini: ...", "jawab ...": menyusun balasan untuk orang lain. */
+        fun replies(typed: String): Boolean = REPLY.containsMatchIn(typed.lowercase(Locale.ROOT).trim())
+        fun sends(low: String): Boolean = SEND.containsMatchIn(low)
+        const val CANNOT_SEND = "Saya tidak bisa mengirim sendiri. Salin, lalu kirim lewat WhatsApp."
         private const val PLEASE = "(?:tolong |coba |bisa |bisakah |mohon |boleh |bantu saya |bantuin saya |bantu |bantuin |minta |saya mau |saya minta )*"
 
         /** "bisa minta tolong buatkan ...": "minta" di sini bukan yang diminta ke penerimanya. */
         private val POLITE = Regex("^$PLEASE")
 
         /** "kirim laporan ke atasan dong": disusunkan; yang mengirim tetap pengguna. */
-        private val SEND = Regex("^$PLEASE(?:kirim|kirimkan|kirimin|laporkan|lapor|kabarkan|kabari)(?: \\S+){0,4} (?:ke|kepada|sama|buat|untuk) (?:pak |bapak )?(?:atasan|pengawas|bos|pimpinan|manager|manajer|foreman|supervisor)\\b")
+        private val SEND = Regex("^$PLEASE(?:kirim|kirimkan|kirimin|laporkan|lapor|kabarkan|kabari)(?: \\S+){0,8} (?:ke|kepada|sama|buat|untuk) (?:pak |bapak )?(?:atasan|pengawas|bos|pimpinan|manager|manajer|foreman|supervisor)\\b")
         private const val REPLY_TO = "^$PLEASE(?:(?:buat|buatkan|bikin|bikinkan|susun|susunkan|tulis|tuliskan|carikan) )?(?:balas|balasan|jawab|jawaban|balaskan|jawabkan)(?: untuk| buat| dari| atas)?(?: pesan| chat| wa| pertanyaan)?"
         private val REPLY = Regex("$REPLY_TO\\b")
 

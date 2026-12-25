@@ -100,11 +100,14 @@ internal class ChatAnswers(private val f: ChatFacts, private val q: ChatQuery, p
      */
     fun daily(typed: String): ChatReply? {
         val low = typed.lowercase(Locale.ROOT).trim()
+        // "kalau unit BD lebih dari 2 jam harus gimana" menanyakan apa yang dilakukan, bukan daftarnya.
+        if (HOW_TO.containsMatchIn(low)) return null
         val r = (if (q.types.isEmpty()) this else ChatAnswers(f.only(q.types), q, m)).let { a -> a.repeated(low) ?: a.beyond(low) ?: a.total(low) ?: a.oftener(low) ?: a.withoutBd(low) ?: a.between(low) } ?: return null
         // "buatkan laporan unit BD 2x": bentuk yang tinggal dikirim.
-        if (!ORDERED.containsMatchIn(low) || r.lines.isEmpty()) return r
+        val sent = ChatDraft.sends(low)
+        if (!sent && !ORDERED.containsMatchIn(low) || r.lines.isEmpty()) return r
         val body = "Izin melaporkan ${r.text.trimEnd(':').replaceFirstChar { it.lowercase(Locale.ROOT) }}:\n" + (r.lines + r.memory.rest).joinToString("\n") { "- ${it.title.replace('-', ' ')}: ${it.detail}" }
-        return ChatReply("Laporannya bisa begini:\n\n$body", chips = listOf(ChatDraft.COPY), after = r.after, memory = r.memory.copy(draft = body, rest = emptyList()))
+        return ChatReply("Laporannya bisa begini:\n\n$body", chips = listOf(ChatDraft.COPY), after = listOfNotNull(r.after, ChatDraft.CANNOT_SEND.takeIf { sent }).joinToString(" ").ifEmpty { null }, memory = r.memory.copy(draft = body, rest = emptyList()))
     }
 
     private val today: ChatRange get() = ChatTime.find(ChatWords.read("hari ini"), now, zone).first!!
@@ -816,6 +819,7 @@ internal class ChatAnswers(private val f: ChatFacts, private val q: ChatQuery, p
             "isi", "sheet", "sebagai", "pakai", "biasa", "biasanya", "di", "log", "dan", "nya", "bagaimana", "beri", "tahu", "halo", "asisten", "coba", "buat"
         )
         private val DOWN = Regex("\\b(?:bd|breakdown|rusak|berhenti|down|perbaikan|continue|stop)\\b")
+        private val HOW_TO = Regex("^(?:kalau|kalo|jika|bila|misal|misalnya|seandainya)\\b|\\b(?:harus|gimana|bagaimana|kenapa|mengapa|sebaiknya|apa itu|artinya|maksudnya|boleh|cara|aturan|aturannya)\\b")
         private val NUMBERS = mapOf("se" to 1, "satu" to 1, "dua" to 2, "tiga" to 3, "empat" to 4, "lima" to 5, "enam" to 6)
         private val TIMES = Regex("\\b(\\d{1,2}|dua|tiga|empat|lima) ?(?:x|kali)\\b")
         private val AGAIN = Regex("\\blebih dari (?:sekali|satu kali|1 ?(?:x|kali))\\b")

@@ -72,6 +72,8 @@ class ChatEngine(private val phrases: ChatPhrases = ChatPhrases(), private val j
         if (text.tokens.none { it.kind == BdTokenKind.UNIT }) f.taught.find(text)?.let { return ChatReply(it, memory = clean) }
         val asked = ChatQuery.of(text, f)
         ChatEdit(f, typed, text, clean).answer()?.let { return it }
+        // "unit BD 2x hari ini", "laporkan BD di atas 2 jam ke pengawas"; pesan orang yang minta dibalaskan tetap dibalas.
+        if (!ChatDraft.replies(typed)) ChatAnswers(f, asked, clean).daily(typed)?.let { return it }
         ChatDraft(f, typed, text, asked, clean).answer()?.let { return it }
         delete(text, asked, clean, f)?.let { return it }
         // Kalimat yang praktis sama dengan salah satu contohnya, atau lanjutan topik yang baru saja dijawab.
@@ -82,7 +84,6 @@ class ChatEngine(private val phrases: ChatPhrases = ChatPhrases(), private val j
         if (note != null && note.score >= OtakNotes.STRONG) return ChatReply(note.text, memory = clean.copy(written = true))
         // "teman saya kecelakaan, kakinya terjepit": langkah daruratnya sudah disiapkan dan selalu didahulukan.
         if (asked.units.isEmpty() && EMERGENCY.containsMatchIn(typed.lowercase())) ChatBank.topic("kecelakaan")?.let { return bank(ChatBank.Hit(it, 1.0), clean, f, talk).copy(settled = true) }
-        ChatAnswers(f, asked, clean).daily(typed)?.let { return it }
         // "kamu ini pintar tidak sih", "jelaskan apa saja yang sudah kamu pelajari dari saya": dihitung dari pelajarannya, tidak pernah dikarang.
         if (asked.units.isEmpty() && LEARNED.containsMatchIn(typed.lowercase())) return talk.smart(text).let { it.copy(chips = listOf("Yang sudah dipelajari") + it.chips.take(2)) }
         // "unit nunggu operator dihitung BD tidak ya": menanyakan aturannya, bukan daftar unitnya.

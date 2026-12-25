@@ -80,6 +80,8 @@ class ChatDailyTest {
     fun disusunkanUntukDikirim() {
         ask("buatkan laporan bd 2x hari ini").memory.draft!!.let { assertTrue(it, it.startsWith("Izin melaporkan 1 unit BD 2 kali atau lebih (hari ini):") && "- DT 901: 2 kali" in it) }
         assertTrue("- DT 903: kopling slip" in ask("buatkan laporan bd di atas 2 jam").memory.draft!!)
+        ask("tolong laporkan unit bd diatas 2 jam ke pengawas").let { r -> assertTrue(r.text, "- DT 903" in r.memory.draft!! && "- DT 905" in r.memory.draft!! && "tidak bisa mengirim sendiri" in r.after!!) }
+        assertTrue("pesan orang tetap dibalas", ask("balas pesan ini: pak unit yang bd di atas 2 jam apa saja?").text.startsWith("Balasannya"))
         assertNull("tidak ada isinya, tidak ada yang disusun", ask("buatkan laporan bd 3x").memory.draft)
     }
 
