@@ -75,7 +75,8 @@ object AccessibilityControl {
     fun component(context: Context) = ComponentName(context, StatusAccessibilityService::class.java)
 
     fun isEnabled(context: Context): Boolean {
-        val enabled = Settings.Secure.getString(context.contentResolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES)
+        // Saat aplikasinya sedang dilepas, Android menolak pertanyaan ini dengan SecurityException.
+        val enabled = runCatching { Settings.Secure.getString(context.contentResolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES) }.getOrNull()
             ?: return false
         val me = component(context)
         return enabled.split(':').any { ComponentName.unflattenFromString(it.trim()) == me }

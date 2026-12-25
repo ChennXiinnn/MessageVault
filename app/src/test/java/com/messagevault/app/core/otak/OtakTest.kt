@@ -251,6 +251,7 @@ class OtakTest {
         assertEquals("unit tadi sudah di cek mekanik katanya menunggu part dari Jakarta paling cepat 3 hari", OtakWords.full("unit tadi sdh di cek mknik katanya nunggu part dr jkt paling cpt 3 hr"))
         assertEquals("DT 901 belum RFU, HM 6097.5 km 12", OtakWords.full("DT 901 blm RFU, HM 6097.5 km 12"))
         assertEquals("Yang penting selamat", OtakWords.full("Yg penting selamat"))
+        assertEquals("unit tadi sudah dicek, TD 12 belum", OtakWords.full("unit td sdh dicek, TD 12 blm"))
     }
 
     // ------------------------------------------------------------------ pemeriksaan tulisannya
