@@ -57,5 +57,5 @@ kunci yang sama. Modelnya disiapkan workflow *Siapkan otak*, mesinnya *Siapkan m
 | Ukuran | Hasil |
 |---|---|
 | Emulator Android 14 (4 inti, tanpa AVX2), dari APK rilis | dimuat 3 detik; menulis 4 kata per detik, membaca 16 kata per detik; memori proses 1,4 GB |
-| Mesin dari APK-nya, di lingkungan Android pada server ARMv9 (Neoverse N2, 4 utas) | dimuat 0,7 detik; menulis 22 token (sekitar 13 kata) per detik, membaca 370 token per detik; 10 dari 12 jawabannya persis sama dengan di komputer, dua lainnya hanya beda kalimat |
+| Mesin dari APK-nya, di lingkungan Android pada server ARMv9 (Neoverse N2, 4 utas) | dimuat 0,6 detik; menulis 23 token (sekitar 14 kata) per detik, membaca 375 token per detik; 10 dari 12 jawabannya persis sama dengan di komputer, dua lainnya hanya beda kalimat |
 | HP sungguhan | **belum diukur**; angkanya tampil di *Otak bawaan* sesudah dipakai |

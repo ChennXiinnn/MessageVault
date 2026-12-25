@@ -30,12 +30,14 @@ dengan ejaan ketentuan.
 laporan, dan **Asisten** yang membaca isi laporan, menjawab pertanyaan, dan belajar dari jawaban Anda. Bila laporan tidak masuk,
 aplikasi menulis penyebabnya beserta tombol perbaikannya. Membaca dan memilahnya berjalan di HP, tanpa layanan AI di internet.
 
-> **Status jujur (versi 2.4.0)**
-> - **Tes otomatis lolos di GitHub Actions**: 317 unit test (termasuk 26 contoh uji dari dokumen Base Control dan 428 soal ujian AI) dan 55 uji
+> **Status jujur (versi 3.0.0)**
+> - **Tes otomatis lolos di GitHub Actions**: 339 unit test (termasuk 26 contoh uji dari dokumen Base Control dan 428 soal ujian AI) dan 55 uji
 >   di **emulator Android 14** (Room + Keystore asli, migrasi database, semua layar baru, dan notifikasi grup sungguhan dari aplikasi
 >   pengirim tiruan).
-> - **Pembaruan dari 1.3.0 lewat 2.3.0 ke 2.4.0 diuji di emulator Android 14, 15, dan 16**: data dan pengaturan lama tetap ada, dan laporan grup masuk sendiri
+> - **Pembaruan dari 1.3.0 lewat 2.4.0 ke 3.0.0 diuji di emulator Android 14, 15, dan 16**: data dan pengaturan lama tetap ada, dan laporan grup masuk sendiri
 >   saat layar mati tanpa membuka aplikasi apa pun.
+> - **Otak bawaan sudah dijalankan dari dalam APK-nya** di emulator (4 kata per detik) dan di server berprosesor ARMv9 dengan lingkungan Android (14 kata per detik).
+>   **Kecepatannya di HP sungguhan belum diukur**, dan untuk pengetahuan umum model sekecil ini tetap bisa keliru ([docs/OTAK_BAWAAN.md](docs/OTAK_BAWAAN.md)).
 > - APK release ditandatangani dengan kunci yang sama seperti versi-versi sebelumnya, sehingga bisa dipasang sebagai update.
 >   Sejak 2.3.0 ada izin INTERNET, dipakai hanya oleh *Kirim ke Base Control*; workflow rilis menolak APK yang izinnya tidak persis seperti daftar di bawah.
 > - **Kirim ke Base Control diuji dengan server tiruan**, belum dengan server yang sungguhan: kotak masuknya dipasang terpisah di sana ([docs/KIRIM_BASE_CONTROL.md](docs/KIRIM_BASE_CONTROL.md)).
