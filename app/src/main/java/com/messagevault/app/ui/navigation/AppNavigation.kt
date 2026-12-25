@@ -38,6 +38,7 @@ import com.messagevault.app.ui.screens.activity.ActivityScreen
 import com.messagevault.app.ui.screens.assistant.AssistantScreen
 import com.messagevault.app.ui.screens.assistant.KnowledgeScreen
 import com.messagevault.app.ui.screens.assistant.LearnedScreen
+import com.messagevault.app.ui.screens.assistant.OtakLicenseScreen
 import com.messagevault.app.ui.screens.assistant.OtakScreen
 import com.messagevault.app.ui.screens.assistant.ProgressScreen
 import com.messagevault.app.ui.screens.assistant.TryReadScreen
@@ -113,6 +114,7 @@ object Routes {
     const val PROGRESS = "asisten_perkembangan"
     /** Model bahasa yang ditanam di aplikasi. */
     const val OTAK = "asisten_otak"
+    const val OTAK_LICENSE = "asisten_otak_lisensi"
     const val SHARE_APP = "bagikan"
     /** Kirim ke Base Control; juga dibuka dari pemberitahuan "perlu masuk lagi". */
     const val SEND = "kirim"
@@ -293,6 +295,7 @@ fun AppNavHost(container: AppContainer, startWithWelcome: Boolean) {
             composable(Routes.KNOWLEDGE) { KnowledgeScreen(navigator) }
             composable(Routes.PROGRESS) { ProgressScreen(navigator) }
             composable(Routes.OTAK) { OtakScreen(navigator) }
+            composable(Routes.OTAK_LICENSE) { OtakLicenseScreen(navigator) }
             composable(Routes.SHARE_APP) { ShareAppScreen(navigator) }
             composable(Routes.SEND) { SendScreen(navigator) }
             composable(Routes.UNITS) { UnitBookScreen(navigator) }

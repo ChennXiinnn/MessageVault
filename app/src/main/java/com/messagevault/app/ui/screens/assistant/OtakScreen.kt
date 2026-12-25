@@ -9,13 +9,16 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
@@ -23,6 +26,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import com.messagevault.app.AppContainer
 import com.messagevault.app.otak.OtakClient
+import com.messagevault.app.ui.common.ButtonKind
 import com.messagevault.app.ui.common.Lamp
 import com.messagevault.app.ui.common.PanelButton
 import com.messagevault.app.ui.common.PanelCard
@@ -30,12 +34,15 @@ import com.messagevault.app.ui.common.SectionHeader
 import com.messagevault.app.ui.common.VaultScaffold
 import com.messagevault.app.ui.common.vaultViewModel
 import com.messagevault.app.ui.navigation.Navigator
+import com.messagevault.app.ui.navigation.Routes
 import com.messagevault.app.ui.theme.LocalPanel
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 class OtakViewModel(private val container: AppContainer) : ViewModel() {
     val state: StateFlow<OtakClient.State?> = container.otak.state
@@ -138,9 +145,25 @@ fun OtakScreen(navigator: Navigator) {
             item(key = "lisensi") {
                 Text(
                     "Model: Gemma 4 E2B dari Google (lisensi Apache 2.0), kosakatanya dikurangi supaya muat di satu berkas aplikasi. Mesin: llama.cpp (lisensi MIT).",
-                    style = MaterialTheme.typography.bodySmall, color = panel.ink3, modifier = Modifier.padding(start = 2.dp, end = 2.dp, top = 12.dp)
+                    style = MaterialTheme.typography.bodySmall, color = panel.ink3, modifier = Modifier.padding(start = 2.dp, end = 2.dp, top = 12.dp, bottom = 9.dp)
                 )
+                PanelButton("Teks lisensinya", { navigator.open(Routes.OTAK_LICENSE) }, kind = ButtonKind.QUIET, compact = true)
             }
+        }
+    }
+}
+
+/** Teks lisensi model dan mesinnya, yang harus ikut dibagikan bersama aplikasinya. */
+@Composable
+fun OtakLicenseScreen(navigator: Navigator) {
+    val context = LocalContext.current
+    val panel = LocalPanel.current
+    val parts by produceState(emptyList<String>()) {
+        value = withContext(Dispatchers.IO) { context.assets.open("lisensi/otak.txt").bufferedReader().use { it.readText() }.split("\n\n") }
+    }
+    VaultScaffold(title = "Lisensi otak bawaan", onBack = navigator::back) { padding ->
+        LazyColumn(Modifier.padding(padding).testTag("otak_lisensi"), contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 6.dp, bottom = 32.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            items(parts) { Text(it, style = MaterialTheme.typography.bodySmall, color = panel.ink2) }
         }
     }
 }

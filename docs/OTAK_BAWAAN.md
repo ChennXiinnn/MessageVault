@@ -43,7 +43,7 @@ layak, jawaban cara lama yang dipakai.
 
 | Bagian | Asal |
 |---|---|
-| Model | Gemma 4 E2B dari Google (lisensi Apache 2.0), versi 4-bit yang memang dilatih untuk itu (QAT). Kosakatanya dikurangi dari 262.144 menjadi 94.901 token (bahasa yang tidak dipakai dibuang) supaya muat di bawah batas 2 GB per berkas milik GitHub dan WhatsApp |
+| Model | Gemma 4 E2B dari Google DeepMind (lisensi Apache 2.0, berkas 4-bit dikemas Unsloth), versi 4-bit yang memang dilatih untuk itu (QAT). Kosakatanya dikurangi dari 262.144 menjadi 94.901 token (bahasa yang tidak dipakai dibuang) supaya muat di bawah batas 2 GB per berkas milik GitHub dan WhatsApp |
 | Mesin | llama.cpp `b13710` (lisensi MIT), dibangun untuk `arm64-v8a` dalam beberapa versi menurut generasi prosesornya; yang paling cocok dipilih saat dimuat |
 | Jembatan | `app/src/main/cpp/otak.cpp` dan `com.messagevault.app.otak` |
 
