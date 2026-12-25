@@ -18,9 +18,11 @@ import androidx.compose.material.icons.outlined.FileOpen
 import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Inventory2
+import androidx.compose.material.icons.outlined.IosShare
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.MonitorHeart
 import androidx.compose.material.icons.outlined.PhotoLibrary
+import androidx.compose.material.icons.outlined.PinDrop
 import androidx.compose.material.icons.outlined.PrivacyTip
 import androidx.compose.material.icons.outlined.RestoreFromTrash
 import androidx.compose.material.icons.outlined.Sensors
@@ -89,7 +91,11 @@ fun MoreScreen(navigator: Navigator) {
                 Group {
                     Entry(Icons.Outlined.Sensors, "Pembaca", s.reader?.report?.let { if (it.ok) it.message else it.title }) { navigator.open(Routes.READER) }
                     Line()
+                    Entry(Icons.Outlined.PinDrop, "Posisi dan HM unit", "Dari semua pesan grup, laporan atau bukan", "buka_unit") { navigator.open(Routes.UNITS) }
+                    Line()
                     Entry(Icons.Outlined.Tune, "Pengaturan laporan", "Pengingat, istilah lapangan, aturan") { navigator.open(Routes.BD_SETTINGS) }
+                    Line()
+                    Entry(Icons.Outlined.IosShare, "Bagikan aplikasi", "Beserta yang sudah dipelajari asisten", "buka_bagikan") { navigator.open(Routes.SHARE_APP) }
                     Line()
                     Entry(Icons.Outlined.Settings, "Pengaturan", "Kunci aplikasi, tampilan, penyimpanan", "open_settings") { navigator.open(Routes.SETTINGS) }
                 }

@@ -94,6 +94,17 @@
             </intent-filter>
         </receiver>
 
+        <!-- Bagikan aplikasi: hanya berkas di folder sementara "bagikan" yang bisa diberikan, dan hanya ke aplikasi yang dipilih di menu Bagikan. -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.berkas"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/berkas_dibagikan" />
+        </provider>
+
         <!-- Story Analytics: membaca daftar penonton Status milik pengguna (lihat res/xml/status_reader_config.xml). -->
         <service
             android:name=".service.StatusAccessibilityService"

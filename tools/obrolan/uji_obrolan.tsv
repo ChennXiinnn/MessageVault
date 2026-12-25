@@ -1,0 +1,324 @@
+# Soal ujian obrolan, ditulis tangan dan terpisah dari buat_niat.py. maksud<TAB>kalimat; "A/B" = keduanya boleh. Unit dan nama fiktif.
+MAU_TANYA	saya ingin bertanya
+SEMUA	saya ingin bertanya untuk semua laporan yang tersimpan
+MAU_TANYA	saya ingin bertanya sesuatu boleh kah
+MAU_TANYA	Saya mau nanya nih
+MAU_TANYA	boleh saya bertanya?
+MAU_TANYA	ada yang ingin saya tanyakan
+MAU_TANYA	halo asisten saya mau bertanya
+MAU_TANYA	numpang tanya pak
+MAU_TANYA	bisa bantu saya?
+MAU_TANYA	saya butuh bantuan kamu
+MAU_TANYA	mau ngobrol sebentar
+MAU_TANYA	SAYA INGIN BERTANYA
+MAU_TANYA	izin bertanya
+SEMUA	saya mau tanya soal semua laporan yang kamu simpan
+SEMUA	ada berapa laporan yang sudah tersimpan di sini?
+SEMUA	laporan yang tersimpan mulai dari tanggal berapa
+SEMUA	coba lihat dari keseluruhan laporan
+SEMUA	jangan cuma shift ini, saya mau semuanya
+SEMUA	kamu nyimpan laporan sejak kapan?
+SEMUA	pakai semua data yang ada
+SEMUA/REKAP	rangkum semua laporan yang ada
+SEMUA	total laporan yang kamu simpan berapa
+MASIH_BD	unit apa saja yang masih bd saat ini
+MASIH_BD	Berapa unit yang belum RFU?
+MASIH_BD	masih ada yang rusak gak sekarang
+MASIH_BD	siapa aja yang belum ready
+MASIH_BD	tolong sebutkan unit yg masih breakdown
+MASIH_BD	unit yang belum selesai diperbaiki apa saja ya pak
+MASIH_BD	yang masih di bengkel apa aja
+MASIH_BD	sisa bd berapa
+MASIH_BD	adakah unit yang masih berhenti
+MASIH_BD	apa semua unit sudah ready?
+MASIH_BD	unit yang belum bisa jalan
+MASIH_BD	outstanding bd dong
+MASIH_BD	cek unit yang statusnya masih bd
+MASIH_BD	berapa bd yang belum closed
+MASIH_BD	masih bd berapa unit nih
+UNIT	DT 901 kenapa
+UNIT	dt901 sudah rfu belum?
+UNIT	kenapa ex 950 belum selesai juga
+UNIT	siapa yang memperbaiki DT 905
+UNIT	EX-960 ada di mana sekarang
+UNIT	coba ceritakan dt 903
+UNIT	hm terakhir dt 901 berapa
+UNIT	sudah berapa lama dt 905 berhenti
+UNIT	bagaimana dengan st 90
+UNIT	kalau DT 906?
+UNIT	DT 907 menunggu apa
+UNIT	jam berapa dt 905 rfu
+UNIT	info DT 911 dong
+UNIT	apakah dt 902 pernah rusak sebelumnya
+UNIT	901 kenapa ya
+UNIT	riwayat kerusakan ex 950
+UNIT	dt 901 apa kabar
+UNIT	dt 905 diganti apanya
+UNIT	saya mau tanya soal DT 901, itu kenapa ya sampai lama
+UNIT	kondisi terakhir unit DT-903 bagaimana
+UNIT	mp nya dt 905 siapa
+UNIT	DT 901
+UNIT	estimasi rfu dt 901 kapan
+REKAP	rekap shift ini
+REKAP	tolong buatkan ringkasan laporan hari ini
+REKAP	hari ini ada apa saja
+REKAP	apa yang terjadi tadi malam
+REKAP	gimana situasi shift ini
+REKAP	saya baru datang, ada kejadian apa?
+REKAP	minta rekapan tadi malam
+REKAP	buat laporan akhir shift
+REKAP	kasih gambaran laporan kemarin
+REKAP	bahan serah terima shift dong
+REKAP	ringkas laporan shift malam
+REKAP	ada berita apa hari ini
+REKAP/SEMUA	rekap semua
+REKAP	rekapin dong
+DAFTAR	apa saja yang rfu tadi malam
+DAFTAR	berapa bd hari ini
+DAFTAR	unit yang sudah ready hari ini
+DAFTAR	tampilkan laporan service kemarin
+DAFTAR	laporan ban bocor minggu ini
+DAFTAR	berapa unit yang ganti ban bulan ini
+DAFTAR	siapa saja yang ac nya mati
+DAFTAR	laporan di pit utara
+DAFTAR	cari laporan yang ada kata hose
+DAFTAR	greasing hari ini sudah berapa unit
+DAFTAR	laporan terakhir apa
+DAFTAR	kasih lihat 5 laporan terbaru
+DAFTAR	total rfu shift 1
+DAFTAR	yang masalah rem apa saja
+DAFTAR	ada berapa laporan yang masuk hari ini
+DAFTAR	list bd tanggal 20
+DAFTAR	laporan masalah aki
+DAFTAR	semua yang bd di workshop
+DAFTAR	tolong tampilkan unit yang diservice kemarin
+DAFTAR	jumlah continue shift ini
+DAFTAR	barusan ada laporan apa
+SERING_UNIT	unit yang paling sering bd
+SERING_UNIT	unit mana yang langganan rusak
+SERING_UNIT	siapa yang paling sering masuk bengkel
+SERING_UNIT	unit yang sudah bd lebih dari sekali bulan ini
+SERING_UNIT	dt apa yang paling banyak bd nya
+SERING_UNIT	10 unit yang paling sering rusak
+SERING_UNIT	unit paling bermasalah minggu ini
+SERING_UNIT	unit yang bolak balik bd
+SERING_MASALAH	kerusakan yang paling sering apa
+SERING_MASALAH	apa masalah terbanyak bulan ini
+SERING_MASALAH	kebanyakan bd karena apa
+SERING_MASALAH	komponen yang sering rusak
+SERING_MASALAH	penyebab bd paling banyak
+SERING_MASALAH	rata rata unit rusak di bagian apa
+SERING_MASALAH	problem apa yang sering muncul
+SERING_MASALAH	kenapa minggu ini banyak yang bd
+SERING_LOKASI	di mana unit paling banyak rusak
+SERING_LOKASI	lokasi bd terbanyak
+SERING_LOKASI	bd paling sering terjadi di mana
+SERING_LOKASI	tempat yang sering ada unit rusak
+SERING_ORANG	mekanik yang paling rajin
+SERING_ORANG	siapa yang paling banyak mengerjakan unit
+SERING_ORANG	siapa saja mekanik yang kerja tadi malam
+SERING_ORANG	mekanik paling banyak kerja bulan ini siapa
+SERING_ORANG	siapa yang paling sering kirim laporan
+TERLAMA	unit yang bd paling lama
+TERLAMA	yang paling lama berhenti unit apa
+TERLAMA	mana yang harus diprioritaskan
+TERLAMA	ada unit yang bd lebih dari sehari?
+TERLAMA	yang sudah lama tidak selesai apa saja
+TERLAMA	unit apa yang sudah berhari hari di bengkel
+RATA_LAMA	rata rata perbaikan berapa lama
+RATA_LAMA	biasanya berapa jam unit selesai diperbaiki
+RATA_LAMA	total downtime hari ini
+RATA_LAMA	berapa lama rata rata bd sampai rfu
+RATA_LAMA	lama perbaikan minggu ini
+BELUM_LENGKAP	laporan mana yang belum lengkap
+BELUM_LENGKAP	laporan yang tidak ada jam mulainya
+BELUM_LENGKAP	apa saja yang datanya kurang
+BELUM_LENGKAP	yang tidak ada nama mekaniknya
+BELUM_LENGKAP	ada laporan yang harus saya lengkapi?
+PERLU_CEK	pesan mana yang perlu saya cek
+PERLU_CEK	ada yang kamu ragukan?
+PERLU_CEK	apa saja yang belum yakin
+PERLU_CEK	yang perlu dicek ada berapa
+BELUM_SALIN	laporan yang belum saya salin
+BELUM_SALIN	masih ada yang belum diinput?
+BELUM_SALIN	berapa laporan yang belum dicopy
+BELUM_SALIN	sudah saya input semua belum
+TUNGGU_PART	unit yang nunggu sparepart
+TUNGGU_PART	apa saja yang waiting part
+TUNGGU_PART	part apa yang belum datang
+TUNGGU_PART	bd yang tertahan karena part
+BANDING	bd hari ini lebih banyak dari kemarin?
+BANDING	bandingkan shift 1 sama shift 2
+BANDING	bd naik atau turun minggu ini
+BANDING	hari apa yang paling banyak bd
+BANDING	dibanding minggu lalu gimana
+ORANG	siapa itu dimas
+ORANG	budi mengerjakan apa hari ini
+ORANG	unit yang dikerjakan yoga tadi malam
+ORANG	dedi bagian mana
+ORANG	pak rudi kerja di section apa
+ORANG	berapa unit yang dipegang agus minggu ini
+KOMPONEN	komponen untuk rem blong apa
+KOMPONEN	kalau ban pecah masuk major component apa
+KOMPONEN	reason untuk hose bocor
+KOMPONEN	ac tidak dingin diinput sebagai apa
+KOMPONEN	kode untuk service 250
+KOMPONEN	saran komponen dt 901
+SAPA	halo
+SAPA	Hai
+SAPA	selamat pagi asisten
+SAPA	assalamualaikum
+SAPA	p
+SAPA	pagi pak
+SAPA	hallo apa ada orang
+SAPA	malam
+TERIMA_KASIH	makasih ya
+TERIMA_KASIH	terima kasih banyak asisten
+TERIMA_KASIH	mantap kamu pintar
+TERIMA_KASIH	thanks
+TERIMA_KASIH/OKE	oke makasih infonya
+OKE	oke
+OKE	siap
+OKE	oh begitu
+OKE	baik saya mengerti
+OKE	iya
+KABAR	apa kabar
+KABAR	lagi apa kamu
+KABAR	kamu sehat?
+SIAPA_KAMU	kamu siapa
+SIAPA_KAMU	kamu ini robot atau orang
+SIAPA_KAMU	siapa yang buat kamu
+SIAPA_KAMU	apakah kamu claude
+SIAPA_KAMU	kamu pakai internet tidak
+SIAPA_KAMU	data saya dikirim ke mana
+SIAPA_KAMU	apa bedanya kamu sama chatgpt
+BISA_APA	kamu bisa apa saja
+BISA_APA	apa yang bisa saya tanyakan
+BISA_APA	gimana cara pakai asisten ini
+BISA_APA	bantuan
+BISA_APA	kasih contoh pertanyaan
+BISA_APA	fungsi kamu apa
+PAMIT	sudah dulu ya
+PAMIT	sampai besok
+PAMIT	saya istirahat dulu
+PAMIT	itu saja terima kasih
+KELUHAN	bukan itu maksud saya
+KELUHAN	kok jawabannya tidak nyambung
+KELUHAN	kamu tidak mengerti
+KELUHAN	jawabanmu salah
+KELUHAN	kenapa tidak ada balasannya
+KELUHAN	salah
+KELUHAN	kamu gak jelas
+KELUHAN	coba jawab yang benar
+LUAR	siapa presiden indonesia
+LUAR	cuaca besok gimana
+HITUNG	berapa 5 kali 12
+CANDA	buatkan saya pantun
+LUAR	harga emas hari ini
+LUAR	cara masak rendang
+LUAR	hasil pertandingan bola semalam
+CURHAT	saya lagi sedih
+LUAR	terjemahkan ke bahasa inggris
+KEPINTARAN	seberapa pintar kamu sekarang
+KEPINTARAN	berapa lama saya harus mengajari kamu
+KEPINTARAN	kapan kamu jadi expert
+KEPINTARAN	kamu sudah belajar apa saja
+KEPINTARAN	ketepatan kamu berapa persen
+KEPINTARAN	kamu sudah pintar belum
+KEPINTARAN/CARA_AJAR	kamu belajar terus tiap hari?
+CARA_AJAR	gimana cara ngajarin kamu
+CARA_AJAR	apakah kamu bisa belajar dari saya
+CARA_AJAR	saya mau melatih kamu
+CARA_AJAR	ayo latihan
+CARA_AJAR	kalau sudah saya ajari apakah langsung tahu
+CARA_AJAR	saya mau mengajari kamu mana yang laporan mana yang bukan
+AJAR_BUKAN	yang seperti ini bukan laporan: DT 911 perdana RNI
+AJAR_BUKAN	info muatan jangan dimasukkan
+AJAR_BUKAN	kalau ada kata RNI itu bukan laporan ya
+AJAR_BUKAN	bukan laporan: siap pak meluncur
+AJAR_BUKAN	pesan coaching overspeed bukan laporan
+AJAR_BUKAN	yang tadi bukan laporan
+AJAR_BUKAN	jangan anggap info ritase sebagai laporan
+AJAR_BUKAN	itu bukan laporan
+AJAR_LAPORAN	yang begini laporan: DT 901 rem blong
+AJAR_LAPORAN	ini laporan ya, tolong dimasukkan: EX 950 hose bocor
+AJAR_LAPORAN	masukkan ini sebagai laporan DT 903 kopling slip
+AJAR_LAPORAN	yang tadi itu laporan
+AJAR_LAPORAN	tambahkan laporan baru
+AJAR_LAPORAN	pesan seperti itu harusnya masuk laporan
+TIDAK_MASUK	kenapa tidak ada laporan yang masuk
+TIDAK_MASUK	padahal di grup banyak laporan tapi disini kosong
+TIDAK_MASUK	apa kamu sudah membaca grup wa
+TIDAK_MASUK	kok laporannya sedikit
+TIDAK_MASUK	apakah harus buka whatsapp dulu
+TIDAK_MASUK	pembacanya mati ya
+TIDAK_MASUK	laporan di grup belum terbaca semua
+TIDAK_MASUK	kenapa laporan bd tidak otomatis masuk
+GRUP	grup apa saja yang kamu baca
+GRUP	kamu baca dari grup mana
+GRUP	tambah grup baru
+GRUP	grup yang paling banyak laporannya
+ALASAN	kenapa pesan itu disaring
+ALASAN	bagaimana kamu membedakan laporan dan bukan
+ALASAN	apa saja yang kamu buang hari ini
+ALASAN	kenapa DT 911 tidak masuk laporan
+ALASAN	dari mana kamu tahu itu laporan
+SALIN	salin semua laporan
+SALIN	copy laporan bd shift ini
+SALIN	tolong copykan rekapnya
+SALIN	saya mau salin yang belum disalin
+WAKTU	jam berapa sekarang
+WAKTU	sekarang shift berapa
+WAKTU	berapa lama lagi ganti shift
+WAKTU	hari ini tanggal berapa
+LUPAKAN	batalkan yang tadi
+LUPAKAN	hapus obrolan ini
+LUPAKAN	tidak jadi
+LUPAKAN	lupakan yang barusan
+PESAN	DT 901 BD rem blong di km 12
+PESAN	EX 950 RFU jam 10.40 ganti hose boom
+PESAN	Dt 913 RNI per jam sekarang
+PESAN	*Shift: 1 (day)*\n\nCode Unit : ST 90\nHM/KM : 12314\nSTART : 07.00\nFINISH : 08.20\nProblem : Schedule greasing\nStatus : RFU
+PESAN	[10.15, 24/12/2026] Tono Uji: DT 921 BD ban pecah\n[10.20, 24/12/2026] Budi Uji: siap pak
+PESAN	dt 905 lanjut ganti kampas kopling mp dedi yoga
+PESAN	unit ADT 930 breakdown oli transmisi bocor hm 14023
+ISTILAH	apa itu rfu
+ISTILAH	rfu itu singkatan dari apa ya
+ISTILAH	apa bedanya bd dan continue
+ISTILAH	fungsi retarder itu apa
+ISTILAH	hm artinya apa
+ISTILAH	jelaskan apa itu midlife
+ISTILAH	saya belum tahu apa itu differential
+PENYEBAB	kenapa rem bisa blong
+PENYEBAB	apa penyebab engine overheat
+PENYEBAB	kalau unit low power apa yang harus dicek
+PENYEBAB	cara mengatasi ac tidak dingin
+PENYEBAB	ban sering pecah biasanya kenapa ya
+PENYEBAB	kemungkinan kerusakan kalau tidak bisa start
+PENYEBAB	hose hidrolik bocor solusinya gimana
+HITUNG	selisih jam 08.15 sampai 10.40 berapa
+HITUNG	dari jam 19.20 sampai 04.15 berapa lama
+HITUNG	hitung 250 dibagi 8
+HITUNG	14250 - 14023
+HITUNG	bd jam 07.30 selesai 09.10 itu berapa jam
+CANDA	cerita lucu dong
+CANDA	bikin saya ketawa
+CANDA	ada pantun gak
+CURHAT	capek banget hari ini
+CURHAT	saya ngantuk
+CURHAT	kerjaan banyak sekali malam ini
+CURHAT	sudah makan belum
+CURHAT	pengen pulang
+CURHAT	bosan nih
+CURHAT	temani saya begadang dong
+KEPINTARAN/CARA_AJAR	berapa lama saya harus mengajari aplikasi saya dan apakah jika sudah saya ajari dia akan langsung tahu yang mana laporan yang mana yang bukan laporan?
+CARA_AJAR/KEPINTARAN	apakah yang saya ajari akan hilang kalau aplikasinya diperbarui
+TIDAK_MASUK	Apakah aplikasi pembaca pesan dari wa ini saya harus buka wa lewat hp dulu baru laporan bd berfungsi?
+TIDAK_MASUK	pedahal sudah banyak laporan dari group tetapi masi tidak ada laporan yang otomatis disaring
+KELUHAN	saya chat begini tetapi tidak ada balasannya
+MAU_TANYA	bisa ngobrol santai gak
+BISA_APA	coba kasih tahu apa saja yang bisa kamu jawab
+REKAP	laporkan ke saya apa yang terjadi selama saya tidur
+DAFTAR/SERING_MASALAH	unit yang rusak karena ban hari ini
+MASIH_BD	tolong cek apakah masih ada unit yang belum rfu dari kemarin
+UNIT	coba kamu cek dt 901 sudah selesai apa belum

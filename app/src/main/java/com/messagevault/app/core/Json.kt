@@ -1,7 +1,8 @@
 package com.messagevault.app.core
 
 /**
- * Pembaca JSON kecil untuk berkas yang dipilih pengguna (data Base Control). Hasilnya Map, List, String, Double, Boolean, atau null.
+ * Pembaca dan penulis JSON kecil, untuk berkas yang dipilih pengguna (data Base Control) dan bekal aplikasi yang dibagikan. Hasil bacaannya
+ * Map, List, String, Double, Boolean, atau null.
  * Kotlin murni supaya bisa diuji tanpa Android, dan menolak berkas yang rusak dengan pesan yang jelas.
  */
 object Json {
@@ -14,6 +15,46 @@ object Json {
         r.space()
         if (r.at < text.length) r.fail("ada teks sesudah akhir data")
         return v
+    }
+
+    /** Kebalikan [parse]: Map, Iterable, String, angka, Boolean, atau null. */
+    fun write(value: Any?): String = StringBuilder().also { put(it, value) }.toString()
+
+    private fun put(b: StringBuilder, v: Any?) {
+        when (v) {
+            null -> b.append("null")
+            is Map<*, *> -> {
+                b.append('{')
+                v.entries.forEachIndexed { i, (k, x) ->
+                    if (i > 0) b.append(',')
+                    quote(b, k.toString())
+                    b.append(':')
+                    put(b, x)
+                }
+                b.append('}')
+            }
+            is Iterable<*> -> {
+                b.append('[')
+                v.forEachIndexed { i, x ->
+                    if (i > 0) b.append(',')
+                    put(b, x)
+                }
+                b.append(']')
+            }
+            is Boolean, is Number -> b.append(v)
+            else -> quote(b, v.toString())
+        }
+    }
+
+    private fun quote(b: StringBuilder, s: String) {
+        b.append('"')
+        for (c in s) when {
+            c == '"' || c == '\\' -> b.append('\\').append(c)
+            c == '\n' -> b.append("\\n")
+            c < ' ' || c == '\u2028' || c == '\u2029' -> b.append("\\u%04x".format(c.code))
+            else -> b.append(c)
+        }
+        b.append('"')
     }
 
     private class Reader(val s: String) {

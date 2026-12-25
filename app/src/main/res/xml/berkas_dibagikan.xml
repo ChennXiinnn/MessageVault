@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Yang boleh dibaca aplikasi lain lewat menu Bagikan: hanya berkas aplikasi yang baru dibuat untuk dibagikan, bukan isi arsip. -->
+<paths xmlns:android="http://schemas.android.com/apk/res/android">
+    <cache-path name="bagikan" path="bagikan/" />
+</paths>

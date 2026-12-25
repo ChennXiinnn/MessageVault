@@ -134,7 +134,7 @@ class LearnedViewModel(private val container: AppContainer) : ViewModel() {
         if (field.component) {
             container.knowledge.retrain()
             "Dilupakan."
-        } else "Dilupakan. Berlaku penuh sesudah belajar berikutnya."
+        } else if (field.phrase) "Dilupakan." else "Dilupakan. Berlaku penuh sesudah belajar berikutnya."
     }
 
     fun forgetSpelling(entry: String) = run {
@@ -166,6 +166,7 @@ fun LearnedScreen(navigator: Navigator) {
     val panel = LocalPanel.current
     var allLessons by rememberSaveable { mutableStateOf(false) }
     var allFields by rememberSaveable { mutableStateOf(false) }
+    val (phrases, corrections) = fields.partition { it.phrase }
     var confirmForget by remember { mutableStateOf(false) }
     MessageEvents(vm.events, snackbar)
 
@@ -206,12 +207,16 @@ fun LearnedScreen(navigator: Navigator) {
                 Learned(spellingLabel(s), detail) { vm.forgetSpelling(s) }
             }
 
-            item(key = "isian-judul") { SectionHeader("Isian yang dibetulkan · ${fields.size}") }
-            if (fields.isEmpty()) note("isian-kosong", "Belum ada. Betulkan isian di lembar laporan, lalu asisten belajar mengenalinya di pesan lain.")
-            items(if (allFields) fields else fields.take(PREVIEW), key = { "i-${it.id}" }) { f ->
+            item(key = "tanya-judul") { SectionHeader("Cara Anda bertanya · ${phrases.size}") }
+            if (phrases.isEmpty()) note("tanya-kosong", "Belum ada. Bila asisten salah mengerti pertanyaan Anda dan Anda memilih maksudnya, cara bertanya itu diingat di sini.")
+            items(phrases, key = { "t-${it.id}" }) { f -> Learned("“${f.text.replace('\n', ' ')}”", "artinya: ${f.value.replaceFirstChar { it.lowercase() }}") { vm.forget(f) } }
+
+            item(key = "isian-judul") { SectionHeader("Isian yang dibetulkan · ${corrections.size}") }
+            if (corrections.isEmpty()) note("isian-kosong", "Belum ada. Betulkan isian di lembar laporan, lalu asisten belajar mengenalinya di pesan lain.")
+            items(if (allFields) corrections else corrections.take(PREVIEW), key = { "i-${it.id}" }) { f ->
                 Learned("${f.label}: ${f.value}", "dari “${f.text.replace('\n', ' ')}”") { vm.forget(f) }
             }
-            more("isian-lagi", fields.size, allFields) { allFields = !allFields }
+            more("isian-lagi", corrections.size, allFields) { allFields = !allFields }
 
             item(key = "riwayat-judul") { SectionHeader("Riwayat belajar") }
             if (trainings.isEmpty()) note("riwayat-kosong", "Belum pernah belajar. Diperlukan sedikitnya 5 jawaban atau pembetulan.")

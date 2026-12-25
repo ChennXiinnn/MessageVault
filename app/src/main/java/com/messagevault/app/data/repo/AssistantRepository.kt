@@ -1,22 +1,21 @@
 package com.messagevault.app.data.repo
 
 import com.messagevault.app.core.MessageClassifier
-import com.messagevault.app.core.bd.AskAnswer
-import com.messagevault.app.core.bd.BdAsk
 import com.messagevault.app.core.bd.BdExample
 import com.messagevault.app.core.bd.BdFieldExample
 import com.messagevault.app.core.bd.BdIntent
 import com.messagevault.app.core.bd.BdLearner
 import com.messagevault.app.core.bd.BdLevel
 import com.messagevault.app.core.bd.BdPart
-import com.messagevault.app.core.bd.BdRecord
 import com.messagevault.app.core.bd.BdSkill
 import com.messagevault.app.core.bd.BdTraining
 import com.messagevault.app.core.bd.BdVerdict
-import com.messagevault.app.core.bd.BkAsk
+import com.messagevault.app.core.chat.ChatIntent
+import com.messagevault.app.core.chat.ChatPhrases
 import com.messagevault.app.data.db.AppDatabase
 import com.messagevault.app.data.db.BdDailyEntity
 import com.messagevault.app.data.db.BdDecisionRow
+import com.messagevault.app.data.db.BdFieldLessonEntity
 import com.messagevault.app.data.db.BdTrainingEntity
 import com.messagevault.app.data.settings.SettingsRepository
 import com.messagevault.app.security.CryptoManager
@@ -44,6 +43,8 @@ data class AssistantProgress(
     val days: List<AssistantDay> = emptyList(),
     val lessons: Int = 0,
     val fieldLessons: Int = 0,
+    /** Cara bertanya di obrolan yang sudah diingat. */
+    val phrases: Int = 0,
     val loaded: Boolean = false
 ) {
     val level: BdLevel get() = BdLevel.of(checked, right)
@@ -57,7 +58,9 @@ data class AssistantDay(val day: LocalDate, val read: Int, val reports: Int, val
 data class FieldLessonView(
     val id: Long, val label: String, val value: String, val text: String, val createdAt: Long,
     /** Berasal dari pengetahuan Base Control (komponen atau nama), bukan isian laporan. */
-    val component: Boolean = false
+    val component: Boolean = false,
+    /** Cara bertanya di obrolan: [text] = kalimat pengguna, [value] = maksud yang ia pilih. */
+    val phrase: Boolean = false
 )
 
 data class TrainingView(
@@ -66,8 +69,8 @@ data class TrainingView(
 )
 
 /**
- * Asisten yang belajar di HP: melatih [BdSkill] dari jawaban pengguna, menghitung ketepatannya, dan menjawab pertanyaan
- * dari laporan yang tersimpan. Semuanya offline; tidak ada isi pesan yang keluar dari HP.
+ * Asisten yang belajar di HP: melatih [BdSkill] dari jawaban pengguna, menghitung ketepatannya, dan mengingat cara pengguna bertanya.
+ * Semuanya offline; tidak ada isi pesan yang keluar dari HP. Obrolannya sendiri ada di [AssistantChat].
  */
 class AssistantRepository(
     private val db: AppDatabase,
@@ -75,7 +78,6 @@ class AssistantRepository(
     private val settings: SettingsRepository,
     private val bd: BdRepository,
     private val skills: SkillStore,
-    private val knowledge: KnowledgeStore,
     private val zoneProvider: () -> ZoneId = { ZoneId.systemDefault() }
 ) {
     private val dao = db.assistantDao()
@@ -147,6 +149,7 @@ class AssistantRepository(
             dao.deleteAllFieldLessons()
             dao.deleteAllTrainings()
             skills.invalidate()
+            phraseCache = null
         }
         bd.forgetLesson(null, now)
     }
@@ -159,6 +162,10 @@ class AssistantRepository(
         crypto.ensureReady()
         rows.mapNotNull { e ->
             val component = e.part.startsWith(KnowledgeStore.PREFIX)
+            if (e.part == PHRASE) {
+                val intent = ChatIntent.fromName(crypto.decryptOrNull(e.valueEncrypted, Field.BD_LESSON)) ?: return@mapNotNull null
+                return@mapNotNull FieldLessonView(e.id, "Cara bertanya", intent.ask ?: intent.name, crypto.decryptOrNull(e.textEncrypted, Field.BD_LESSON) ?: ArchiveRepository.UNREADABLE, e.createdAt, phrase = true)
+            }
             val label = when {
                 e.part == KnowledgeStore.NAME -> "Nama"
                 component -> KnowledgeStore.partOf(e.part)?.label
@@ -171,7 +178,53 @@ class AssistantRepository(
         }
     }.flowOn(Dispatchers.Default)
 
-    suspend fun forgetField(id: Long): Unit = withContext(Dispatchers.IO) { dao.deleteFieldLesson(id) }
+    suspend fun forgetField(id: Long): Unit = withContext(Dispatchers.IO) {
+        dao.deleteFieldLesson(id)
+        phraseCache = null
+    }
+
+    // =====================================================================
+    // Cara bertanya di obrolan
+    // =====================================================================
+
+    @Volatile
+    private var phraseCache: ChatPhrases? = null
+
+    /** Kalimat yang maksudnya pernah dipilihkan pengguna di obrolan. */
+    suspend fun phrases(): ChatPhrases = phraseCache ?: withContext(Dispatchers.IO) {
+        ChatPhrases(
+            dao.fieldLessons().filter { it.part == PHRASE }.mapNotNull { e ->
+                val intent = ChatIntent.fromName(crypto.decryptOrNull(e.valueEncrypted, Field.BD_LESSON)) ?: return@mapNotNull null
+                crypto.decryptOrNull(e.textEncrypted, Field.BD_LESSON)?.let { it to intent }
+            }
+        )
+    }.also { phraseCache = it }
+
+    suspend fun keepPhrase(text: String, intent: ChatIntent, now: Long = System.currentTimeMillis()): Unit = withContext(Dispatchers.IO) {
+        dao.putFieldLesson(
+            BdFieldLessonEntity(
+                textHash = BdRepository.textHash(crypto, text), part = PHRASE, valueEncrypted = crypto.encrypt(intent.name, Field.BD_LESSON),
+                textEncrypted = crypto.encrypt(text.take(BdRepository.LESSON_CHARS), Field.BD_LESSON), createdAt = now
+            )
+        )
+        phraseCache = null
+    }
+
+    /** Pelajaran di basis data diganti dari luar (cadangan atau aplikasi yang dibagikan): dibaca ulang. */
+    fun reloadPhrases() {
+        phraseCache = null
+    }
+
+    // =====================================================================
+    // Latihan
+    // =====================================================================
+
+    /** Pesan yang paling diragukan asisten dalam tiga hari terakhir, dari laporan maupun yang disaring; pesan berisi sama cukup sekali. */
+    fun doubtful(items: List<BdItem>, skipped: Set<Long>, now: Long = System.currentTimeMillis()): List<BdItem> =
+        items.filter { it.doubt > 0 && it.sentAt >= now - PRACTICE_MS && it.id !in skipped && it.text.isNotBlank() }
+            .distinctBy { it.text.lowercase().trim() }
+            .sortedWith(compareByDescending<BdItem> { it.doubt }.thenByDescending { it.sentAt })
+            .take(DAILY_PRACTICE)
 
     // =====================================================================
     // Ketepatan
@@ -191,7 +244,7 @@ class AssistantRepository(
             val days = (frozen + fresh).sortedBy { it.day }
             AssistantProgress(
                 checked = days.sumOf { it.checked }, right = days.sumOf { it.right }, read = days.sumOf { it.read }, reports = days.sumOf { it.reports },
-                days = days, lessons = lessons.size, fieldLessons = fields.size, loaded = true
+                days = days, lessons = lessons.size, fieldLessons = fields.count { it.part != PHRASE }, phrases = fields.count { it.part == PHRASE }, loaded = true
             )
         }.flowOn(Dispatchers.Default)
     }
@@ -231,20 +284,6 @@ class AssistantRepository(
     }
 
     // =====================================================================
-    // Tanya jawab
-    // =====================================================================
-
-    /** Semua laporan yang masih tersimpan, satu catatan per unit. */
-    suspend fun records(): List<BdRecord> = bd.loadHistory().flatMap { it.records() }
-
-    suspend fun ask(question: String, now: Long = System.currentTimeMillis()): AskAnswer = withContext(Dispatchers.Default) {
-        val records = records()
-        val prefixes = settings.current().bdUnitPrefixes()
-        val known = knowledge.state.value as? KnowledgeStore.State.Ready
-        known?.let { BkAsk.answer(question, it.knowledge, it.components, records, prefixes) } ?: BdAsk.answer(question, records, now, zone, prefixes)
-    }
-
-    // =====================================================================
     // Perbaikan data dari versi lama
     // =====================================================================
 
@@ -272,6 +311,10 @@ class AssistantRepository(
     }
 
     companion object {
+        /** Nama isian di tabel pelajaran untuk cara bertanya di obrolan. */
+        const val PHRASE = "CHAT"
+        const val DAILY_PRACTICE = 10
+        private const val PRACTICE_MS = 3 * 86_400_000L
         const val WINDOW_DAYS = 14L
 
         /** Pesan yang disaring disimpan 3 hari (lihat BdRepository.prune), jadi hanya hari ini dan dua hari sebelumnya yang lengkap. */

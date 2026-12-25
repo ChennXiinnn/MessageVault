@@ -39,6 +39,15 @@ data class ReaderGroupRow(
 /** Seorang pengirim di satu grup. */
 data class GroupSenderRow(@ColumnInfo(name = "id") val id: Long, @ColumnInfo(name = "name") val nameEncrypted: ByteArray)
 
+/** Sidik keadaan laporan: berubah setiap kali ada laporan yang masuk, berubah, atau dihapus. */
+data class ReportsStamp(
+    @ColumnInfo(name = "items") val items: Int,
+    @ColumnInfo(name = "updated") val updated: Long,
+    @ColumnInfo(name = "newest") val newest: Long,
+    @ColumnInfo(name = "revoked") val revoked: Int,
+    @ColumnInfo(name = "chosen") val chosen: Int
+)
+
 /** Satu grup dan jumlah pengirim yang dikenali di dalamnya. */
 data class SenderGroupRow(@ColumnInfo(name = "id") val id: Long, @ColumnInfo(name = "senders") val senders: Int)
 
@@ -114,6 +123,14 @@ interface AssistantDao {
     )
     suspend fun countReports(conversationId: Long): Int
 
+    /** Supaya obrolan hanya membaca ulang laporannya bila memang ada yang berubah. */
+    @Query(
+        """SELECT COUNT(*) AS items, COALESCE(MAX(updated_at), 0) AS updated, COALESCE(MAX(id), 0) AS newest,
+        (SELECT COUNT(*) FROM bd_items x JOIN archived_messages m ON m.id IN (x.message_id, x.root_message_id) WHERE m.deleted_status != 'NONE') AS revoked,
+        (SELECT COUNT(*) FROM bd_groups WHERE excluded = 0) AS chosen FROM bd_items"""
+    )
+    suspend fun reportsStamp(): ReportsStamp
+
     // ------------------------------------------------------------------ ketepatan
 
     @Query("SELECT message_time, verdict, user_verdict, copied_at FROM bd_items WHERE merged_into IS NULL AND message_time >= :since")
@@ -183,7 +200,7 @@ interface AssistantDao {
     @Query("DELETE FROM bd_trainings")
     suspend fun deleteAllTrainings(): Int
 
-    /** Waktu jawaban pengguna terbaru, untuk tahu apakah ada yang baru dipelajari. */
-    @Query("SELECT MAX(at) FROM (SELECT MAX(created_at) AS at FROM bd_lessons UNION ALL SELECT MAX(created_at) AS at FROM bd_field_lessons)")
+    /** Waktu jawaban pengguna terbaru, untuk tahu apakah ada yang baru dilatih. Cara bertanya di obrolan tidak dilatih, langsung dipakai. */
+    @Query("SELECT MAX(at) FROM (SELECT MAX(created_at) AS at FROM bd_lessons UNION ALL SELECT MAX(created_at) AS at FROM bd_field_lessons WHERE part != 'CHAT')")
     suspend fun newestLesson(): Long?
 }

@@ -66,11 +66,17 @@
    yang terakhir. `BdRepository.upgradeEngine` menilai ulang laporan yang belum diputuskan sekali setiap `BdBrain.VERSION` naik.
    Alat melatih & menguji model: `tools/bd-ai/`.
 10. (2.0.0) `BdReader` membaca isi laporan ke isian (`BdSheet`): format berlabel dari labelnya, kalimat bebas lewat `BdTagger` (rantai CRF, `isian.bin`).
-    `BdStory` merangkai laporan per unit menjadi kejadian BD sampai RFU, `BdRecap` merangkum shift, dan `BdAsk` menjawab pertanyaan. `BdLearner` melatih
+    `BdStory` merangkai laporan per unit menjadi kejadian BD sampai RFU, `BdRecap` merangkum shift, dan `ChatEngine` menjawab pertanyaan. `BdLearner` melatih
     `BdSkill` (penyesuaian di atas kedua model) dari jawaban pengguna; dijalankan `LearningWorker` tiap malam dan diuji sebelum dipakai. Lihat [ASISTEN.md](ASISTEN.md).
 11. (2.1.0) `KnowledgeStore` menyimpan berkas pengetahuan Base Control yang dimasukkan pengguna (gzip, AES-GCM, `files/knowledge/base-control.bin`, field
     `mv:bd_knowledge`). `BdKnowledge` mencocokkan unit, nama, dan lokasi; `BdComponents` melatih saran komponennya di HP dari kasus log di berkas itu dan
-    pilihan pengguna; `BkAsk` menjawab pertanyaannya. Lihat [PENGETAHUAN.md](PENGETAHUAN.md).
+    pilihan pengguna. Lihat [PENGETAHUAN.md](PENGETAHUAN.md).
+12. (2.2.0) `UnitBookStore` mencatat posisi dan HM unit dari semua pesan grup terpilih (`BdUnitNotes` membaca, `BdUnitBook` mengingat). Isinya turunan dari arsip pesan dan ada di
+    `files/assistant/unit.bin` (field `mv:unit-book`); yang belum sempat ditulis dibaca ulang dari arsip saat aplikasi dibuka.
+13. (2.2.0) `AssistantChat` menyiapkan fakta dari laporan, menjawab lewat `ChatEngine` (Kotlin murni, `core/chat`), lalu mengerjakan yang diminta. Obrolannya di
+    `files/assistant/obrolan.bin` (field `mv:chat`).
+14. (2.2.0) `SkillSharing` membuat dan menerima berkas aplikasi yang membawa pelajaran (`core/share`: `ApkPack` menitipkan bekal di *APK Signing Block*, `SkillPack` isinya).
+    Catatan penerimaannya di `files/assistant/bekal.bin` (field `mv:pack`). Lihat [BAGIKAN_APLIKASI.md](BAGIKAN_APLIKASI.md).
 
 ## Pemantau pembaca (2.0.0)
 
@@ -166,6 +172,8 @@ ini (penyimpanan privat), dan `allowBackup=false` mencegahnya ikut backup Google
   ber-default). Data 1.3.0 tidak disentuh.
 - Versi berikutnya: naikkan `version`, tambahkan AutoMigration (perubahan aditif) atau `Migration` manual di
   `DbMigrations.ALL` (templat ada di file tersebut), lalu uji dengan `MigrationTestHelper`.
+
+Dari halaman, yang harus tersimpan dijalankan di `AppContainer.saveScope`, bukan `viewModelScope`: jawaban yang diketuk sesaat sebelum tombol Kembali tetap tersimpan.
 
 ## Enkripsi
 

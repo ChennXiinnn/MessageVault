@@ -1,0 +1,564 @@
+package com.messagevault.app.core.chat
+
+import com.messagevault.app.core.ParsedChatMessage
+import com.messagevault.app.core.WhatsAppCopyParser
+import com.messagevault.app.core.bd.BdCategory
+import com.messagevault.app.core.bd.BdFilter
+import com.messagevault.app.core.bd.BdLexicon
+import com.messagevault.app.core.bd.BdUnitSense
+import com.messagevault.app.core.bd.BdVerdict
+
+/** Kalimat yang maksudnya pernah dipilihkan pengguna; kalimat yang mirip langsung dimengerti. */
+class ChatPhrases(items: List<Pair<String, ChatIntent>> = emptyList()) {
+    private class Known(val bag: Set<String>, val intent: ChatIntent)
+
+    private val known = items.map { (text, intent) -> Known(bag(ChatWords.read(text)), intent) }.filter { it.bag.isNotEmpty() }
+    val size: Int get() = known.size
+
+    fun find(text: ChatText): ChatIntent? {
+        val b = bag(text)
+        if (b.isEmpty()) return null
+        return known.map { it to 2.0 * it.bag.count { w -> w in b } / (it.bag.size + b.size) }.filter { it.second >= 0.8 }.maxByOrNull { it.second }?.first?.intent
+    }
+
+    private fun bag(t: ChatText): Set<String> = t.words.filter { it != "?" && it != "#nl" && it !in LIGHT }.toSet()
+
+    private companion object {
+        val LIGHT = setOf("dong", "iya", "pak", "sih", "nih", "tuh", "deh", "bos", "tolong", "coba", "saya", "halo", "asisten", "kah", "nya", "ini", "itu")
+    }
+}
+
+/**
+ * Percakapan dengan asisten: mengenali maksud kalimat bebas, mengingat apa yang sedang dibahas, dan menjawab dari laporan yang tersimpan.
+ * Seluruhnya di HP. Yang tidak dimengerti ditanyakan balik dengan pilihan, lalu pilihannya diingat untuk lain kali.
+ */
+class ChatEngine(private val phrases: ChatPhrases = ChatPhrases(), private val judge: (String) -> ChatJudged) {
+
+    fun reply(input: String, memory: ChatMemory, f: ChatFacts): ChatReply {
+        val typed = input.trim()
+        val m = memory.copy(turn = memory.turn + 1, asked = typed)
+        val text = ChatWords.read(typed, f.prefixes)
+        val talk = ChatTalk(f, m)
+        if (ChatTalk.DISTRESS.containsMatchIn(text.plain) || ChatTalk.DISTRESS.containsMatchIn(typed.lowercase())) return talk.distress()
+        if (text.words.none { it != "?" && it != ":" }) return ChatReply("Tulis saja pertanyaannya, atau tempel pesan grup di sini.", memory = m, understood = false)
+        // Yang ditempel saat diminta contoh adalah contohnya, bukan laporan yang harus dimasukkan.
+        (m.pending as? ChatPending.Example)?.let { p -> copied(typed, f).takeIf { it.isNotEmpty() }?.let { list -> return ChatReply("", action = ChatAction.Teach(list.map { it.body }, p.report), memory = m.copy(pending = null, message = null)) } }
+        pasted(typed, m, f)?.let { return it }
+        m.pending?.let { p -> answerPending(p, typed, text, m.copy(pending = null), f)?.let { return it } }
+        // Pilihan yang tadi ditawarkan: dijawab, dan kalimat aslinya diingat.
+        if (m.unclear != null) m.offered.firstOrNull { it.ask.equals(typed, ignoreCase = true) }?.let { chosen ->
+            val r = act(chosen, ChatQuery.of(text, f), m.copy(unclear = null, offered = emptyList()), f, talk)
+            return r.copy(action = r.action ?: ChatAction.Phrase(m.unclear, chosen))
+        }
+        val clean = m.copy(pending = null, unclear = null, offered = emptyList())
+        PAGES[typed.lowercase().trimEnd('.', '?', '!').removePrefix("tolong ")]?.let { return ChatReply("Saya buka halamannya.", action = ChatAction.Open(it), memory = clean) }
+        delete(text, ChatQuery.of(text, f), clean, f)?.let { return it }
+        ChatUnits(f, typed, ChatQuery.of(text, f), clean).answer()?.let { return it }
+        followUp(typed, text, clean, f, talk)?.let { return it }
+        ChatMath.answer(typed)?.let { a -> if (ChatBrain.guess(text)?.let { it[ChatIntent.HITUNG] > 0.2f } != false) return ChatReply(a, memory = clean) }
+        if (text.words.count { it != "?" } <= 4 && text.matches(DOUBTED)) return talk.source(clean)
+        if (text.words.count { it != "?" } <= 3 && text.matches(MORE_ASK)) return talk.ask()
+        if (text.words.count { it != "?" } <= 5 && text.matches(TIRED) && text.tokens.none { it.kind == com.messagevault.app.core.bd.BdTokenKind.UNIT }) return talk.mood(text)
+        // "RFU itu apa?", "apa itu midlife", "arti DT": pasti menanyakan artinya bila istilahnya dikenal.
+        if (text.matches(MEANING) && ChatTerms.find(typed).isNotEmpty()) return act(ChatIntent.ISTILAH, ChatQuery.of(text, f), clean, f, talk)
+        // "unit dt", "exa": hanya jenisnya yang disebut, jadi diceritakan keadaan jenis itu.
+        ChatQuery.of(text, f).takeIf { it.onlyType }?.let { return act(ChatIntent.SEMUA, it, clean, f, talk) }
+        // Tidak ada satu pun kata yang dikenal: dikatakan terus terang, bukan ditebak.
+        if (text.words.none { w -> w.startsWith("#") || w != "?" && (ChatWords.known(w) || w in f.names || f.sure.any { w in f.body(it) }) } && f.knowledge?.name(typed)?.person == null) return ChatReply(
+            "Saya tidak mengenali \"${typed.take(40)}\". Coba tulis dengan kata lain.", chips = listOf("Kamu bisa apa saja?", "Unit apa yang masih BD?"), memory = clean, understood = false
+        )
+        // "siapa udin?": namanya ada di man power atau di laporan.
+        named(typed, f)?.let { return act(ChatIntent.ORANG, ChatQuery.of(text, f, personHint = true).let { q -> ChatQuery(q.text, emptyList(), q.ranges, q.rest, null, emptyList(), it, null) }, clean, f, talk) }
+        phrases.find(text)?.let { return act(it, ChatQuery.of(text, f, personHint = it == ChatIntent.ORANG), clean, f, talk) }
+        // "apakah yang saya ajari akan hilang kalau aplikasinya dibagikan atau di-update?", sepanjang apa pun kalimatnya.
+        if (TAUGHT.containsMatchIn(typed) && LOST.containsMatchIn(typed)) return talk.kept()
+        // "unit mana yang harus saya perhatikan?": yang belum RFU, paling lama dulu.
+        val q = ChatQuery.of(text, f)
+        // "laporan DT 901 sudah lengkap belum?"
+        if (q.units.isNotEmpty() && text.has("lengkap") && !text.has("salin")) return act(ChatIntent.BELUM_LENGKAP, q, clean, f, talk)
+        if (q.units.isEmpty() && text.matches(URGENT) && text.has("unit", "apa", "mana", "alat") && !YOU.containsMatchIn(typed.lowercase()) && ':' !in typed) return act(ChatIntent.MASIH_BD, q, clean, f, talk)
+        val guess = ChatBrain.guess(if (q.types.isEmpty()) text else ChatWords.read(q.general(typed), f.prefixes)) ?: return talk.outside()
+        return decide(guess, text, clean, f, talk)
+    }
+
+    private fun named(typed: String, f: ChatFacts): String? {
+        val name = WHO.find(typed.lowercase())?.groupValues?.get(1)?.trim() ?: return null
+        val words = name.split(' ')
+        if (words.size > 3 || words.any(ChatWords::known)) return null
+        return name.takeIf { f.knowledge?.name(name)?.let { it.person != null || it.options.isNotEmpty() } == true || words.all { it in f.names } }
+    }
+
+    private fun decide(guess: ChatGuess, text: ChatText, m: ChatMemory, f: ChatFacts, talk: ChatTalk): ChatReply {
+        var intent = guess.best
+        var share = guess.share
+        val q = ChatQuery.of(text, f, personHint = intent == ChatIntent.ORANG)
+        // Hanya pesan yang benar-benar berbentuk laporan atau info grup yang dinilai sebagai pesan.
+        if (intent == ChatIntent.PESAN && !looksLikeMessage(text, q)) {
+            guess.ranked.first { it.first != ChatIntent.PESAN }.let { (i, s) ->
+                intent = if (q.units.isNotEmpty() && q.words.size <= 2) ChatIntent.UNIT else i
+                share = if (intent == ChatIntent.UNIT) 1f else (s / (1f - guess.share).coerceAtLeast(0.01f))
+            }
+        }
+        if (q.units.isEmpty() && q.range == null && text.matches(ALL_READY) && !text.has("salin", "berapa", "jumlah")) {
+            intent = ChatIntent.MASIH_BD
+            share = 1f
+        }
+        if (q.units.isNotEmpty() && intent in ABOUT_ANY) {
+            intent = ChatIntent.UNIT
+            share = 1f
+        }
+        // "exa yang BD", "dozer ada yang BD?": yang ditanyakan keadaannya sekarang, bukan daftar laporannya.
+        if ((intent in BY_TYPE || share < SURE) && q.types.isNotEmpty() && q.units.isEmpty() && q.category == BdCategory.BD && q.range == null && !text.has("laporan", "sering", "paling", "kali", "kenapa", "lama", "part", "menunggu", "salin", "rata")) {
+            intent = ChatIntent.MASIH_BD
+            share = 1f
+        }
+        // "kerusakan exa yang paling sering": yang dihitung kerusakannya, bukan unitnya.
+        if (intent == ChatIntent.SERING_UNIT && q.types.isNotEmpty() && DAMAGE.containsMatchIn(text.original)) intent = ChatIntent.SERING_MASALAH
+        // Menyebut nama orang yang memang ada di laporan: yang ditanyakan orangnya.
+        if (q.person != null && q.units.isEmpty() && q.category == null && q.words.isEmpty() && intent in PEOPLE && share < 0.9f) {
+            intent = ChatIntent.ORANG
+            share = 1f
+        }
+        if (share < SURE && intent !in TALK) {
+            val options = guess.ranked.map { it.first }.filter { it.ask != null }.take(3)
+            return ChatReply(
+                "Saya belum yakin maksudnya. Apakah salah satu dari ini?", chips = options.mapNotNull { it.ask }, memory = m.copy(unclear = text.original, offered = options), understood = false,
+                after = "Pilih yang paling dekat, nanti saya ingat."
+            )
+        }
+        return act(intent, q, m, f, talk)
+    }
+
+    // ------------------------------------------------------------------ menjawab satu maksud
+
+    private fun act(intent: ChatIntent, q: ChatQuery, m: ChatMemory, f: ChatFacts, talk: ChatTalk): ChatReply {
+        // "exa yang masih BD": pertanyaan yang sama, hanya dari jenis unit itu.
+        val kind = q.types.takeIf { it.isNotEmpty() && q.units.isEmpty() && intent in BY_TYPE }
+        val a = ChatAnswers(if (kind == null) f else f.only(kind), q, m)
+        val r = when (intent) {
+            ChatIntent.MASIH_BD -> a.open()
+            ChatIntent.UNIT -> q.units.ifEmpty { m.units.take(1) }.takeIf { it.isNotEmpty() }?.let(a::units) ?: whichUnit(m, f)
+            ChatIntent.REKAP -> a.recap()
+            ChatIntent.DAFTAR -> a.list()
+            ChatIntent.SERING_UNIT -> a.topUnits()
+            ChatIntent.SERING_MASALAH -> a.topProblems()
+            ChatIntent.SERING_LOKASI -> a.topPlaces()
+            ChatIntent.SERING_ORANG -> a.topPeople()
+            ChatIntent.TERLAMA -> a.longest()
+            ChatIntent.RATA_LAMA -> a.average()
+            ChatIntent.BELUM_LENGKAP -> a.incomplete()
+            ChatIntent.PERLU_CEK -> a.toCheck()
+            ChatIntent.BELUM_SALIN -> a.notCopied()
+            ChatIntent.TUNGGU_PART -> a.waitingPart()
+            ChatIntent.BANDING -> a.compare()
+            ChatIntent.ORANG -> person(q, m, f)
+            ChatIntent.SEMUA -> a.overview(q.range ?: ChatRange.ALL)
+            ChatIntent.KOMPONEN -> f.components?.let(a::component) ?: ChatReply(
+                "Untuk menyarankan komponen saya perlu berkas pengetahuan Base Control. Masukkan sekali di menu Asisten, Pengetahuan Base Control.", chips = listOf("Buka Pengetahuan"), memory = m
+            )
+            ChatIntent.SAPA -> talk.hello()
+            ChatIntent.MAU_TANYA -> talk.ask()
+            ChatIntent.TERIMA_KASIH -> if (q.text.matches(PRAISE)) talk.praised() else talk.thanks()
+            ChatIntent.OKE -> talk.okay()
+            ChatIntent.KABAR -> talk.howAreYou()
+            ChatIntent.SIAPA_KAMU -> talk.who()
+            ChatIntent.BISA_APA -> talk.can()
+            ChatIntent.PAMIT -> talk.bye()
+            ChatIntent.KELUHAN -> complaint(m)
+            ChatIntent.ISTILAH -> term(q, m, f)
+            ChatIntent.PENYEBAB -> ChatCauses.find(q.text.plain)?.let { ChatReply(it, chips = similar(q, f), memory = m) } ?: ChatReply(
+                "Saya belum punya daftar penyebab untuk itu. Sebut komponennya, misalnya \"kalau rem blong cek apa dulu\".", memory = m, understood = false
+            )
+            ChatIntent.HITUNG -> ChatMath.answer(q.text.original)?.let { ChatReply(it, memory = m) } ?: ChatReply("Tulis angkanya, misalnya \"250 dibagi 8\" atau \"dari 19.20 sampai 04.15 berapa lama\".", memory = m, understood = false)
+            ChatIntent.CANDA -> talk.joke(rhyme = PANTUN.containsMatchIn(q.text.original))
+            ChatIntent.CURHAT -> talk.mood(q.text)
+            ChatIntent.LUAR -> talk.outside()
+            ChatIntent.KEPINTARAN -> if (q.text.matches(SHARING)) talk.sharing() else if (q.text.matches(KEPT)) talk.kept() else talk.smart(q.text)
+            ChatIntent.CARA_AJAR -> if (q.text.matches(SHARING)) talk.sharing() else if (q.text.matches(KEPT)) talk.kept() else if (q.text.has("latih", "uji") || q.text.matches(Regex("tanya saya"))) ChatReply("Boleh, kita latihan.", action = ChatAction.Practice, memory = m) else talk.teachHow()
+            ChatIntent.AJAR_BUKAN -> teach(q, m, f, report = false)
+            ChatIntent.AJAR_LAPORAN -> teach(q, m, f, report = true)
+            ChatIntent.TIDAK_MASUK -> reading(m, f)
+            ChatIntent.GRUP -> groups(m, f)
+            ChatIntent.ALASAN -> a.reasons()
+            ChatIntent.SALIN -> copy(q, m, f, a)
+            ChatIntent.WAKTU -> talk.time(q.text)
+            ChatIntent.LUPAKAN -> if (q.text.matches(Regex("(hapus|mulai).*(pesan|obrolan|percakapan|riwayat|awal|baru)")) || q.text.has("obrolan", "percakapan")) ChatReply("Obrolannya saya bersihkan. Pelajaran dan laporannya tetap ada.", action = ChatAction.Clear, memory = ChatMemory(turn = m.turn))
+            else ChatReply("", action = ChatAction.Undo, memory = m)
+            ChatIntent.PESAN -> judged(listOf(judge(q.text.original)), q.text.original, m, copied = false)
+        }
+        val text = if (kind == null || r.text.isEmpty()) r.text
+        else "Khusus ${kind.joinToString(" dan ")}" + (if (':' in r.text) ", " else ": ") + r.text.replaceFirstChar { c -> if (r.text.getOrNull(1)?.isLowerCase() == true) c.lowercaseChar() else c }
+        return r.copy(text = text, memory = r.memory.copy(intent = if (intent in TALK) m.intent else intent, turn = m.turn, asked = m.asked))
+    }
+
+    private fun whichUnit(m: ChatMemory, f: ChatFacts) = ChatReply(
+        "Unit yang mana? Sebut kodenya, misalnya ${f.sure.firstNotNullOfOrNull { it.unit } ?: "DT 901"}.", chips = f.open.take(3).map { "${it.unit} kenapa?" }, memory = m
+    )
+
+    private fun person(q: ChatQuery, m: ChatMemory, f: ChatFacts): ChatReply {
+        ChatAnswers(f, q, m).person()?.let { return it }
+        val name = (q.person ?: q.words.joinToString(" ")).ifBlank { return ChatAnswers(f, q, m).topPeople() }
+        return ChatReply(
+            if (f.knowledge == null) "Tidak ada laporan yang menulis nama \"$name\", dan daftar man power belum dimasukkan." else "\"$name\" tidak ada di man power maupun di laporan yang tersimpan.", chips = listOf("Mekanik yang paling banyak mengerjakan"), memory = m
+        )
+    }
+
+    /** Sesudah menjelaskan penyebab umum: laporan yang masalahnya sama, bila ada. */
+    private fun similar(q: ChatQuery, f: ChatFacts): List<String> {
+        val part = q.text.words.firstOrNull { w -> BdLexicon.Group.KOMPONEN in BdLexicon.groupsOf(w) && f.sure.any { w in f.body(it) } }
+        return listOfNotNull(part?.let { "Laporan masalah $it" }, if (f.components != null) "Komponen untuk ${q.words.joinToString(" ").ifBlank { part ?: return listOfNotNull(null) }}?" else null)
+    }
+
+    private fun term(q: ChatQuery, m: ChatMemory, f: ChatFacts): ChatReply {
+        val found = ChatTerms.find(q.text.original)
+        if (found.isNotEmpty()) return ChatReply(found.joinToString("\n\n"), memory = m)
+        val words = q.text.tokens.filter { it.isWord }.map { it.text }.filter { ChatWords.canonical(it) !in TERM_WORDS }
+        ChatTerms.inRules(words, f.knowledge)?.let { return ChatReply(it, memory = m) }
+        return ChatReply(if (words.isEmpty()) "Istilah yang mana?" else "Saya belum punya penjelasan untuk \"${words.joinToString(" ")}\", dan saya tidak mau mengarang.", chips = listOf("Apa itu RFU?", "Apa itu midlife?"), memory = m, understood = false)
+    }
+
+    private fun complaint(m: ChatMemory): ChatReply {
+        val before = m.intent
+        val options = listOf(ChatIntent.MASIH_BD, ChatIntent.REKAP, ChatIntent.SEMUA, ChatIntent.DAFTAR, ChatIntent.TIDAK_MASUK).filter { it != before }.take(4)
+        return ChatReply(
+            "Maaf, saya salah menangkap maksudnya. Coba tulis dengan kalimat lain, sebut unit atau waktunya, atau pilih yang paling dekat:", chips = options.mapNotNull { it.ask }, memory = m, understood = false
+        )
+    }
+
+    // ------------------------------------------------------------------ pembaca, grup, salin
+
+    private fun reading(m: ChatMemory, f: ChatFacts): ChatReply {
+        val r = f.reader ?: return ChatReply("Keadaan pembacanya bisa dilihat di halaman Pembaca.", chips = listOf("Buka Pembaca"), memory = m)
+        if (r.problem != null) return ChatReply("Ada sebabnya: ${r.problem.replaceFirstChar { it.lowercase() }}. ${r.advice.orEmpty()}", chips = listOf("Buka Pembaca", "Grup apa saja yang dibaca?"), memory = m)
+        val seen = r.read24h
+        return ChatReply(
+            if (seen == 0) "Pembacanya menyala, tetapi dalam 24 jam belum ada pesan dari grup yang dipilih. Pastikan grupnya disetel Semua di WhatsApp dan tidak dibisukan."
+            else "Pembacanya bekerja, tanpa WhatsApp dibuka. Dalam 24 jam saya membaca $seen pesan grup: ${r.reports24h} laporan, ${r.checks24h} perlu dicek, ${r.others24h} bukan laporan." +
+                (if (r.hidden24h > 0) " ${r.hidden24h} pesan isinya disembunyikan Android." else ""),
+            chips = listOf("Apa saja yang disaring?", "Buka Pembaca"), after = "Kalau ada laporan yang terlewat, tempel pesannya di sini.", memory = m
+        )
+    }
+
+    private fun groups(m: ChatMemory, f: ChatFacts): ChatReply {
+        val r = f.reader ?: return reading(m, f)
+        val chosen = r.groups.filter { it.selected }
+        if (chosen.isEmpty()) return ChatReply("Belum ada grup yang dipilih.", chips = listOf("Buka Pembaca"), memory = m)
+        return ChatReply(
+            "${chosen.size} grup saya baca:", chosen.sortedByDescending { it.read }.take(20).map { g -> ChatLine(g.title, if (g.lastAt <= 0) "menunggu pesan pertamanya" else "${g.read} pesan dari ${g.senders} orang dalam 24 jam" + (if (g.hidden > 0) ", ${g.hidden} disembunyikan" else ""), plate = false) },
+            listOf("Buka Pembaca", "Kenapa laporan tidak masuk?"), memory = m
+        )
+    }
+
+    private fun copy(q: ChatQuery, m: ChatMemory, f: ChatFacts, a: ChatAnswers): ChatReply {
+        if (q.text.has("rekap")) return a.recapText()?.let { ChatReply("Rekapnya sudah disalin, tinggal ditempel.", action = ChatAction.CopyText(it), memory = m) } ?: ChatReply("Belum ada laporan di shift itu yang bisa direkap.", memory = m)
+        val list = f.sure.filter { r -> !r.copied && (q.types.isEmpty() || f.isType(r.unit, q.types)) && (q.range?.has(r) ?: true) && (q.category == null || r.category == q.category) && (q.units.isEmpty() || r.unit in q.units) }
+        if (list.isEmpty()) return ChatReply("Tidak ada laporan yang belum disalin" + (if (q.category != null || q.range != null || q.units.isNotEmpty() || q.types.isNotEmpty()) " untuk itu." else "."), chips = listOf("Rekap shift ini"), memory = m)
+        return ChatReply("", action = ChatAction.CopyReports(list.map { it.itemId }.distinct()), memory = m)
+    }
+
+    // ------------------------------------------------------------------ mengajari
+
+    private fun teach(q: ChatQuery, m: ChatMemory, f: ChatFacts, report: Boolean): ChatReply {
+        val example = exampleIn(q.text.original)
+        val words = q.words.filter { it !in TEACH_WORDS }
+        val previous = m.recent.takeIf { words.isEmpty() && q.text.has("tadi", "itu", "ini", "terakhir", "terbaru") }
+        val target = example?.takeIf { it.split(Regex("\\s+")).size >= 3 || it.any(Char::isDigit) } ?: previous
+        // "masukkan ini sebagai laporan DT 903 kopling slip": yang diminta memasukkannya, bukan hanya mengingatnya.
+        if (target != null && report && q.text.has("masuk", "catat", "tambah", "simpan", "input")) return ChatReply("", action = ChatAction.Insert(target), memory = m.copy(message = null))
+        if (target != null) return ChatReply("", action = ChatAction.Teach(listOf(target), report), memory = m.copy(message = null))
+        // "info muatan jangan dimasukkan": dicari di laporan yang masih masuk.
+        if (words.isNotEmpty()) {
+            val label = words.joinToString(" ")
+            if (report) {
+                val hit = f.filtered.filter { d -> words.all { w -> has(d.text, w) } }
+                return if (hit.isEmpty()) ChatReply("Belum ada pesan berisi \"$label\" yang disaring. Tempel satu contoh pesannya di sini, nanti saya pelajari.", memory = m.copy(pending = ChatPending.Example(true)))
+                else ChatReply("Ada ${hit.size} pesan berisi \"$label\" yang saya saring. Yang ini laporan?\n\"${hit.first().text.take(200)}\"", chips = listOf("Ya, laporan", "Bukan laporan"), memory = m.copy(pending = ChatPending.Practice(hit.first().itemId, hit.first().text)))
+            }
+            val inside = f.all.filter { r -> !r.copied && words.all { it in f.body(r) } }
+            val outside = f.filtered.count { d -> words.all { w -> has(d.text, w) } }
+            if (inside.isNotEmpty()) return ChatReply(
+                "Ada ${inside.size} pesan berisi \"$label\" yang masuk Laporan. Keluarkan dan ingat sebagai bukan laporan?", inside.take(ChatAnswers.PAGE).map { r -> ChatLine(r.unit ?: "Unit ?", r.text.replace('\n', ' ').take(100), r.status, r.itemId) },
+                listOf("Ya, keluarkan", "Tidak"), memory = m.copy(pending = ChatPending.Remove(inside.map { it.itemId }.distinct(), label))
+            )
+            return ChatReply(
+                if (outside > 0) "Pesan berisi \"$label\" sudah saya saring, $outside pesan dalam tiga hari terakhir. Tidak ada yang masuk Laporan." else "Belum ada pesan berisi \"$label\" yang tersimpan. Tempel satu contoh pesannya di sini, nanti saya pelajari.",
+                memory = m.copy(pending = if (outside > 0) null else ChatPending.Example(false))
+            )
+        }
+        return ChatReply("Boleh. Tempel atau ketik contoh pesan yang ${if (report) "laporan" else "bukan laporan"}.", memory = m.copy(pending = ChatPending.Example(report)))
+    }
+
+    /** "hapus laporan DT 901": ditunjukkan dulu yang mana, baru dihapus. "Hapus obrolan" dan "hapus pelajaran itu" bukan ini. */
+    private fun delete(text: ChatText, q: ChatQuery, m: ChatMemory, f: ChatFacts): ChatReply? {
+        if (!text.matches(DELETE) || text.has("obrolan", "percakapan", "chat", "riwayat", "pelajaran", "arsip", "pesan") || !text.has("laporan") && q.units.isEmpty()) return null
+        val words = q.words.filter { it !in TEACH_WORDS && it !in DELETE_WORDS }
+        val units = q.units.ifEmpty { m.units.takeIf { words.isEmpty() && q.range == null && q.types.isEmpty() && text.has("itu", "ini", "tadi", "nya") }.orEmpty() }
+        val person = q.person?.split(' ').orEmpty()
+        val types = if (units.isEmpty()) q.types else emptySet()
+        if (units.isEmpty() && types.isEmpty() && words.isEmpty() && person.isEmpty() && q.range == null && q.category == null) return ChatReply("Laporan yang mana? Sebut unitnya, misalnya \"hapus laporan ${f.all.firstNotNullOfOrNull { it.unit } ?: "DT 901"}\".", memory = m)
+        val hit = f.all.filter { r -> (units.isEmpty() || r.unit in units) && (types.isEmpty() || f.isType(r.unit, types)) && (q.range?.has(r) ?: true) && (q.category == null || r.category == q.category) && words.all { it in f.body(r) } && person.all { it in f.body(r) || it in r.sender.lowercase() } }
+        val ids = hit.map { it.itemId }.distinct()
+        val what = listOfNotNull(q.category?.label, types.joinToString(" dan "), (units + words + person).joinToString(" "), q.range?.takeIf { !it.all }?.label).filter { it.isNotEmpty() }.joinToString("") { " $it" }
+        if (ids.isEmpty()) return ChatReply("Tidak ada laporan$what yang tersimpan.", memory = m)
+        return ChatReply(
+            if (ids.size == 1) "Hapus laporan ini?" else "Ada ${ids.size} laporan$what. Hapus yang terakhir saja, atau semuanya?",
+            hit.distinctBy { it.itemId }.take(ChatAnswers.PAGE).map { r -> ChatLine(r.unit ?: "Unit ?", r.text.replace('\n', ' ').take(100), r.status, r.itemId) },
+            if (ids.size == 1) listOf("Ya, hapus", "Tidak") else listOf("Yang terakhir saja", "Semuanya", "Tidak"),
+            memory = m.copy(pending = ChatPending.Delete(ids, ids.first()), units = units.ifEmpty { m.units }), after = "Kalau pesannya memang bukan laporan, tulis \"bukan laporan\" supaya saya ingat."
+        )
+    }
+
+    private fun has(text: String, word: String): Boolean = ChatWords.read(text).words.any { it == word } || word in text.lowercase()
+
+    private fun exampleIn(s: String): String? {
+        Regex("[\"“”](.{3,})[\"“”]").find(s)?.let { return it.groupValues[1].trim() }
+        val colon = s.indexOf(':').takeIf { i -> i > 0 && s.substring(0, i).split(' ').size <= 9 && !s.substring(0, i).any(Char::isDigit) } ?: s.indexOf('\n').takeIf { it > 0 }
+        if (colon != null) return s.substring(colon + 1).trim().takeIf { it.length >= 3 }
+        // "DT 911 perdana RNI itu bukan laporan", "masukkan sebagai laporan DT 903 kopling slip"
+        val m = Regex("^(.{6,}?)\\s*,?\\s*(?:itu|ini|adalah|seharusnya|harusnya)*\\s*(?:bukan|bkn|adalah|termasuk)?\\s*laporan\\b(.*)$", setOf(RegexOption.IGNORE_CASE, RegexOption.DOT_MATCHES_ALL)).find(s) ?: return null
+        val head = m.groupValues[1].trim()
+        val tail = m.groupValues[2].trim(' ', ',', '.', '-')
+        val unit = BdFilter.unitPatternFor()
+        return listOf(tail, head).firstOrNull { unit.containsMatchIn(it.lowercase()) && it.split(Regex("\\s+")).size >= 3 }
+    }
+
+    // ------------------------------------------------------------------ pesan grup yang ditempel
+
+    /** Pesan yang disalin dari WhatsApp beserta jam dan nama pengirimnya; kosong bila bukan. */
+    private fun copied(typed: String, f: ChatFacts): List<ParsedChatMessage> =
+        if ('[' in typed) WhatsAppCopyParser.parse(typed, f.now, f.zone)?.messages.orEmpty().filter { it.sender != WhatsAppCopyParser.UNKNOWN_SENDER } else emptyList()
+
+    private fun pasted(typed: String, m: ChatMemory, f: ChatFacts): ChatReply? {
+        val chat = copied(typed, f)
+        if (chat.isNotEmpty()) return judged(chat.map { judge(it.body).copy(sender = it.sender) }, typed, m, copied = true)
+        val labels = typed.lines().count { BdFilter.labelOf(it.lowercase())?.second?.isNotBlank() == true }
+        return if (labels >= 3 && m.pending !is ChatPending.Example) judged(listOf(judge(typed)), typed, m, copied = false) else null
+    }
+
+    private fun judged(list: List<ChatJudged>, raw: String, m: ChatMemory, copied: Boolean): ChatReply {
+        val yes = list.filter { it.verdict == BdVerdict.LAPORAN }
+        val maybe = list.filter { it.verdict == BdVerdict.CEK }
+        fun line(j: ChatJudged) = ChatLine(j.units.firstOrNull() ?: "Unit ?", listOfNotNull(j.label, j.headline, j.sender).joinToString(" · "), null)
+        if (copied) {
+            if (yes.isEmpty() && maybe.isEmpty()) return ChatReply("Saya baca ${list.size} pesan, tidak ada yang laporan.", chips = listOf("Yang tadi itu laporan"), memory = m.about(list.last().text))
+            return ChatReply("", (yes + maybe).map(::line).take(ChatAnswers.PAGE), action = ChatAction.Insert(raw), memory = m.about((yes + maybe).last().text))
+        }
+        val j = list.single()
+        val why = j.reasons.firstOrNull { it.isNotBlank() }?.let { " Dasarnya: ${it.trimEnd('.')}." }.orEmpty()
+        return when (j.verdict) {
+            BdVerdict.LAPORAN -> ChatReply("Ini laporan. Saya membacanya begini:", listOf(line(j)), listOf("Ya, masukkan", "Bukan laporan"), after = "Masukkan ke Laporan?", memory = m.about(j.text).copy(pending = ChatPending.Insert(raw)))
+            BdVerdict.CEK -> ChatReply("Saya belum pasti ini laporan.$why", listOf(line(j)), listOf("Ya, masukkan", "Bukan laporan"), after = "Menurut Anda?", memory = m.about(j.text).copy(pending = ChatPending.Insert(raw)))
+            BdVerdict.OBROLAN -> ChatReply("Menurut saya ini bukan laporan.$why", chips = listOf("Yang tadi itu laporan"), memory = m.about(j.text))
+        }
+    }
+
+    private fun looksLikeMessage(text: ChatText, q: ChatQuery): Boolean {
+        if (text.question) return false
+        if (text.words.size <= 3) return false
+        if (text.words.any { it == "kenapa" || it == "berapa" || it == "siapa" || it == "bagaimana" || it == "kapan" }) return false
+        val v = judge(text.original).verdict
+        return v != BdVerdict.OBROLAN || (q.units.isNotEmpty() && text.words.size >= 5)
+    }
+
+    // ------------------------------------------------------------------ jawaban yang ditunggu
+
+    private fun answerPending(p: ChatPending, typed: String, text: ChatText, m: ChatMemory, f: ChatFacts): ChatReply? {
+        val no = text.matches(NO) || typed.equals("Bukan laporan", true)
+        val yes = !no && text.matches(YES)
+        return when (p) {
+            is ChatPending.Example -> if (text.matches(CANCEL)) ChatReply("Oke, tidak jadi.", memory = m) else if (ChatBrain.guess(text)?.let { it.best != ChatIntent.PESAN && it.share > 0.85f && text.question } == true) null
+            else ChatReply("", action = ChatAction.Teach(listOf(typed), p.report), memory = m.copy(message = null))
+            is ChatPending.Insert -> when {
+                no -> ChatReply("", action = ChatAction.Teach(listOf(p.text), false), memory = m)
+                yes -> ChatReply("", action = ChatAction.Insert(p.text), memory = m)
+                else -> null
+            }
+            is ChatPending.Remove -> when {
+                no -> ChatReply("Oke, dibiarkan.", memory = m)
+                yes -> ChatReply("", action = ChatAction.Remove(p.ids), memory = m)
+                else -> null
+            }
+            is ChatPending.Delete -> when {
+                typed.equals("Bukan laporan", true) || text.matches(Regex("^(?:itu |ini )?bukan laporan")) -> ChatReply("", action = ChatAction.Remove(listOf(p.latest)), memory = m)
+                no -> ChatReply("Oke, tidak jadi.", memory = m)
+                text.has("semua", "seluruh") -> ChatReply("", action = ChatAction.Remove(p.ids, wrong = true), memory = m)
+                yes && p.ids.size == 1 || text.has("terakhir", "terbaru") -> ChatReply("", action = ChatAction.Remove(listOf(p.latest), wrong = true), memory = m)
+                else -> null
+            }
+            is ChatPending.Practice -> when {
+                text.has("lewati", "skip", "lewat", "tahu") -> ChatReply("", action = ChatAction.Skip(p.itemId), memory = m)
+                text.has("cukup", "sudah", "berhenti", "stop") && !text.has("laporan") -> ChatReply("Oke, latihannya cukup. Terima kasih, ini membantu.", memory = m)
+                no -> ChatReply("", action = ChatAction.Answer(p.itemId, false), memory = m)
+                yes -> ChatReply("", action = ChatAction.Answer(p.itemId, true), memory = m)
+                else -> null
+            }
+            is ChatPending.Unit -> when {
+                text.has("lewati", "skip", "lewat", "tahu") -> ChatReply("", action = ChatAction.Skip(p.itemId), memory = m)
+                text.has("cukup", "berhenti", "stop") -> ChatReply("Oke, latihannya cukup. Terima kasih, ini membantu.", memory = m)
+                typed.equals("Tanpa unit", true) || text.matches(Regex("^(?:tidak ada|tanpa|memang) ?(?:unit|kode)?")) -> ChatReply("", action = ChatAction.ChooseUnit(p.itemId, null), memory = m)
+                no -> ChatReply("", action = ChatAction.Answer(p.itemId, false), memory = m)
+                typed.any(Char::isDigit) && typed.length <= 24 && !text.question -> ChatReply("", action = ChatAction.ChooseUnit(p.itemId, typed), memory = m)
+                else -> null
+            }
+            is ChatPending.Group -> p.titles.firstOrNull { it.equals(typed, true) }?.let { ChatReply("", action = ChatAction.Insert(p.text, it), memory = m) }
+        }
+    }
+
+    // ------------------------------------------------------------------ lanjutan dari yang sedang dibahas
+
+    private fun followUp(typed: String, text: ChatText, m: ChatMemory, f: ChatFacts, talk: ChatTalk): ChatReply? {
+        if (m.rest.isNotEmpty() && (typed.startsWith("Tampilkan") && "lainnya" in typed || text.matches(MORE))) {
+            val next = m.rest.take(ChatAnswers.PAGE)
+            val left = m.rest.drop(ChatAnswers.PAGE)
+            return ChatReply("Lanjutannya:", next, if (left.isEmpty()) emptyList() else listOf("Tampilkan ${left.size} lainnya"), memory = m.copy(rest = left))
+        }
+        if (typed.equals("Lagi dong", true)) return talk.joke()
+        // "apa itu DT?" menanyakan arti, bukan melanjutkan daftar tadi dengan jenis DT.
+        if (m.intent == null || text.words.size > 7 || text.matches(MEANING) && !text.has("maksud") && ChatTerms.find(typed).isNotEmpty()) return null
+        val q = ChatQuery.of(text, f)
+        // "kamu siapa?": yang ditanya asistennya, bukan unit yang sedang dibahas.
+        val aboutMe = YOU.containsMatchIn(typed.lowercase()) && !text.has("mekanik", "unit")
+        if (!aboutMe && q.units.isEmpty() && q.person == null && q.words.isEmpty() && q.category == null && q.range == null && !text.has("saja", "paling", "sering", "semua", "banyak")) {
+            if (m.units.size == 1 && text.matches(ASPECT)) return act(ChatIntent.UNIT, ChatQuery.of(text, f).let { ChatQuery(it.text, m.units, it.ranges, it.rest, null, it.words, null, null) }, m, f, talk)
+            // "kenapa?" sesudah daftar beberapa unit.
+            if (m.units.size > 1 && text.words.count { it != "?" } <= 3 && text.matches(ASPECT)) return ChatReply("Unit yang mana?", chips = m.units.take(5).map { "$it ${typed.trimEnd('?', ' ').lowercase()}?" }, memory = m)
+        }
+        // "kalau kemarin?", "yang RFU?", "kalau DT 905?": pertanyaan yang sama dengan isian baru.
+        if (text.words.count { it != "?" } > 4 && text.words.first() !in STARTERS) return null
+        val fresh = q.rest.filter { it !in SMALL }
+        val status = setOf("bd", "rfu", "ready", "service", "greasing", "continue", "lanjut", "inspeksi", "running", "selesai", "rusak")
+        val onlyNew = fresh.all { it in status || BdUnitSense.typeNamed(it) != null } && (q.range != null || q.category != null || q.types.isNotEmpty())
+        if (onlyNew && q.units.isEmpty() && q.person == null) {
+            val again = when {
+                q.types.isNotEmpty() && q.category == BdCategory.BD && q.range == null && !text.has("laporan") -> return act(ChatIntent.MASIH_BD, q, m, f, talk)
+                q.category != null && !(m.intent == ChatIntent.MASIH_BD && q.types.isNotEmpty()) -> ChatIntent.DAFTAR
+                q.types.isNotEmpty() && m.intent in BY_TYPE -> if (text.has("laporan")) ChatIntent.DAFTAR else m.intent
+                m.intent in RANGED -> m.intent
+                m.intent == ChatIntent.ORANG && m.person != null -> return act(ChatIntent.ORANG, ChatQuery(text, emptyList(), q.ranges, q.rest, null, emptyList(), m.person, null), m, f, talk)
+                else -> null
+            } ?: return null
+            // Rentang yang disebut sebelumnya tetap dipakai bila yang berganti hanya jenisnya.
+            val ranges = q.ranges.ifEmpty { listOfNotNull(m.range) }
+            return act(again, ChatQuery(text, emptyList(), ranges, q.rest, q.category ?: m.category.takeIf { again == ChatIntent.DAFTAR && !text.has("laporan", "semua") }, m.words.takeIf { again == m.intent }.orEmpty(), null, null, q.types.ifEmpty { m.types.takeIf { q.category == null || text.words.first() in STARTERS }.orEmpty() }), m, f, talk)
+        }
+        return null
+    }
+
+    companion object {
+        /** Di bawah ini asisten bertanya balik, bukan menebak. */
+        private const val SURE = 0.42f
+
+        private val TALK = setOf(
+            ChatIntent.SAPA, ChatIntent.MAU_TANYA, ChatIntent.TERIMA_KASIH, ChatIntent.OKE, ChatIntent.KABAR, ChatIntent.PAMIT, ChatIntent.KELUHAN, ChatIntent.LUAR, ChatIntent.CANDA, ChatIntent.CURHAT, ChatIntent.SIAPA_KAMU, ChatIntent.BISA_APA,
+            ChatIntent.WAKTU, ChatIntent.HITUNG
+        )
+
+        /** Pertanyaan umum yang, bila menyebut satu unit, sebenarnya tentang unit itu. */
+        private val ABOUT_ANY = setOf(
+            ChatIntent.MASIH_BD, ChatIntent.REKAP, ChatIntent.DAFTAR, ChatIntent.SERING_UNIT, ChatIntent.SERING_MASALAH, ChatIntent.SERING_LOKASI, ChatIntent.SERING_ORANG, ChatIntent.TERLAMA, ChatIntent.RATA_LAMA, ChatIntent.TUNGGU_PART, ChatIntent.SEMUA, ChatIntent.ORANG,
+            ChatIntent.KABAR, ChatIntent.LUAR, ChatIntent.PENYEBAB, ChatIntent.ISTILAH, ChatIntent.WAKTU
+        )
+        private val PEOPLE = setOf(ChatIntent.DAFTAR, ChatIntent.SERING_ORANG, ChatIntent.UNIT, ChatIntent.LUAR, ChatIntent.SIAPA_KAMU, ChatIntent.ORANG, ChatIntent.REKAP)
+        private val RANGED = setOf(
+            ChatIntent.MASIH_BD, ChatIntent.REKAP, ChatIntent.DAFTAR, ChatIntent.SERING_UNIT, ChatIntent.SERING_MASALAH, ChatIntent.SERING_LOKASI, ChatIntent.SERING_ORANG, ChatIntent.TERLAMA, ChatIntent.RATA_LAMA, ChatIntent.BELUM_LENGKAP, ChatIntent.BELUM_SALIN,
+            ChatIntent.BANDING, ChatIntent.ALASAN, ChatIntent.PERLU_CEK, ChatIntent.SEMUA
+        )
+        /** Pertanyaan yang jawabannya bisa dibatasi ke satu jenis unit. */
+        private val BY_TYPE = setOf(
+            ChatIntent.MASIH_BD, ChatIntent.DAFTAR, ChatIntent.SERING_UNIT, ChatIntent.SERING_MASALAH, ChatIntent.SERING_LOKASI, ChatIntent.SERING_ORANG, ChatIntent.TERLAMA, ChatIntent.RATA_LAMA, ChatIntent.BELUM_LENGKAP,
+            ChatIntent.BELUM_SALIN, ChatIntent.TUNGGU_PART, ChatIntent.BANDING, ChatIntent.REKAP, ChatIntent.SEMUA
+        )
+        private val STARTERS = setOf("kalau", "bagaimana", "terus", "lalu", "yang", "dan", "untuk", "khusus", "kalo")
+        private val MEANING = Regex("\\b(?:itu apa|apa itu|arti|artinya|apa arti|kepanjangan|singkatan|maksud)\\b")
+        private val ALL_READY = Regex("(?:semua|seluruh) (?:unit |alat )?(?:sudah )?(?:rfu|ready|selesai|jalan|normal|beres)|(?:rfu|ready|selesai|beres) semua")
+        private val TIRED = Regex("^(?:saya |lagi |masih |iya |aduh |badan |sudah |pak |sangat )*(?:capek|cape|lelah|ngantuk|bosan|jenuh|lapar|haus|sedih|stres|stress|galau|bete|kesal|pusing)\\b")
+        private val KEPT = Regex("\\b(hilang|hapus|update|uninstall|bagikan|dibagikan|bagi|pindah|ganti hp|atasan)\\b")
+        private val PANTUN = Regex("\\bpantun", RegexOption.IGNORE_CASE)
+        private val TAUGHT = Regex("\\b(?:ajari|ajarkan|ajarin|diajari|diajarkan|mengajari|pelajaran|pelajarannya|dipelajari|mempelajari|latihannya|belajar)\\b", RegexOption.IGNORE_CASE)
+        private val LOST = Regex("\\b(?:hilang|menghilang|terhapus|lenyap|dari awal|dari nol|mengulang|ulang lagi)\\b", RegexOption.IGNORE_CASE)
+        private val DAMAGE = Regex("\\b(?:kerusakan|masalah|problem|trouble|keluhan)", RegexOption.IGNORE_CASE)
+        private val URGENT = Regex("\\b(?:(?:di)?perhatikan|prioritas(?:kan)?|(?:di)?(?:dahulu|dulu)kan|urgent|genting|mendesak)\\b")
+        private val DOUBTED = Regex("^(?:yakin|kamu yakin|serius|masa|masa sih|benar kah|benarkah|beneran|apa benar|dari ?mana (?:kamu |anda )?(?:tahu|tau|dapat|datanya)|(?:kamu |anda )?(?:tahu|tau) dari ?mana|sumbernya|datanya dari ?mana)\\b")
+        private val MORE_ASK = Regex("^(?:apa lagi|terus apa|lalu apa|terus apa lagi)\\b")
+        private val YOU = Regex("\\b(?:kamu|anda|kau|asisten|namamu)\\b")
+        private val WHO = Regex("^(?:coba |tolong )?siapa(?: sih| itu| nama)? (?:pak |bang |mas |bu )?([a-z][a-z .']{2,30}?)(?: itu| sih| ya)?[?. ]*$")
+        private val SHARING = Regex("^(?!.*\\bhilang\\b).*\\b(?:bagaimana|cara|caranya|mau|ingin|bisa|bisakah|boleh|tolong)\\b.*\\b(?:bagikan|bagi|membagikan|berbagi|share|kirim|mengirim|atasan|teman|hp lain)\\b")
+        private val PRAISE = Regex("\\b(?:pintar|hebat|keren|mantap|mantul|bagus|cerdas|jago|canggih)\\b")
+        private val ASPECT = Regex("\\b(kenapa|siapa|mekanik|dimana|lokasi|kapan|hm|problem|tindakan|diapakan|menunggu|riwayat|statusnya|status|selesai|rfu|ready)\\b|berapa lama|sudah lama|di mana|jam berapa|berapa jam|sejak kapan|berapa kali|ganti apa")
+        private val MORE = Regex("^(?:tampil |lihat |coba )*(?:lagi|lainnya|yang lain|selanjutnya|sisanya|sisa|terus|lanjut|semua|yang lainnya)(?: \\?)?$")
+        private val YES = Regex("^(?:iya|oke|betul|benar|masuk|masuk saja|boleh|silakan|keluar|keluarkan|laporan|setuju|lanjut|siap)\\b")
+        private val DELETE = Regex("^(?:tolong |coba |mohon )?(?:hapus|buang|hilangkan|keluarkan|delete)\\b")
+        private val NO = Regex("^(?:tidak|bukan|jangan|batal|belum)\\b")
+        private val CANCEL = Regex("^(?:batal|tidak jadi|tidak|jangan)\\b")
+        private val SMALL = setOf("kalau", "bagaimana", "yang", "untuk", "terus", "lalu", "dan", "itu", "tadi", "ada", "dengan", "di", "dari", "saja", "coba", "lihat", "tampil", "apa", "berapa", "nya", "kah", "sih", "dong", "iya", "pak", "bos", "ini", "unit", "laporan", "khusus", "sama", "juga", "sudah", "?", "pada", "waktu", "halo", "nah", "oke")
+        private val TEACH_WORDS = setOf("kata", "berisi", "isi", "anggap", "catat", "baca", "ambil", "abaikan", "buang", "singkirkan", "urusan", "tugas", "operasional", "seperti", "contoh", "pesan", "adalah", "termasuk", "berarti", "harusnya", "seharusnya", "model", "stop", "usah", "kalimat", "tulisannya", "masukkan", "laporan", "baru", "manual", "tambah")
+        private val DELETE_WORDS = setOf("hapus", "hilang", "hilangkan", "buang", "keluar", "keluarkan", "delete", "terakhir", "terbaru", "semua", "salah")
+        private val TERM_WORDS = setOf(
+            "apa", "itu", "arti", "artinya", "maksud", "kepanjangan", "kepanjangannya", "singkatan", "singkatannya", "dari", "fungsi", "fungsinya", "jelas", "tentang", "soal", "saya", "belum", "tidak", "tahu", "mengerti", "istilah", "yang", "dimaksud", "beda", "bedanya", "perbedaan", "dan", "dengan", "sama", "guna", "gunanya",
+            "kegunaan", "definisi", "iya", "sih", "dong", "pak", "tolong", "coba", "mau", "tanya", "kah", "untuk", "adalah", "ini"
+        )
+        private val PAGES = mapOf(
+            "buka pembaca" to ChatAction.Page.READER, "buka laporan" to ChatAction.Page.REPORTS, "buka pengetahuan" to ChatAction.Page.KNOWLEDGE, "lihat yang dipelajari" to ChatAction.Page.LEARNED, "yang sudah dipelajari" to ChatAction.Page.LEARNED,
+            "cara membukanya" to ChatAction.Page.HIDDEN, "bagikan aplikasi" to ChatAction.Page.SHARE, "buka pengaturan laporan" to ChatAction.Page.REPORT_SETTINGS, "buka perkembangan" to ChatAction.Page.PROGRESS,
+            "buka posisi unit" to ChatAction.Page.UNITS, "buka posisi dan hm" to ChatAction.Page.UNITS, "buka daftar posisi" to ChatAction.Page.UNITS
+        )
+
+        // ---------------------------------------------------------------- kalimat sesudah pekerjaannya selesai
+
+        /** Sapaan pembuka. [first] = belum pernah mengobrol, jadi sekalian dijelaskan caranya. */
+        fun greet(f: ChatFacts, m: ChatMemory, first: Boolean): ChatReply {
+            val talk = ChatTalk(f, m)
+            return if (first) talk.welcome() else talk.hello()
+        }
+
+        /** [similar] = pesan lain yang ikut pindah karena pelajaran ini; [clearReport] = pesannya sendiri tetap dibaca laporan. */
+        fun taught(texts: List<String>, report: Boolean, similar: Int, clearReport: Boolean, m: ChatMemory): ChatReply {
+            val what = if (texts.size == 1) "pesan seperti itu" else "${texts.size} contoh itu"
+            // Satu contoh laporan yang belum ada di HP: sekalian ditawarkan untuk dimasukkan.
+            val offer = texts.singleOrNull()?.takeIf { report && similar == 0 }
+            return ChatReply(
+                "Saya ingat, $what ${if (report) "laporan" else "bukan laporan"}." + (if (similar > 0) " $similar pesan yang tersimpan ikut ${if (report) "masuk ke Laporan" else "pindah ke Disaring"}." else "") +
+                    (if (!report && clearReport) " Pesan yang jelas tertulis BD atau RFU tetap saya masukkan, supaya tidak ada laporan yang hilang." else " Berlaku mulai pesan berikutnya."),
+                chips = (if (offer != null) listOf("Ya, masukkan", "Tidak") else emptyList()) + listOf("Batalkan yang tadi") + (if (report) emptyList() else listOf("Ayo latihan")),
+                after = offer?.let { "Mau sekalian saya masukkan ke Laporan?" }, memory = m.copy(pending = offer?.let { ChatPending.Insert(it) })
+            )
+        }
+
+        fun inserted(read: Int, reports: Int, group: String): ChatReply = ChatReply(
+            when {
+                reports > 0 -> "$reports laporan masuk ke Laporan, dari grup $group." + (if (read > reports) " ${read - reports} pesan lain bukan laporan atau sudah pernah masuk." else "")
+                else -> "Tidak ada yang baru. Laporannya sudah pernah masuk dari grup $group."
+            }, chips = listOf("Buka Laporan")
+        )
+
+        fun copied(count: Int): ChatReply = ChatReply("$count laporan disalin. Tinggal ditempel di alat Base Control.", chips = listOf("Batalkan yang tadi"))
+        fun removed(count: Int): ChatReply = ChatReply("$count pesan dikeluarkan dari Laporan, dan saya ingat untuk pesan yang mirip.", chips = listOf("Batalkan yang tadi"))
+        fun deleted(count: Int): ChatReply = ChatReply(if (count == 1) "Laporannya dihapus." else "$count laporan dihapus.", chips = listOf("Batalkan yang tadi"))
+        fun undone(what: String?): ChatReply = ChatReply(if (what == null) "Tidak ada yang bisa dibatalkan." else "$what dibatalkan.")
+        fun practice(itemId: Long, text: String, sender: String, left: Int, m: ChatMemory, first: Boolean): ChatReply = ChatReply(
+            (if (first) "Boleh. Saya tunjukkan pesan yang saya ragukan, Anda jawab laporan atau bukan." else "Terima kasih.") + "\n\n\"${text.take(400)}\"\n$sender", chips = listOf("Ya, laporan", "Bukan laporan", "Lewati", "Cukup"),
+            after = if (left > 1) "Masih ada ${left - 1} lagi sesudah ini." else null, memory = m.copy(pending = ChatPending.Practice(itemId, text))
+        )
+
+        /** Latihan untuk laporan yang unitnya salah ketik dan belum dikenal. */
+        fun practiceUnit(itemId: Long, text: String, sender: String, note: String, options: List<String>, left: Int, m: ChatMemory, first: Boolean): ChatReply = ChatReply(
+            (if (first) "Boleh. Yang ini pasti laporan, tetapi unitnya belum saya kenal." else "Terima kasih. Yang ini unitnya belum saya kenal.") + "\n\n\"${text.take(400)}\"\n$sender", chips = options + listOf("Tanpa unit", "Lewati", "Cukup"),
+            after = note.replaceFirstChar { it.uppercase() } + ". Pilih, atau ketik kodenya." + if (left > 1) " Masih ada ${left - 1} lagi sesudah ini." else "", memory = m.copy(pending = ChatPending.Unit(itemId))
+        )
+
+        fun notUnit(typed: String, itemId: Long, m: ChatMemory): ChatReply = ChatReply("\"$typed\" bukan kode unit yang saya kenal. Contoh: DT 901.", chips = listOf("Tanpa unit", "Lewati"), memory = m.copy(pending = ChatPending.Unit(itemId)), understood = false)
+
+        /** [entry] = ejaan yang diingat, "exka=ex"; [reread] = laporan tersimpan yang ikut terbaca. */
+        fun spelled(entry: String, reread: Int): ChatReply {
+            val left = entry.substringBefore('=')
+            val right = entry.substringAfter('=').uppercase().replace("/", " atau ")
+            return ChatReply("Saya ingat: \"$left\" berarti $right." + (if (reread > 0) " $reread laporan yang tersimpan ikut terbaca." else " Berlaku untuk semua nomor."), chips = listOf("Batalkan yang tadi", "Lihat yang dipelajari"))
+        }
+
+        fun practiceDone(answered: Boolean): ChatReply = ChatReply(
+            if (answered) "Sudah habis, terima kasih. Jawaban Anda langsung berlaku untuk pesan yang mirip." else "Tidak ada pesan yang saya ragukan sekarang. Kalau ada, saya tanyakan.", chips = listOf("Seberapa pintar kamu sekarang?", "Rekap shift ini")
+        )
+
+        fun askGroup(text: String, titles: List<String>, m: ChatMemory): ChatReply = ChatReply("Pesan ini dari grup mana?", chips = titles.take(6), memory = m.copy(pending = ChatPending.Group(text, titles.take(6))))
+    }
+}

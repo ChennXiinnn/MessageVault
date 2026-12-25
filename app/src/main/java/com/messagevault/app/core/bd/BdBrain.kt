@@ -57,7 +57,7 @@ class BdOpinion(private val p: FloatArray) {
  */
 object BdBrain {
     /** Naikkan setiap kali model, ciri, atau aturan gabungannya berubah: laporan yang belum diputuskan dinilai ulang. */
-    const val VERSION = 2
+    const val VERSION = 3
 
     private const val RESOURCE = "/bd_ai/model.bin"
 

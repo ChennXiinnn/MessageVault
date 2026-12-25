@@ -38,6 +38,7 @@ import com.messagevault.app.ui.screens.activity.ActivityScreen
 import com.messagevault.app.ui.screens.assistant.AssistantScreen
 import com.messagevault.app.ui.screens.assistant.KnowledgeScreen
 import com.messagevault.app.ui.screens.assistant.LearnedScreen
+import com.messagevault.app.ui.screens.assistant.ProgressScreen
 import com.messagevault.app.ui.screens.assistant.TryReadScreen
 import com.messagevault.app.ui.screens.backup.BackupScreen
 import com.messagevault.app.ui.screens.bd.BdFilteredScreen
@@ -45,6 +46,7 @@ import com.messagevault.app.ui.screens.bd.BdOpenScreen
 import com.messagevault.app.ui.screens.bd.BdSettingsScreen
 import com.messagevault.app.ui.screens.bd.ReportSheetScreen
 import com.messagevault.app.ui.screens.bd.ReportsScreen
+import com.messagevault.app.ui.screens.bd.UnitBookScreen
 import com.messagevault.app.ui.screens.conversation.ConversationScreen
 import com.messagevault.app.ui.screens.diagnostics.DiagnosticsScreen
 import com.messagevault.app.ui.screens.guides.GuideScreen
@@ -69,6 +71,7 @@ import com.messagevault.app.ui.screens.reader.ReaderScreen
 import com.messagevault.app.ui.screens.reader.SetupScreen
 import com.messagevault.app.ui.screens.recovery.RecoveryScreen
 import com.messagevault.app.ui.screens.settings.SettingsScreen
+import com.messagevault.app.ui.screens.share.ShareAppScreen
 import com.messagevault.app.ui.screens.status.StatusDetailScreen
 import com.messagevault.app.ui.screens.status.StatusHomeScreen
 import com.messagevault.app.ui.screens.status.StatusSetupScreen
@@ -105,6 +108,10 @@ object Routes {
     const val LEARNED = "asisten_pelajaran"
     const val TRY_READ = "asisten_coba"
     const val KNOWLEDGE = "asisten_pengetahuan"
+    const val PROGRESS = "asisten_perkembangan"
+    const val SHARE_APP = "bagikan"
+    /** Posisi dan HM terakhir tiap unit. */
+    const val UNITS = "unit"
     const val MORE = "lainnya"
     const val READER = "pembaca"
     const val READER_HIDDEN = "pembaca_tersembunyi"
@@ -278,6 +285,9 @@ fun AppNavHost(container: AppContainer, startWithWelcome: Boolean) {
             composable(Routes.LEARNED) { LearnedScreen(navigator) }
             composable(Routes.TRY_READ) { TryReadScreen(navigator) }
             composable(Routes.KNOWLEDGE) { KnowledgeScreen(navigator) }
+            composable(Routes.PROGRESS) { ProgressScreen(navigator) }
+            composable(Routes.SHARE_APP) { ShareAppScreen(navigator) }
+            composable(Routes.UNITS) { UnitBookScreen(navigator) }
             composable(Routes.MORE) { MoreScreen(navigator) }
             composable(Routes.READER) { ReaderScreen(navigator) }
             composable(Routes.READER_HIDDEN) { HiddenContentScreen(navigator) }

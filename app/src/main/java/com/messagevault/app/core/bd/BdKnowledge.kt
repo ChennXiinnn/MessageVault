@@ -102,6 +102,10 @@ class BdKnowledge(
     val mechanics: Int get() = people.count { it.mechanic }
     val hasRules: Boolean get() = majors.isNotEmpty()
 
+    /** Pengetahuan yang sama dengan daftar unit yang lebih baru (HM dan posisi dari pesan grup). */
+    fun withUnits(units: Map<String, BkUnit>): BdKnowledge =
+        BdKnowledge(built, source, until, units, places, people, cases, majors, subs, groupOf, reasons, codes, rules, reasonWords, synonyms, decisions, aliases, sections)
+
     private val byNumber: Map<Int, List<BkUnit>> = units.values.groupBy { it.number }
     private val placeByKey: Map<String, BkPlace> = places.associateBy { it.key }
 

@@ -7,6 +7,9 @@ Sejak versi 1.1.0 ada juga **Story Analytics** (siapa saja yang melihat Status A
 (galeri, riwayat, dan cadangan media WhatsApp dari folder yang Anda izinkan), serta sejak 1.2.0 penyaring laporan
 breakdown dari grup WhatsApp pilihan Anda, siap disalin ke alat Base Control.
 
+**Versi 2.2.0** membuat asistennya bisa diajak mengobrol biasa, mencatat posisi dan HM unit dari semua pesan grup, dan membagikan aplikasi beserta semua yang sudah diajarkan
+dalam satu berkas.
+
 **Versi 2.1.1** mengenali unit yang salah ketik ("Exa 950") atau hanya ditulis nomornya, bertanya dulu bila belum pasti, dan mengingat jawabannya.
 
 **Versi 2.1.0** memberi asistennya pengetahuan Base Control dari berkas yang Anda masukkan sendiri: unit, nama mekanik, lokasi, dan saran komponen
@@ -16,11 +19,11 @@ dengan ejaan ketentuan.
 laporan, dan **Asisten** yang membaca isi laporan, menjawab pertanyaan, dan belajar tiap malam dari jawaban Anda. Bila laporan tidak masuk,
 aplikasi menulis penyebabnya beserta tombol perbaikannya. Semuanya tetap berjalan di HP, tanpa internet.
 
-> **Status jujur (versi 2.1.1)**
-> - **Tes otomatis lolos di GitHub Actions**: 217 unit test (termasuk 26 contoh uji dari dokumen Base Control dan 428 soal ujian AI) dan 38 uji
+> **Status jujur (versi 2.2.0)**
+> - **Tes otomatis lolos di GitHub Actions**: 252 unit test (termasuk 26 contoh uji dari dokumen Base Control dan 428 soal ujian AI) dan 42 uji
 >   di **emulator Android 14** (Room + Keystore asli, migrasi database, semua layar baru, dan notifikasi grup sungguhan dari aplikasi
 >   pengirim tiruan).
-> - **Pembaruan dari 1.3.0 lewat 2.0.0 ke 2.1.0 diuji di emulator Android 14, 15, dan 16**: data dan pengaturan lama tetap ada, dan laporan grup masuk sendiri
+> - **Pembaruan dari 1.3.0 lewat 2.1.1 ke 2.2.0 diuji di emulator Android 14, 15, dan 16**: data dan pengaturan lama tetap ada, dan laporan grup masuk sendiri
 >   saat layar mati tanpa membuka aplikasi apa pun.
 > - APK release ditandatangani dengan kunci yang sama seperti versi-versi sebelumnya, sehingga bisa dipasang sebagai update.
 >   Manifest tetap tanpa izin INTERNET (workflow rilis menolak APK yang memuat izin INTERNET).
@@ -48,7 +51,9 @@ aplikasi menulis penyebabnya beserta tombol perbaikannya. Semuanya tetap berjala
 | **Keamanan** | Isi pesan, nama pengirim, judul chat, dan nama file dienkripsi AES-256-GCM. Kuncinya dibungkus Android Keystore. Tersedia kunci aplikasi (PIN + sidik jari), blokir screenshot, dan tombol hapus permanen (kunci enkripsi ikut diganti). |
 | **Pembaca** (2.0.0) | Keadaan pembaca dalam satu kartu: bekerja, atau penyebab laporan tidak masuk dan satu tombol perbaikannya (izin, grup, terputus, dibisukan, disetel *Sorotan*, baterai, isi yang **disembunyikan Android 15+**). *Tes baca* mengirim tiga contoh laporan lewat notifikasi dan memeriksa apakah isinya sampai. |
 | **Baca langsung** (2.1.0) | Tiap pesan grup dibaca saat itu juga dari notifikasinya, tanpa membuka WhatsApp atau grupnya dan tanpa Ekspor chat. **Kabar laporan baru** muncul di HP dengan tombol *Salin*; obrolan tidak dikabarkan. Grup bisa dipilih lewat namanya sebelum ada notifikasinya. |
-| **Asisten** (2.0.0) | Membaca problem, tindakan, lokasi, dan mekanik dari kalimat bebas; belajar tiap malam dari jawaban Anda dengan ujian sebelum dipakai; menjawab "unit apa yang masih BD?" atau "DT 901 kenapa?" dari laporan yang tersimpan. Detail: [docs/ASISTEN.md](docs/ASISTEN.md). |
+| **Asisten** (2.0.0, obrolan 2.2.0) | Membaca problem, tindakan, lokasi, dan mekanik dari kalimat bebas; belajar tiap malam dari jawaban Anda dengan ujian sebelum dipakai; diajak mengobrol biasa dengan pertanyaan lanjutan ("DT 901 kenapa?", "siapa mekaniknya?"), diajari, dan ditempeli pesan grup. Detail: [docs/ASISTEN.md](docs/ASISTEN.md). |
+| **Posisi dan HM unit** (2.2.0) | Tempat dan HM terakhir tiap unit dari semua pesan grup yang dipilih, laporan atau bukan, dengan jam dan pengirimnya. HM yang turun, melonjak, atau kehilangan titiknya ditandai. Tidak masuk ke Laporan. Detail: [docs/ASISTEN.md](docs/ASISTEN.md#posisi-dan-hm-unit-sejak-220). |
+| **Bagikan aplikasi** (2.2.0) | Satu berkas APK berisi aplikasi dan semua yang sudah diajarkan; penerima cukup memasangnya. Bisa dikunci kata sandi. Laporan, arsip pesan, dan PIN tidak ikut. Detail: [docs/BAGIKAN_APLIKASI.md](docs/BAGIKAN_APLIKASI.md). |
 | **Unit salah ketik** (2.1.1) | "Exa 950", "dumtruk 901", "DT.901", atau hanya "904" dibaca menjadi kode bakunya dari ejaannya, HM terakhir, tempat, dan isi laporannya. Yang belum pasti ditanyakan (juga lewat notifikasi), lalu jawabannya diingat untuk nomor lain. Tulisan aslinya selalu terlihat. Detail: [docs/PENYARING_BD.md](docs/PENYARING_BD.md). |
 | **Pengetahuan Base Control** (2.1.0) | Berkas milik pengguna (unit, man power, lokasi, ketentuan, kasus log) dipakai asisten untuk mengenali nama dan unit serta menyarankan Major Component, Sub Component, Reason, dan Code. Tersimpan terenkripsi, tidak ada di repo ini. Detail: [docs/PENGETAHUAN.md](docs/PENGETAHUAN.md). |
 | **Diagnostik** | Status layanan, statistik penangkapan, uji mandiri 7 skenario lewat notifikasi simulasi (termasuk Penyaring BD), uji saat layar mati, sambung ulang layanan, panduan baterai. |
@@ -118,7 +123,8 @@ MessageVault/
 │       │   │   │   ├── Fingerprints.kt, BackupCrypto.kt, TextTools.kt, ...
 │       │   │   │   ├── status/ (StatusScreenParser, TimeExpressionParser, StatusIdentity, CalibrationDump)
 │       │   │   │   ├── media/ (MediaPathClassifier, SenderMatcher) · stats/ (StatsMath)
-│       │   │   │   ├── bd/ (BdFilter, BdBrain, BdLearner, BdStory, BdAsk — laporan & asisten, tanpa Android)
+│       │   │   │   ├── bd/ (BdFilter, BdBrain, BdLearner, BdStory, BdUnitSense, BdUnitBook — laporan & unit, tanpa Android)
+│       │   │   │   ├── chat/ (ChatEngine, ChatBrain, ChatAnswers, ChatUnits — obrolan asisten) · share/ (ApkPack, SkillPack — bekal yang ikut dibagikan)
 │       │   │   ├── service/                    # NotificationListenerService & pendukung
 │       │   │   │   ├── WhatsAppNotificationListener.kt, CaptureProcessor.kt
 │       │   │   │   ├── NotificationSnapshotFactory.kt, ListenerControl.kt

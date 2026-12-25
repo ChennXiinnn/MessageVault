@@ -49,21 +49,60 @@ laporan* atau diambil dari *Disaring* dihitung meleset. Tidak ada angka perkiraa
 | Mahir | 80 | 95% |
 | Ahli | 150 | 98% |
 
-## Pertanyaan yang bisa dijawab
+## Mengobrol dengan asisten (sejak 2.2.0)
 
-Dijawab dari laporan yang tersimpan, tanpa menebak: unit yang belum RFU, cerita satu unit ("DT 901 kenapa?"), rekap shift, siapa mekaniknya, berapa lama BD,
-unit yang paling sering BD, laporan yang belum lengkap, dan pencarian kata ("yang ada kata hose minggu ini"). Bila pertanyaannya tidak dikenali, ia
-mengatakannya dan memberi contoh.
+Halaman *Asisten* adalah obrolan biasa. Kalimatnya bebas, boleh disingkat atau salah ketik, dan pertanyaan lanjutannya tidak perlu mengulang unit atau harinya:
+
+| Contoh | Yang terjadi |
+|---|---|
+| "unit apa yang masih BD?" lalu "yang paling lama kenapa?" | Dijawab dari laporan yang tersimpan; ketuk satu baris untuk membuka laporannya |
+| "DT 901 kenapa?", "siapa mekaniknya?", "sudah berapa lama?" | Unit yang sedang dibahas diingat |
+| "berapa BD kemarin?", "kalau minggu ini?", "yang RFU?" | Waktu dan jenis dari pertanyaan sebelumnya diingat |
+| "exa yang masih BD?", "kalau dozer?", "rekap DT tadi malam" | Hanya jenis unit itu; sebutan yang Anda ajarkan ikut dimengerti |
+| "siapa yang lapor DT 901?", "jam berapa rusaknya?", "yakin?" | Pengirim dan jamnya, dan dari mana jawabannya |
+| "semua laporan yang tersimpan" | Ringkasan semuanya, dan pertanyaan berikutnya dijawab dari semuanya juga |
+| "rekap tadi malam", "bandingkan dengan kemarin", "kerusakan yang paling sering", "rata-rata lama perbaikan" | Dihitung dari laporan, dengan keterangan bila jamnya tidak tertulis |
+| "DT 901 di mana?", "unit apa saja di workshop?", "HM DT 901 berapa?" | Dari [posisi dan HM](#posisi-dan-hm-unit-sejak-220) di pesan grup |
+| "apa itu midlife", "low power cek apa dulu", "250 dibagi 8", "dari 19.20 sampai 04.15 berapa lama" | Istilah, penyebab umum, dan hitungan sederhana |
+| "halo", "capek banget hari ini", "cerita lucu dong", "makasih" | Obrolan biasa |
+| Pesan grup yang ditempel | Dinilai laporan atau bukan, lalu ditanyakan apakah dimasukkan |
+| "bukan laporan: DT 911 perdana RNI", "exka itu EX" | Diajari; langsung berlaku untuk pesan yang mirip |
+| "hapus laporan DT 901" | Ditunjukkan dulu yang mana, baru dihapus |
+| "ayo latihan" | Ia menunjukkan pesan yang ia ragukan satu per satu |
+
+Yang terakhir dikerjakan (belajar, memasukkan, menghapus, menyalin) selalu bisa dibatalkan dengan *Batalkan yang tadi*.
+
+**Batasnya.** Ini bukan AI besar seperti Claude atau ChatGPT: aplikasi ini tidak tersambung ke internet, jadi pesan grup dan data unit tidak pernah keluar dari HP. Maksud
+kalimat dikenali jaringan saraf kecil (0,8 MB) yang dilatih dari kalimat buatan, dan angkanya selalu dihitung dari laporan. Yang tidak ia ketahui ia katakan tidak tahu;
+yang belum ia mengerti ia tanyakan balik dengan pilihan, dan pilihan Anda diingat (*Yang sudah dipelajari → Cara Anda bertanya*).
 
 *Belum RFU* dihitung dari dua shift terakhir. RFU yang dikirim sesudahnya menutup unitnya; laporan greasing dan inspeksi tidak, karena sering
 dikerjakan sambil unitnya BD. Bila jam mulai atau selesai tidak tertulis, lamanya dihitung dari jam kirim dan itu disebutkan.
 
 Dengan [pengetahuan Base Control](PENGETAHUAN.md) dimasukkan, ia juga menjawab "komponen untuk rem blong?" dan "siapa Dimas?".
 
+## Posisi dan HM unit (sejak 2.2.0)
+
+Dari **semua pesan di grup yang dipilih**, laporan atau bukan, asisten mencatat tempat dan HM unit yang disebut: "DT 901 di parkiran timur", "Quarry: DT 901, 904",
+daftar HM satu shift, atau isian di laporan. Tiap catatan membawa jam dan pengirimnya.
+
+- Pesan yang bukan laporan **tetap tidak masuk ke Laporan**. Catatannya ada di *Lainnya → Posisi dan HM unit* dan bisa ditanyakan di obrolan.
+- Yang diminta ("tolong DT 901 geser ke quarry") atau ditanyakan bukan posisi. "Menuju CE 3" ditulis sebagai menuju, bukan sudah di sana.
+- HM terbaru dipakai untuk mengenali unit yang hanya ditulis nomornya, dan untuk menandai HM yang **turun**, **naik lebih cepat daripada waktunya**, atau **kehilangan titiknya**
+  ("615001" padahal terakhir 6.097).
+- Pertama kali, 30 hari terakhir dibaca dari arsip pesan. Sesudah itu tiap pesan dibaca saat masuk. Disimpan terenkripsi, paling lama 60 hari; yang terakhir dari tiap unit tetap ada.
+  Grup yang dilepas catatannya ikut dihapus.
+
+## Membagikan aplikasi beserta yang sudah diajarkan (sejak 2.2.0)
+
+*Lainnya → Bagikan aplikasi*: satu berkas APK berisi aplikasinya dan semua pelajarannya. Penerima cukup memasangnya; tidak ada ekspor atau impor. Rinciannya di
+[BAGIKAN_APLIKASI.md](BAGIKAN_APLIKASI.md).
+
 ## Penyimpanan
 
 Tabel database versi 5: `bd_field_lessons` (isian yang dibetulkan), `bd_trainings` (riwayat dan hasil belajar), `bd_daily` (ketepatan harian).
-Teks, nilai, dan kemampuannya terenkripsi AES-256-GCM dengan kunci di Android Keystore. *Hapus seluruh arsip* ikut menghapusnya.
+Obrolan (120 gelembung terakhir), posisi dan HM unit, serta catatan bekal yang diterima ada di berkas privat aplikasi.
+Semuanya terenkripsi AES-256-GCM dengan kunci di Android Keystore. *Hapus seluruh arsip* ikut menghapusnya.
 
 ## Hasil uji
 
@@ -71,6 +110,7 @@ Teks, nilai, dan kemampuannya terenkripsi AES-256-GCM dengan kunci di Android Ke
 |---|---|
 | Soal tulisan tangan: laporan | 181 dari 184 langsung masuk, 3 *Perlu cek*, 0 hilang |
 | Soal tulisan tangan: bukan laporan | 243 dari 245 disaring, 1 *Perlu cek*, 1 salah masuk |
+| Maksud kalimat di obrolan (323 kalimat uji buatan, tidak ikut dilatih) | 322 dikenali; kalimat Anda bisa lebih beragam, dan yang meragukan ditanyakan balik |
 | Belajar dari 22 koreksi buatan | dari 11 menjadi 20 yang benar pada contoh yang tidak dilatih; nilai soal bawaan tetap |
 | Koreksi yang sengaja salah | hasil belajarnya ditolak ujian |
 

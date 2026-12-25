@@ -41,6 +41,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import com.messagevault.app.AppContainer
 import com.messagevault.app.core.reader.ReaderFix
@@ -48,6 +49,7 @@ import com.messagevault.app.core.reader.ReaderHealth
 import com.messagevault.app.core.reader.ReaderIssue
 import com.messagevault.app.core.reader.ReaderReport
 import com.messagevault.app.data.repo.ReaderGroup
+import com.messagevault.app.data.repo.SharedSkill
 import com.messagevault.app.data.settings.AppSettings
 import com.messagevault.app.service.ListenerControl
 import com.messagevault.app.service.ReaderState
@@ -69,6 +71,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -90,6 +93,9 @@ class ReaderViewModel(private val container: AppContainer) : ViewModel() {
     val settings: StateFlow<AppSettings?> = container.settings.settings.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
     val busy = MutableStateFlow(false)
     val test = MutableStateFlow<TestState>(TestState.Idle)
+
+    /** Grup yang dibaca di HP pengirim aplikasi ini dan belum dipilih di sini. */
+    val suggested: StateFlow<List<String>> = container.sharing.received.map { (it as? SharedSkill.Applied)?.groups.orEmpty() }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     private val _events = MutableSharedFlow<String>(extraBufferCapacity = 8)
     val events: SharedFlow<String> = _events.asSharedFlow()
@@ -140,6 +146,13 @@ class ReaderViewModel(private val container: AppContainer) : ViewModel() {
         val known = container.bd.addGroupByName(name)
         askSetting()
         if (known) "\"${name.trim()}\" dibaca." else "\"${name.trim()}\" dibaca begitu ada pesan baru."
+    }
+
+    fun addSuggested(name: String) = change {
+        container.bd.addGroupByName(name)
+        container.sharing.chose(name)
+        askSetting()
+        "\"$name\" dibaca begitu ada pesan baru."
     }
 
     /** Setelan "Semua" di WhatsApp berlaku per grup, jadi ditanyakan lagi tiap ada grup baru yang dibaca. */
@@ -379,6 +392,7 @@ fun GroupsCard(vm: ReaderViewModel, groups: List<ReaderGroup>?, settings: AppSet
     val panel = LocalPanel.current
     var confirmAll by remember { mutableStateOf(false) }
     var release by remember { mutableStateOf<ReaderGroup?>(null) }
+    val suggested by vm.suggested.collectAsStateWithLifecycle()
     val now = System.currentTimeMillis()
     PanelCard(modifier) {
         Column(Modifier.padding(horizontal = 15.dp, vertical = 5.dp)) {
@@ -410,7 +424,18 @@ fun GroupsCard(vm: ReaderViewModel, groups: List<ReaderGroup>?, settings: AppSet
                     Switch(checked = g.selected, enabled = !busy, onCheckedChange = { on -> if (on) vm.setGroup(g, true) else release = g }, modifier = Modifier.testTag("grup_${g.conversationId}"))
                 }
             }
-            if (groups != null && groups.isEmpty()) {
+            for (name in suggested) {
+                HorizontalDivider(color = panel.line)
+                Row(Modifier.fillMaxWidth().padding(vertical = 10.dp).testTag("saran_grup"), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text(name, style = MaterialTheme.typography.bodyLarge, color = panel.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text("Dibaca di HP pengirim aplikasi ini", style = MaterialTheme.typography.bodySmall, color = panel.ink2)
+                    }
+                    Spacer(Modifier.width(10.dp))
+                    PanelButton("Baca", { vm.addSuggested(name) }, kind = ButtonKind.OUTLINE, compact = true, enabled = !busy)
+                }
+            }
+            if (groups != null && groups.isEmpty() && suggested.isEmpty()) {
                 HorizontalDivider(color = panel.line)
                 Text(
                     "Belum ada grup yang dikenali. Nama grup muncul di sini begitu ada notifikasinya, atau tulis namanya sekarang.",

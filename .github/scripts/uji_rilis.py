@@ -9,7 +9,8 @@ Uji pembaruan APK RILIS lewat layar emulator, seperti yang dilakukan pemilik HP:
     (waktunya diukur), dan tombol Salin di notifikasinya menyalin tanpa membuka aplikasi;
  5. di Android 15 dengan asisten notifikasi menyala: isi yang disembunyikan Android harus dilaporkan, bukan didiamkan;
  6. jalankan uji mandiri di Diagnostik (notifikasi simulasi -> listener -> database -> penyaring);
- 7. hapus aplikasinya, lalu pasang versi baru dari awal lewat empat langkah dan "Ambil pesan lama".
+ 7. bagikan aplikasinya, periksa tanda tangan berkasnya, lalu pasang di "HP lain": yang sudah diajarkan harus ikut;
+ 8. hapus aplikasinya, lalu pasang versi baru dari awal lewat empat langkah dan "Ambil pesan lama".
 
 Tes instrumentasi memakai APK debug. Uji ini memakai APK yang sama dengan yang dipasang pengguna (diperkecil R8),
 jadi masalah yang hanya muncul di versi rilis ikut ketahuan. Semua data di sini fiktif.
@@ -19,6 +20,7 @@ Pemakaian: uji_rilis.py --lama lama.apk --baru baru.apk --pengirim pengirim.apk 
 import argparse
 import base64
 import datetime
+import glob
 import os
 import re
 import subprocess
@@ -164,8 +166,9 @@ def usap(turun=True, jarak=0.38):
     time.sleep(0.8)
 
 
-def gulir_ke(label, sama=True, maks=18, turun=True):
-    sebelum = None
+def gulir_ke(label, sama=True, maks=36, turun=True):
+    """Menggulir sampai [label] terlihat; sesudah mentok, dicari ke arah sebaliknya karena halamannya mungkin masih tergulir dari pemeriksaan sebelumnya."""
+    sebelum, berbalik = None, False
     for _ in range(maks):
         simpul = layar()
         n = cari(label, sama, simpul)
@@ -176,7 +179,11 @@ def gulir_ke(label, sama=True, maks=18, turun=True):
         if kini == sebelum:  # sudah di ujung daftar
             if n:
                 return n[0]
-            break
+            if berbalik:
+                break
+            berbalik, turun, sebelum = True, not turun, None
+            usap(turun)
+            continue
         sebelum = kini
         usap(turun)
     raise Gagal(f'"{label}" tidak ditemukan setelah digulir. Layar: {ringkas()}')
@@ -537,21 +544,33 @@ def periksa_salin():
     kembali()
 
 
-def periksa_asisten():
-    catat("== Asisten ==")
-    buka()
-    menu("Asisten")
-    tunggu("Tanya asisten")
-    foto("9-asisten")
+def tanya_asisten(teks, jawaban, detik=25):
+    """Menulis di obrolan asisten lalu menunggu jawabannya."""
     kolom = next(k for k in layar() if k.cls.endswith("EditText"))
     sh(f"input tap {kolom.cx} {kolom.cy}")
     time.sleep(1)
-    sh("input text 'unit%sapa%syang%smasih%sBD'")
-    ketuk("Tanyakan")
-    jawab = tunggu("belum ada RFU-nya", 20, sama=False)
-    cek("Asisten menyebut unit yang belum RFU", jawab and cari("DT-901") and cari("DT-907"), ringkas(1200) if not cari("DT-901") else "")
-    tutup_keyboard()
+    sh(f"input text '{teks.replace(' ', '%s')}'")
+    time.sleep(1)
+    ketuk("Kirim")
+    return tunggu(jawaban, detik, sama=False)
+
+
+def periksa_asisten():
+    """Permintaan pengguna: mengobrol dengan asisten seperti biasa, dijawab dari semua laporan, dan bisa diajari di sana."""
+    catat("== Asisten ==")
+    buka()
+    menu("Asisten")
+    cek("Asisten menyapa lebih dulu", tunggu("Saya asisten Anda", 30, sama=False))
+    foto("9-asisten")
+    tanya_asisten("unit apa yang masih BD?", "belum RFU. Yang paling lama")
+    cek("Asisten menyebut unit yang belum RFU", cari("DT-901") and cari("DT-907"), ringkas(1200) if not cari("DT-901") else "")
     foto("9-asisten-jawab")
+    cek("Satu unit dijawab dari laporannya", tanya_asisten("DT 901 kenapa?", "Problemnya rem blong"))
+    cek("Pertanyaan lanjutan tanpa menyebut unitnya dimengerti", tanya_asisten("siapa mekaniknya?", "Nama mekanik DT-901 tidak tertulis"))
+    cek("Obrolan biasa dibalas", tanya_asisten("makasih ya", "ama-sama"))
+    cek("Pelajaran lewat obrolan diingat", tanya_asisten("bukan laporan: DT 988 parkir manis di mess", "Saya ingat, pesan seperti itu bukan laporan"))
+    tutup_keyboard()
+    foto("9-asisten-ngobrol")
 
 
 def izinkan_pembaca():
@@ -694,13 +713,23 @@ def periksa_notifikasi_sungguhan():
     cek("Info RNI dari notifikasi tidak ikut masuk", "DT-932" not in ada, str(ada))
 
 
+def isi_rahasia(mode):
+    """"allow" = Android 15+ memberikan isi yang dikira kode rahasia ke MessageVault; "default" = seperti di HP pengguna."""
+    if API >= 35:
+        sh(f"cmd appops set {PKG} RECEIVE_SENSITIVE_NOTIFICATIONS {mode}", ok=False)
+        # Android menilai pembaca notifikasi hanya saat ia tersambung, jadi pembacanya disambungkan ulang.
+        sh(f"cmd notification disallow_listener {LISTENER}", ok=False)
+        time.sleep(2)
+        sh(f"cmd notification allow_listener {LISTENER}")
+        time.sleep(6)
+
+
 def periksa_unit_salah_ketik():
     """Permintaan pengguna: unit yang salah ketik tetap terbaca; yang belum dikenal ditanyakan sekali, lalu tidak mengganggu lagi."""
     catat("== Unit salah ketik ==")
-    if API >= 35:
-        # Android 15 mengira formulir berangka seperti ini kode rahasia lalu menyembunyikan isinya. Itu diperiksa di bagian tersendiri sesudah ini.
-        sh(f"cmd notification disallow_assistant {ASISTEN_ANDROID}", ok=False)
-        time.sleep(6)
+    # Android 15 mengira formulir berangka seperti ini kode rahasia lalu menyembunyikan isinya; itu diperiksa di bagian tersendiri sesudah ini.
+    # Di sini yang diuji pembacaannya, jadi isinya diizinkan lewat adb.
+    isi_rahasia("allow")
 
     def lapor(unit, masalah):
         return f"LAPORAN KERUSAKAN UNIT\nNO UNIT <=> {unit}\nHOUR METER (HM) <=> 1574.0\nLOKASI / POSISI <=> pit utara\nPROBLEM / KENDALA <=> {masalah}"
@@ -737,12 +766,42 @@ def periksa_unit_salah_ketik():
     layar_nyala()
 
 
+def periksa_posisi():
+    """Permintaan pengguna: posisi dan HM unit dibaca dari pesan grup yang bukan laporan, tanpa masuk ke Laporan."""
+    catat("== Posisi dan HM unit ==")
+    layar_mati()
+    kirim("nyata", "Grup Nyata Uji", "Sari Uji", "DT 935 di parkiran timur")
+    time.sleep(4)
+    kirim("nyata", "Grup Nyata Uji", "Budi Uji", "DT 936 HM 6097.5")
+    time.sleep(8)
+    layar_nyala()
+    buka()
+    menu("Asisten")
+    time.sleep(2)
+    cek("Posisi dari obrolan grup terjawab", tanya_asisten("DT 935 di mana?", "DT-935 terakhir di Parkiran Timur, menurut Sari Uji"))
+    cek("HM dari obrolan grup terjawab", tanya_asisten("HM DT 936 berapa?", "HM DT-936 terakhir 6.097,5, menurut Budi Uji"))
+    tutup_keyboard()
+    foto("10g-posisi-obrolan")
+    ke_laporan()
+    saring("Semua")
+    ada = pelat_tampil(4)
+    cek("Posisi dan HM tidak ikut masuk ke Laporan", "DT-935" not in ada and "DT-936" not in ada, str(ada))
+    menu("Lainnya")
+    ketuk("Posisi dan HM unit")
+    tunggu("Cari unit atau tempat")
+    gulir_ke("DT-935")
+    cek("Daftar posisi dan HM unit terbuka", cari("Parkiran Timur") and cari("HM 6.097,5", False), ringkas(900))
+    foto("10h-posisi-daftar")
+    kembali()
+
+
 def periksa_disembunyikan():
     """Android 15+: isi yang dikira kode rahasia tidak diberikan ke aplikasi ini. Aplikasinya harus mengatakannya."""
     catat("== Isi yang disembunyikan Android ==")
     if API < 35:
         catat("Dilewati: Android ini belum menyembunyikan isi notifikasi.")
         return
+    isi_rahasia("default")
     catat(f"Menyalakan asisten notifikasi: {sh(f'cmd notification allow_assistant {ASISTEN_ANDROID}', ok=False).strip() or 'ok'}")
     time.sleep(10)
     lama = "*Shift: 1 (day)*\n\nCode Unit : ST 90\nHM/KM : 12314\nSTART : \nFINISH : 16.15\nLocation : Workshop\nProblem : Schedule greasing\nAction : Greasing, Inspeksi\nStatus : RFU\nMP : Dedi, Yoga"
@@ -755,7 +814,7 @@ def periksa_disembunyikan():
     teks = ringkas(3000)
     tersembunyi = "Android menyembunyikan" in teks
     ke_laporan()
-    masuk = "ST-90" in pelat_tampil(4)
+    masuk = "ST-90" in pelat_tampil()
     cek("Laporan yang disembunyikan Android dilaporkan, atau laporannya memang terbaca", tersembunyi != masuk, f"disembunyikan={tersembunyi}, masuk={masuk}")
     catat(f"HASIL API {API}: " + ("isi disembunyikan Android dan aplikasi mengatakannya" if tersembunyi else "isi terbaca utuh" if masuk else "tidak jelas"))
     menu("Beranda")
@@ -863,6 +922,97 @@ def periksa_pengetahuan():
     sh(f"rm -f /sdcard/Download/{berkas}", ok=False)
 
 
+def sertifikat(apk):
+    """Sidik jari sertifikat penandatangan menurut alat resmi Android; "" bila tanda tangannya tidak sah."""
+    alat = sorted(glob.glob(os.path.join(os.environ.get("ANDROID_HOME", "/usr/local/lib/android/sdk"), "build-tools", "*", "apksigner")))[-1]
+    out = subprocess.run([alat, "verify", "--print-certs", apk], capture_output=True, text=True, timeout=180)
+    m = re.search(r"certificate SHA-256 digest: ([0-9a-f]{64})", out.stdout)
+    return m.group(1) if out.returncode == 0 and m else ""
+
+
+def simpan_di_pemilih():
+    """Tombol Save di pemilih tempat Android; foldernya Download."""
+    for _ in range(2):
+        batas = time.time() + 30
+        while time.time() < batas:
+            n = [k for k in layar() if k.text.strip().lower() == "save"]
+            if n:
+                sh(f"input tap {n[0].cx} {n[0].cy}")
+                break
+            time.sleep(1)
+        try:
+            return tunggu("Tersimpan", 40, sama=False)
+        except Gagal:
+            ketuk("Show roots")
+            ketuk("Downloads", bawah=True)
+    raise Gagal(f"berkasnya tidak tersimpan. Layar: {ringkas()}")
+
+
+def periksa_bagikan(apk):
+    """
+    Permintaan pengguna: aplikasinya dibagikan ke atasan sebagai satu berkas, dan semua yang sudah diajarkan ikut tanpa ekspor atau impor.
+    Berkasnya disimpan lewat aplikasinya, diperiksa tanda tangannya, lalu dipasang di "HP lain" (aplikasinya dihapus dulu dari emulator ini).
+    """
+    catat("== Bagikan aplikasi ==")
+    sh("rm -f /sdcard/Download/MessageVault*.apk", ok=False)
+    buka()
+    menu("Lainnya")
+    gulir_ke("Bagikan aplikasi")
+    ketuk("Bagikan aplikasi")
+    tunggu("Yang sudah dipelajari")
+    time.sleep(3)
+    cek("Yang ikut terlihat sebelum dibagikan", cari("contoh pesan", False) and cari("kasus dari log", False) and cari("Grup Nyata Uji", False), ringkas(1200))
+    foto("18-bagikan")
+    gulir_ke("Simpan ke HP dulu")
+    ketuk("Simpan ke HP dulu")
+    simpan_di_pemilih()
+    nama = sh("ls /sdcard/Download/").split()
+    nama = next((n for n in nama if n.startswith("MessageVault") and n.endswith(".apk")), "")
+    lokal = os.path.join(KELUARAN, "dibagikan.apk")
+    adb("pull", f"/sdcard/Download/{nama}", lokal)
+    asli = sertifikat(apk)
+    cek("Berkas yang dibagikan tetap ditandatangani kunci yang sama", asli and sertifikat(lokal) == asli, f"{nama}, {os.path.getsize(apk)} -> {os.path.getsize(lokal)} bita")
+    out = adb("install", "-r", lokal, ok=False)
+    cek("Bisa dipasang di atas aplikasi yang sudah ada", "Success" in out, out.strip()[-160:])
+
+    for chat in ("lama", "nyata", "tutup"):
+        sh(f"am broadcast -f 32 -n com.whatsapp/.Kirim --es chat {chat} --ez baca true")
+    adb("uninstall", PKG)
+    out = adb("install", lokal, ok=False)
+    cek("Bisa dipasang di HP lain", "Success" in out, out.strip()[-160:])
+    sh(f"pm grant {PKG} android.permission.POST_NOTIFICATIONS", ok=False)
+    buka()
+    ketuk("Siapkan, empat langkah", detik=90)
+    tunggu("Izinkan membaca notifikasi")
+    gulir_ke("Dibaca di HP pengirim aplikasi ini")
+    cek("Grup yang dibaca pengirim disarankan, belum dipilih sendiri", cari("Grup Nyata Uji") and cari("Baca"), ringkas(700))
+    foto("19-saran-grup")
+    kembali()
+    cek("Penerima diberi tahu bekalnya", tunggu("Asistennya sudah dibekali", 40), ringkas(700))
+    foto("19-dibekali")
+    ketuk("Lihat isinya")
+    tunggu("Belajar tiap malam")
+    gulir_ke("DT 988 parkir manis di mess", sama=False)
+    gulir_ke("merah = EX", sama=False)
+    cek("Contoh pesan dan ejaan unit yang diajarkan ada di HP penerima", True)
+    foto("19-pelajaran-terbawa")
+    kembali()
+    ketuk("Mengerti")
+    menu("Asisten")
+    ketuk("Menu asisten")
+    ketuk("Coba baca pesan")
+    tunggu("Teksnya tidak disimpan")
+    kolom = next(k for k in layar() if k.cls.endswith("EditText"))
+    sh(f"input tap {kolom.cx} {kolom.cy}")
+    time.sleep(1)
+    sh("input text 'merah%s975%sBD%srem%sblong'")
+    cek("Ejaan yang diajarkan di HP pengirim langsung dipakai di HP penerima", tunggu("EX-975", 30))
+    tutup_keyboard()
+    foto("19-ejaan-dipakai")
+    kembali()
+    cek("Tidak ada crash di HP penerima", not crash(), crash()[:600])
+
+
 def bagikan_ekspor(pesan, menit_lalu):
     """Membagikan file "Ekspor chat" ke versi 2.0: langsung dibaca, tinggal satu tombol."""
     kini = int(sh("date +%s").strip())
@@ -950,9 +1100,11 @@ def main():
         "baca langsung": periksa_baca_langsung,
         "notifikasi sungguhan": periksa_notifikasi_sungguhan,
         "unit salah ketik": periksa_unit_salah_ketik,
+        "posisi": periksa_posisi,
         "disembunyikan": periksa_disembunyikan,
         "uji mandiri": periksa_uji_mandiri,
         "pengetahuan": periksa_pengetahuan,
+        "bagikan": lambda: periksa_bagikan(a.baru),
         "pasang baru": lambda: periksa_pemasangan_baru(a.baru),
     }
     for nama, jalankan in bagian.items():
@@ -961,6 +1113,7 @@ def main():
         except Exception as e:
             cek(f"Bagian {nama}", False, f"{type(e).__name__}: {e}"[:900])
             foto(f"gagal-{nama.lower().replace(' ', '-')}")
+            tutup_keyboard()  # supaya bagian berikutnya tidak ikut gagal karena menu bawahnya tertutup
     c = crash()
     cek("Tidak ada crash sampai akhir", not c, c[:1500])
 
