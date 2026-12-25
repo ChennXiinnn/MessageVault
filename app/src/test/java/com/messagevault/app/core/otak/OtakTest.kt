@@ -190,6 +190,21 @@ class OtakTest {
     }
 
     @Test
+    fun yangSudahAdaJawabannyaTidakDikarang() {
+        for (q in listOf("teman saya kecelakaan di hauling, kakinya terjepit", "ada operator pingsan di workshop", "tangan mekanik terjepit pintu")) choose(q).let { (r, a) ->
+            assertNull(q, a)
+            assertTrue(q + r.text, "tim medis" in r.text || "klinik" in r.text)
+        }
+        assertEquals("Servis berikutnya di HM 14.250, tinggal 227 jam lagi dari HM 14.023 (kelipatan 250).", choose("hitung kalau hm 14023 sekarang dan servis tiap 250 jam, servis berikutnya di hm berapa").first.text)
+        assertTrue(choose("siapa yang paling rajin lapor").first.text.startsWith("Yang paling banyak mengirim laporan Tono Uji, 2 laporan"))
+        assertTrue(choose("kalau mekanik tidak tulis jam selesai gimana").first.text.startsWith("Jangan dikira-kira"))
+        assertTrue("tidak bisa mengirim" in choose("kamu bisa kirim laporan ke grup tidak").first.text)
+        // Menyebut ban, tetapi bukan menanyakan penyebabnya: penjelasan yang ada menjadi dasar jawabannya.
+        assertTrue(ask("apakah ban dt bisa ditambal kalau sobek samping")!!.notes.any { "tekanan angin" in it })
+        assertNull(ask("kenapa rem blong"))
+    }
+
+    @Test
     fun asistenTahuPunyaOtakBawaan() {
         fun reply(q: String, brain: Boolean) = engine.reply(q, ChatMemory(), ChatFacts(records, now, zone, brain = brain))
         for (q in listOf("kamu siapa", "apakah kamu chatgpt", "kamu pakai internet")) {

@@ -163,7 +163,20 @@ internal object ChatMath {
     private val SPREAD = Regex("(?:selisih|beda|jarak)\\D{0,16}$N\\D{1,16}$N")
     private val PERCENT = Regex("$N\\s*(?:%|persen)\\s*(?:dari|x|\\*)?\\s*$N")
 
+    /** "HM 14023, servis tiap 250 jam, berikutnya di berapa": kelipatan berikutnya dan sisa jamnya. */
+    private val SERVICE = Regex("\\bhm\\D{0,12}$N.*?(?:servis|service|pm|ganti oli)\\D{0,30}?(?:tiap|setiap|per|interval|kelipatan)\\D{0,8}(\\d{2,4})(?!\\d)")
+
+    fun nextService(text: String): String? {
+        val g = SERVICE.find(text.lowercase(Locale.ROOT))?.groupValues ?: return null
+        val now = num(g[1])
+        val every = g[2].toInt()
+        if (every < 50 || now <= 0) return null
+        val next = (Math.floor(now / every) + 1) * every
+        return "Servis berikutnya di HM ${show(next)}, tinggal ${show(next - now)} jam lagi dari HM ${show(now)} (kelipatan $every)."
+    }
+
     fun answer(text: String): String? {
+        nextService(text)?.let { return it }
         val s = text.lowercase(Locale.ROOT)
         CLOCKS.find(s)?.let { m ->
             val v = m.groupValues.drop(1).map { it.toInt() }

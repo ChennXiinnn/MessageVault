@@ -78,6 +78,9 @@ class ChatEngine(private val phrases: ChatPhrases = ChatPhrases(), private val j
         // "low power dicek apanya dulu?", "apa bedanya turbo dan supercharger?": jawabannya sudah ada di catatan.
         val note = if (asked.units.isEmpty() && asked.range == null) OtakNotes.find(text, 1).firstOrNull() else null
         if (note != null && note.score >= OtakNotes.STRONG) return ChatReply(note.text, memory = clean.copy(written = true))
+        // "teman saya kecelakaan, kakinya terjepit": langkah daruratnya sudah disiapkan dan selalu didahulukan.
+        if (asked.units.isEmpty() && EMERGENCY.containsMatchIn(typed.lowercase())) ChatBank.topic("kecelakaan")?.let { return bank(ChatBank.Hit(it, 1.0), clean, f, talk) }
+        ChatMath.nextService(typed)?.let { return ChatReply(it, memory = clean) }
         ChatUnits(f, typed, asked, clean).answer()?.let { return it }
         followUp(typed, text, clean, f, talk)?.let { return it }
         ChatMath.answer(typed)?.let { a -> if (ChatBrain.guess(text)?.let { it[ChatIntent.HITUNG] > 0.2f } != false) return ChatReply(a, memory = clean) }
@@ -250,7 +253,8 @@ class ChatEngine(private val phrases: ChatPhrases = ChatPhrases(), private val j
             ChatIntent.PAMIT -> talk.bye()
             ChatIntent.KELUHAN -> complaint(m, f)
             ChatIntent.ISTILAH -> term(q, m, f)
-            ChatIntent.PENYEBAB -> ChatCauses.find(q.text.plain)?.let { ChatReply(it, chips = similar(q, f), memory = m) } ?: ChatReply(
+            // "ban sobek samping bisa ditambal tidak" menyebut bagiannya, tetapi yang ditanyakan bukan penyebabnya.
+            ChatIntent.PENYEBAB -> ChatCauses.find(q.text.plain)?.let { ChatReply(it, chips = similar(q, f), memory = m, loose = !CAUSE.containsMatchIn(q.text.original.lowercase())) } ?: ChatReply(
                 "Saya belum punya daftar penyebab untuk itu. Sebut komponennya, misalnya \"kalau rem blong cek apa dulu\".", memory = m, understood = false
             )
             ChatIntent.HITUNG -> ChatMath.answer(q.text.original)?.let { ChatReply(it, memory = m) } ?: ChatReply("Tulis angkanya, misalnya \"250 dibagi 8\" atau \"dari 19.20 sampai 04.15 berapa lama\".", memory = m, understood = false)
@@ -601,6 +605,11 @@ class ChatEngine(private val phrases: ChatPhrases = ChatPhrases(), private val j
         private val OPINION = Regex(
             "\\b(?:menurut (?:kamu|anda|mu)|menurutmu|lebih baik|mending|enakan|enaknya|sebaiknya|bagusnya|saran(?:nya)?|pendapat(?:mu)?|(?:bagaimana|gimana|cara) (?:supaya|agar)|harus (?:saya|aku|kita) (?:lakukan|bilang|jawab|buat|jelaskan)|(?:saya|aku) harus (?:bagaimana|gimana))\\b"
         )
+
+        private const val PEOPLE_WORDS = "teman|teman-teman|kawan|rekan|operator|mekanik|driver|sopir|orang|ada yang|anak buah|helper|karyawan|kaki|kakinya|tangan|tangannya|jari|jarinya"
+        private const val HURT = "kecelakaan|terjepit|kejepit|tertabrak|ketabrak|tertimpa|ketimpa|terlindas|terluka|tersetrum|kesetrum|pingsan|tidak sadar|jatuh dari|terbalik di dalam"
+        private val EMERGENCY = Regex("\\b(?:$PEOPLE_WORDS)\\b.{0,40}\\b(?:$HURT)\\b|\\b(?:$HURT)\\b.{0,25}\\b(?:$PEOPLE_WORDS)\\b")
+        private val CAUSE = Regex("\\b(?:kenapa|knp|mengapa|sebab|penyebab|sebabnya|penyebabnya|cek|dicek|periksa|diperiksa|gejala|tanda|solusi|solusinya|diapakan|apanya|ngecek)\\b")
 
         /** Maksud yang jawabannya pasti walaupun tidak menyebut hal dari laporan. */
         private val EXACT = setOf(ChatIntent.HITUNG, ChatIntent.WAKTU, ChatIntent.TERIMA_KASIH, ChatIntent.OKE, ChatIntent.PAMIT, ChatIntent.SAPA, ChatIntent.MAU_TANYA, ChatIntent.SIAPA_KAMU, ChatIntent.LUPAKAN, ChatIntent.SALIN, ChatIntent.KELUHAN, ChatIntent.BISA_APA)

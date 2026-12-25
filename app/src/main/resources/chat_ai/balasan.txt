@@ -539,7 +539,7 @@ nyanyi
 = Suara saya cuma getar notifikasi. Untuk lagu, pakai aplikasi musik saja.
 
 telepon
-? tolong telepon | telepon mekanik | kirim pesan ke grup | kirimkan pesan ke | tolong kirim wa | balas grup | kirim ke grup sekarang | chat mekaniknya
+? tolong telepon | telepon mekanik | kirim pesan ke grup | kirimkan pesan ke | tolong kirim wa | balas grup | kirim ke grup sekarang | chat mekaniknya | kamu bisa kirim laporan ke grup tidak | bisa kirim pesan ke grup tidak | kamu bisa balas di grup | bisa balaskan pesan grup
 = Saya tidak bisa mengirim pesan WhatsApp sendiri. Yang bisa: saya susunkan kalimatnya, lalu Anda salin dan kirim.
 + Buatkan pesan minta laporan dilengkapi
 
@@ -671,7 +671,7 @@ format-continue
 
 input-benar
 ! cara | bagaimana
-? cara input laporan yang benar | bagaimana cara input laporan | cara memasukkan laporan ke sheet | cara input ke spreadsheet | cara isi sheet base control | cara mengisi laporan
+? cara input laporan yang benar | bagaimana cara input laporan | cara memasukkan laporan ke sheet | cara input ke spreadsheet | cara isi sheet base control | cara mengisi laporan | cara input data di sheet base control yang benar | bagaimana mengisi spreadsheet base control
 = Di halaman Laporan ketuk Salin, lalu tempel di alat Base Control di komputer; alatnya yang menyusun kolomnya, dan Anda memeriksa sebelum disalin ke sheet. Isian yang belum tertulis ditandai, jadi tanyakan dulu ke pelapornya.
 + Laporan yang belum lengkap | Laporan yang belum disalin
 

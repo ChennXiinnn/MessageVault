@@ -474,7 +474,7 @@ internal class ChatAnswers(private val f: ChatFacts, private val q: ChatQuery, p
 
     fun topPeople(): ChatReply {
         val range = q.range ?: ChatRange.ALL
-        val senders = q.text.has("kirim", "lapor", "melapor") || q.text.matches(Regex("(kirim|sering|banyak) laporan"))
+        val senders = q.text.has("kirim", "lapor", "melapor") || q.text.matches(Regex("(kirim|sering|banyak) laporan")) || REPORTER.containsMatchIn(q.text.original.lowercase(Locale.ROOT))
         val counts = LinkedHashMap<String, LinkedHashSet<String>>()
         if (senders) for (r in f.sure.filter(range::has)) counts.getOrPut(r.sender) { LinkedHashSet() } += r.itemId.toString()
         else for (e in f.episodes.filter { f.touching(it, range) }) for (r in e.events) for (n in f.mechanics(r)) counts.getOrPut(personName(n)) { LinkedHashSet() } += "${e.unit}|${e.startedAt}"
@@ -640,6 +640,9 @@ internal class ChatAnswers(private val f: ChatFacts, private val q: ChatQuery, p
     private fun reason(d: ChatFiltered): String = d.reasons.firstOrNull { it.isNotBlank() }?.trim('.', ' ')?.let(::lower) ?: "isinya ${d.kind}"
 
     companion object {
+        /** "siapa yang paling rajin lapor": pengirim laporannya, bukan mekaniknya. */
+        private val REPORTER = Regex("\\b(?:rajin|aktif|sering|banyak|malas|jarang|paling) (?:me)?lapor(?:kan)?\\b|\\bpelapor\\b")
+
         private val SENDER = Regex("\\b(?:pelapor|pengirim)", RegexOption.IGNORE_CASE)
         const val PAGE = 8
         private const val DAY = 24 * 3_600_000L

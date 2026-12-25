@@ -61,7 +61,9 @@ object OtakChoice {
             units.isNotEmpty() || data && !deeper && (text.question || advice || low.split(' ').any { it in ASKS }) -> OtakFacts.full(f, units)
             else -> ""
         }
-        val notes = if (writing) emptyList() else OtakNotes.find(text).filter { it.score >= OtakNotes.NEAR }.let { list -> list.filter { it.score >= list.first().score * 0.8 } }.map { it.text }
+        val near = if (writing) emptyList() else OtakNotes.find(text).filter { it.score >= OtakNotes.NEAR }.let { list -> list.filter { it.score >= list.first().score * 0.8 } }.map { it.text }
+        // Penjelasan istilah atau penyebab yang sudah ada tetap menjadi dasarnya, walau pertanyaannya agak lain.
+        val notes = near + listOfNotNull(r.text.takeIf { !writing && r.understood && r.memory.intent in EXPLAINED && r.lines.isEmpty() && it.length in 40..600 })
         val shift = f.episodes.filter { !it.open }
         val open = f.open.map { it.unit }
         return OtakAsk(

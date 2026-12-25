@@ -300,7 +300,7 @@ servis-berkala
 = Servis berkala mengikuti HM. Umumnya 250 jam ganti oli mesin dan filternya; 500 jam ditambah filter solar; 1000 jam ditambah oli transmisi, gardan, dan final drive; 2000 jam ditambah oli hidrolik dan setelan klep. Rincian tiap unit mengikuti buku manualnya.
 
 p2h
-? apa itu p2h | kenapa p2h penting | p2h apa saja yang dicek | pemeriksaan harian unit
+? apa itu p2h | kenapa p2h penting | p2h apa saja yang dicek | pemeriksaan harian unit | apa yang harus dicek sebelum jalan pakai mobil lv | sebelum bawa lv cek apa saja
 = P2H adalah pemeriksaan dan perawatan harian sebelum unit dipakai: oli, air radiator, solar, ban atau track, rem, lampu, klakson, alarm mundur, kebocoran, dan baut. Temuan kecil yang dilaporkan di P2H biasanya jauh lebih murah daripada BD di tengah shift.
 
 backlog
@@ -413,10 +413,18 @@ bawah-unit
 ? kerja di bawah unit | bekerja di bawah vessel | vessel naik harus bagaimana | dongkrak unit yang aman
 = Sebelum bekerja di bawah unit atau vessel yang terangkat, pasang penyangganya (safety pin atau stand), jangan hanya mengandalkan dongkrak atau hidrolik. Kunci mesinnya dicabut dan dipasangi LOTO.
 
+jam-tidak-ditulis
+? kalau mekanik tidak tulis jam selesai gimana | jam mulai tidak ditulis bagaimana | laporan tidak ada jamnya gimana | jam selesai tidak ditulis di laporan | boleh tidak jam selesai dikira kira
+= Jangan dikira-kira, karena lama BD dihitung dari jam itu. Tanyakan di grup ke mekanik atau pengawasnya, dan biarkan laporannya bertanda belum lengkap sampai dijawab. Kalimatnya bisa saya susunkan: tulis "buatkan pesan minta laporan dilengkapi".
+
+laporan-telat
+? supaya laporan tidak telat terus gimana | cara biar input laporan cepat | atasan minta laporan lebih cepat | laporan saya sering telat gimana | biar laporan tidak numpuk gimana
+= Cicil sepanjang shift, jangan dikumpulkan di akhir: salin laporan begitu masuk, lalu tempel di alat Base Control. Yang jamnya belum ditulis langsung tanyakan di grup. Setengah jam sebelum ganti shift, buka halaman Laporan: yang belum disalin dan yang belum lengkap terlihat semua di sana.
+
 # ================================================================== komputer dan kantor
 
 excel-selisih-jam
-? rumus excel hitung selisih jam | excel jam lewat tengah malam | menghitung lama jam di excel | selisih waktu di excel minus
+? rumus excel hitung selisih jam | excel jam lewat tengah malam | menghitung lama jam di excel | selisih waktu di excel minus | rumus excel untuk hitung lama bd | cara hitung lama bd di excel | rumus lama breakdown
 = Pakai =MOD(B2-A2;1) dengan A2 jam mulai dan B2 jam selesai, lalu format selnya [h]:mm. MOD membuat jam yang melewati tengah malam tetap benar: 22:30 ke 02:00 menjadi 3:30. Kalau rumusnya ditolak, ganti titik koma dengan koma.
 
 excel-vlookup
