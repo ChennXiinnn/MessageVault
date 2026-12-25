@@ -105,7 +105,10 @@ class ChatSmartTest {
         for (q in listOf("salin semua laporan", "salin semuanya", "tolong salin laporan ke base control", "copy semua laporan", "salin laporan yang belum disalin ya")) assertTrue(q, fresh(q).let { it.action is ChatAction.CopyReports || it.lines.size == 4 })
         val rfu = fresh("salin laporan rfu").action as ChatAction.CopyReports
         assertEquals(listOf(id("DT-901", "RFU")), rfu.ids)
-        for (q in listOf("makasih ya", "terima kasih", "thanks", "makasih banyak pak", "oke makasih")) assertTrue(q, fresh(q).text.let { it.startsWith("Sama-sama") || it.startsWith("Siap, sama-sama") })
+        for (q in listOf("makasih ya", "terima kasih", "thanks", "makasih banyak pak", "oke makasih")) repeat(6) { turn ->
+            memory = ChatMemory(turn = turn)
+            ask(q).text.let { assertTrue("$q: $it", "ama-sama" in it) }
+        }
         assertTrue(fresh("thank you").text.let { "welcome" in it || "Sama-sama" in it })
         for (q in listOf("cara menyalin laporan gimana", "gimana cara salin laporan", "bagaimana cara menyalin semua laporan")) fresh(q).let { assertTrue(q + it.text, it.action == null && "tombol Salin" in it.text) }
         assertTrue(fresh("apa kabar").text.isNotEmpty())
