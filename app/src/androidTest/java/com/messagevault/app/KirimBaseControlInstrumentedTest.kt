@@ -134,7 +134,8 @@ class KirimBaseControlInstrumentedTest {
         val exa = server.isi.values.last()
         assertEquals("Exa 950 BD hose bocor" to "Wira Uji", exa["asli"] to exa["pengirim"])
         assertEquals("BD" to GRUP, exa["status"] to exa["grup"])
-        for (kata in listOf("RNI", "terima kasih", "selamat", "903", "904", "Grup Lain")) assertFalse(kata, server.permintaan.any { kata in it.isi })
+        // Angkanya saja tidak dicari: "904" bisa kebetulan ada di id pesannya, yang berupa kode acak.
+        for (kata in listOf("RNI", "terima kasih", "selamat", "ban bocor", "DT 903", "DT-903", "DT 904", "DT-904", "Grup Lain")) assertFalse(kata, server.permintaan.any { kata in it.isi })
 
         // Di HP: tidak perlu disalin lagi.
         val box = bd.observeBox().first { it.loaded }

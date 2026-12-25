@@ -111,7 +111,9 @@ class ChatSmartTest {
         }
         assertTrue(fresh("thank you").text.let { "welcome" in it || "Sama-sama" in it })
         for (q in listOf("cara menyalin laporan gimana", "gimana cara salin laporan", "bagaimana cara menyalin semua laporan")) fresh(q).let { assertTrue(q + it.text, it.action == null && "tombol Salin" in it.text) }
-        assertTrue(fresh("apa kabar").text.isNotEmpty())
+        for (q in listOf("Kamu bisa apa saja?", "kamu bisa apa", "fungsi kamu apa", "bisa apa aja kamu")) assertTrue(q + fresh(q).text, fresh(q).lines.any { "Betulkan" in it.title })
+        assertTrue("bahasa Indonesia" in fresh("kamu bisa bahasa jawa").text)
+        for (q in listOf("kamu sudah pintar belum", "seberapa pintar kamu sekarang")) assertTrue(q, "etepatan" in fresh(q).text || "Belum" in fresh(q).text)
     }
 
     @Test

@@ -180,8 +180,9 @@ class ChatEngine(private val phrases: ChatPhrases = ChatPhrases(), private val j
         val aboutData = q.units.isNotEmpty() || q.types.isNotEmpty() || q.category != null || q.range != null || q.person != null || text.words.any { it in DATA_WORDS }
         // "cara menyalin laporan gimana": yang ditanyakan caranya, jadi dijelaskan dan tidak langsung disalin.
         if (text.has("salin") && text.has("cara", "caranya", "bagaimana")) ChatBank.topic("cara-salin")?.let { return bank(it, m, f, talk) }
-        // "salin laporan rfu" adalah perintah, bukan pertanyaan tentang bentuk laporannya, dan "makasih ya" tidak dibalas dengan bahasa Inggris.
-        val command = intent == ChatIntent.SALIN && share >= 0.8f && !text.has("kenapa", "lupa") || intent == ChatIntent.TERIMA_KASIH && share >= 0.9f && (hit?.score ?: 0.0) < ChatBank.STRONG
+        // "salin laporan rfu" adalah perintah, bukan pertanyaan tentang bentuk laporannya. "Makasih ya" dan "sudah pintar belum" punya jawabannya sendiri,
+        // jadi topik yang hanya agak mirip tidak mengambil alih.
+        val command = intent == ChatIntent.SALIN && share >= 0.8f && !text.has("kenapa", "lupa") || intent in OWN && share >= 0.9f && (hit?.score ?: 0.0) < ChatBank.STRONG
         if (hit != null && !command && (intent in TALK || intent in LOOSE || share < SURE || !aboutData) && hit.score >= (if (intent in TALK || !aboutData) ChatBank.LIKELY - 0.08 else ChatBank.LIKELY)) return bank(hit.topic, m, f, talk)
         if (share < SURE && intent !in TALK) {
             val options = guess.ranked.map { it.first }.filter { it.ask != null }.take(3)
@@ -541,6 +542,9 @@ class ChatEngine(private val phrases: ChatPhrases = ChatPhrases(), private val j
             ChatIntent.SAPA, ChatIntent.MAU_TANYA, ChatIntent.TERIMA_KASIH, ChatIntent.OKE, ChatIntent.KABAR, ChatIntent.PAMIT, ChatIntent.KELUHAN, ChatIntent.LUAR, ChatIntent.CANDA, ChatIntent.CURHAT, ChatIntent.SIAPA_KAMU, ChatIntent.BISA_APA,
             ChatIntent.WAKTU, ChatIntent.HITUNG
         )
+
+        /** Punya jawabannya sendiri: pengetahuan membalas hanya dipakai bila kalimatnya praktis sama. */
+        private val OWN = setOf(ChatIntent.TERIMA_KASIH, ChatIntent.KEPINTARAN)
 
         /** Pertanyaan umum yang, bila menyebut satu unit, sebenarnya tentang unit itu. */
         private val ABOUT_ANY = setOf(

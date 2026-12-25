@@ -482,6 +482,10 @@ ulangi
 ? ulangi | ulangi lagi | bisa diulang | coba ulangi | apa tadi | tadi apa | tadi jawabannya apa | ulang dong
 @ ULANGI
 
+bisa-apa
+? kamu bisa apa saja | kamu bisa apa | bisa apa saja kamu | apa saja yang bisa kamu lakukan | kemampuan kamu apa saja | fungsi kamu apa | kamu bisa bantu apa saja | tugas kamu apa | kamu buat apa
+@ BISA_APA
+
 contoh
 ? contohnya | contohnya apa | beri contoh | kasih contoh | misalnya apa | contoh pertanyaan
 @ BISA_APA
@@ -515,6 +519,7 @@ internet
 
 bahasa
 ? kamu bisa bahasa inggris | bisa bahasa inggris | bisa bahasa daerah | bisa bahasa jawa | bisa bahasa gorontalo | bisa bahasa manado | bisa bahasa makassar | kamu bisa bahasa apa saja | kamu mengerti bahasa gaul
+! bahasa
 = Paling lancar bahasa Indonesia, termasuk singkatan dan bahasa grup. Bahasa daerah dan Inggris belum. Kalau ada kata yang tidak saya kenal, ajari saja, misalnya "exka itu EX".
 
 suara
