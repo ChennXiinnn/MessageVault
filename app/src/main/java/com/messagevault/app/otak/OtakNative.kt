@@ -2,7 +2,7 @@ package com.messagevault.app.otak
 
 /** Pintu ke mesin model bahasa (app/src/main/cpp/otak.cpp). Hanya dipakai di dalam proses ":otak". */
 internal object OtakNative {
-    /** Menerima jawaban sepotong demi sepotong dalam UTF-8; false = berhenti menulis. */
+    /** Menerima jawaban sepotong demi sepotong dalam UTF-8; false = berhenti menulis. Potongan kosong = soalnya masih dibaca. */
     interface Sink {
         fun text(piece: ByteArray): Boolean
     }

@@ -58,6 +58,9 @@ class OtakViewModel(private val container: AppContainer) : ViewModel() {
     }
 }
 
+/** Token per detik; di bawah ini jawabannya terasa lama. */
+private const val SLOW = 4
+
 /** Satu kalimat keadaan model bahasa bawaan. */
 internal fun OtakClient.State?.note(enabled: Boolean?): String = when (this) {
     null -> "Memeriksa…"
@@ -95,7 +98,8 @@ fun OtakScreen(navigator: Navigator) {
                         }
                         vm.pace?.takeIf { usable }?.let { (read, write) ->
                             Text(
-                                "Di HP ini: menulis sekitar ${write * 6 / 10} kata per detik" + if (read > 0) ", membaca ${read * 6 / 10} kata per detik." else ".",
+                                "Di HP ini: menulis sekitar ${write * 6 / 10} kata per detik" + (if (read > 0) ", membaca ${read * 6 / 10} kata per detik." else ".") +
+                                    (if (write < SLOW) " HP ini cukup lambat menjalankannya; matikan bila mengganggu." else ""),
                                 style = MaterialTheme.typography.bodySmall, color = panel.ink3, modifier = Modifier.padding(top = 9.dp)
                             )
                         }

@@ -6,6 +6,7 @@
 #include <atomic>
 #include <cstdio>
 #include <dlfcn.h>
+#include <functional>
 #include <string>
 #include <unistd.h>
 #include <vector>
@@ -59,8 +60,11 @@ void catatan(ggml_log_level level, const char * text, void *) {
     if (level == GGML_LOG_LEVEL_ERROR || level == GGML_LOG_LEVEL_WARN) CATAT("%s", text);
 }
 
-/** Membaca token mulai [from]; true bila berhasil. Hanya token terakhir yang nilainya diperlukan. */
-bool baca(Otak & o, const std::vector<llama_token> & tokens, size_t from) {
+/**
+ * Membaca token mulai [from]; true bila berhasil. Hanya token terakhir yang nilainya diperlukan. [beat] dipanggil di antara bagiannya, supaya aplikasinya
+ * tahu mesinnya masih bekerja walau HP-nya lambat; false = berhenti.
+ */
+bool baca(Otak & o, const std::vector<llama_token> & tokens, size_t from, const std::function<bool()> & beat = {}) {
     const size_t part = llama_n_batch(o.ctx);
     for (size_t at = from; at < tokens.size(); at += part) {
         const size_t end = std::min(at + part, tokens.size());
@@ -73,6 +77,10 @@ bool baca(Otak & o, const std::vector<llama_token> & tokens, size_t from) {
         }
         if (o.stop.load() || llama_process(o.ctx, LLAMA_PROCESS_TYPE_DECODE, o.batch) != 0) return false;
         o.seen.assign(tokens.begin(), tokens.begin() + end);
+        if (beat && end < tokens.size() && !beat()) {
+            o.stop.store(true);
+            return false;
+        }
     }
     return true;
 }
@@ -217,7 +225,12 @@ extern "C" JNIEXPORT jintArray JNICALL Java_com_messagevault_app_otak_OtakNative
         }
         o.seen.resize(same);
         result[2] = static_cast<jint>(same);
-        const bool read = baca(o, tokens, same);
+        const bool read = baca(o, tokens, same, [&]() {
+            const jbyteArray none = env->NewByteArray(0);
+            const jboolean more = env->CallBooleanMethod(sink, give, none);
+            env->DeleteLocalRef(none);
+            return !env->ExceptionCheck() && more;
+        });
         result[3] = static_cast<jint>(kini() - t0);
         if (!read) {
             result[0] = o.stop.load() ? DIHENTIKAN : GAGAL;
