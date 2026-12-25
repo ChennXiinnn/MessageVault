@@ -1,0 +1,48 @@
+# Sementara: mesin yang ada di APK dijalankan di prosesor ARMv9 sungguhan (runner ARM GitHub), di dalam lingkungan Android (bionic) dari Termux.
+name: Uji mesin di ARM
+on:
+  push:
+    branches: ["uji/arm**"]
+permissions:
+  contents: write
+env:
+  GH_TOKEN: ${{ github.token }}
+jobs:
+  bangun:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          set -euo pipefail
+          python3 tools/otak/ambil.py mesin
+          curl -fsSL https://github.com/ggml-org/llama.cpp/archive/refs/tags/b13710.tar.gz | tar xz
+          NDK="${ANDROID_NDK_LATEST_HOME:-$ANDROID_NDK_HOME}"
+          mkdir hasil && cp app/src/main/jniLibs/arm64-v8a/*.so uji-arm/*.soal uji-arm/*.x86 hasil/
+          "$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android29-clang++" -O2 -std=c++17 uji-arm/uji_arm.cpp -I llama.cpp-b13710/include -I llama.cpp-b13710/ggml/include -L hasil -lllama -lggml -lggml-base -ldl -o hasil/uji_arm
+          ls -la hasil
+      - uses: actions/upload-artifact@v4
+        with: { name: uji-arm, path: hasil, retention-days: 1 }
+  jalankan:
+    needs: bangun
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: uji-arm, path: hasil }
+      - run: |
+          set -uo pipefail
+          lscpu | grep -E "Model name|Flags" | cut -c1-600; nproc; free -g | sed -n 2p
+          python3 tools/otak/ambil.py model hasil/otak.gguf
+          chmod -R a+rX hasil; chmod a+x hasil/uji_arm
+          docker pull -q termux/termux-docker:aarch64
+          jalan() { docker run --rm --security-opt seccomp=unconfined -v "$PWD/hasil:/uji:ro" --entrypoint /system/bin/sh termux/termux-docker:aarch64 -c "cd /uji && LD_LIBRARY_PATH=/uji ./uji_arm otak.gguf /uji $1 $2 $3 /uji/libggml-cpu-*.so" 2>&1; }
+          {
+            echo "===== dipilih sendiri"; jalan 4 1 auto
+            echo "===== ARMv8.6"; jalan 4 1 armv8.6_1
+            echo "===== ARMv8.2"; jalan 4 1 armv8.2_2
+            echo "===== tanpa tata ulang"; jalan 4 0 auto
+          } | tee "$RUNNER_TEMP/arm.txt"
+          grep RINGKASAN "$RUNNER_TEMP/arm.txt"
+      - if: always()
+        run: bash .github/scripts/upload-ci-log.sh "arm-${GITHUB_SHA::7}" "$RUNNER_TEMP/arm.txt"
