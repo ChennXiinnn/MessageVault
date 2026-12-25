@@ -86,8 +86,25 @@ object BdUnitSense {
     /** Kata jenis yang dikenal: awalan baku dan yang diajarkan pengguna ("exka" → EX, "komatsu" → EX atau D). */
     private class Words(val pattern: BdFilter.UnitPattern, val taught: Map<String, List<String>>)
 
+    /** Jenis unit untuk satu sebutan yang sudah pasti artinya: "dt", "exa", "dump truck", "excavator"; null untuk kata lain. */
+    internal fun typeNamed(word: String): String? {
+        val w = letters(word)
+        if (w in BdFilter.unitPattern(emptyList()).words) return w.uppercase(Locale.ROOT)
+        return NAMES.firstOrNull { it.word == w && !it.strict }?.types?.first()
+    }
+
+    /** Jenis unit yang ditanyakan: kode dan kata yang dikenal, yang diajarkan pengguna ("exka" → EX), dan "truk" untuk dump truck. */
+    internal fun typesNamed(word: String, extra: Collection<String>): List<String>? {
+        val w = letters(word)
+        extra.firstOrNull { isSpelling(it) && letters(it.substringBefore('=')) == w }?.let { e -> return e.substringAfter('=').split('/').map { it.trim().uppercase(Locale.ROOT) }.filter { it.isNotEmpty() } }
+        return (typeNamed(word) ?: ASKED[w])?.let(::listOf)
+    }
+
     /** "exka=ex" atau "komatsu=ex/d": sebutan yang diajarkan pengguna. "exa 950=ex-950" (satu tulisan untuk satu unit) bukan. */
     internal fun isSpelling(entry: String): Boolean = '=' in entry && entry.substringAfter('=').let { right -> right.isNotBlank() && right.none(Char::isDigit) }
+
+    /** Kata yang di laporan bisa berarti lain, tetapi di pertanyaan ("truk yang masih BD") jelas maksudnya. */
+    private val ASKED = mapOf("truk" to "DT", "truck" to "DT", "hd" to "DT", "pc" to "EX")
 
     private fun letters(s: String): String = s.lowercase(Locale.ROOT).filter { it in 'a'..'z' }
 

@@ -109,8 +109,8 @@ class KnowledgeStore(private val context: Context, private val db: AppDatabase, 
     }
 
     /** Memasukkan berkas. Melempar [IOException] atau [Json.Invalid] dengan pesan yang bisa ditampilkan. */
-    suspend fun import(uri: Uri): BdKnowledge = withContext(Dispatchers.Default) {
-        val bytes = withContext(Dispatchers.IO) {
+    suspend fun import(uri: Uri): BdKnowledge = import(
+        withContext(Dispatchers.IO) {
             context.contentResolver.openInputStream(uri)?.use { input ->
                 val out = ByteArrayOutputStream()
                 val buffer = ByteArray(1 shl 16)
@@ -123,6 +123,22 @@ class KnowledgeStore(private val context: Context, private val db: AppDatabase, 
                 out.toByteArray()
             } ?: throw IOException("Berkasnya tidak bisa dibuka.")
         }
+    )
+
+    /** Isi berkas yang tersimpan apa adanya, untuk ikut dibagikan bersama aplikasinya; null bila belum ada. */
+    suspend fun raw(): ByteArray? = mutex.withLock {
+        withContext(Dispatchers.IO) {
+            if (!file.baseFile.exists()) return@withContext null
+            crypto.ensureReady()
+            try {
+                GZIPInputStream(ByteArrayInputStream(crypto.decryptBytes(file.readFully(), Field.BD_KNOWLEDGE))).use { it.readBytes() }
+            } catch (_: Exception) {
+                null
+            }
+        }
+    }
+
+    suspend fun import(bytes: ByteArray): BdKnowledge = withContext(Dispatchers.Default) {
         val knowledge = BdKnowledge.parse(bytes.toString(Charsets.UTF_8))
         crypto.ensureReady()
         val packed = ByteArrayOutputStream().also { o -> GZIPOutputStream(o).use { it.write(bytes) } }.toByteArray()

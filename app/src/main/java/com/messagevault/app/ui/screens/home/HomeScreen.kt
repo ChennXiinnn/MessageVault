@@ -73,6 +73,7 @@ import com.messagevault.app.ui.screens.bd.asHeadline
 import com.messagevault.app.ui.screens.bd.kindLabel
 import com.messagevault.app.ui.screens.bd.minutes
 import com.messagevault.app.ui.screens.reader.ReaderStrip
+import com.messagevault.app.ui.screens.share.SharedSkillCard
 import com.messagevault.app.ui.theme.LocalPanel
 import com.messagevault.app.ui.theme.PanelColors
 import com.messagevault.app.ui.theme.PlateNumber
@@ -177,6 +178,7 @@ fun HomeScreen(navigator: Navigator) {
                     if (settings?.appLockEnabled == true) IconButton(onClick = vm::lockNow) { Icon(Icons.Outlined.Lock, contentDescription = "Kunci sekarang", tint = panel.ink2) }
                 }
             }
+            item(key = "bekal") { SharedSkillCard(navigator, Modifier.padding(bottom = 12.dp)) }
             val s = settings
             val facts = reader?.facts
             // Petunjuk "4 langkah" tampil sampai izin dan grupnya beres; setelah itu cukup status pembacanya.

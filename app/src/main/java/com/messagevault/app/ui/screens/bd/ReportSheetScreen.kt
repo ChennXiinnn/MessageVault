@@ -145,7 +145,7 @@ fun ReportSheetScreen(itemId: Long, navigator: Navigator) {
                     }
                     item(key = "isian") {
                         FieldsCard(
-                            item, sheet, episode, known,
+                            item, sheet, episode, known, unit?.let { ready.hm[it] },
                             onEdit = { part, entry -> if (part == BdPart.STATUS) choosingKind = true else editing = Editing(unit, part, entry) },
                             onName = { naming = it },
                             onExplainUnit = { vm.actions.say("Pesan ini berisi beberapa unit, jadi kodenya disalin seperti di pesan aslinya. Bila salah tulis, betulkan di alat Base Control.") }
@@ -307,7 +307,7 @@ private fun colorOf(part: BdPart, sheet: BdSheet, panel: PanelColors): Color = w
 
 @Composable
 private fun FieldsCard(
-    item: BdItem, sheet: BdSheet, episode: BdEpisode?, known: SheetKnowledge?, onEdit: (BdPart, BdEntry?) -> Unit, onName: (BkName) -> Unit, onExplainUnit: () -> Unit
+    item: BdItem, sheet: BdSheet, episode: BdEpisode?, known: SheetKnowledge?, hmProblem: String?, onEdit: (BdPart, BdEntry?) -> Unit, onName: (BkName) -> Unit, onExplainUnit: () -> Unit
 ) {
     val panel = LocalPanel.current
     PanelCard {
@@ -354,13 +354,13 @@ private fun FieldsCard(
                             else -> null
                         }
                         if (note != null) Text(note, style = MaterialTheme.typography.bodySmall, color = if (entry?.sure == false) panel.check.text else panel.ink3)
+                        // Dibanding pesan grup sebelumnya, atau dengan yang terakhir di log Base Control.
+                        if (part == BdPart.HM) (hmProblem ?: known?.unit?.takeIf { it.known }?.note)?.let { Text(it.asHeadline(), style = MaterialTheme.typography.bodySmall, color = panel.check.text) }
                         if (known != null) when (part) {
                             BdPart.UNIT -> known.unit?.takeIf { !it.known }?.note?.let { n ->
                                 val near = known.unit.options.takeIf { it.isNotEmpty() }?.joinToString(" atau ")
                                 Text(n.asHeadline() + if (near != null) ", mungkin $near" else "", style = MaterialTheme.typography.bodySmall, color = panel.check.text)
                             }
-                            // Untuk unit yang dikenal, catatannya tentang HM-nya.
-                            BdPart.HM -> known.unit?.takeIf { it.known }?.note?.let { Text(it.asHeadline(), style = MaterialTheme.typography.bodySmall, color = panel.check.text) }
                             BdPart.LOKASI -> known.place?.let { Text("di Base Control: $it", style = MaterialTheme.typography.bodySmall, color = panel.ink3) }
                             BdPart.MEKANIK -> if (known.names.isNotEmpty()) NameLines(known.names, onName)
                             else -> Unit

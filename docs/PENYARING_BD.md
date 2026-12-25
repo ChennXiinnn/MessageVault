@@ -74,6 +74,8 @@ Keputusan akhirnya gabungan:
   dan pesan berkode unit dengan kata *BD*, *breakdown*, *RFU*, atau *rusak* tetap masuk; bila AI sangat tidak setuju, masuk
   *Perlu cek*. Perkecualian: pertanyaan seperti "Laporan BD DT 901 mana?".
 - Pesan lain mengikuti AI: yakin laporan → masuk; ragu → *Perlu cek*; yakin bukan → *Disaring*.
+- Yang hanya menyebut posisi atau HM ("DT 902 di workshop", "DT 905 HM 6097") tidak ditanyakan (sejak 2.2.0): disaring dengan alasan itu, dan dicatat di
+  [Posisi dan HM unit](ASISTEN.md#posisi-dan-hm-unit-sejak-220). Kalau Anda mengajarkan bahwa pesan seperti itu laporan, pelajaran Anda yang dipakai.
 - Formulir produksi (timesheet, ritase, pengisian solar, pelanggaran) bukan laporan, walaupun berlabel "Unit" dan "Jam".
 - Satu pesan berisi beberapa unit dibaca per unit, juga bila ditulis dalam satu baris: unit yang hanya info tidak dihitung, dan pesannya tampil di tiap saringan yang cocok.
 

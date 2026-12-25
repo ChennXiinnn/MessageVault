@@ -11,7 +11,7 @@ enum class ThemeMode(val label: String) {
 /** Pilihan kebijakan penyimpanan arsip (0 = simpan selamanya). */
 val RETENTION_OPTIONS = listOf(0, 30, 90, 180, 365)
 val AUTO_LOCK_OPTIONS = listOf(0, 30, 60, 300)
-val BD_COPIED_RETENTION_OPTIONS = listOf(7, 14, 30)
+val BD_COPIED_RETENTION_OPTIONS = listOf(7, 14, 30, 90, 365)
 
 /** "blong, ngadat , Overheat" → [blong, ngadat, overheat] (huruf kecil, tanpa duplikat). */
 fun splitList(value: String): List<String> =

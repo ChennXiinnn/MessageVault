@@ -17,6 +17,7 @@ import com.messagevault.app.core.bd.BdReader
 import com.messagevault.app.core.bd.BdSheet
 import com.messagevault.app.core.bd.BdShift
 import com.messagevault.app.core.bd.BdStory
+import com.messagevault.app.core.bd.BdUnitNotes
 import com.messagevault.app.core.bd.BdVerdict
 import com.messagevault.app.core.bd.BkPart
 import com.messagevault.app.data.repo.BdBox
@@ -407,8 +408,11 @@ class ReportSheetViewModel(private val container: AppContainer, private val item
         data object Loading : State
         data object Gone : State
 
-        /** [episodes] = semua kejadian unit-unit di laporan ini, yang terbaru dulu; [known] = pengetahuan Base Control per lembar, null bila belum dimasukkan. */
-        data class Ready(val item: BdItem, val episodes: List<BdEpisode>, val now: Long, val known: List<SheetKnowledge>? = null) : State
+        /**
+         * [episodes] = semua kejadian unit-unit di laporan ini, yang terbaru dulu; [known] = pengetahuan Base Control per lembar, null bila belum dimasukkan;
+         * [hm] = HM yang tidak masuk akal dibanding pesan grup sebelumnya, per unit.
+         */
+        data class Ready(val item: BdItem, val episodes: List<BdEpisode>, val now: Long, val known: List<SheetKnowledge>? = null, val hm: Map<String, String> = emptyMap()) : State
     }
 
     init {
@@ -420,11 +424,20 @@ class ReportSheetViewModel(private val container: AppContainer, private val item
         else {
             // Cerita unitnya dari semua laporan yang masih tersimpan, bukan hanya yang ada di daftar.
             val units = item.effectiveUnits.map { it.code }.toSet()
-            val records = if (units.isEmpty()) emptyList() else container.assistant.records().filter { it.unit in units }
+            val records = if (units.isEmpty()) emptyList() else bd.loadHistory().flatMap { it.records() }.filter { it.unit in units }
             val episodes = BdStory.episodes(records, ZoneId.systemDefault())
-            State.Ready(item, episodes, now, (k as? KnowledgeStore.State.Ready)?.let { ready -> item.sheets.map { s -> SheetKnowledge.of(ready, item, s, storyOf(item, s, episodes)) } })
+            State.Ready(item, episodes, now, (k as? KnowledgeStore.State.Ready)?.let { ready -> item.sheets.map { s -> SheetKnowledge.of(ready, item, s, storyOf(item, s, episodes)) } }, hmProblems(item))
         }
     }.flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), State.Loading)
+
+    private suspend fun hmProblems(item: BdItem): Map<String, String> {
+        val book = container.unitBook.current()
+        return item.sheets.mapNotNull { s ->
+            val unit = s.unit?.code ?: return@mapNotNull null
+            val hm = s.value(BdPart.HM)?.let(BdUnitNotes::hmValue) ?: return@mapNotNull null
+            book.hmProblem(unit, hm, item.sentAt - 1)?.let { unit to it }
+        }.toMap()
+    }
 
     /** Laporan RFU sering hanya berisi tindakan; problemnya diambil dari laporan BD unit itu. */
     private fun storyOf(item: BdItem, sheet: BdSheet, episodes: List<BdEpisode>): String? =

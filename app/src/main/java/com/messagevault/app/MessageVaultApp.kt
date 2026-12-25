@@ -8,6 +8,7 @@ import coil3.video.VideoFrameDecoder
 import com.messagevault.app.data.db.AppDatabase
 import com.messagevault.app.data.repo.ActivityRepository
 import com.messagevault.app.data.repo.ArchiveRepository
+import com.messagevault.app.data.repo.AssistantChat
 import com.messagevault.app.data.repo.AssistantRepository
 import com.messagevault.app.data.repo.AvatarStore
 import com.messagevault.app.data.repo.BdRepository
@@ -17,8 +18,10 @@ import com.messagevault.app.data.repo.KnowledgeStore
 import com.messagevault.app.data.repo.MediaRepository
 import com.messagevault.app.data.repo.ReportIntake
 import com.messagevault.app.data.repo.SettingsTableMirror
+import com.messagevault.app.data.repo.SkillSharing
 import com.messagevault.app.data.repo.SkillStore
 import com.messagevault.app.data.repo.StatusRepository
+import com.messagevault.app.data.repo.UnitBookStore
 import com.messagevault.app.data.settings.DiagnosticsRepository
 import com.messagevault.app.data.settings.PortableSettings
 import com.messagevault.app.data.settings.SettingsRepository
@@ -67,10 +70,15 @@ class MessageVaultApp : Application() {
             try {
                 container.crypto.ensureReady()
                 container.knowledge.prepare(advice = false)
+                // Aplikasi yang dibagikan orang lain membawa yang sudah diajarkan di sana: dipakai sekali, digabung dengan milik HP ini.
+                runCatching { container.sharing.receive() }
+                container.sharing.clean()
                 // AI Penyaring BD yang baru menilai ulang laporan terakhir yang belum diputuskan (sekali per pembaruan).
                 container.bd.upgradeEngine()
                 // Grup yang dipilih lewat nama atau Ekspor chat disambungkan dengan notifikasinya, bila sudah pernah masuk.
                 container.bd.linkChosenGroups()
+                // Posisi dan HM unit dari arsip pesan: 30 hari terakhir saat pertama kali, lalu yang belum sempat tercatat saja.
+                container.bd.fillUnitBook()
                 // Sekali sesudah pembaruan ke 2.0: pesan lama yang ternyata disembunyikan Android ditandai ulang.
                 if (!container.settings.current().hiddenRepairDone) {
                     container.assistant.markOldHidden(NotificationSnapshotFactory.systemHiddenText, System.currentTimeMillis() - 14 * 24 * 3_600_000L)
@@ -130,15 +138,33 @@ class AppContainer(val app: MessageVaultApp) {
     val bd: BdRepository by lazy {
         BdRepository(database, crypto, settings, skills).apply {
             knowledge = { this@AppContainer.knowledge.current() }
+            unitBook = this@AppContainer.unitBook
             onNewReports = { ids -> alerts.onNewReports(ids) }
+        }
+    }
+
+    /** Posisi dan HM terakhir tiap unit menurut pesan grup, laporan atau bukan. */
+    val unitBook: UnitBookStore by lazy { UnitBookStore(app, crypto, appScope) }
+
+    /** Membagikan aplikasi beserta yang sudah diajarkan, dan menerima bekal dari HP lain. */
+    val sharing: SkillSharing by lazy {
+        SkillSharing(app, database, crypto, settings, bd, assistant, knowledge) {
+            bd.reloadLessons()
+            assistant.reloadPhrases()
+            appScope.launch {
+                runCatching { assistant.learn(force = true) }
+                runCatching { bd.reclassifyRecent() }
+                knowledge.retrain()
+            }
         }
     }
 
     /** Kabar "laporan baru" beserta tombol Salin-nya. */
     val alerts: ReportAlerts by lazy { ReportAlerts(app, settings, bd, diagnostics) }
     val knowledge: KnowledgeStore by lazy { KnowledgeStore(app, database, crypto, appScope).apply { onImported = { bd.reclassifyRecent() } } }
-    val assistant: AssistantRepository by lazy { AssistantRepository(database, crypto, settings, bd, skills, knowledge) }
+    val assistant: AssistantRepository by lazy { AssistantRepository(database, crypto, settings, bd, skills) }
     val reader: ReaderMonitor by lazy { ReaderMonitor(app, database, crypto, settings, diagnostics, appScope) }
+    val chat: AssistantChat by lazy { AssistantChat(app, database, crypto, settings, bd, assistant, knowledge, unitBook, intake, reader, appScope, onCopied = { alerts.cancel() }) }
     val readingProbe: ReadingProbe by lazy { ReadingProbe(app) }
     val intake: ReportIntake by lazy { ReportIntake(database, archive, importer, bd, crypto) }
     val capture: CaptureProcessor by lazy { CaptureProcessor(settings, archive, diagnostics, avatars, activityLog, bd) }
@@ -156,6 +182,7 @@ class AppContainer(val app: MessageVaultApp) {
         BackupRepository(app, database, crypto, archive, settings, settingsMirror) {
             appScope.launch {
                 bd.reloadLessons()
+                assistant.reloadPhrases()
                 runCatching { assistant.learn(force = true) }
                 knowledge.retrain()
             }
@@ -184,7 +211,11 @@ class AppContainer(val app: MessageVaultApp) {
         crypto.ensureReady()
         diagnostics.resetCounters()
         skills.invalidate()
+        assistant.reloadPhrases()
         knowledge.remove()
+        chat.clear()
+        unitBook.clear()
+        sharing.forget()
         // clearAllTables() ikut mengosongkan app_settings; isi ulang dari pengaturan yang masih berlaku.
         settingsMirror.sync(PortableSettings.encode(settings.current()))
     }

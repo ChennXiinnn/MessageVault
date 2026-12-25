@@ -222,6 +222,28 @@ class LayarBaruUiTest {
         compose.onAllNodes(hasScrollAction()).onFirst().performScrollToNode(hasText(text))
     }
 
+    /** Menulis di obrolan asisten, lalu menunggu [jawaban] muncul. */
+    private fun tanya(text: String, jawaban: String) {
+        tungguTag("tanya")
+        compose.onNodeWithTag("tanya").performTextInput(text)
+        compose.onNodeWithTag("tanya_kirim").performClick()
+        tunggu(jawaban, sebagian = true)
+    }
+
+    /** Yang paling bawah: di obrolan, kalimat yang sama bisa sudah ada di atasnya sebagai pertanyaan sebelumnya. */
+    private fun ketukTeks(text: String) {
+        tunggu(text)
+        // Urutan simpul di LazyColumn tidak selalu sama dengan urutan di layar, jadi yang dipilih menurut letaknya.
+        val semua = compose.onAllNodesWithText(text)
+        semua[semua.fetchSemanticsNodes().withIndex().maxBy { it.value.boundsInRoot.top }.index].performClick()
+    }
+
+    private fun pilihMenuAsisten(label: String) {
+        tungguTag("menu_asisten")
+        compose.onNodeWithTag("menu_asisten").performClick()
+        ketukTeks(label)
+    }
+
     private fun kembali() = compose.onNodeWithContentDescription("Kembali").performClick()
     private fun menu(route: String) = compose.onNodeWithTag("nav_$route").performClick()
 
@@ -384,26 +406,65 @@ class LayarBaruUiTest {
         ActivityScenario.launch(MainActivity::class.java).use {
             tungguTag("nav_asisten")
             menu("asisten")
-            tungguTag("ketepatan")
-            gulir("asisten", "Tanya asisten")
+            tunggu("Saya asisten Anda", sebagian = true)
             foto("16-asisten")
-            compose.onNodeWithTag("tanya").performTextInput("unit apa yang masih BD?")
-            compose.onNodeWithTag("tanya_kirim").performClick()
-            tunggu("unit belum ada RFU-nya", sebagian = true)
-            compose.onNodeWithTag("tanya").performTextInput("DT 905 kenapa?")
-            compose.onNodeWithTag("tanya_kirim").performClick()
-            tunggu("DT-905 sudah RFU", sebagian = true)
+            tanya("unit apa yang masih BD?", "Yang paling lama")
+            tanya("DT 905 kenapa?", "DT-905 sudah RFU")
+            // Lanjutannya tanpa menyebut unitnya lagi; posisi dan HM dari pesan grup, laporan atau bukan.
+            tanya("siapa mekaniknya?", "DT-905 dikerjakan")
+            foto("16b-obrolan")
+            tanya("DT 901 di mana?", "DT-901 terakhir di KM 12, menurut Tono Uji")
+            tanya("HM-nya berapa?", "HM DT-901 terakhir 14.023")
+            tanya("kamu siapa?", "Saya asisten di MessageVault")
+
+            // Pesan yang ditempel dinilai dulu, masuk sesudah disetujui, dan bisa dihapus lagi dari sini.
+            tanya("DT 978 BD kampas rem habis di km 5", "Masukkan ke Laporan?")
+            foto("16c-tempel-pesan")
+            ketukTeks("Ya, masukkan")
+            tunggu("1 laporan masuk ke Laporan", sebagian = true)
+            compose.waitUntil(15_000) { laporan("DT 978") != null }
+            tanya("hapus laporan DT 978", "Hapus laporan ini?")
+            ketukTeks("Ya, hapus")
+            tunggu("Laporannya dihapus.")
+            compose.waitUntil(15_000) { laporan("DT 978") == null }
+
+            // Diajari lewat obrolan, dan yang terakhir selalu bisa dibatalkan.
+            tanya("bukan laporan: DT 979 parkir manis di mess", "Saya ingat, pesan seperti itu bukan laporan.")
+            ketukTeks("Batalkan yang tadi")
+            tunggu("Pelajaran itu dibatalkan.")
+            tanya("exka itu EX", "Saya ingat: \"exka\" berarti EX.")
+            compose.waitUntil(15_000) { runBlocking { app.container.settings.current().bdUnitSpellings() } == listOf("exka=ex") }
+            ketukTeks("Batalkan yang tadi")
+            tunggu("Ejaan unit itu dibatalkan.")
             shell("input keyevent KEYCODE_BACK") // menutup papan ketik
             tungguTag("nav_asisten")
             foto("17-tanya-asisten")
-            compose.onNodeWithTag("menu_asisten").performClick()
-            compose.onNodeWithText("Yang sudah dipelajari").performClick()
+            compose.onNodeWithTag("baris_ketepatan").performClick()
+            tungguTag("ketepatan")
+            tungguTag("baris_pengetahuan")
+            foto("17b-perkembangan")
+            kembali()
+
+            // Posisi dan HM terakhir tiap unit, dari semua pesan grup.
+            pilihMenuAsisten("Posisi dan HM unit")
+            tungguTag("daftar_unit")
+            compose.onNodeWithTag("cari_unit").performTextInput("km 12")
+            tungguTag("unit_DT-901")
+            compose.onAllNodesWithTag("unit_EX-950").assertCountEquals(0)
+            compose.onNodeWithTag("cari_unit").performTextClearance()
+            shell("input keyevent KEYCODE_BACK")
+            gulirTag("daftar_unit", "unit_DT-901")
+            compose.onAllNodesWithText("KM 12").onFirst().performClick()
+            tunggu("14.023, Tono Uji", sebagian = true)
+            foto("17c-posisi-unit")
+            kembali()
+            tungguTag("menu_asisten")
+            pilihMenuAsisten("Yang sudah dipelajari")
             tunggu("Belajar tiap malam")
             foto("18-dipelajari")
             gulir("pelajaran", "Riwayat belajar")
             kembali()
-            compose.onNodeWithTag("menu_asisten").performClick()
-            compose.onNodeWithText("Coba baca pesan").performClick()
+            pilihMenuAsisten("Coba baca pesan")
             tungguTag("coba_teks")
             compose.onNodeWithTag("coba_teks").performTextInput("EX 977 BD hose bucket pecah di pit utara, menunggu part")
             tunggu("Masuk ke Laporan")
@@ -516,8 +577,7 @@ class LayarBaruUiTest {
         ActivityScenario.launch(MainActivity::class.java).use {
             tungguTag("nav_asisten")
             menu("asisten")
-            tungguTag("baris_pengetahuan")
-            compose.onNodeWithTag("baris_pengetahuan").performClick()
+            pilihMenuAsisten("Pengetahuan Base Control")
             tunggu("Belum ada pengetahuan")
             foto("32-pengetahuan-kosong")
             runBlocking { app.container.knowledge.import(android.net.Uri.fromFile(berkas)) }
@@ -527,10 +587,7 @@ class LayarBaruUiTest {
             kembali()
 
             // Tanya jawab dari pengetahuannya.
-            tungguTag("ketepatan")
-            compose.onNodeWithTag("tanya").performTextInput("komponen untuk stel rem?")
-            compose.onNodeWithTag("tanya_kirim").performClick()
-            tunggu("Major Component: BRAKE", sebagian = true)
+            tanya("komponen untuk stel rem?", "BRAKE")
             shell("input keyevent KEYCODE_BACK")
             foto("34-tanya-komponen")
 
@@ -611,9 +668,7 @@ class LayarBaruUiTest {
 
             // Yang diingat terlihat dan bisa dilupakan.
             menu("asisten")
-            tungguTag("ketepatan")
-            compose.onNodeWithTag("menu_asisten").performClick()
-            compose.onNodeWithText("Yang sudah dipelajari").performClick()
+            pilihMenuAsisten("Yang sudah dipelajari")
             gulir("pelajaran", "merah = EX", sebagian = true)
             foto("39f-ejaan-unit")
             kembali()
@@ -629,6 +684,12 @@ class LayarBaruUiTest {
             menu("lainnya")
             tungguTag("lainnya")
             foto("26-lainnya")
+            gulirTag("lainnya", "buka_bagikan")
+            compose.onNodeWithTag("buka_bagikan").performClick()
+            tungguTag("bagikan_isi")
+            tunggu("Di HP penerima hanya disarankan.", sebagian = true)
+            foto("26b-bagikan")
+            kembali()
             gulir("lainnya", "Izin aplikasi")
             compose.onNodeWithText("Izin aplikasi").performClick()
             tunggu("Semua izin diberikan sendiri oleh pemilik HP")
@@ -729,7 +790,7 @@ class LayarBaruUiTest {
             foto("42-terang-lembar")
             kembali()
             menu("asisten")
-            tungguTag("ketepatan")
+            tungguTag("baris_ketepatan")
             foto("43-terang-asisten")
             menu("lainnya")
             tungguTag("lainnya")

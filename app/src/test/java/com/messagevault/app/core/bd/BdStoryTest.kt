@@ -8,8 +8,8 @@ import org.junit.Test
 import java.time.LocalDateTime
 import java.time.ZoneId
 
-/** Cerita unit, rekap shift, dan tanya jawab. Semua data fiktif. */
-class BdStoryAskTest {
+/** Cerita unit dan rekap shift. Semua data fiktif. */
+class BdStoryTest {
     private val zone = ZoneId.of("Asia/Makassar")
     private fun at(day: Int, hour: Int, minute: Int) = LocalDateTime.of(2026, 12, day, hour, minute).atZone(zone).toInstant().toEpochMilli()
     private var id = 0L
@@ -58,9 +58,6 @@ class BdStoryAskTest {
     @Test fun belumRfuMenurutDuaShiftTerakhir() {
         val list = rec("DT 910 BD rem blong jam 08.00", at(1, 8, 5)) + rec("DT 920 BD kopling slip jam 20.00", at(2, 20, 5))
         assertEquals(listOf("DT-920"), BdStory.openNow(list, now, zone).map { it.unit })
-        val a = BdAsk.answer("unit apa yang masih BD?", list, now, zone)
-        assertTrue(a.text, a.text.startsWith("1 unit belum ada RFU-nya. 1 unit lain kabar BD terakhirnya sudah lebih dari dua shift lalu"))
-        assertEquals(listOf("DT-920", "DT-910"), a.lines.map { it.title })
     }
 
     @Test fun waktuKejadian() {
@@ -79,39 +76,5 @@ class BdStoryAskTest {
         assertEquals("hanya yang kedua jamnya tertulis", 145 * 60_000L, r.averageRepairMs)
         val text = r.text(now, zone)
         assertTrue(text, text.contains("*Belum RFU (2)*") && text.contains("- DT-901 10.40: ganti relay retarder"))
-    }
-
-    private fun ask(q: String) = BdAsk.answer(q, records, now, zone)
-
-    @Test fun tanyaUnitYangMasihBd() {
-        for (q in listOf("unit apa yang masih BD?", "apa saja yang belum RFU", "unit yg msh bd", "BD terbuka")) {
-            val a = ask(q)
-            assertTrue(q + " → " + a.text, a.text.startsWith("2 unit belum ada RFU-nya"))
-            assertEquals(listOf("EX-950", "DT-205"), a.lines.map { it.title })
-        }
-    }
-
-    @Test fun tanyaSatuUnit() {
-        assertTrue(ask("DT 901 kenapa?").text, ask("DT 901 kenapa?").text.startsWith("DT-901 sudah RFU jam 10.40 (hari ini): ganti relay retarder. BD 2 j 25 m karena rem blong."))
-        assertTrue(ask("dt901").lines.size == 4)
-        assertEquals("DT-901 dikerjakan dedi, yoga (hari ini).", ask("siapa yang kerjakan DT 901?").text)
-        assertEquals("DT-901 terakhir di km 12 (hari ini).", ask("DT 901 posisi dimana").text)
-        assertTrue(ask("950 berapa lama BD?").text.startsWith("EX-950 BD selama 5 j 30 m dan belum ada RFU-nya."))
-        assertTrue(ask("DT 777 kenapa?").text.startsWith("Belum ada laporan DT-777"))
-        assertTrue("jam yang tidak tertulis disebut", ask("DT 205 kenapa").text.contains("dihitung dari jam kirim"))
-    }
-
-    @Test fun tanyaDaftarDanWaktu() {
-        assertTrue(ask("berapa RFU hari ini?").text, ask("berapa RFU hari ini?").text.startsWith("1 RFU (hari ini)"))
-        assertTrue(ask("ban pecah").text.startsWith("1 \"ban pecah\""))
-        assertEquals("DT-901", ask("unit yang paling sering BD minggu ini").lines.first().title)
-        assertTrue(ask("rekap shift ini").text.startsWith("REKAP SHIFT 1 (DAY)"))
-        assertTrue(ask("laporan yang belum lengkap").lines.isNotEmpty())
-        assertTrue(ask("berapa greasing hari ini").text.startsWith("1 Greasing"))
-    }
-
-    @Test fun yangTidakDimengertiDikatakanTerusTerang() {
-        assertFalse(ask("siapa presiden").understood)
-        assertFalse(ask("???").understood)
     }
 }

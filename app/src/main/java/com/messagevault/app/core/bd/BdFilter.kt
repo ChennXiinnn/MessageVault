@@ -276,6 +276,23 @@ object BdFilter {
         return out
     }
 
+    /** Kode tiap unit di satu baris beserta letaknya, termasuk nomor lanjutan ("DT 901, 905"). */
+    internal fun unitSpans(line: String, pattern: UnitPattern): List<Pair<String, IntRange>> {
+        val out = ArrayList<Pair<String, IntRange>>()
+        for (m in pattern.regex.findAll(line)) {
+            out += pattern.code(m) to m.range
+            var at = m.range.last + 1
+            while (true) {
+                val next = LIST_NUMBER.find(line, at)?.takeIf { it.range.first == at } ?: break
+                val group = next.groups[1]!!
+                if (group.value.length != pattern.digits(m).length) break
+                out += pattern.typeOf(m) + "-" + group.value.trimStart('0').ifEmpty { "0" } to group.range
+                at = next.range.last + 1
+            }
+        }
+        return out
+    }
+
     /** Sebutan lapangan → jenis unit di Base Control. */
     private val UNIT_ALIASES = mapOf(
         "excavator" to "EX", "eksavator" to "EX", "exavator" to "EX", "exca" to "EX", "exa" to "EX", "dump truck" to "DT", "dumptruck" to "DT",
@@ -584,6 +601,8 @@ object BdFilter {
         // Komponen dan kerusakannya tertulis ("ban dalam kempes"), walaupun katanya tidak ada di daftar masalah panduan.
         val damage = prepared.tokens.any { BdLexicon.Group.RUSAK in BdLexicon.groupsOf(it) }
         val worded = damage && prepared.tokens.any { BdLexicon.Group.KOMPONEN in BdLexicon.groupsOf(it) }
+        // "DT 901 di workshop": posisinya dicatat, tetapi bukan laporan, kecuali Anda mengajarkan sebaliknya.
+        val positional = rule.number == 10 && hasUnit && BdUnitNotes.onlyPosition(lower, unitSpans(lower, unitPattern(input.extraUnitPrefixes)).map { it.second })
         val decided: BdVerdict = when {
             appTitle != null -> BdVerdict.LAPORAN
             formatted -> when {
@@ -600,6 +619,7 @@ object BdFilter {
             rule.number == 5 -> BdVerdict.OBROLAN
             hasUnit -> when {
                 p >= 0.6f -> BdVerdict.LAPORAN
+                positional -> BdVerdict.OBROLAN
                 explicit != null -> if (p >= 0.1f) BdVerdict.CEK else BdVerdict.OBROLAN
                 rule.verdict == BdVerdict.LAPORAN || worded -> if (p >= 0.2f) BdVerdict.CEK else BdVerdict.OBROLAN
                 else -> if (p >= 0.42f) BdVerdict.CEK else BdVerdict.OBROLAN
@@ -636,11 +656,12 @@ object BdFilter {
             learned != BdVerdict.OBROLAN && (rule.verdict == BdVerdict.OBROLAN && rule.number != 4 || learned == BdVerdict.LAPORAN && rule.number == 10) ->
                 if (hasUnit) reasons += "unit $unitText"
             learned != BdVerdict.OBROLAN || rule.verdict == BdVerdict.OBROLAN -> reasons += rule.reasons
+            positional -> reasons += "hanya menyebut posisi atau HM $unitText"
             hasUnit -> reasons += "$unitText disebut, tetapi isinya bukan laporan mekanik"
         }
         val doubt = decided == BdVerdict.CEK && p in 0.1f..0.9f
         // Pertanyaan pendek ditentukan aturan 7.3; pendapat AI yang sebaliknya hanya membingungkan.
-        if (rule.number != 4 || learned != BdVerdict.OBROLAN || !view.second.intent.isReport) {
+        if ((rule.number != 4 && !positional) || learned != BdVerdict.OBROLAN || !view.second.intent.isReport) {
             reasons += (if (doubt) "AI ragu, kemungkinan laporan ${(p * 100).toInt()}%" else "AI: ${view.second.intent.label}, yakin ${view.second.confidence}%") +
                 if (keywords.isEmpty()) "" else " (kata penentu: ${keywords.joinToString(", ")})"
         }

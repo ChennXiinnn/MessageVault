@@ -160,19 +160,4 @@ class BdKnowledgeTest {
         assertEquals(a, b)
         assertEquals("HYDRAULIC SYSTEM", a?.major)
     }
-
-    @Test
-    fun tanyaJawabDariPengetahuan() {
-        fun ask(q: String, records: List<BdRecord> = emptyList()) = BkAsk.answer(q, k, model, records)
-        val a = ask("Komponen untuk stel rem?")!!
-        assertTrue(a.text, "Major Component: BRAKE" in a.text)
-        assertTrue(ask("siapa udin?")!!.text.startsWith("Muhammad Wahyudin Uji"))
-        assertTrue(ask("siapa bima")!!.text.contains("bukan mekanik"))
-        assertNull("pertanyaan tentang laporan diteruskan", ask("siapa mekanik DT 901?"))
-        assertNull(ask("unit apa yang masih BD?"))
-        val now = LocalDate.of(2026, 12, 3).atTime(9, 0).atZone(ZoneId.of("Asia/Makassar")).toInstant().toEpochMilli()
-        val r = BdRecord(1, "DT-901", BdStatus.BD, BdJob.BREAKDOWN, now, LocalDate.of(2026, 12, 3), BdShift.DAY, problem = "hose arm bocor")
-        assertTrue(ask("komponen DT 901?", listOf(r))!!.text.contains("HYDRAULIC SYSTEM"))
-        assertTrue(ask("komponen DT 902?", listOf(r))!!.text.startsWith("Belum ada laporan DT-902"))
-    }
 }

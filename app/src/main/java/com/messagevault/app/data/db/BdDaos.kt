@@ -124,6 +124,10 @@ interface BdDao {
     @Query("SELECT * FROM bd_items WHERE id IN (:ids)")
     suspend fun items(ids: List<Long>): List<BdItemEntity>
 
+    /** Semua pesan berteks sama yang masih tersimpan, disaring atau tidak. */
+    @Query("SELECT * FROM bd_items WHERE text_hash = :textHash AND merged_into IS NULL ORDER BY message_time DESC")
+    suspend fun itemsByText(textHash: String): List<BdItemEntity>
+
     /** Laporan yang sudah dibuat untuk pesan ini (sebagai versi terbaru atau versi pertama). */
     @Query("SELECT * FROM bd_items WHERE message_id = :messageId OR root_message_id = :messageId ORDER BY id ASC LIMIT 1")
     suspend fun itemForMessage(messageId: Long): BdItemEntity?
@@ -199,6 +203,19 @@ interface BdDao {
         ORDER BY i.message_time DESC, i.id DESC LIMIT :limit"""
     )
     fun observeFiltered(since: Long, limit: Int): Flow<List<BdItemRow>>
+
+    @Query(
+        """SELECT i.*, m.deleted_status AS msg_deleted, r.deleted_status AS root_deleted, c.title_encrypted AS group_title
+        FROM bd_items i
+        JOIN bd_groups g ON g.conversation_id = i.conversation_id AND g.excluded = 0
+        LEFT JOIN archived_messages m ON m.id = i.message_id
+        LEFT JOIN archived_messages r ON r.id = i.root_message_id
+        LEFT JOIN conversations c ON c.id = i.conversation_id
+        WHERE i.merged_into IS NULL AND i.message_time >= :since
+          AND (i.user_verdict IN ('BUKAN', 'HAPUS') OR (i.user_verdict IS NULL AND i.verdict = 'OBROLAN'))
+        ORDER BY i.message_time DESC, i.id DESC LIMIT :limit"""
+    )
+    suspend fun filtered(since: Long, limit: Int): List<BdItemRow>
 
     /** Satu pesan untuk lembar laporannya, apa pun keputusannya. */
     @Query(
@@ -329,6 +346,9 @@ interface BdDao {
 
     @Query("SELECT * FROM bd_lessons ORDER BY created_at DESC, id DESC")
     suspend fun lessons(): List<BdLessonEntity>
+
+    @Query("SELECT * FROM bd_lessons WHERE text_hash = :textHash")
+    suspend fun lessonOf(textHash: String): BdLessonEntity?
 
     @Query("SELECT * FROM bd_lessons ORDER BY created_at DESC, id DESC")
     fun observeLessons(): Flow<List<BdLessonEntity>>
