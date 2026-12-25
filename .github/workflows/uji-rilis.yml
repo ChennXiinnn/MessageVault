@@ -70,6 +70,7 @@ jobs:
           target: google_apis
           arch: x86_64
           profile: pixel_6
+          cores: 4
           ram-size: 7168M # model bahasanya perlu 1 sampai 2 GB
           disk-size: 16384M
           disable-animations: true
