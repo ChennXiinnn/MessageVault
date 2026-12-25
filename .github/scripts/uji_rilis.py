@@ -595,6 +595,8 @@ def periksa_asisten():
     foto("9-asisten-jawab")
     cek("Satu unit dijawab dari laporannya", tanya_asisten("DT 901 kenapa?", "Problemnya rem blong"))
     cek("Pertanyaan lanjutan tanpa menyebut unitnya dimengerti", tanya_asisten("siapa mekaniknya?", "Nama mekanik DT-901 tidak tertulis"))
+    cek("BD 2x dihitung dari laporannya", tanya_asisten("unit yang bd 2x hari ini", "BD 2 kali atau lebih"), ringkas(500))
+    cek("Yang tadi ditulis diambil dari obrolannya", tanya_asisten("tadi saya tanya apa", "Pesan Anda yang terakhir sebelum ini"), ringkas(500))
     cek("Obrolan biasa dibalas", tanya_asisten("makasih ya", "ama-sama"))
     cek("Pelajaran lewat obrolan diingat", tanya_asisten("bukan laporan: DT 988 parkir manis di mess", "Saya ingat, pesan seperti itu bukan laporan"))
     tutup_keyboard()
