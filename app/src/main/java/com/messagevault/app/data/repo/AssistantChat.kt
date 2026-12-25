@@ -288,11 +288,7 @@ class AssistantChat(
         } finally {
             _writing.value = null
         } ?: return r
-        val chips = if (ask.writing) listOf(ChatEngine.COPY) else if (r.understood) emptyList() else r.chips.filter { ask.data.isNotBlank() || it == ChatEngine.TEACH_IT }
-        return ChatReply(
-            written, chips = chips, talk = true,
-            memory = r.memory.copy(said = written, saidTalk = true, saidLines = emptyList(), written = true, draft = if (ask.writing) written else r.memory.draft)
-        )
+        return OtakChoice.answer(ask, r, written)
     }
 
     /** Percakapan terakhir, untuk melanjutkan yang sedang dibahas. */
@@ -324,7 +320,7 @@ class AssistantChat(
         val (reading, self) = around.value ?: withTimeoutOrNull(3_000) { around.first { it != null } } ?: (null to ChatSelf())
         return ChatFacts(
             r.records, now, zoneProvider(), r.filtered.map { ChatFiltered(it.id, it.text, it.sender, it.sentAt, kindOf(it), it.reasons) }, known?.knowledge, known?.components, self, reading, r.prefixes, bodies,
-            book, unitBook.allPlaces(known?.knowledge, book), user(), assistant.replies()
+            book, unitBook.allPlaces(known?.knowledge, book), user(), assistant.replies(), brain = otak?.available() == true
         )
     }
 

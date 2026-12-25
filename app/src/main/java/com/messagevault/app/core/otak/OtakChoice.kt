@@ -2,8 +2,12 @@ package com.messagevault.app.core.otak
 
 import com.messagevault.app.core.bd.BdFilter
 import com.messagevault.app.core.bd.BdTokenKind
+import com.messagevault.app.core.chat.ChatDraft
+import com.messagevault.app.core.chat.ChatEngine
 import com.messagevault.app.core.chat.ChatFacts
+import com.messagevault.app.core.chat.ChatIntent
 import com.messagevault.app.core.chat.ChatMemory
+import com.messagevault.app.core.chat.ChatPending
 import com.messagevault.app.core.chat.ChatReply
 import com.messagevault.app.core.chat.ChatText
 import com.messagevault.app.core.chat.ChatWords
@@ -15,42 +19,60 @@ import java.util.Locale
  */
 object OtakChoice {
     private const val MAX_TEXT = 2_000
+    private const val LONG_TEXT = 900
     private const val CARE_TURNS = 6
+
+    /** Jawaban yang tampil sesudah [written] selesai; lanjutannya ("lebih sopan", "kenapa begitu?") juga untuk modelnya. */
+    fun answer(ask: OtakAsk, r: ChatReply, written: String): ChatReply = ChatReply(
+        written, talk = true,
+        chips = if (ask.writing) listOf(ChatEngine.COPY) else if (r.understood) emptyList() else r.chips.filter { ask.data.isNotBlank() || it == ChatEngine.TEACH_IT },
+        memory = r.memory.copy(said = written, saidTalk = true, saidLines = emptyList(), written = true, draft = if (ask.writing) written else r.memory.draft, pending = null)
+    )
 
     /** [r] = jawaban yang sudah ada untuk [typed]; [before] = ingatan sebelum pesan ini. Null = jawaban itu sudah cukup. */
     fun of(typed: String, r: ChatReply, before: ChatMemory, f: ChatFacts, turns: List<OtakTurn>): OtakAsk? {
-        if (r.action != null || r.memory.pending != null || typed.length > MAX_TEXT || typed.none(Char::isLetter)) return null
+        val low = typed.lowercase(Locale.ROOT).trim()
+        // "rapikan: unit sudah dicek, menunggu part": yang dititipkan kalimatnya, walau isinya mirip laporan.
+        val asked = ChatDraft.asksWriting(typed)
+        val changes = before.draft != null && REWORK.containsMatchIn(low)
+        // Pertanyaan balik yang menunggu ya atau tidak didahulukan, kecuali yang hanya meminta contoh pesan.
+        val waiting = r.memory.pending.let { it != null && !asked && !(changes && it is ChatPending.Example) }
+        if (r.action != null || waiting || typed.length > MAX_TEXT || typed.none(Char::isLetter)) return null
         // Sesudah pesan yang mengkhawatirkan, jawabannya tidak diserahkan ke model.
         if (r.memory.turn - r.memory.careTurn < CARE_TURNS) return null
-        val low = typed.lowercase(Locale.ROOT).trim()
         val text = ChatWords.read(typed, f.prefixes)
         val units = text.tokens.filter { it.kind == BdTokenKind.UNIT }.mapNotNull { BdFilter.unitCodeOf(it.text, f.prefixes) }.distinct()
-        val data = units.isNotEmpty() || text.words.any { it in DATA }
+        val data = units.isNotEmpty() || text.words.any { it in DATA } || THIS_SHIFT.containsMatchIn(low)
         // Yang disusun dari laporan dipakai; kalimat umum yang sudah disiapkan boleh diganti dengan yang lebih sesuai.
         val drafted = r.memory.draft != null && r.memory.draft != before.draft && !r.loose
-        val rework = before.draft != null && REWORK.containsMatchIn(low) && !drafted
-        val writing = !drafted && (WRITE.containsMatchIn(low) || rework)
+        val rework = changes && !drafted
+        val writing = !drafted && (asked || rework)
         val certain = r.talk && !r.loose || r.lines.isNotEmpty()
         val follow = before.written && !certain && units.isEmpty() && text.words.count { it != "?" } <= FOLLOW_WORDS && (r.memory.intent == null || r.memory.intent == before.intent)
-        if (!(writing || !r.understood || r.loose || follow)) return null
+        // "apa itu turbo" lalu "kalau rusak gejalanya apa": yang ditanyakan masih istilah atau penyebab yang tadi.
+        val deeper = before.intent in EXPLAINED && units.isEmpty() && DEEPER.containsMatchIn(low) && !UNITS.containsMatchIn(low) && r.memory.intent !in EXPLAINED
+        if (!(writing || !r.understood || r.loose || follow || deeper)) return null
         // Tidak dimengerti karena pesannya menempelkan sesuatu yang berbentuk laporan: itu urusan penyaring.
         val advice = ADVICE.containsMatchIn(low)
         val facts = when {
-            writing && units.isEmpty() -> ""
+            // Yang dirapikan atau diterjemahkan hanya kalimatnya; isi laporan malah ikut tertulis di sana.
+            writing && (units.isEmpty() || rework || REWRITE.containsMatchIn(low)) -> ""
             // Cerita ("saya dituduh salah catat jam") tidak perlu daftar unit; pertanyaan dan permintaan saran perlu.
-            units.isNotEmpty() || data && (text.question || advice || low.split(' ').any { it in ASKS }) -> OtakFacts.full(f, units)
+            units.isNotEmpty() || data && !deeper && (text.question || advice || low.split(' ').any { it in ASKS }) -> OtakFacts.full(f, units)
             else -> ""
         }
         val notes = if (writing) emptyList() else OtakNotes.find(text).filter { it.score >= OtakNotes.NEAR }.let { list -> list.filter { it.score >= list.first().score * 0.8 } }.map { it.text }
         val shift = f.episodes.filter { !it.open }
         val open = f.open.map { it.unit }
         return OtakAsk(
-            message = translate(OtakWords.full(typed.trim())),
+            message = translate(OtakWords.full(typed.trim())).let { if (rework && !asked) "ubah tulisan ini, $it: \"${before.draft.orEmpty().take(LONG_TEXT)}\"" else it },
             data = facts,
             notes = notes,
-            history = if (writing && !rework) emptyList() else turns.takeLast(if (follow || rework) 3 else 2).map { OtakTurn(it.question.take(300), it.answer.take(400)) },
+            history = if (writing || typed.length > LONG_TEXT) emptyList() else turns.takeLast(if (follow) 3 else 2).map { OtakTurn(it.question.take(300), it.answer.take(400)) },
             writing = writing,
-            time = when (java.time.Instant.ofEpochMilli(f.now).atZone(f.zone).hour) {
+            faithful = writing && (rework || REWRITE.containsMatchIn(low)),
+            // Salamnya hanya untuk pesan yang baru; tulisan yang diubah mengikuti aslinya.
+            time = if (rework || REWRITE.containsMatchIn(low)) null else when (java.time.Instant.ofEpochMilli(f.now).atZone(f.zone).hour) {
                 in 4..10 -> "pagi"
                 in 11..14 -> "siang"
                 in 15..17 -> "sore"
@@ -60,6 +82,10 @@ object OtakChoice {
             closed = shift.map { it.unit }.filter { it !in open }.map(::plain).toSet()
         )
     }
+
+    private val EXPLAINED = setOf(ChatIntent.ISTILAH, ChatIntent.PENYEBAB)
+    private val DEEPER = Regex("\\b(?:kalau|gejala|penyebab|fungsi|gunanya|cara|beda|bedanya|contoh|terus|lalu|akibat|bahaya|kenapa|ciri|letak|berapa lama)\\w*")
+    private val UNITS = Regex("\\b(?:unit|laporan|bd|rfu|shift|mekanik|dt|exa|dozer|grader)\\b")
 
     /** Panjang jawaban paling banyak, dalam token. */
     fun limit(ask: OtakAsk): Int = if (ask.writing) 420 else if (EXPLAIN.containsMatchIn(ask.message.lowercase(Locale.ROOT))) 320 else 190
@@ -73,13 +99,13 @@ object OtakChoice {
     private fun translate(s: String): String = TRANSLATE.find(s)?.let { m -> "terjemahkan ke bahasa ${m.groupValues[1]} yang wajar, semua katanya: ${s.removeRange(m.range).trim(' ', '?', ':', ',').ifEmpty { return s }}" } ?: s
 
     private const val FOLLOW_WORDS = 14
-    private val DATA = setOf("unit", "laporan", "bd", "rfu", "ready", "mekanik", "shift", "rekap", "breakdown", "hm", "salin", "part")
+    private val DATA = setOf("unit", "laporan", "bd", "rfu", "ready", "mekanik", "rekap", "breakdown", "hm", "salin", "part")
+
+    /** "shift ini gimana" tentang laporannya; "lebih enak shift malam atau siang" bukan. */
+    private val THIS_SHIFT = Regex("\\bshift (?:ini|tadi|kemarin|sebelumnya|malam ini|malam tadi|semalam)\\b")
     private const val PLEASE = "(?:tolong |coba |bisa |bisakah |mohon |boleh |bantu |minta |saya mau |saya minta )*"
-    private val WRITE = Regex(
-        "^$PLEASE(?:(?:rapikan|rapihkan|rapiin|benerin|betulkan|perbaiki|koreksi|ringkas|ringkaskan|persingkat|singkatkan|panjangkan|ubah|ganti)(?: \\S+){0,3} (?:kalimat|kata|kata-kata|tulisan|pesan|teks|bahasa|ejaan)\\b|" +
-            "(?:rapikan|rapihkan|ringkas|ringkaskan|persingkat|terjemahkan|terjemahin|translate|artikan)\\b|(?:apa )?bahasa (?:inggris|indonesia|jawa|bugis|makassar|mandarin|cina)(?:nya)?\\b|" +
-            "(?:buat|buatkan|buatin|bikin|bikinkan|bikinin|tulis|tuliskan|tulisin|susun|susunkan|karang|karangkan)(?: \\S+){0,4} (?:pesan|kalimat|ucapan|surat|caption|pengumuman|puisi|cerita|email|balasan|status|judul|teks|kata|pantun|pidato|sambutan|undangan|permintaan|izin|contoh|daftar|jadwal)\\b)"
-    )
+    /** Mengubah kalimat yang diberikan, bukan mengarang yang baru. */
+    private val REWRITE = Regex("^$PLEASE(?:rapikan|rapihkan|rapiin|benerin|betulkan|perbaiki|koreksi|ringkas|ringkaskan|persingkat|singkatkan|panjangkan|ubah|ganti|terjemahkan|terjemahin|translate|artikan|(?:apa )?bahasa )")
 
     /** "lebih sopan", "yang lebih singkat dong": membenahi tulisan yang baru saja disusun. */
     private val REWORK = Regex("\\b(?:lebih|kurang|terlalu|jangan|ganti|ubah|ulangi|tambah|tambahkan|hapus|tanpa|versi|gaya|bahasa|buat yang|yang lain)\\b")

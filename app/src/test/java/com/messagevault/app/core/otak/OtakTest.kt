@@ -150,6 +150,58 @@ class OtakTest {
         assertTrue(choose("yang lebih sopan dong", w, listOf(OtakTurn("rapikan", "Unit tadi sudah dicek."))).second!!.writing)
     }
 
+    /** Yang dibenahi disebut di soalnya sendiri: model kecil suka tertukar dengan contoh di bagian depannya. */
+    @Test
+    fun membenahiTulisanMenyebutTulisannya() {
+        val (r, first) = choose("rapikan: dt 903 bd kopling slip dr jam 9 mlm blm ada mekanik")
+        assertTrue(first!!.writing && first.faithful)
+        assertEquals("isi laporan tidak ikut tertulis di sana", "", first.data)
+        val done = OtakChoice.answer(first, r, "DT 903 BD, kopling slip sejak jam 21.00, belum ada mekanik.")
+        assertEquals(listOf(ChatEngine.COPY), done.chips)
+        for (q in listOf("lebih singkat", "yang lebih sopan dong", "tambah kata maaf")) {
+            val next = choose(q, done.memory).second
+            assertTrue(q, next != null && next.writing && next.faithful && "DT 903 BD, kopling slip" in next.message && next.history.isEmpty())
+        }
+        assertNull("perintah tetap perintah", choose("ubah dt 907 jadi rfu", done.memory).second)
+        // Jam yang ditulis dengan cara lain boleh, angka karangan tidak.
+        assertNotNull(guard("DT 903 BD, kopling slip sejak jam 21.00.", first).first)
+        assertTrue("2" in guard("Unit dicek mekanik, tunggu part 2 hari.", OtakAsk("rapikan: unit dicek, nunggu part", writing = true, faithful = true)).second!!)
+    }
+
+    /** Titipan kalimat tidak boleh tersimpan sebagai pelajaran atau dinilai sebagai laporan. */
+    @Test
+    fun permintaanMenulisBukanPelajaranDanBukanLaporan() {
+        for (q in listOf(
+            "buatkan pesan untuk grup: mulai besok laporan wajib tulis jam mulai dan jam selesai", "rapikan kalimat ini: unit td sdh di cek mekanik tp blm bs jalan krn nunggu part dr site sebelah",
+            "buatkan pesan ke pengawas minta tambahan mekanik malam ini", "tulis pengumuman kerja bakti di mess hari minggu jam 7 pagi"
+        )) choose(q).let { (r, a) -> assertTrue("$q: ${r.action} $a", r.action == null && a != null && a.writing) }
+        // Yang isinya memang dari laporan tetap disusun aplikasinya sendiri.
+        for (q in listOf("buatkan pesan minta laporan dilengkapi", "buatkan laporan kondisi unit untuk pengawas", "balas pesan ini: pak dt 901 sudah ready?")) assertNull(q, ask(q))
+        assertTrue(choose("bukan laporan: DT 911 perdana RNI").first.action is ChatAction.Teach)
+    }
+
+    @Test
+    fun pertanyaanLanjutanTentangIstilahDanUnit() {
+        val turbo = choose("jelaskan apa itu turbocharger").first.memory
+        assertNotNull("gejalanya: masih tentang turbo", choose("kalau rusak gejalanya apa", turbo, listOf(OtakTurn("jelaskan apa itu turbocharger", "Turbo memakai tenaga gas buang."))).second)
+        assertNull(choose("unit yang paling sering BD", turbo).second)
+        assertNull("daftarnya pasti, bukan pendapat model", ask("menurut kamu unit mana yang harus didahulukan"))
+        assertEquals("shift malam atau siang bukan tentang laporan", "", ask("menurut kamu lebih baik kerja shift malam atau siang")!!.data)
+    }
+
+    @Test
+    fun asistenTahuPunyaOtakBawaan() {
+        fun reply(q: String, brain: Boolean) = engine.reply(q, ChatMemory(), ChatFacts(records, now, zone, brain = brain))
+        for (q in listOf("kamu siapa", "apakah kamu chatgpt", "kamu pakai internet")) {
+            assertTrue(q, "ditanam di aplikasi" in reply(q, true).text)
+            assertFalse(q, "ditanam di aplikasi" in reply(q, false).text)
+        }
+        assertTrue(reply("kamu bisa apa saja", true).lines.any { it.title == "Menulis" })
+        assertTrue(reply("kamu bisa apa saja", false).lines.none { it.title == "Menulis" })
+        assertTrue("Soekarno" in reply("siapa presiden pertama indonesia", false).text)
+        assertTrue("berganti" in reply("siapa presiden indonesia sekarang", false).text)
+    }
+
     @Test
     fun pesanYangMengkhawatirkanTidakPernahDiserahkan() {
         val (r, a) = choose("saya mau bunuh diri saja")

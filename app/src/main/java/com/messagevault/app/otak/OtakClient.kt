@@ -316,7 +316,7 @@ class OtakClient(private val context: Context, private val scope: CoroutineScope
 
     companion object {
         /** Panjang ingatan satu percakapan, dalam token. */
-        const val CONTEXT = 3072
+        const val CONTEXT = 4096
         private const val HEAT = 0.55f
         private const val TOP = 0.92f
         private const val MIN_MEMORY = 5_200_000_000L

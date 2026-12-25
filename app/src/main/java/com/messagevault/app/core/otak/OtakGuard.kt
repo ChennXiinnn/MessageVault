@@ -26,7 +26,7 @@ class OtakGuard(private val ask: OtakAsk) {
     init {
         val given = (listOf(ask.data, ask.notes.joinToString("\n"), ask.message) + ask.history.flatMap { listOf(it.question, it.answer) }).joinToString("\n")
         knownUnits = units(given)
-        knownNumbers = numbers(given)
+        knownNumbers = numbers(given) + clocks(given)
     }
 
     /** Menambahkan potongan tulisan; false = hentikan, kalimat terakhirnya tidak layak. */
@@ -71,6 +71,7 @@ class OtakGuard(private val ask: OtakAsk) {
             if (mentioned.any { it in ask.open } && mentioned.none { it in ask.closed } && READY.containsMatchIn(rest) && !UNSURE.containsMatchIn(rest)) return "unit yang masih BD disebut sudah selesai"
             if (mentioned.any { it in ask.closed } && mentioned.none { it in ask.open } && STILL.containsMatchIn(rest)) return "unit yang sudah RFU disebut masih BD"
         }
+        if (ask.faithful) (numbers(s) - knownNumbers).firstOrNull()?.let { return "angka yang tidak ada di kalimat aslinya: $it" }
         // Jam dan jumlah laporan yang disebut tanpa unitnya juga harus ada di faktanya.
         if (!ask.writing && ask.data.isNotBlank()) COUNT.findAll(low).firstOrNull { m -> numbers(m.value).any { it !in knownNumbers } }?.let { return "jumlah yang tidak ada di laporan: ${it.value}" }
         if (!ask.writing && PROMISE.containsMatchIn(low) && !CANNOT.containsMatchIn(low)) return "menjanjikan yang tidak bisa dikerjakan"
@@ -104,6 +105,14 @@ class OtakGuard(private val ask: OtakAsk) {
         /** Angka dan jam, dengan titik dua disamakan dengan titik. */
         internal fun numbers(s: String): Set<String> = NUMBER.findAll(s).map { it.value.replace(':', '.').trimEnd('.').trimStart('0').ifEmpty { "0" } }.toSet()
 
+        /** "jam 9 mlm" boleh ditulis "jam 21.00": bentuk lain dari jam yang memang disebut. */
+        internal fun clocks(s: String): Set<String> = CLOCK.findAll(s.lowercase(Locale.ROOT)).flatMap { m ->
+            val hour = m.groupValues[1].ifEmpty { m.groupValues[3] }.toInt()
+            val minute = m.groupValues[2].ifEmpty { m.groupValues[4] }.ifEmpty { "00" }
+            if (hour > 24) emptyList() else listOf(hour, (hour + 12) % 24).flatMap { h -> numbers("$h") + numbers("%02d.%s".format(h, minute)) }
+        }.toSet()
+
+        private val CLOCK = Regex("\\b(?:jam|pukul|pkl|jm)\\s*(\\d{1,2})(?:[.:](\\d{2}))?\\b|\\b(\\d{1,2})(?:[.:](\\d{2}))?\\s*(?:pagi|siang|sore|malam|mlm|am|pm)\\b")
         private val UNIT = Regex("\\b([A-Za-z]{1,3})[- ]?(\\d{2,4})\\b(?![.:,]\\d)")
         private val NOT_UNIT = setOf(
             "JAM", "KM", "HM", "NO", "SHI", "RP", "TGL", "BD", "RFU", "KE", "DI", "ADA", "DAN", "PS", "PM", "OLI", "TOP", "LOG", "KIT", "BAR", "PSI", "CM", "MM", "KG", "TON", "SAE", "HP", "API", "ISO", "V", "A", "R", "Q", "NM", "CC", "RPM", "W",

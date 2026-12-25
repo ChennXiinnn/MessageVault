@@ -86,7 +86,9 @@ internal class ChatTalk(private val f: ChatFacts, private val m: ChatMemory) {
     fun howAreYou(): ChatReply = r(pick("Baik, siap bekerja. ${state()} Anda sendiri bagaimana?", "Sehat. ${state()}", "Lagi menunggu laporan masuk. ${state()}"), starters)
 
     fun who(): ChatReply = r(
-        "Saya asisten di MessageVault. Tugas saya membaca pesan grup yang Anda pilih, memilah mana yang laporan, dan menjawab pertanyaan dari isinya. Saya berjalan di HP ini sendiri, tanpa layanan AI di internet, jadi obrolan kita dan arsip pesannya tidak keluar dari HP. " +
+        if (f.brain) "Saya asisten di MessageVault. Tugas saya membaca pesan grup yang Anda pilih, memilah mana yang laporan, dan menjawab pertanyaan dari isinya. Untuk obrolan bebas dan menulis, saya memakai otak bawaan: model bahasa yang ditanam di aplikasi ini. " +
+            "Semuanya berjalan di HP ini tanpa internet, jadi obrolan kita tidak keluar dari HP. Saya tidak sepintar Claude atau ChatGPT dan tetap bisa keliru untuk pengetahuan umum, tetapi soal laporan Anda saya hafal."
+        else "Saya asisten di MessageVault. Tugas saya membaca pesan grup yang Anda pilih, memilah mana yang laporan, dan menjawab pertanyaan dari isinya. Saya berjalan di HP ini sendiri, tanpa layanan AI di internet, jadi obrolan kita dan arsip pesannya tidak keluar dari HP. " +
             "Karena itu saya juga bukan AI besar seperti Claude atau ChatGPT: soal laporan saya hafal, soal lain pengetahuan saya terbatas.",
         listOf("Kamu bisa apa saja?", "Seberapa pintar kamu sekarang?")
     )
@@ -102,7 +104,10 @@ internal class ChatTalk(private val f: ChatFacts, private val m: ChatMemory) {
             ChatLine("Betulkan", "\"DT 901 seharusnya DT 910\", \"ubah DT 907 jadi RFU\", \"jam mulai DT 910 harusnya 12.30\"", plate = false),
             ChatLine("Buatkan pesan", "\"balas pesan ini: ...\", \"buatkan pesan minta laporan dilengkapi\"", plate = false),
             ChatLine("Ajari", "\"bukan laporan: ...\", \"exka itu EX\", kalau saya tulis \"...\" jawab \"...\"", plate = false)
-        ) + if (f.components != null) listOf(ChatLine("Input", "\"komponen untuk rem blong\", \"siapa itu ...\"", plate = false)) else emptyList(),
+        ) + (if (!f.brain) emptyList() else listOf(
+            ChatLine("Obrolan bebas", "\"cara minta naik gaji\", \"resep nasi goreng\", \"apa bedanya hidrolik dan pneumatik\"", plate = false),
+            ChatLine("Menulis", "\"rapikan: ...\", \"terjemahkan ke bahasa Inggris: ...\", \"buatkan ucapan ulang tahun\"", plate = false)
+        )) + if (f.components != null) listOf(ChatLine("Input", "\"komponen untuk rem blong\", \"siapa itu ...\"", plate = false)) else emptyList(),
         listOf("Unit apa yang masih BD?", "Kerusakan yang paling sering", "Ayo latihan"), memory = m
     )
 

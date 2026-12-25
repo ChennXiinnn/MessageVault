@@ -4,6 +4,7 @@
 #   baris pertama  = nama topik; "makan/sudah" = lanjutan dari topik "makan", hanya berlaku tepat sesudah topik itu dijawab
 #   ? contoh | contoh   = kalimat pengguna
 #   = jawaban           = satu baris satu pilihan, dipakai bergantian
+#   ~ jawaban           = sama, tetapi untuk versi yang membawa model bahasa (otak bawaan)
 #   + tombol | tombol   = kalimat lanjutan yang tinggal diketuk
 #   @ nama              = jawabannya disusun aplikasi, bukan kalimat tetap
 #
@@ -213,6 +214,7 @@ manusia
 ai-apa
 ? kamu ai apa | apakah kamu ai | kamu chatgpt | kamu claude | kamu gemini | kamu pakai chatgpt | kamu ai seperti chatgpt | kamu sama dengan chatgpt | kamu meta ai
 = Saya AI kecil yang jalan di HP ini tanpa internet, bukan ChatGPT atau Claude. Soal laporan di HP ini saya hafal; pengetahuan umum saya terbatas.
+~ Saya AI yang jalan di HP ini tanpa internet, dengan model bahasa kecil yang ditanam di aplikasinya. Bukan ChatGPT atau Claude, dan tidak sepintar mereka, tetapi soal laporan di HP ini saya hafal.
 + Kamu bisa apa saja?
 
 pembuat
@@ -516,11 +518,13 @@ rahasia
 internet
 ? kamu tersambung internet | kamu pakai internet | kamu bisa buka google | kamu bisa cari di internet | coba cari di google | searching dong | googling dong | kamu online
 = Tidak, saya tidak mencari di internet. Jawaban saya dari laporan di HP ini, istilah alat berat, dan yang Anda ajarkan.
+~ Tidak, saya tidak mencari di internet. Jawaban saya dari laporan di HP ini, yang Anda ajarkan, dan otak bawaan yang ditanam di aplikasinya. Karena itu saya tidak tahu berita, cuaca, atau harga terbaru.
 
 bahasa
 ? kamu bisa bahasa inggris | bisa bahasa inggris | bisa bahasa daerah | bisa bahasa jawa | bisa bahasa gorontalo | bisa bahasa manado | bisa bahasa makassar | kamu bisa bahasa apa saja | kamu mengerti bahasa gaul
 ! bahasa
 = Paling lancar bahasa Indonesia, termasuk singkatan dan bahasa grup. Bahasa daerah dan Inggris belum. Kalau ada kata yang tidak saya kenal, ajari saja, misalnya "exka itu EX".
+~ Paling lancar bahasa Indonesia, termasuk singkatan dan bahasa grup. Bahasa Inggris juga bisa, misalnya "terjemahkan ke bahasa Inggris: unit menunggu part". Bahasa daerah masih sedikit.
 
 suara
 ? kamu bisa bicara | kamu bisa ngomong | kamu bisa dengar suara saya | bisa pakai suara | kirim voice note bisa | kamu bisa baca suara
@@ -580,6 +584,11 @@ fakta-unik
 = Oli mesin tidak hanya melumasi. Ia juga membawa panas dan kotoran, karena itu warnanya cepat hitam, dan itu tanda ia bekerja.
 
 # ================================================================== yang butuh internet atau bukan bidangnya
+
+presiden-pertama
+? siapa presiden pertama indonesia | presiden pertama ri | siapa presiden indonesia pertama | presiden indonesia yang pertama siapa
+! pertama
+= Ir. Soekarno, menjabat 1945 sampai 1967. Wakilnya Mohammad Hatta.
 
 presiden
 ? siapa presiden indonesia | presiden indonesia siapa | siapa wakil presiden | siapa gubernur | siapa menteri | siapa presiden amerika

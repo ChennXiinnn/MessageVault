@@ -21,7 +21,7 @@ internal class ChatDraft(private val f: ChatFacts, private val typed: String, pr
         if (!ASK.containsMatchIn(lower)) return null
         return when {
             Regex("lengkap|melengkapi|dilengkapi|kelengkapan").containsMatchIn(lower) -> complete()
-            Regex("atasan|pengawas|bos\\b|pimpinan|manager|manajer|serah terima|kondisi|keadaan|rekap|laporan shift|shift ini").containsMatchIn(lower) && !Regex("izin|sakit|cuti").containsMatchIn(lower) -> state()
+            Regex("atasan|pengawas|bos\\b|pimpinan|manager|manajer|serah terima|kondisi|keadaan|rekap|laporan shift|shift ini").containsMatchIn(lower) && !Regex("izin|sakit|cuti").containsMatchIn(lower) -> state().let { if (REPORTING.containsMatchIn(lower) && !REQUESTING.containsMatchIn(lower)) it else it.copy(loose = true) }
             Regex("izin|cuti|sakit|tidak masuk").containsMatchIn(lower) -> leave()
             Regex("ucapan|sapaan|selamat|salam").containsMatchIn(lower) -> greeting()
             else -> null
@@ -128,6 +128,9 @@ internal class ChatDraft(private val f: ChatFacts, private val typed: String, pr
                 "(?:rapikan|rapihkan|ringkas|ringkaskan|persingkat|terjemahkan|terjemahin|translate|artikan)\\b|(?:koreksi|betulkan|benerin|perbaiki|edit) ?:|(?:apa )?bahasa (?:inggris|indonesia|jawa|bugis|makassar|mandarin|cina)(?:nya)?\\b|" +
                 "(?:buat|buatkan|buatin|bikin|bikinkan|bikinin|tulis|tuliskan|tulisin|susun|susunkan|karang|karangkan)(?: \\S+){0,4} (?:pesan|kalimat|ucapan|surat|caption|pengumuman|puisi|cerita|email|balasan|status|judul|teks|kata|pantun|pidato|sambutan|undangan|permintaan|izin|contoh|daftar|jadwal)\\b)"
         )
+        /** Yang dikabarkan keadaan unitnya; "buatkan pesan ke pengawas minta mekanik tambahan" meminta hal lain. */
+        private val REPORTING = Regex("lapor|kondisi|keadaan|rekap|serah terima|\\bunit|\\bbd\\b|\\brfu\\b|shift ini|status|update")
+        private val REQUESTING = Regex("\\b(?:minta|meminta|butuh|perlu|tambah|tambahan|pinjam|terima kasih|maaf)\\b")
         private val ASK = Regex("^$PLEASE(?:buat|buatkan|bikin|bikinkan|susun|susunkan|tulis|tuliskan|siapkan|karang|rangkai)\\b")
     }
 }

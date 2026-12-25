@@ -157,7 +157,7 @@ class ChatEngine(private val phrases: ChatPhrases = ChatPhrases(), private val j
         val q = ChatQuery.of(text, f, personHint = intent == ChatIntent.ORANG)
         // "buatkan pesan untuk grup: mulai besok ..." meminta tulisan: yang sesudah titik dua bukan laporan dan bukan pelajaran.
         if (ChatDraft.asksWriting(text.original) && (intent == ChatIntent.PESAN || intent == ChatIntent.AJAR_BUKAN || intent == ChatIntent.AJAR_LAPORAN)) return ChatReply(
-            "Kalimat bebas seperti itu belum bisa saya susunkan. Yang bisa: balasan pesan grup, izin, dan permintaan melengkapi laporan.", chips = listOf("Buatkan pesan minta laporan dilengkapi"), memory = m, understood = false
+            "Kalimat bebas seperti itu belum bisa saya susunkan. Yang bisa: balasan pesan grup, izin, dan permintaan melengkapi laporan.", chips = listOf("Buatkan pesan minta laporan dilengkapi"), memory = m, understood = false, loose = true
         )
         // Hanya pesan yang benar-benar berbentuk laporan atau info grup yang dinilai sebagai pesan.
         if (intent == ChatIntent.PESAN && !looksLikeMessage(text, q)) {
@@ -208,7 +208,7 @@ class ChatEngine(private val phrases: ChatPhrases = ChatPhrases(), private val j
         // Tidak menyebut satu pun hal dari laporan, jadi maksud yang dikenali hanya tebakan: boleh dijawab lebih bebas.
         val stranger = intent == ChatIntent.ORANG && q.person?.let { p -> p.lowercase().split(' ').none { it in f.names } && f.knowledge?.name(p)?.person == null } == true
         // Menyebut hal dari laporan, tetapi bercerita atau meminta pendapat: "lebih baik kerja shift malam atau siang?".
-        val story = q.units.isEmpty() && (intent in STORY || intent == ChatIntent.CARA_AJAR && !TAUGHT.containsMatchIn(text.original) || OPINION.containsMatchIn(text.original.lowercase()))
+        val story = q.units.isEmpty() && !(text.has("unit") && text.has("mana", "apa", "berapa")) && (intent in STORY || intent == ChatIntent.CARA_AJAR && !TAUGHT.containsMatchIn(text.original) || OPINION.containsMatchIn(text.original.lowercase()))
         val exact = intent in EXACT && share >= CLEAR
         return act(intent, q, m, f, talk).let { if (!exact && (stranger || story || !aboutData)) it.copy(loose = true) else it }
     }
