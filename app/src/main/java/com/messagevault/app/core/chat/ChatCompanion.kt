@@ -10,7 +10,7 @@ internal class ChatCompanion(private val f: ChatFacts, private val m: ChatMemory
 
     fun answer(topic: ChatBank.Topic): ChatReply {
         val next = m.copy(topic = topic.parent ?: topic.name, topicTurn = m.turn)
-        val base = topic.replies.takeIf { it.isNotEmpty() }?.let { list -> list[Math.floorMod(m.turn * 5 + clock.minute, list.size)] }?.let(::fill)
+        val base = topic.withBrain.takeIf { f.brain && it.isNotEmpty() }.orEmpty().ifEmpty { topic.replies }.takeIf { it.isNotEmpty() }?.let { list -> list[Math.floorMod(m.turn * 5 + clock.minute, list.size)] }?.let(::fill)
         val live = when (topic.live) {
             null -> null
             ChatBank.Live.KERJAAN -> work()
@@ -26,6 +26,7 @@ internal class ChatCompanion(private val f: ChatFacts, private val m: ChatMemory
             ChatBank.Live.LUCU -> talk.joke()
             ChatBank.Live.JAM -> talk.time(ChatWords.read(m.asked.orEmpty()))
             ChatBank.Live.TENTANG_SAYA -> aboutUser()
+            ChatBank.Live.BAGIKAN -> talk.sharing()
             ChatBank.Live.TANYA_NAMA -> if (f.me.name == null) ChatReply("", memory = next.copy(pending = ChatPending.Name)) else ChatReply("Kalau Anda, saya sudah kenal: ${f.me.name}.")
             ChatBank.Live.TEBAKAN -> riddle()
             ChatBank.Live.PANTUN -> talk.joke(rhyme = true)

@@ -47,6 +47,7 @@ import com.messagevault.app.data.repo.AssistantRepository
 import com.messagevault.app.data.repo.BdItem
 import com.messagevault.app.data.repo.KnowledgeStore
 import com.messagevault.app.data.repo.TrainingView
+import com.messagevault.app.otak.OtakClient
 import com.messagevault.app.ui.common.Format
 import com.messagevault.app.ui.common.PanelCard
 import com.messagevault.app.ui.common.SectionHeader
@@ -69,6 +70,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
 
 class ProgressViewModel(container: AppContainer) : ViewModel() {
     val actions = ReportActions(container)
@@ -76,9 +78,12 @@ class ProgressViewModel(container: AppContainer) : ViewModel() {
     val progress: StateFlow<AssistantProgress> = container.assistant.observeProgress().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), AssistantProgress())
     val lastTraining: StateFlow<TrainingView?> = container.assistant.observeTrainings(1).map { it.firstOrNull() }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
     val knowledge: StateFlow<KnowledgeStore.State> = container.knowledge.state
+    val otak: StateFlow<OtakClient.State?> = container.otak.state
+    val otakEnabled: StateFlow<Boolean?> = container.settings.settings.map { it.otakEnabled }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     init {
         container.knowledge.prepare(advice = false)
+        viewModelScope.launch { container.otak.check() }
     }
 
     /** Latihan: pesan yang paling diragukan asisten, dari laporan maupun yang disaring; yang dilewati menyusul besok. */
@@ -102,6 +107,8 @@ fun ProgressScreen(navigator: Navigator) {
     val questions by vm.questions.collectAsStateWithLifecycle()
     val last by vm.lastTraining.collectAsStateWithLifecycle()
     val knowledge by vm.knowledge.collectAsStateWithLifecycle()
+    val otak by vm.otak.collectAsStateWithLifecycle()
+    val otakEnabled by vm.otakEnabled.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
     ReportEvents(vm.actions, snackbar)
     VaultScaffold(
@@ -135,6 +142,7 @@ fun ProgressScreen(navigator: Navigator) {
                 val taught = progress.lessons + progress.fieldLessons + progress.phrases + progress.replies
                 LinkRow("Yang sudah dipelajari", if (taught == 0) "Belum ada pelajaran dari Anda" else "${Format.number(taught)} pelajaran dari Anda", "baris_pelajaran") { navigator.open(Routes.LEARNED) }
                 KnowledgeRow(knowledge) { navigator.open(Routes.KNOWLEDGE) }
+                if (otak != null && otak != OtakClient.State.Absent) LinkRow("Otak bawaan", otak.note(otakEnabled), "baris_otak") { navigator.open(Routes.OTAK) }
                 LinkRow("Bagikan aplikasi", "Kirim aplikasinya beserta yang sudah dipelajari", "baris_bagikan") { navigator.open(Routes.SHARE_APP) }
             }
         }

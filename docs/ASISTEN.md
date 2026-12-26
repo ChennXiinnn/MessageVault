@@ -70,7 +70,12 @@ Halaman *Asisten* adalah obrolan biasa. Kalimatnya bebas, boleh disingkat atau s
 | "rekap tadi malam", "bandingkan dengan kemarin", "kerusakan yang paling sering", "rata-rata lama perbaikan" | Dihitung dari laporan, dengan keterangan bila jamnya tidak tertulis |
 | "DT 901 di mana?", "unit apa saja di workshop?", "HM DT 901 berapa?" | Dari [posisi dan HM](#posisi-dan-hm-unit-sejak-220) di pesan grup |
 | "apa itu midlife", "low power cek apa dulu", "250 dibagi 8", "dari 19.20 sampai 04.15 berapa lama" | Istilah, penyebab umum, dan hitungan sederhana |
-| "halo", "capek banget hari ini", "saya dimarahi atasan", "cerita lucu dong", "selamat natal" | Obrolan biasa: dibalas sesuai isi pesannya (sejak 2.4.0, 176 topik) |
+| "halo", "capek banget hari ini", "saya dimarahi atasan", "cerita lucu dong", "selamat natal" | Obrolan biasa: dibalas sesuai isi pesannya (sejak 2.4.0, sekitar 215 topik) |
+| "cara balikin laporan yang terhapus", "kenapa ada tanda perlu cek", "aplikasi ini bisa di iPhone?" | Soal memakai aplikasinya dijawab dengan letak menunya yang sebenarnya (sejak 3.0.0) |
+| "kalau unit kehabisan solar itu BD bukan", "bagaimana menghitung PA", "cara jump start aki" | Aturan kerja dan pengetahuan bengkel yang sudah diperiksa (sejak 3.0.0) |
+| "unit yang BD 2x hari ini", "BD di atas 2 jam", "total jam BD DT 901", "laporan jam 8 sampai jam 10", "RFU tapi tidak ada BD-nya" | Dihitung dari laporannya (sejak 3.0.0). BD 2x = BD dua kali atau lebih pada tanggal shift yang sama, dan semua kejadiannya ditulis; yang belum RFU dihitung sampai sekarang |
+| "buatkan laporan BD 2x", "buatkan laporan BD di atas 2 jam" | Daftarnya disusun menjadi pesan yang tinggal disalin (sejak 3.0.0) |
+| "kirim laporan ke atasan", "buatkan laporan DT 907 ke pengawas" | Disusunkan dari laporannya, tinggal disalin; yang mengirim tetap Anda (sejak 3.0.0) |
 | "DT 901 seharusnya DT 910", "ubah DT 901 jadi RFU", "problem DT 901 harusnya rem blong" | Laporannya dibetulkan, ditunjukkan hasilnya, dan langsung dipelajari (sejak 2.4.0) |
 | "balas pesan ini: pak DT 901 sudah ready?", "buatkan pesan minta laporan dilengkapi" | Disusunkan dari laporannya, tinggal disalin ke WhatsApp (sejak 2.4.0) |
 | "kalau saya tulis oke gas jawab siap komandan" | Balasannya diingat (sejak 2.4.0). Pertanyaan tentang unit tetap dijawab dari laporannya |
@@ -81,6 +86,9 @@ Halaman *Asisten* adalah obrolan biasa. Kalimatnya bebas, boleh disingkat atau s
 | "ayo latihan" | Ia menunjukkan pesan yang ia ragukan satu per satu |
 
 Yang terakhir dikerjakan (belajar, membetulkan, memasukkan, menghapus, menyalin) selalu bisa dibatalkan dengan *Batalkan yang tadi*.
+
+**Sejak 3.0.0** obrolan bebas, pertanyaan umum, dan permintaan menulis dikerjakan [otak bawaan](OTAK_BAWAAN.md), model bahasa yang ditanam di aplikasinya. Yang di bawah ini berlaku untuk
+semua jawaban tentang laporan, dan untuk seluruh obrolan di HP yang tidak kuat menjalankan modelnya.
 
 **Batasnya.** Ini bukan AI besar seperti Claude atau ChatGPT: ia tidak memakai layanan apa pun di internet, jadi pertanyaan Anda dan isi arsipnya tidak pernah keluar dari HP. Maksud
 kalimat dikenali jaringan saraf kecil (0,8 MB) yang dilatih dari kalimat buatan, dan angkanya selalu dihitung dari laporan. Yang tidak ia ketahui ia katakan tidak tahu;

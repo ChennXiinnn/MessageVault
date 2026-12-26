@@ -15,6 +15,9 @@ seperti biasa, dan asistennya langsung memakai yang sudah Anda ajarkan. Tidak ad
 Contohnya potongan pesan grup, dan pengetahuannya berisi nama karyawan. Tanpa kata sandi, siapa pun yang memegang berkasnya bisa membuka bekalnya, jadi kirim hanya ke yang
 berhak. Dengan *Kunci dengan kata sandi* (AES-256-GCM, PBKDF2), bekalnya baru terbuka sesudah penerima menulis kata sandinya.
 
+Sejak 3.0.0 berkasnya sekitar 1,65 GB karena otak bawaannya ikut. WhatsApp menerima berkas sampai 2 GB; kirim sebagai **dokumen** lewat Wi-Fi. *Simpan ke HP dulu* menulisnya langsung ke
+folder yang dipilih, jadi hanya perlu ruang satu berkas.
+
 ## Di HP penerima
 
 1. Berkasnya dipasang. Bila MessageVault sudah ada, dipasang di atasnya; data di sana tidak hilang.

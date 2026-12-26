@@ -48,7 +48,9 @@ class ChatFacts(
     /** Nama pengguna, panggilan asisten, dan catatan titipan. */
     val me: ChatMe = ChatMe(),
     /** Balasan yang diajarkan pengguna. */
-    val taught: ChatTaught = ChatTaught()
+    val taught: ChatTaught = ChatTaught(),
+    /** Model bahasa bawaan bisa dipakai di HP ini: obrolan bebas dan permintaan menulis dikerjakan olehnya. */
+    val brain: Boolean = false
 ) {
     /** Tempat yang dikenal: dari Base Control, dan yang pernah disebut di grup. */
     val places: BdPlaces by lazy { known ?: BdPlaces(knowledge?.places.orEmpty() + book.units.flatMap { it.places }.map { it.text }.distinct().map { BkPlace(it, 2, BdKnowledge.placeKey(it)) }) }
@@ -68,7 +70,7 @@ class ChatFacts(
 
     /** Fakta yang sama, hanya untuk jenis unit itu: "exa yang masih BD". */
     fun only(types: Set<String>): ChatFacts = ChatFacts(
-        all.filter { isType(it.unit, types) }, now, zone, filtered, knowledge, components, self, reader, prefixes, bodies, book, places, me, taught
+        all.filter { isType(it.unit, types) }, now, zone, filtered, knowledge, components, self, reader, prefixes, bodies, book, places, me, taught, brain
     )
 
     /** Nama yang pernah tertulis sebagai mekanik atau pengirim, per kata. */
@@ -149,6 +151,10 @@ data class ChatMemory(
     val topicTurn: Int = 0,
     /** Kalimat yang disusunkan untuk dikirim pengguna, menunggu disalin. */
     val draft: String? = null,
+    /** [said] ditulis model bahasa bawaan, jadi lanjutannya ("kenapa begitu?") juga untuknya. */
+    val written: Boolean = false,
+    /** Giliran terakhir pengguna menulis hal yang mengkhawatirkan; sesudahnya hanya dijawab kalimat yang sudah disiapkan. */
+    val careTurn: Int = -100,
     val turn: Int = 0
 ) {
     fun about(text: String): ChatMemory = copy(message = text, messageTurn = turn)
@@ -236,8 +242,12 @@ data class ChatReply(
     val memory: ChatMemory = ChatMemory(), val understood: Boolean = true,
     /** Kalimat tambahan sesudah daftarnya. */
     val after: String? = null,
-    /** Obrolan biasa, bukan jawaban dari laporan: boleh dijawab dengan kalimat lain yang lebih pas. */
-    val talk: Boolean = false
+    /** Obrolan biasa, bukan jawaban dari laporan. */
+    val talk: Boolean = false,
+    /** Kecocokannya tidak pasti, jadi boleh ditulis ulang supaya lebih sesuai dengan pesannya. */
+    val loose: Boolean = false,
+    /** Selalu ditampilkan apa adanya: menanggapi keluhan (dengan pilihan jawabannya) dan keadaan darurat. */
+    val settled: Boolean = false
 )
 
 internal fun ZoneId.shiftOf(now: Long) = BdFilter.currentShift(now, this)

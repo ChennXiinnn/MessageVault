@@ -69,17 +69,20 @@ object ApkPack {
     /** Titipannya, atau null bila tidak ada (aplikasi yang diunduh biasa). */
     fun read(apk: File): ByteArray? = RandomAccessFile(apk, "r").use { f -> f.layout().pairs.firstOrNull { it.first == ID }?.second }
 
-    /** Menulis salinan [source] yang membawa [payload]; null = tanpa titipan. Isi dan tanda tangan aplikasinya tidak berubah. */
-    fun write(source: File, payload: ByteArray?, out: OutputStream) {
+    /**
+     * Menulis salinan [source] yang membawa [payload]; null = tanpa titipan. Isi dan tanda tangan aplikasinya tidak berubah.
+     * [copied] dipanggil berkala dengan banyaknya bita yang sudah disalin; berkasnya bisa lebih dari 1,5 GB.
+     */
+    fun write(source: File, payload: ByteArray?, out: OutputStream, copied: (Long) -> Unit = {}) {
         require(payload == null || payload.size <= MAX_BYTES) { "Isinya terlalu besar untuk dititipkan." }
         RandomAccessFile(source, "r").use { f ->
             val l = f.layout()
             val aligned = l.pairs.any { it.first == PADDING } || (l.directory - l.block) % PAGE == 0L
             val pairs = l.pairs.filter { it.first != ID && it.first != PADDING } + listOfNotNull(payload?.let { ID to it })
             val block = block(pairs, aligned)
-            f.copy(0, l.block, out)
+            f.copy(0, l.block, out, copied)
             out.write(block)
-            f.copy(l.directory, l.end, out)
+            f.copy(l.directory, l.end, out) {}
             val end = f.bytes(l.end, (f.length() - l.end).toInt())
             end.putInt(16, (l.block + block.size).toInt())
             out.write(end.array())
@@ -103,15 +106,16 @@ object ApkPack {
         return b.array()
     }
 
-    private fun RandomAccessFile.copy(from: Long, to: Long, out: OutputStream) {
-        val buffer = ByteArray(1 shl 16)
+    private fun RandomAccessFile.copy(from: Long, to: Long, out: OutputStream, copied: (Long) -> Unit) {
+        val buffer = ByteArray(minOf(to - from, 1L shl 20).toInt())
         var at = from
+        seek(from)
         while (at < to) {
-            seek(at)
             val n = read(buffer, 0, minOf(buffer.size.toLong(), to - at).toInt())
             if (n < 0) throw NotSignedApk()
             out.write(buffer, 0, n)
             at += n
+            copied(at - from)
         }
     }
 }

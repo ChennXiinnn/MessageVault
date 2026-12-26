@@ -226,7 +226,7 @@ internal class ChatUnits(private val f: ChatFacts, private val typed: String, pr
         val WHERE = Regex("\\b(dimana|di mana|lokasi|mana saja|ke mana|kemana)\\b")
         val ELSEWHERE = Regex("\\b(lagi di ?mana|ada di ?mana|letaknya|keberadaan)\\b")
         val ASK = Regex("\\?|\\b(apa|siapa|berapa|mana|daftar|ada|lihat|sebut|tampil|cek|periksa|jumlah|semua)\\b")
-        val REPORT = Regex("\\b(bd|rusak|rfu|laporan|problem|mekanik|kerusakan|service|greasing|selesai|kenapa)\\b")
+        val REPORT = Regex("\\b(bd|breakdown|rusak|rfu|ready|continue|running|laporan|problem|mekanik|kerusakan|service|greasing|selesai|kenapa)\\b")
         val COUNTING = Regex("\\b(paling|sering|terbanyak|rata|terlama|banyak)\\b")
         val TYPE = Regex("\\b([a-z]{1,12}(?: truck| truk| tower)?)\\b(?![\\s.-]*\\d)")
         val MEANS = Regex(

@@ -50,14 +50,15 @@ internal class ChatTalk(private val f: ChatFacts, private val m: ChatMemory) {
 
     /** Kalimat pertama sebelum pernah mengobrol. */
     fun welcome(): ChatReply = r(
-        "$greeting! Saya asisten Anda. Tulis saja seperti mengobrol biasa: tanya unit atau shift, minta rekap, atau tempel pesan grup untuk saya pilah. ${state()}",
+        "$greeting! Saya asisten Anda. Tulis saja seperti mengobrol biasa: tanya unit atau shift, minta rekap, atau tempel pesan grup untuk saya pilah. " +
+            (if (f.brain) "Obrolan bebas dan menulis juga bisa, misalnya \"rapikan: ...\" atau \"buatkan pesan izin telat\". " else "") + state(),
         starters.take(2) + "Kamu bisa apa saja?"
     )
 
     fun hello(): ChatReply {
         val doubt = f.all.count { it.check && f.now - it.sentAt < 24 * 3_600_000L }
         if (doubt > 0) return r("$greeting! ${state()} Ada $doubt pesan yang belum saya yakini. Mau dibahas sekarang?", listOf("Ayo latihan") + starters.take(2))
-        return r(pick("$greeting! ${state()} Ada yang mau ditanyakan?", "$greeting. ${state()} Mau mulai dari mana?", "Halo, ${greeting.lowercase()}! ${state()}"), starters)
+        return r(pick("$greeting! ${state()} Ada yang mau ditanyakan?", "$greeting. ${state()} Mau mulai dari mana?", "Halo, ${greeting.lowercase()}! ${state()}"), if (f.brain) starters.take(2) + "Kamu bisa apa saja?" else starters)
     }
 
     fun ask(): ChatReply = r(pick("Silakan, tanya saja. ${held()} Mau soal unit, shift, atau mekaniknya?", "Boleh. ${held()} Mau tanya apa?", "Tentu, silakan. ${held()}"), starters)
@@ -86,7 +87,9 @@ internal class ChatTalk(private val f: ChatFacts, private val m: ChatMemory) {
     fun howAreYou(): ChatReply = r(pick("Baik, siap bekerja. ${state()} Anda sendiri bagaimana?", "Sehat. ${state()}", "Lagi menunggu laporan masuk. ${state()}"), starters)
 
     fun who(): ChatReply = r(
-        "Saya asisten di MessageVault. Tugas saya membaca pesan grup yang Anda pilih, memilah mana yang laporan, dan menjawab pertanyaan dari isinya. Saya berjalan di HP ini sendiri, tanpa layanan AI di internet, jadi obrolan kita dan arsip pesannya tidak keluar dari HP. " +
+        if (f.brain) "Saya asisten di MessageVault. Tugas saya membaca pesan grup yang Anda pilih, memilah mana yang laporan, dan menjawab pertanyaan dari isinya. Untuk obrolan bebas dan menulis, saya memakai otak bawaan: model bahasa yang ditanam di aplikasi ini. " +
+            "Semuanya berjalan di HP ini tanpa internet, jadi obrolan kita tidak keluar dari HP. Saya tidak sepintar Claude atau ChatGPT dan tetap bisa keliru untuk pengetahuan umum, tetapi soal laporan Anda saya hafal."
+        else "Saya asisten di MessageVault. Tugas saya membaca pesan grup yang Anda pilih, memilah mana yang laporan, dan menjawab pertanyaan dari isinya. Saya berjalan di HP ini sendiri, tanpa layanan AI di internet, jadi obrolan kita dan arsip pesannya tidak keluar dari HP. " +
             "Karena itu saya juga bukan AI besar seperti Claude atau ChatGPT: soal laporan saya hafal, soal lain pengetahuan saya terbatas.",
         listOf("Kamu bisa apa saja?", "Seberapa pintar kamu sekarang?")
     )
@@ -102,7 +105,10 @@ internal class ChatTalk(private val f: ChatFacts, private val m: ChatMemory) {
             ChatLine("Betulkan", "\"DT 901 seharusnya DT 910\", \"ubah DT 907 jadi RFU\", \"jam mulai DT 910 harusnya 12.30\"", plate = false),
             ChatLine("Buatkan pesan", "\"balas pesan ini: ...\", \"buatkan pesan minta laporan dilengkapi\"", plate = false),
             ChatLine("Ajari", "\"bukan laporan: ...\", \"exka itu EX\", kalau saya tulis \"...\" jawab \"...\"", plate = false)
-        ) + if (f.components != null) listOf(ChatLine("Input", "\"komponen untuk rem blong\", \"siapa itu ...\"", plate = false)) else emptyList(),
+        ) + (if (!f.brain) emptyList() else listOf(
+            ChatLine("Obrolan bebas", "\"cara minta naik gaji\", \"resep nasi goreng\", \"apa bedanya hidrolik dan pneumatik\"", plate = false),
+            ChatLine("Menulis", "\"rapikan: ...\", \"terjemahkan ke bahasa Inggris: ...\", \"buatkan ucapan ulang tahun\"", plate = false)
+        )) + if (f.components != null) listOf(ChatLine("Input", "\"komponen untuk rem blong\", \"siapa itu ...\"", plate = false)) else emptyList(),
         listOf("Unit apa yang masih BD?", "Kerusakan yang paling sering", "Ayo latihan"), memory = m
     )
 
@@ -130,6 +136,9 @@ internal class ChatTalk(private val f: ChatFacts, private val m: ChatMemory) {
     fun time(text: ChatText): ChatReply {
         val name = if (shift.second == BdShift.DAY) "Shift 1 (DAY)" else "Shift 2 (NIGHT)"
         val now = "%02d.%02d".format(clock.hour, clock.minute)
+        val low = text.original.lowercase()
+        val other = DAY_NAMES.entries.firstOrNull { (w, _) -> Regex("\\b$w\\b").containsMatchIn(low) }
+        if (other != null && Regex("\\b(?:tanggal|tgl|hari apa)\\b").containsMatchIn(low)) return r("${other.key.replaceFirstChar { it.uppercase() }} ${com.messagevault.app.core.bd.BdReader.dateText(clock.toLocalDate().plusDays(other.value))}.")
         return r(
             if (text.has("mulai", "selesai", "ganti", "lama", "sisa", "kapan")) "$name selesai ${LocalTime.of(if (shift.second == BdShift.DAY) 19 else 7, 0).let { "%02d.00".format(it.hour) }}, tinggal ${left()} lagi. Shift 1 mulai 07.00 dan shift 2 mulai 19.00."
             else "Sekarang ${com.messagevault.app.core.bd.BdReader.dateText(clock.toLocalDate())}, jam $now. $name, tinggal ${left()} lagi.", listOf("Rekap shift ini")
@@ -151,7 +160,8 @@ internal class ChatTalk(private val f: ChatFacts, private val m: ChatMemory) {
     /** Mengirim aplikasinya ke atasan atau teman, beserta yang sudah dipelajari. */
     fun sharing(): ChatReply = r(
         "Buka Lainnya, lalu Bagikan aplikasi. Jadinya satu berkas berisi aplikasi beserta semua yang sudah Anda ajarkan. Kirim lewat WhatsApp sebagai dokumen; penerimanya cukup memasang, tidak perlu mengajari dari awal. " +
-            "Laporan, arsip pesan, dan PIN Anda tidak ikut, dan bekalnya bisa dikunci dengan kata sandi.",
+            "Laporan, arsip pesan, dan PIN Anda tidak ikut, dan bekalnya bisa dikunci dengan kata sandi." +
+            (if (f.brain) " Berkasnya sekitar 1,6 GB karena otak bawaannya ikut, jadi pakai Wi-Fi." else ""),
         listOf("Bagikan aplikasi")
     )
 
@@ -186,6 +196,7 @@ internal class ChatTalk(private val f: ChatFacts, private val m: ChatMemory) {
     private fun r(text: String, chips: List<String> = emptyList()) = ChatReply(text, chips = chips, memory = m)
 
     companion object {
+        private val DAY_NAMES = linkedMapOf("besok lusa" to 2L, "besok" to 1L, "lusa" to 2L, "kemarin" to -1L, "kemaren" to -1L)
         val DISTRESS = Regex("bunuh diri|akhiri hidup|mengakhiri hidup|(?:mau|ingin|pengen|lebih baik) mati(?! lampu)|tidak (?:mau|ingin|sanggup) hidup|menyakiti diri|lukai diri|melukai diri")
         private val JOKES = listOf(
             "Kenapa ban paling sabar di antara semua komponen? Karena diinjak terus, tetap menggelinding.",

@@ -2,6 +2,8 @@ package com.messagevault.app.data.repo
 
 import android.content.Context
 import android.net.Uri
+import android.provider.DocumentsContract
+import android.provider.OpenableColumns
 import android.util.AtomicFile
 import com.messagevault.app.BuildConfig
 import com.messagevault.app.core.BackupCrypto
@@ -19,8 +21,11 @@ import com.messagevault.app.security.CryptoManager
 import com.messagevault.app.security.CryptoManager.Field
 import java.io.File
 import java.io.IOException
+import java.io.OutputStream
 import java.security.MessageDigest
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -82,6 +87,10 @@ class SkillSharing(
     private val folder = File(context.cacheDir, "bagikan")
     private val file = AtomicFile(File(File(context.filesDir, "assistant").apply { mkdirs() }, "bekal.bin"))
     private val resolver = context.contentResolver
+
+    /** Kemajuan membuat berkasnya, 0 sampai 1; null = tidak sedang membuat. Dengan otak bawaan, aplikasinya lebih dari 1,5 GB. */
+    private val _progress = MutableStateFlow<Float?>(null)
+    val progress: StateFlow<Float?> = _progress.asStateFlow()
     private val split = !context.applicationInfo.splitSourceDirs.isNullOrEmpty()
     private val mutex = Mutex()
     private val _received = MutableStateFlow<SharedSkill?>(null)
@@ -125,25 +134,62 @@ class SkillSharing(
         )
     }
 
-    /** Membuat berkas aplikasinya di penyimpanan sementara, siap dibagikan. */
-    suspend fun build(o: ShareOptions, now: Long = System.currentTimeMillis()): File = withContext(Dispatchers.IO) {
-        if (split) throw IOException("Aplikasi ini dipasang dalam beberapa bagian, jadi tidak bisa dibagikan sebagai satu berkas.")
-        crypto.ensureReady()
+    private suspend fun write(o: ShareOptions, now: Long, out: OutputStream) {
         val pack = pack(o, now)
         val payload = if (pack.isEmpty) null else pack.encode(o.password?.takeIf { it.isNotEmpty() }?.toCharArray())
+        val total = installed.length().coerceAtLeast(1)
+        val job = currentCoroutineContext()
+        _progress.value = 0f
+        try {
+            ApkPack.write(installed, payload, out) { done ->
+                job.ensureActive()
+                _progress.value = (done.toDouble() / total).toFloat().coerceIn(0f, 1f)
+            }
+        } finally {
+            _progress.value = null
+        }
+    }
+
+    private fun checkWhole() {
+        if (split) throw IOException("Aplikasi ini dipasang dalam beberapa bagian, jadi tidak bisa dibagikan sebagai satu berkas.")
+    }
+
+    /** Membuat berkas aplikasinya di penyimpanan sementara, siap dibagikan. */
+    suspend fun build(o: ShareOptions, now: Long = System.currentTimeMillis()): File = withContext(Dispatchers.IO) {
+        checkWhole()
+        crypto.ensureReady()
         mutex.withLock {
             folder.deleteRecursively()
             folder.mkdirs()
+            val missing = installed.length() + SPARE - folder.usableSpace
+            if (missing > 0) throw IOException("ruang HP kurang ${(missing + MB - 1) / MB} MB. Kosongkan dulu, lalu coba lagi.")
             val out = File(folder, "MessageVault-${BuildConfig.VERSION_NAME}-lengkap.apk")
-            out.outputStream().buffered().use { ApkPack.write(installed, payload, it) }
+            try {
+                out.outputStream().use { write(o, now, it) }
+            } catch (e: Throwable) {
+                out.delete()
+                throw e
+            }
             out
         }
     }
 
-    suspend fun saveTo(uri: Uri, o: ShareOptions): Unit = withContext(Dispatchers.IO) {
-        val built = build(o)
-        resolver.openOutputStream(uri, "wt")?.use { out -> built.inputStream().use { it.copyTo(out) } } ?: throw IOException("Tempat menyimpannya tidak bisa dibuka.")
-        built.delete()
+    /** Langsung ditulis ke tempat yang dipilih pengguna, supaya ruang yang dipakai hanya sebesar satu berkas. Hasilnya nama berkasnya di sana. */
+    suspend fun saveTo(uri: Uri, o: ShareOptions, now: Long = System.currentTimeMillis()): String? = withContext(Dispatchers.IO) {
+        checkWhole()
+        crypto.ensureReady()
+        mutex.withLock {
+            try {
+                resolver.openOutputStream(uri, "wt")?.use { write(o, now, it) } ?: throw IOException("Tempat menyimpannya tidak bisa dibuka.")
+            } catch (e: Throwable) {
+                // Berkas yang terpotong tidak ditinggalkan: tidak bisa dipasang dan membingungkan.
+                runCatching { DocumentsContract.deleteDocument(resolver, uri) }
+                throw e
+            }
+        }
+        runCatching {
+            resolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c -> if (c.moveToFirst()) c.getString(0) else null }
+        }.getOrNull()
     }
 
     /** Berkas sementara berisi pelajaran tanpa enkripsi, jadi tidak ditinggalkan lama. Yang baru saja dibagikan mungkin masih dibaca aplikasi lain. */
@@ -300,5 +346,7 @@ class SkillSharing(
     companion object {
         const val MIME = "application/vnd.android.package-archive"
         private const val KEEP_MS = 3_600_000L
+        private const val MB = 1024L * 1024
+        private const val SPARE = 100 * MB
     }
 }

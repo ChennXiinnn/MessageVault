@@ -12,8 +12,9 @@ Uji pembaruan APK RILIS lewat layar emulator, seperti yang dilakukan pemilik HP:
     selain laporan yang dikirim;
  7. di Android 15 dengan asisten notifikasi menyala: isi yang disembunyikan Android harus dilaporkan, bukan didiamkan;
  8. jalankan uji mandiri di Diagnostik (notifikasi simulasi -> listener -> database -> penyaring);
- 9. bagikan aplikasinya, periksa tanda tangan berkasnya, lalu pasang di "HP lain": yang sudah diajarkan harus ikut;
- 10. hapus aplikasinya, lalu pasang versi baru dari awal lewat empat langkah dan "Ambil pesan lama".
+ 9. muat model bahasa bawaannya, ajak mengobrol, minta menulis, hentikan di tengah jalan, dan pastikan memorinya dilepas lagi;
+ 10. bagikan aplikasinya, periksa tanda tangan berkasnya, lalu pasang di "HP lain": yang sudah diajarkan harus ikut;
+ 11. hapus aplikasinya, lalu pasang versi baru dari awal lewat empat langkah dan "Ambil pesan lama".
 
 Tes instrumentasi memakai APK debug. Uji ini memakai APK yang sama dengan yang dipasang pengguna (diperkecil R8),
 jadi masalah yang hanya muncul di versi rilis ikut ketahuan. Semua data di sini fiktif.
@@ -75,6 +76,8 @@ def catat(teks=""):
 
 
 def adb(*args, ok=True, timeout=180):
+    if args[0] in ("install", "push", "pull"):
+        timeout = max(timeout, 1500)  # dengan otak bawaan, APK-nya 1,6 GB
     r = subprocess.run(["adb", *args], capture_output=True, timeout=timeout)
     out = (r.stdout + r.stderr).decode("utf-8", "replace")
     if ok and r.returncode != 0:
@@ -398,7 +401,9 @@ def ke_laporan():
 
 def saring(label):
     """Mengetuk satu saringan di Laporan; deretannya digeser bila belum terlihat."""
-    y = int(TINGGI * 0.155)
+    # Letaknya dibaca dari layarnya: di sebagian emulator bilah statusnya lebih pendek, jadi seluruh isinya lebih tinggi.
+    deret = [k.cy for k in layar() if k.text in ("Semua", "BD", "Continue", "RFU", "Service", "Greasing", "Running", "Perlu cek", "Disaring") and TINGGI * 0.08 < k.cy < TINGGI * 0.24]
+    y = sorted(deret)[0] if deret else int(TINGGI * 0.155)
     for arah in ("", "awal", "awal", "akhir", "akhir", "akhir"):
         if arah:
             a, b = (0.2, 0.9) if arah == "awal" else (0.9, 0.2)
@@ -551,13 +556,19 @@ def periksa_salin():
 
 
 def ketik(teks):
-    """Mengetik di kolom yang sedang aktif. Emulator yang sibuk kadang menukar hurufnya ("hair ini"), jadi hasilnya dibaca lagi dan diulang bila perlu."""
-    for _ in range(4):
+    """
+    Mengetik di kolom yang sedang aktif. Koreksi otomatis papan ketik emulator berbahasa Inggris ("hari ini" menjadi "hair ini"), jadi hasilnya dibaca lagi
+    dan diulang bila perlu. Yang dikembalikan tulisan yang akhirnya ada di kolomnya.
+    """
+    isi = []
+    for kali in range(4):
         sh(f"input text '{teks.replace(' ', '%s')}'")
         time.sleep(1)
         isi = [k.text for k in layar() if k.cls.endswith("EditText")]
-        if teks in isi:
-            return
+        # Papan ketiknya boleh membesarkan huruf pertama.
+        sama = [i for i in isi if i.lower() == teks.lower()]
+        if sama or kali == 3:
+            return (sama or isi or [teks])[0]
         catat(f"Diketik ulang, terbaca {isi}")
         sh("input keycombination 113 29")  # Ctrl+A
         sh("input keyevent 67")
@@ -569,9 +580,9 @@ def tanya_asisten(teks, jawaban, detik=25):
     kolom = next(k for k in layar() if k.cls.endswith("EditText"))
     sh(f"input tap {kolom.cx} {kolom.cy}")
     time.sleep(1)
-    ketik(teks)
+    tertulis = ketik(teks)
     ketuk("Kirim")
-    return tunggu(jawaban, detik, sama=False)
+    return tunggu(tertulis if jawaban == teks else jawaban, detik, sama=False)
 
 
 def periksa_asisten():
@@ -586,6 +597,8 @@ def periksa_asisten():
     foto("9-asisten-jawab")
     cek("Satu unit dijawab dari laporannya", tanya_asisten("DT 901 kenapa?", "Problemnya rem blong"))
     cek("Pertanyaan lanjutan tanpa menyebut unitnya dimengerti", tanya_asisten("siapa mekaniknya?", "Nama mekanik DT-901 tidak tertulis"))
+    cek("BD 2x dihitung dari laporannya", tanya_asisten("unit yang bd 2x hari ini", "BD 2 kali atau lebih"), ringkas(500))
+    cek("Yang tadi ditulis diambil dari obrolannya", tanya_asisten("tadi saya tanya apa", "Pesan Anda yang terakhir sebelum ini"), ringkas(500))
     cek("Obrolan biasa dibalas", tanya_asisten("makasih ya", "ama-sama"))
     cek("Pelajaran lewat obrolan diingat", tanya_asisten("bukan laporan: DT 988 parkir manis di mess", "Saya ingat, pesan seperti itu bukan laporan"))
     tutup_keyboard()
@@ -1244,27 +1257,135 @@ def periksa_pengetahuan():
 def sertifikat(apk):
     """Sidik jari sertifikat penandatangan menurut alat resmi Android; "" bila tanda tangannya tidak sah."""
     alat = sorted(glob.glob(os.path.join(os.environ.get("ANDROID_HOME", "/usr/local/lib/android/sdk"), "build-tools", "*", "apksigner")))[-1]
-    out = subprocess.run([alat, "verify", "--print-certs", apk], capture_output=True, text=True, timeout=180)
+    out = subprocess.run([alat, "verify", "--print-certs", apk], capture_output=True, text=True, timeout=600)
     m = re.search(r"certificate SHA-256 digest: ([0-9a-f]{64})", out.stdout)
     return m.group(1) if out.returncode == 0 and m else ""
 
 
 def simpan_di_pemilih():
-    """Tombol Save di pemilih tempat Android; foldernya Download."""
+    """
+    Tombol Save di pemilih tempat Android; foldernya Download. Berkasnya bisa 1,6 GB: selama ditulis, angka persennya terus berubah sehingga
+    layarnya kadang tidak terbaca. Kabar hasilnya tetap tertulis di halaman itu.
+    """
     for _ in range(2):
-        batas = time.time() + 30
+        batas = time.time() + 40
         while time.time() < batas:
             n = [k for k in layar() if k.text.strip().lower() == "save"]
             if n:
                 sh(f"input tap {n[0].cx} {n[0].cy}")
                 break
             time.sleep(1)
-        try:
-            return tunggu("Tersimpan", 40, sama=False)
-        except Gagal:
-            ketuk("Show roots")
-            ketuk("Downloads", bawah=True)
+        mulai, foto_persen = time.time(), False
+        batas = mulai + 480
+        while time.time() < batas:
+            try:
+                if not foto_persen and sh("ls /sdcard/Download/ | grep -c 'MessageVault.*apk' || true", ok=False).strip() not in ("", "0"):
+                    foto("18b-menyimpan")
+                    foto_persen = True
+                simpul = layar()
+            except Gagal:
+                continue
+            if cari("Tersimpan", False, simpul):
+                return True
+            if cari("Gagal menyimpan", False, simpul):
+                raise Gagal(f"berkasnya tidak tersimpan. Layar: {ringkas()}")
+            # Masih di pemilih berkas: foldernya belum bisa ditulisi, jadi dipilih dulu.
+            if time.time() - mulai > 10 and cari("Show roots", simpul=simpul) and [k for k in simpul if k.text.strip().lower() == "save"]:
+                ketuk("Show roots")
+                ketuk("Downloads", bawah=True)
+                break
+            time.sleep(1)
+        else:
+            break
     raise Gagal(f"berkasnya tidak tersimpan. Layar: {ringkas()}")
+
+
+def info_prosesor():
+    out = sh("cat /proc/cpuinfo", ok=False)
+    nama, ciri = re.search(r"model name\s*:\s*(.*)", out), re.search(r"flags\s*:\s*(.*)", out)
+    ada = [c for c in ("ssse3", "sse4_2", "avx", "f16c", "fma", "avx2", "bmi2", "avx512f", "avx512_vnni", "avx_vnni") if ciri and c in ciri.group(1).split()]
+    memori = re.search(r"MemAvailable:\s*(\d+)", sh("cat /proc/meminfo", ok=False))
+    return f"{nama.group(1).strip() if nama else '?'}, {len(re.findall(r'^processor', out, re.M))} inti, {' '.join(ada)}, memori kosong {int(memori.group(1)) // 1024 if memori else 0} MB"
+
+
+def proses_otak():
+    """(pengguna Android, nomor proses, memori MB) proses model bahasanya; None = tidak sedang jalan."""
+    for baris in sh("ps -A -o USER,PID,RSS,NAME", ok=False).splitlines():
+        k = baris.split()
+        if len(k) == 4 and PKG in k[3] and "otak" in k[3]:
+            return k[0], int(k[1]), int(k[2]) // 1024
+    return None
+
+
+def periksa_otak():
+    """
+    Permintaan pengguna: mengobrol bebas dengan asisten, dengan model bahasa yang sudah ada di dalam satu berkas aplikasinya. Tidak ada yang diunduh;
+    modelnya berjalan di proses terkurung, dan pertanyaan tentang laporan tetap dijawab dari laporannya.
+    """
+    catat("== Otak bawaan ==")
+    catat(f"Prosesor: {info_prosesor()}")
+    adb("logcat", "-c", ok=False)
+    buka()
+    menu("Asisten")
+    ketuk("Menu asisten")
+    ketuk("Otak bawaan")
+    tunggu("Menjawab obrolan bebas")
+    mulai, siap = time.time(), False
+    while time.time() - mulai < 300 and not siap:
+        simpul = layar()
+        siap = bool(cari("Siap dipakai", True, simpul))
+        if cari("Coba lagi", True, simpul) or cari("Versi ini tidak membawanya", True, simpul):
+            break
+        time.sleep(1)
+    cek("Model bahasanya termuat dari dalam berkas aplikasinya", siap, f"{time.time() - mulai:.0f} detik. {ringkas(400)}")
+    foto("20-otak")
+    p = proses_otak()
+    cek("Berjalan di proses terkurung", p and p[0].startswith("u0_i"), str(p))
+    kembali()
+
+    mulai = time.time()
+    cek("Pertanyaan umum dijawab", tanya_asisten("apa ibukota australia", "Canberra", 300), f"{time.time() - mulai:.0f} detik")
+    cek("Lanjutannya dimengerti dari yang tadi", tanya_asisten("penduduknya berapa?", "juta", 300), ringkas(500))
+    tutup_keyboard()
+    foto("20a-otak-menjawab")
+    mulai = time.time()
+    cek("Permintaan menulis dikerjakan dan bisa disalin", tanya_asisten("rapikan kalimat ini: unit td sdh di cek mekanik tp blm bisa jalan", "Salin balasannya", 300), f"{time.time() - mulai:.0f} detik")
+    tutup_keyboard()
+    foto("20b-otak-menulis")
+    catat(f"Tulisannya: {ringkas(900)}")
+    ketuk("Salin balasannya", bawah=True)
+    # Pertanyaan tentang laporan tidak diserahkan ke model: jawabannya persis dari laporan.
+    cek("Pertanyaan tentang unit tetap dijawab dari laporannya", tanya_asisten("DT 901 kenapa?", "Problemnya rem blong", 60))
+    # Bisa dihentikan di tengah jalan, dan sesudahnya tetap bisa ditanya.
+    kolom = next(k for k in layar() if k.cls.endswith("EditText"))
+    sh(f"input tap {kolom.cx} {kolom.cy}")
+    time.sleep(1)
+    sh("input text 'ceritakan%spanjang%slebar%stentang%sgunung%sberapi'")
+    time.sleep(1)
+    ketuk("Kirim")
+    henti = tunggu("Berhenti", 60)
+    foto("20e-otak-sedang-menulis")
+    sh(f"input tap {henti[0].cx} {henti[0].cy}")
+    cek("Tulisannya bisa dihentikan", tunggu("Kirim", 30) and proses_otak())
+    cek("Yang dihentikan tidak diganti jawaban lain", not cari("Saya belum yakin maksudnya", False), ringkas(500))
+    cek("Sesudah dihentikan tetap bisa ditanya", tanya_asisten("terjemahkan ke bahasa inggris: selamat pagi", "ood morning", 300))
+    tutup_keyboard()
+    foto("20c-otak-sesudah-berhenti")
+    ketuk("Menu asisten")
+    ketuk("Otak bawaan")
+    laju = [k.text for k in layar() if "kata per detik" in k.text]
+    catat(f"Kecepatan di emulator: {laju}. Prosesnya: {proses_otak()}")
+    foto("20d-otak-laju")
+    kembali()
+    for baris in adb("logcat", "-d", "-s", "MV-Otak", ok=False).splitlines()[-12:]:
+        catat(f"  {baris[-220:]}")
+    # Ditinggalkan: memorinya kembali ke HP.
+    sh("input keyevent 3")
+    batas = time.time() + 100
+    while time.time() < batas and proses_otak():
+        time.sleep(3)
+    cek("Memorinya dilepas sesudah aplikasinya ditinggalkan", not proses_otak(), str(proses_otak()))
+    buka()
 
 
 def periksa_bagikan(apk):
@@ -1285,6 +1406,8 @@ def periksa_bagikan(apk):
     gulir_ke("Simpan ke HP dulu")
     ketuk("Simpan ke HP dulu")
     simpan_di_pemilih()
+    foto("18c-tersimpan")
+    cek("Nama berkas yang tersimpan tertulis di halamannya", cari("Tersimpan sebagai MessageVault", False), ringkas(900))
     nama = sh("ls /sdcard/Download/").split()
     nama = next((n for n in nama if n.startswith("MessageVault") and n.endswith(".apk")), "")
     lokal = os.path.join(KELUARAN, "dibagikan.apk")
@@ -1355,7 +1478,7 @@ def periksa_pemasangan_baru(apk):
     # Notifikasi yang masih tampil juga dibaca saat aplikasinya dipasang, jadi dibersihkan dulu supaya hitungannya pasti.
     for chat in ("lama", "nyata", "tutup", "balas", "edit"):
         sh(f"am broadcast -f 32 -n com.whatsapp/.Kirim --es chat {chat} --ez baca true")
-    adb("uninstall", PKG)
+    adb("uninstall", PKG, ok=False)
     adb("install", apk)
     sh(f"pm grant {PKG} android.permission.POST_NOTIFICATIONS", ok=False)
     buka()
@@ -1389,7 +1512,8 @@ def periksa_pemasangan_baru(apk):
 def main():
     global KELUARAN, LEBAR, TINGGI, API
     p = argparse.ArgumentParser()
-    p.add_argument("--lama", required=True)
+    p.add_argument("--lama")
+    p.add_argument("--otak", action="store_true", help="hanya memasang versi baru dan memeriksa otak bawaannya")
     p.add_argument("--antara")
     p.add_argument("--baru", required=True)
     p.add_argument("--pengirim", required=True)
@@ -1409,6 +1533,16 @@ def main():
 
     adb("install", "-r", a.pengirim)
     sh("pm grant com.whatsapp android.permission.POST_NOTIFICATIONS", ok=False)
+    if a.otak:
+        periksa_pemasangan_baru(a.baru)
+        # Screenshot diblokir secara bawaan; dibuka di emulator supaya tampilannya bisa diperiksa.
+        menu("Lainnya")
+        tekan("Pengaturan")
+        gulir_ke("Lindungi layar")
+        nyalakan("Lindungi layar", False)
+        kembali()
+        periksa_otak()
+        return
     siapkan_versi_lama(a.lama)
     if a.antara:
         lewat_versi_antara(a.antara)
@@ -1430,6 +1564,7 @@ def main():
         "disembunyikan": periksa_disembunyikan,
         "uji mandiri": periksa_uji_mandiri,
         "pengetahuan": periksa_pengetahuan,
+        "otak": periksa_otak,
         "bagikan": lambda: periksa_bagikan(a.baru),
         "pasang baru": lambda: periksa_pemasangan_baru(a.baru),
     }

@@ -22,7 +22,7 @@ jobs:
   perbarui:
     name: Pembaruan di Android API ${{ matrix.api }}
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 75
     strategy:
       fail-fast: false
       matrix:
@@ -34,6 +34,10 @@ jobs:
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
+      - name: Kosongkan ruang # APK-nya 1,6 GB dan dipasang beberapa kali di emulator
+        run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL "$ANDROID_HOME/ndk" /usr/local/share/boost
+          df -h / | tail -1; free -g | sed -n 2p; nproc
       - name: Ambil APK terbaru dan rilis sebelumnya
         run: |
           set -euo pipefail
@@ -66,7 +70,9 @@ jobs:
           target: google_apis
           arch: x86_64
           profile: pixel_6
-          ram-size: 4096M
+          cores: 4
+          ram-size: 7168M # model bahasanya perlu 1 sampai 2 GB
+          disk-size: 16384M
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           script: python3 .github/scripts/uji_rilis.py --lama lama.apk ${ANTARA:-} --baru baru.apk --pengirim "$RUNNER_TEMP/apk-uji/pengirim.apk" --keluaran "$RUNNER_TEMP/rilis" > "$RUNNER_TEMP/uji-rilis.log" 2>&1 || (tail -n 60 "$RUNNER_TEMP/uji-rilis.log"; exit 1)

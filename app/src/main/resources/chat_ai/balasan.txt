@@ -4,6 +4,7 @@
 #   baris pertama  = nama topik; "makan/sudah" = lanjutan dari topik "makan", hanya berlaku tepat sesudah topik itu dijawab
 #   ? contoh | contoh   = kalimat pengguna
 #   = jawaban           = satu baris satu pilihan, dipakai bergantian
+#   ~ jawaban           = sama, tetapi untuk versi yang membawa model bahasa (otak bawaan)
 #   + tombol | tombol   = kalimat lanjutan yang tinggal diketuk
 #   @ nama              = jawabannya disusun aplikasi, bukan kalimat tetap
 #
@@ -181,7 +182,7 @@ tidur-kamu
 = Tidak. Walaupun layarnya mati, pesan grup tetap saya baca.
 
 kamu-capek
-? kamu capek | kamu tidak capek | kamu capek tidak kerja terus | apa kamu lelah | kamu tidak bosan | kamu bosan tidak | kamu kerja terus
+? kamu capek | kamu capek tidak | kamu tidak capek | kamu capek tidak kerja terus | apa kamu lelah | kamu tidak bosan | kamu bosan tidak | kamu kerja terus
 = Tidak, saya tidak bisa capek. Yang perlu istirahat itu Anda{,nama}.
 = Belum pernah capek. Kalau Anda capek, istirahat sebentar, saya yang baca grupnya.
 
@@ -213,7 +214,19 @@ manusia
 ai-apa
 ? kamu ai apa | apakah kamu ai | kamu chatgpt | kamu claude | kamu gemini | kamu pakai chatgpt | kamu ai seperti chatgpt | kamu sama dengan chatgpt | kamu meta ai
 = Saya AI kecil yang jalan di HP ini tanpa internet, bukan ChatGPT atau Claude. Soal laporan di HP ini saya hafal; pengetahuan umum saya terbatas.
+~ Saya AI yang jalan di HP ini tanpa internet, dengan model bahasa kecil yang ditanam di aplikasinya. Bukan ChatGPT atau Claude, dan tidak sepintar mereka, tetapi soal laporan di HP ini saya hafal.
 + Kamu bisa apa saja?
+
+beda-ai
+? apa bedanya kamu sama chatgpt | kamu sama chatgpt pintar mana | apa bedanya kamu dengan claude | kenapa tidak pakai chatgpt saja | kamu kalah pintar sama chatgpt | bedanya kamu sama gemini apa | kamu sama meta ai bagus mana
+! chatgpt | gpt | claude | gemini | copilot | meta
+= Mereka berjalan di server besar lewat internet dan jauh lebih pintar untuk pengetahuan umum. Saya berjalan di HP ini tanpa internet, jadi pesan grup dan obrolan Anda tidak dikirim ke mana pun, dan saya tahu isi laporan Anda. Soal unit dan laporan, tanya saya; untuk hal lain yang rumit, mereka lebih kuat.
+
+belajar-obrolan
+? kamu bisa belajar dari percakapan kita tidak | apakah kamu belajar dari obrolan ini | kamu makin pintar kalau sering diajak ngobrol tidak | apakah kamu belajar dari chat saya | kamu belajar dari obrolan kita
+! belajar | pintar
+= Dari obrolan biasa tidak otomatis. Yang saya pelajari: laporan yang Anda betulkan atau hapus, contoh pesan, istilah unit, dan balasan yang Anda ajarkan, misalnya "kalau saya tulis oke gas jawab siap komandan". Nama dan catatan yang Anda titipkan juga saya ingat.
++ Yang sudah dipelajari | Bagaimana cara mengajari kamu?
 
 pembuat
 ? siapa yang buat kamu | siapa pembuat kamu | siapa yang menciptakan kamu | kamu dibuat siapa | siapa yang bikin aplikasi ini | siapa yang membuat aplikasi ini
@@ -295,7 +308,7 @@ semangat
 = Semangat! {keadaan}
 
 doa
-? doakan saya | doakan saya ya | minta doanya | mohon doanya | doain dong | doakan lancar | doakan saya selamat
+? doakan saya | doakan saya ya | doa supaya kerja lancar | doa sebelum kerja | minta doanya | mohon doanya | doain dong | doakan lancar | doakan saya selamat
 = Semoga dilancarkan, dan pulang ke rumah dengan selamat{,nama}. Amin.
 
 amin
@@ -425,7 +438,7 @@ pulang
 @ PAMIT
 
 kapan-pulang
-? kapan pulang | berapa lama lagi pulang | jam berapa saya pulang | masih lama pulangnya | kapan ganti shift | berapa lama lagi selesai shift | sisa berapa jam lagi
+? kapan pulang | berapa lama lagi pulang | jam berapa saya pulang | masih lama pulangnya | kapan ganti shift | berapa lama lagi selesai shift | sisa berapa jam lagi | berapa jam lagi pulang
 = Shift ini tinggal {sisa} lagi{,nama}. Ganti shift pukul 07.00 dan 19.00.
 + Rekap shift ini
 
@@ -483,7 +496,7 @@ ulangi
 @ ULANGI
 
 bisa-apa
-? kamu bisa apa saja | kamu bisa apa | bisa apa saja kamu | apa saja yang bisa kamu lakukan | kemampuan kamu apa saja | fungsi kamu apa | kamu bisa bantu apa saja | tugas kamu apa | kamu buat apa
+? kamu bisa apa saja | kamu bisa apa | kamu bisa ngapain saja | bisa apa saja kamu | apa saja yang bisa kamu lakukan | kemampuan kamu apa saja | fungsi kamu apa | kamu bisa bantu apa saja | tugas kamu apa | kamu buat apa
 @ BISA_APA
 
 contoh
@@ -491,8 +504,14 @@ contoh
 @ BISA_APA
 
 lambat
-? kamu lambat | kok lama jawabnya | kenapa lama | lama sekali balasnya | kok lemot | lemot
+? kamu lambat | kok lama jawabnya | kenapa lama | lama sekali balasnya | kok lemot | lemot | kenapa kamu jawabnya lama | jawabnya lama sekali | kenapa aplikasi ini lambat | aplikasinya lemot
 = Maaf. Pertanyaan pertama sesudah aplikasi dibuka memang sedikit lebih lama, karena laporannya sedang saya siapkan. Berikutnya lebih cepat.
+~ Maaf. Yang saya tulis sendiri memang perlu beberapa detik, karena dikerjakan prosesor HP ini tanpa internet. Pertanyaan tentang laporan lebih cepat. Kalau mengganggu, matikan di menu Asisten, Otak bawaan.
+
+salah-jenis
+? kenapa laporan greasing masuk ke bd | kenapa laporan service masuk bd | jenis laporannya salah | laporannya masuk ke jenis yang salah | kenapa rfu masuk ke bd | laporan masuk tab yang salah
+= Berarti jenisnya salah saya baca. Ketuk label berwarna di samping kode unitnya lalu pilih yang benar, atau tulis di sini, misalnya "ubah ST 90 jadi greasing". Langsung saya pelajari, jadi laporan serupa berikutnya ikut benar.
++ Buka Laporan
 
 salah-baca
 ? kenapa kamu salah baca unit | kenapa unitnya salah | kok unitnya salah baca | kenapa salah baca laporan | kenapa laporannya salah | kenapa kamu sering salah | kok salah terus bacanya
@@ -509,6 +528,11 @@ ingat-apa
 ? apa yang kamu ingat tentang saya | kamu ingat apa tentang saya | apa saja yang kamu ingat | kamu kenal saya | kamu tahu siapa saya | kamu tahu nama saya | siapa saya | siapa nama saya | nama saya siapa | sebut nama saya
 @ TENTANG_SAYA
 
+keluarga-anda
+? kamu kenal istri saya | kamu ingat adik saya tidak | kamu tahu nama anak saya | kamu kenal suami saya | kamu kenal teman saya | kamu tahu keluarga saya | kamu ingat orang tua saya
+! istri | suami | anak | adik | kakak | ibu | bapak | keluarga | pacar | teman | orang
+= Belum{,nama}, Anda belum pernah menceritakannya kepada saya. Kalau mau saya ingat, tulis misalnya "ingat: anak saya bernama Rara".
+
 rahasia
 ? apakah pesan saya aman | datanya dikirim ke mana | apakah data saya aman | apakah obrolan ini rahasia | apa ada yang bisa baca chat ini | apakah kamu menyebarkan data saya | privasi saya bagaimana | apakah pesan grup dikirim ke internet
 = Semuanya tersimpan terenkripsi di HP ini. Obrolan kita, arsip pesan, dan yang saya pelajari tidak pernah dikirim. Yang bisa keluar hanya laporan dari grup yang Anda pilih, dan itu pun hanya kalau Anda sendiri menyambungkan Kirim ke Base Control.
@@ -516,18 +540,20 @@ rahasia
 internet
 ? kamu tersambung internet | kamu pakai internet | kamu bisa buka google | kamu bisa cari di internet | coba cari di google | searching dong | googling dong | kamu online
 = Tidak, saya tidak mencari di internet. Jawaban saya dari laporan di HP ini, istilah alat berat, dan yang Anda ajarkan.
+~ Tidak, saya tidak mencari di internet. Jawaban saya dari laporan di HP ini, yang Anda ajarkan, dan otak bawaan yang ditanam di aplikasinya. Karena itu saya tidak tahu berita, cuaca, atau harga terbaru.
 
 bahasa
 ? kamu bisa bahasa inggris | bisa bahasa inggris | bisa bahasa daerah | bisa bahasa jawa | bisa bahasa gorontalo | bisa bahasa manado | bisa bahasa makassar | kamu bisa bahasa apa saja | kamu mengerti bahasa gaul
 ! bahasa
 = Paling lancar bahasa Indonesia, termasuk singkatan dan bahasa grup. Bahasa daerah dan Inggris belum. Kalau ada kata yang tidak saya kenal, ajari saja, misalnya "exka itu EX".
+~ Paling lancar bahasa Indonesia, termasuk singkatan dan bahasa grup. Bahasa Inggris juga bisa, misalnya "terjemahkan ke bahasa Inggris: unit menunggu part". Bahasa daerah masih sedikit.
 
 suara
 ? kamu bisa bicara | kamu bisa ngomong | kamu bisa dengar suara saya | bisa pakai suara | kirim voice note bisa | kamu bisa baca suara
 = Belum, baru lewat tulisan. Kalau malas mengetik, pakai tombol mikrofon di keyboard HP Anda, nanti jadi tulisan.
 
 gambar
-? kamu bisa baca foto | bisa kirim gambar | kamu bisa lihat gambar | bisa baca gambar | saya kirim foto bisa | kamu bisa buat gambar
+? kamu bisa baca foto | kamu bisa baca foto laporan tidak | bisa baca laporan dari foto | bisa kirim gambar | kamu bisa lihat gambar | bisa baca gambar | saya kirim foto bisa | kamu bisa buat gambar
 = Belum bisa. Yang saya baca hanya tulisannya. Foto di grup tetap tercatat, tetapi isinya tidak saya baca.
 
 nyanyi
@@ -535,7 +561,7 @@ nyanyi
 = Suara saya cuma getar notifikasi. Untuk lagu, pakai aplikasi musik saja.
 
 telepon
-? tolong telepon | telepon mekanik | kirim pesan ke grup | kirimkan pesan ke | tolong kirim wa | balas grup | kirim ke grup sekarang | chat mekaniknya
+? tolong telepon | telepon mekanik | kirim pesan ke grup | kirimkan pesan ke | tolong kirim wa | balas grup | kirim ke grup sekarang | chat mekaniknya | kamu bisa kirim laporan ke grup tidak | bisa kirim pesan ke grup tidak | kamu bisa balas di grup | bisa balaskan pesan grup
 = Saya tidak bisa mengirim pesan WhatsApp sendiri. Yang bisa: saya susunkan kalimatnya, lalu Anda salin dan kirim.
 + Buatkan pesan minta laporan dilengkapi
 
@@ -565,7 +591,7 @@ lucu-minta
 @ LUCU
 
 jam-sekarang
-? jam berapa | jam berapa sekarang | sekarang jam berapa | hari apa sekarang | hari ini hari apa | tanggal berapa sekarang | hari ini tanggal berapa | sekarang shift berapa | shift berapa sekarang
+? jam berapa | besok tanggal berapa | besok hari apa | kemarin hari apa | lusa tanggal berapa | jam berapa sekarang | sekarang jam berapa | hari apa sekarang | hari ini hari apa | tanggal berapa sekarang | hari ini tanggal berapa | sekarang shift berapa | shift berapa sekarang
 @ JAM
 
 pantun
@@ -580,6 +606,11 @@ fakta-unik
 = Oli mesin tidak hanya melumasi. Ia juga membawa panas dan kotoran, karena itu warnanya cepat hitam, dan itu tanda ia bekerja.
 
 # ================================================================== yang butuh internet atau bukan bidangnya
+
+presiden-pertama
+? siapa presiden pertama indonesia | presiden pertama ri | siapa presiden indonesia pertama | presiden indonesia yang pertama siapa
+! pertama
+= Ir. Soekarno, menjabat 1945 sampai 1967. Wakilnya Mohammad Hatta.
 
 presiden
 ? siapa presiden indonesia | presiden indonesia siapa | siapa wakil presiden | siapa gubernur | siapa menteri | siapa presiden amerika
@@ -662,7 +693,7 @@ format-continue
 
 input-benar
 ! cara | bagaimana
-? cara input laporan yang benar | bagaimana cara input laporan | cara memasukkan laporan ke sheet | cara input ke spreadsheet | cara isi sheet base control | cara mengisi laporan
+? cara input laporan yang benar | bagaimana cara input laporan | cara memasukkan laporan ke sheet | cara input ke spreadsheet | cara isi sheet base control | cara mengisi laporan | cara input data di sheet base control yang benar | bagaimana mengisi spreadsheet base control
 = Di halaman Laporan ketuk Salin, lalu tempel di alat Base Control di komputer; alatnya yang menyusun kolomnya, dan Anda memeriksa sebelum disalin ke sheet. Isian yang belum tertulis ditandai, jadi tanyakan dulu ke pelapornya.
 + Laporan yang belum lengkap | Laporan yang belum disalin
 
@@ -672,7 +703,7 @@ laporan-lengkap
 + Laporan yang belum lengkap
 
 handover
-? serah terima shift | cara serah terima | apa yang harus diserahkan ke shift berikutnya | tips serah terima shift | handover shift
+? serah terima shift | cara serah terima | apa yang harus diserahkan ke shift berikutnya | tips serah terima shift | handover shift | apa yang harus saya tulis kalau ganti shift | apa yang ditulis saat ganti shift
 = Yang diserahkan: unit yang masih BD atau Continue dan yang ditunggunya, laporan yang belum lengkap, dan janji selesai dari mekanik. Rekapnya bisa saya siapkan.
 + Rekap shift ini | Laporan yang belum lengkap
 
@@ -681,7 +712,7 @@ lama-bd
 = Lama BD = jam selesai (RFU) dikurangi jam mulai. Kalau melewati tengah malam, tambahkan 24 jam ke jam selesainya. Contoh: mulai 21.00, selesai 01.20 berarti 4 jam 20 menit. Tulis saja "dari 21.00 sampai 01.20 berapa lama", saya hitungkan.
 
 pa
-? cara menghitung pa | rumus pa | rumus physical availability | bagaimana menghitung availability | cara hitung ketersediaan unit
+? cara menghitung pa | bagaimana menghitung pa unit | cara hitung pa unit | rumus pa | rumus physical availability | bagaimana menghitung availability | cara hitung ketersediaan unit
 = Physical Availability = (jam kerja + jam standby) dibagi (jam kerja + jam standby + jam perbaikan), dikali 100%. Contoh: 20 jam siap dipakai dan 4 jam BD dalam sehari berarti 20/24 = 83,3%.
 
 mttr
@@ -701,7 +732,7 @@ cara-hapus
 + Buka Laporan
 
 cara-salin
-? cara menyalin laporan | cara copy laporan | cara salin semua laporan | bagaimana cara menyalin ke sheet | cara copas laporan
+? cara menyalin laporan | tombol salin di mana | dimana tombol salin | cara copy laporan | cara salin semua laporan | bagaimana cara menyalin ke sheet | cara copas laporan
 = Di halaman Laporan ketuk tombol Salin di bawah untuk semuanya, atau Salin di satu kartu. Lalu tempel di alat Base Control. Lewat obrolan: "salin semua laporan".
 + Salin semua laporan
 
@@ -711,8 +742,8 @@ cara-grup
 + Buka Pembaca
 
 cara-kabar
-? cara mematikan notifikasi | cara matikan kabar laporan | cara menyalakan notifikasi laporan | kenapa hp bunyi terus | notifikasi laporan terlalu banyak | cara atur notifikasi
-= Buka Lainnya, Pengaturan laporan, lalu Kabari tiap laporan baru. Bunyi dan getarnya diatur di setelan notifikasi Android untuk MessageVault.
+? cara mematikan notifikasi | cara matikan kabar laporan | cara menyalakan notifikasi laporan | kenapa hp bunyi terus | notifikasi laporan terlalu banyak | cara atur notifikasi | kasih tau saya kalau ada bd baru | kabari saya kalau ada laporan baru | ingatkan kalau ada bd baru
+= HP mengabari sendiri tiap ada laporan baru selama Kabari tiap laporan baru menyala, di Lainnya, Pengaturan laporan. Bunyi dan getarnya diatur di setelan notifikasi Android untuk MessageVault.
 + Buka pengaturan laporan
 
 cara-pengingat
@@ -723,6 +754,21 @@ cara-pengingat
 cara-kunci
 ? cara pasang pin | cara mengunci aplikasi | cara kunci aplikasi | cara pakai sidik jari | cara ganti pin | cara mematikan pin | lupa pin
 = Buka Lainnya, Pengaturan, bagian kunci aplikasi. Di sana PIN bisa dipasang, diganti, atau dimatikan, dan sidik jari dinyalakan.
+
+cara-otomatis
+! cara | bagaimana | apakah | supaya | biar
+? cara supaya laporan masuk otomatis | bagaimana laporan bisa masuk sendiri | apakah laporan masuk otomatis | biar laporan masuk sendiri gimana | cara agar aplikasi membaca grup sendiri
+= Tiga hal saja: izin membaca notifikasi menyala, grupnya dipilih di halaman Pembaca, dan di WhatsApp notifikasi grup itu disetel Semua serta tidak dibisukan. Sesudah itu laporan masuk sendiri begitu pesannya datang, tanpa membuka WhatsApp.
++ Buka Pembaca | Kenapa laporan tidak masuk?
+
+hp-hilang
+? kalau hp saya hilang datanya gimana | hp hilang apakah data aman | kalau hp rusak datanya hilang tidak | kalau ganti hp datanya pindah tidak
+= Datanya hanya ada di HP ini dan terenkripsi, jadi orang lain tidak bisa membacanya, tetapi tidak bisa dipulihkan tanpa cadangan. Buat cadangan di Lainnya, Cadangan arsip, simpan berkasnya di luar HP ini, dan ingat passwordnya. Di HP baru, berkas itu tinggal dipulihkan.
+
+mekanik-tercepat
+? mekanik siapa yang paling cepat kerjanya | siapa mekanik tercepat | siapa mekanik yang paling lambat | mekanik terbaik siapa
+= Itu tidak saya hitung, karena lama perbaikan lebih ditentukan jenis kerusakan dan partnya daripada orangnya. Yang bisa: siapa yang paling banyak mengerjakan, dan rata-rata lama perbaikan per kejadian.
++ Mekanik yang paling banyak mengerjakan | Rata-rata lama perbaikan
 
 cara-cadangan
 ? cara backup | cara backup data | cara mencadangkan | cara membuat cadangan | cara pindah hp | cara memindahkan data ke hp baru | cara restore data | cara memulihkan data
@@ -757,8 +803,167 @@ baterai
 = Saya hanya bekerja saat ada pesan grup masuk, jadi pemakaian baterainya kecil. Kalau HP terasa berat, mulai ulang HP dan pastikan ruang kosongnya cukup.
 
 arsip
-? pesan yang dihapus bisa dibaca | cara melihat pesan yang ditarik | pesan yang ditarik ada dimana | cara lihat pesan yang dihapus | lihat pesan terhapus
+? pesan yang dihapus bisa dibaca | cara melihat pesan yang ditarik | pesan yang ditarik ada dimana | cara lihat pesan yang dihapus | lihat pesan terhapus | bisa baca pesan yang ditarik tidak | apakah pesan yang ditarik bisa dibaca
 = Buka Lainnya, Pesan ditarik dan dihapus. Yang ada di sana hanya pesan yang sempat masuk ke notifikasi sebelum ditarik.
+
+arsip-kosong
+? kenapa pesan yang dihapus tidak kelihatan | kenapa pesan yang ditarik tidak ada | pesan yang ditarik tidak muncul | pesan yang dihapus tidak tersimpan | kenapa pesan ditarik tidak terbaca
+= Yang bisa saya simpan hanya pesan yang isinya sempat muncul di notifikasi HP ini. Kalau pesannya ditarik sebelum itu, chatnya dibisukan, atau WhatsApp-nya sedang terbuka di chat itu, isinya tidak pernah sampai ke saya. Yang sempat tersimpan ada di Lainnya, Pesan ditarik dan dihapus.
+
+tema
+? cara ganti tema | cara ganti tema aplikasi | cara mengganti warna aplikasi | cara pakai mode gelap | cara ganti tampilan terang | mode terang | dark mode | tampilannya terlalu gelap | ganti ke mode siang
+! tema | gelap | terang | dark | light | warna | tampilan | tampilannya | mode
+= Buka Lainnya, Pengaturan, lalu Tampilan di bagian bawah. Pilihannya Gelap, Terang, atau Ikuti sistem.
+
+warna-laporan
+? apa arti warna merah di laporan | arti warna laporan | arti warna di kartu laporan | kenapa laporannya warna hijau | warna oranye artinya apa | warna laporan maksudnya apa | arti warna label
+! warna | merah | hijau | oranye | kuning | biru | ungu | label
+= Warnanya menandai jenis laporan: merah untuk BD, oranye untuk CONTINUE, hijau untuk RFU, ungu untuk service, dan biru kehijauan untuk greasing.
+
+perlu-cek-arti
+? kenapa ada tanda perlu cek | apa arti perlu cek | perlu cek itu apa | maksud perlu cek apa | kenapa laporannya perlu dicek | tanda perlu cek artinya apa
+= Artinya saya belum yakin dengan laporan itu, misalnya unitnya tidak ada di daftar, jamnya tidak tertulis, atau kalimatnya mirip obrolan. Ketuk kartunya untuk melihat alasannya, betulkan yang salah, atau tandai benar. Yang perlu cek tidak ikut tersalin sebelum Anda pastikan.
++ Laporan yang perlu dicek
+
+jam-beda
+? kenapa jam di laporan beda sama di wa | kenapa jamnya beda dengan whatsapp | jam laporan tidak sama dengan jam pesan | kenapa jam di laporan berbeda
+! jam | jamnya
+= Jam di laporan saya ambil dari yang ditulis pengirimnya, misalnya "BD jam 08.45", sedangkan WhatsApp menampilkan jam pesannya dikirim. Kalau yang tertulis memang salah, ketuk laporannya lalu betulkan jamnya.
+
+penonton-status
+? cara melihat siapa yang lihat status saya | siapa yang melihat status saya | bagaimana cara melihat status orang yang lihat status saya | penonton status dimana | cara lihat penonton status | siapa saja yang nonton status saya | status saya dilihat berapa orang
+! status | statusku | sw | story
+= Ada di Lainnya, Penonton Status. Izinnya dinyalakan dulu di Pengaturan, Pembaca Status. Sesudah itu buka daftar penonton Status Anda di WhatsApp, dan aplikasi mencatat nama yang tampil di sana. Daftar yang tidak pernah Anda buka tidak bisa saya ketahui.
+
+iphone
+? aplikasi ini bisa dipakai di iphone tidak | bisa di iphone | ada versi iphone | bisa dipasang di ios | bisa untuk hp apple | hp apa saja yang bisa pakai aplikasi ini | bisa dipasang di hp lain
+! iphone | ios | apple | hp | android
+= Tidak bisa di iPhone, karena iPhone tidak mengizinkan aplikasi lain membaca notifikasi WhatsApp. MessageVault hanya untuk HP Android 10 ke atas.
+
+ukuran
+? kenapa ukuran aplikasinya besar sekali | kenapa aplikasinya besar | kenapa apk nya besar | ukuran aplikasi berapa | kenapa makan banyak memori | kenapa aplikasinya berat ukurannya
+! ukuran | ukurannya | besar | gede | gb | mb | memori | penyimpanan
+= Yang disimpan hanya tulisan, jadi ukurannya kecil. Arsip lama bisa dihapus otomatis lewat Lainnya, Pengaturan, Kebijakan penyimpanan arsip.
+~ Karena otak bawaannya ikut di dalam: model bahasa sekitar 1,6 GB yang membuat saya bisa mengobrol tanpa internet. Laporan dan arsip pesannya sendiri kecil. Kalau HP kekurangan ruang, ada versi kecil tanpa otak bawaan, yaitu 2.4.0.
+
+otak-matikan
+? cara mematikan otak bawaan | matikan otak bawaan | cara menyalakan otak bawaan | nonaktifkan otak bawaan | cara menonaktifkan model bahasa | jawabannya lama bisa dimatikan tidak
+! otak | model | jawabannya | jawab
+= Versi ini tidak membawa otak bawaan, jadi tidak ada yang perlu dimatikan.
+~ Buka halaman Asisten, menu titik tiga di kanan atas, lalu Otak bawaan. Sakelar "Menjawab obrolan bebas" bisa dimatikan di sana. Pertanyaan tentang laporan tetap saya jawab.
+
+salin-kenapa
+? kenapa saya harus copy manual | kenapa harus salin sendiri | kenapa tidak langsung masuk ke sheet | kenapa harus copy paste | apa bisa langsung masuk ke spreadsheet | bisa langsung masuk ke google sheet tidak
+= Karena sheet Base Control punya kolom berformula, saya tidak menulis langsung ke sana. Yang bisa: laporannya masuk sendiri ke alat Base Control lewat Lainnya, Kirim ke Base Control, setelah kotak masuknya dipasang di server. Sebelum itu, salin lalu tempel.
++ Cara kirim ke Base Control
+
+excel
+? bisa export ke excel tidak | bisa ekspor ke excel | cara export laporan ke excel | cara pindahkan laporan ke excel | bisa jadi file excel | download laporan jadi excel | cetak laporan ke pdf | bisa print laporan | cara cetak laporan
+! excel | exel | xls | xlsx | spreadsheet | pdf | csv | print | cetak | mencetak
+= Ekspor ke Excel atau PDF dan cetak langsung belum ada. Salin laporannya di halaman Laporan, tempel di alat Base Control, lalu barisnya bisa disalin ke Sheet atau Excel dari sana.
++ Salin semua laporan
+
+dua-hp
+? bisa pakai dua hp tidak | bisa dipasang di dua hp | kalau dipasang di hp lain laporannya sama tidak | bisa login di hp lain | apakah datanya sama di hp lain
+! hp | hape | handphone | perangkat
+= Bisa dipasang di dua HP, tetapi masing-masing berdiri sendiri: tiap HP hanya membaca notifikasi WhatsApp di HP itu, dan laporannya tidak saling tersambung. Yang sudah saya pelajari bisa ikut lewat Lainnya, Bagikan aplikasi.
+
+bagikan
+? cara bagikan aplikasi ke atasan | cara membagikan aplikasi | cara kirim aplikasi ini ke teman | cara share aplikasi | bagaimana membagikan aplikasi ini | cara kasih aplikasi ini ke orang lain | mau kirim aplikasi ke atasan
+! aplikasi | aplikasinya | apk
+@ BAGIKAN
+
+atasan-pasang
+? kalau atasan pasang aplikasi ini dia dapat laporan juga tidak | kalau orang lain pasang aplikasi ini laporannya sama | apakah atasan bisa lihat laporan saya | kalau dibagikan laporannya ikut tidak | orang lain bisa baca laporan saya tidak
+! aplikasi | aplikasinya | laporan | laporannya | dibagikan
+= Laporan di HP Anda tidak ikut terkirim ke siapa pun. Di HP lain, saya baru mengumpulkan laporan kalau WhatsApp di HP itu juga ada di grup laporannya, izin membaca notifikasinya diberikan, dan grupnya dipilih.
+
+chat-rahasia
+? apakah atasan saya bisa lihat chat saya sama kamu | apakah obrolan ini bisa dibaca orang lain | siapa yang bisa baca obrolan kita | obrolan kita dilihat orang lain tidak | apakah kamu melapor ke atasan saya
+= Tidak ada yang bisa melihatnya selain yang memegang HP ini. Obrolan kita tersimpan terenkripsi di HP Anda dan tidak dikirim ke mana pun. Supaya lebih aman, pasang PIN di Lainnya, Pengaturan. Menghapusnya: menu titik tiga di halaman ini, Hapus obrolan.
+
+resmi
+? apakah aplikasi ini resmi dari whatsapp | ini aplikasi resmi whatsapp | apakah aplikasi ini aman dari banned | apakah wa saya bisa diblokir | apakah akun wa saya aman
+= Bukan buatan WhatsApp. Saya hanya membaca notifikasi yang sudah tampil di HP Anda, dengan izin yang Anda berikan. WhatsApp-nya sendiri tidak diubah, dan akun atau kata sandinya tidak saya sentuh.
+
+notif-wa
+? cara matikan notifikasi whatsapp | cara mematikan notifikasi wa | boleh tidak notifikasi wa dimatikan | grupnya boleh dibisukan tidak | cara bisukan grup laporan | notifikasi wa terlalu berisik
+! wa | whatsapp | grup | grupnya
+= Jangan dimatikan atau dibisukan, karena laporannya saya baca dari notifikasi itu. Kalau yang mengganggu bunyinya, buat hening saja: Setelan HP, Notifikasi, WhatsApp, lalu kategori pesan grup. Notifikasinya tetap masuk, HP tidak berbunyi.
+
+fitur-aplikasi
+? fitur aplikasi ini apa saja | aplikasi ini bisa apa saja | apa saja fitur aplikasi ini | apa saja isi aplikasi ini | aplikasi ini untuk apa | fungsi aplikasi ini apa | menunya apa saja | halaman beranda isinya apa | halaman laporan isinya apa | halaman lainnya isinya apa
+! aplikasi | aplikasinya | fitur | fiturnya | menunya | messagevault | halaman
+= Ada lima halaman. Beranda: keadaan shift sekarang. Laporan: BD, continue, RFU, service, dan greasing dari grup, siap disalin. Asisten: tempat bertanya ini. Pesan: arsip pesan WhatsApp. Lainnya: pembaca grup, kirim ke Base Control, posisi dan HM unit, media, penonton Status, cadangan, dan pengaturan.
++ Kamu bisa apa saja?
+
+untung-aplikasi
+? apa keuntungan pakai aplikasi ini | apa gunanya aplikasi ini dibanding catat manual | kelebihan aplikasi ini apa | kenapa harus pakai aplikasi ini | manfaat aplikasi ini
+! aplikasi | aplikasinya | messagevault
+= Laporannya terkumpul sendiri begitu pesannya masuk grup, jadi tidak ada yang terlewat saat grup ramai. Yang belum lengkap dan yang belum disalin langsung kelihatan, tinggal salin tanpa mengetik ulang, dan riwayat tiap unit bisa ditanyakan di sini.
+
+cara-pakai
+? gimana cara pakai aplikasi ini | cara menggunakan aplikasi ini | bagaimana cara memakai aplikasi ini | cara mulai pakai aplikasi | saya baru pakai aplikasi ini
+! aplikasi | aplikasinya | messagevault
+= Siapkan sekali saja di Lainnya, Pembaca: izin membaca notifikasi, grup laporannya, dan setelan Semua di WhatsApp. Sesudah itu laporan masuk sendiri ke halaman Laporan. Periksa, salin, lalu tempel di alat Base Control. Yang ingin Anda tahu tentang unitnya, tanya saja di sini.
++ Buka Pembaca | Kamu bisa apa saja?
+
+beda-halaman
+? apa bedanya halaman laporan sama halaman pesan | beda laporan dan pesan | kenapa di pesan ada tapi di laporan tidak ada
+! halaman | pesan
+= Laporan hanya berisi BD, continue, RFU, service, dan greasing yang sudah saya pilah dari grup. Pesan berisi semua pesan WhatsApp yang tersimpan, termasuk obrolan biasa. Pesan yang saya anggap bukan laporan ada di menu titik tiga halaman Laporan, Pesan yang disaring.
+
+cari-laporan
+? cara cari laporan lama | bisa cari pesan lama tidak | cara mencari laporan | cari laporan dimana | cara menemukan laporan lama | dimana mencari pesan lama | cara cari pesan lama
+! cari | carinya | temukan | menemukan
+= Di halaman Laporan ketuk gambar kaca pembesar, lalu tulis unit, masalah, atau namanya. Pesan WhatsApp biasa dicari di halaman Pesan. Lewat obrolan juga bisa, misalnya "laporan DT 901 minggu ini".
+
+kembalikan
+? cara balikin laporan yang terhapus | cara mengembalikan laporan yang dihapus | laporan terhapus bisa dikembalikan tidak | tidak sengaja hapus laporan | salah hapus laporan
+! laporan | laporannya
+= Bisa. Kalau baru saja, ketuk Urungkan. Kalau sudah lama, buka Laporan, menu titik tiga, Pesan yang disaring, lalu pilih "Anda hapus". Di sana ada tombol Kembalikan.
++ Buka Laporan
+
+hapus-arsip
+? cara hapus semua data aplikasi | cara menghapus semua arsip | hapus semua data | cara mengosongkan aplikasi | cara reset aplikasi | hapus seluruh arsip
+! semua | seluruh | reset | mengosongkan | kosongkan
+= Buka Lainnya, Pengaturan, lalu Hapus seluruh arsip. Anda diminta mengetik HAPUS dulu, karena sesudahnya tidak bisa dikembalikan. Buat cadangan dulu kalau datanya mungkin masih perlu.
+
+lihat-media
+? di mana menu untuk lihat foto dari wa | cara lihat foto dari whatsapp | cara simpan foto dari wa | dimana foto dan video whatsapp | cara melihat media whatsapp | cara cadangkan foto wa
+! foto | video | media | dokumen | gambar
+= Buka Lainnya, Media. Pertama kali, izinkan folder media WhatsApp-nya, lalu foto, video, dan dokumennya tampil di sana. Media sekali lihat tidak ikut.
+
+status-orang
+? apakah aplikasi bisa baca status wa orang | bisa lihat status orang tanpa ketahuan | bisa simpan status wa orang | bisa download status orang | kamu bisa baca status teman saya
+! status | sw | story
+= Tidak. Isi Status orang lain tidak saya baca atau simpan. Yang dicatat hanya penonton Status Anda sendiri, di Lainnya, Penonton Status.
+
+balas-otomatis
+? bisa balas otomatis di wa tidak | bisa jadwalkan pesan tidak | bisa kirim pesan wa langsung dari sini tidak | bisa kirim pesan otomatis | bisa auto reply | jadwalkan pesan wa | kirim pesan terjadwal
+! otomatis | auto | jadwalkan | terjadwal | langsung
+= Tidak bisa. Saya hanya membaca pesan yang masuk, tidak mengirim atau membalas di WhatsApp. Yang bisa: saya susunkan kalimatnya, lalu Anda salin dan kirim sendiri.
+
+izin-aksesibilitas
+? kenapa aplikasi minta izin aksesibilitas | izin aksesibilitas untuk apa | apa harus menyalakan aksesibilitas | aksesibilitas buat apa
+! aksesibilitas
+= Izin itu hanya untuk mencatat penonton Status Anda: aplikasi membaca daftar penonton yang sedang Anda buka di WhatsApp. Percakapan tidak dibaca dengan izin itu. Kalau tidak memakai fiturnya, tidak usah dinyalakan; laporan tetap masuk.
+
+izin-notifikasi
+? kenapa aplikasi minta izin notifikasi | izin membaca notifikasi untuk apa | kenapa harus izinkan notifikasi | apakah izin notifikasi aman | aman tidak memberi izin baca notifikasi
+! izin | izinnya | izinkan
+= Dari sanalah laporannya terbaca: tiap pesan grup yang tampil sebagai notifikasi saya baca saat itu juga. Yang diproses hanya WhatsApp, isinya disimpan terenkripsi di HP ini, dan izinnya bisa Anda cabut kapan saja di Lainnya, Izin aplikasi.
+
+bahasa-aplikasi
+? bisa ganti bahasa ke inggris tidak | cara ganti bahasa aplikasi | aplikasinya bisa bahasa inggris | ubah bahasa aplikasi
+! bahasa
+= Tampilannya hanya berbahasa Indonesia. Kalau perlu terjemahan, tulis saja kalimatnya.
+~ Tampilannya hanya berbahasa Indonesia. Kalau perlu terjemahan, tulis misalnya "terjemahkan ke bahasa Inggris: unit menunggu part".
+
+gratis
+? aplikasi ini gratis tidak | apakah aplikasi ini berbayar | bayar tidak pakai aplikasi ini | ada biaya langganan tidak | aplikasi ini ada iklannya tidak
+! gratis | berbayar | bayar | biaya | langganan | iklan | iklannya
+= Gratis, tanpa langganan dan tanpa iklan. Semuanya berjalan di HP Anda sendiri.
 
 ajar-balasan
 ? cara mengajari kamu membalas | cara mengajarkan balasan | bagaimana supaya kamu jawab sesuai keinginan saya | cara mengajari kamu menjawab | saya mau mengajari kamu | ajari kamu bicara
@@ -847,3 +1052,26 @@ zona-waktu
 nikel
 ? apa itu nikel | nikel dipakai untuk apa | apa itu tambang | apa itu batu bara | apa itu overburden | apa itu ore
 = Ore adalah batuan yang mengandung mineral berharga. Overburden adalah tanah penutup yang harus digali dulu. Nikel banyak dipakai untuk baja tahan karat dan baterai, sedangkan batu bara untuk pembangkit listrik.
+
+lama-shift
+? 1 shift berapa jam | satu shift berapa jam | shift siang jam berapa sampai jam berapa | shift malam mulai jam berapa | ganti shift jam berapa | jam kerja sehari berapa jam
+= Satu shift 12 jam. Shift 1 (DAY) pukul 07.00 sampai 19.00, shift 2 (NIGHT) pukul 19.00 sampai 07.00 WITA.
+
+produksi
+? produksi hari ini berapa | berapa ritase hari ini | tonase hari ini berapa | produksi shift ini | berapa ret hari ini | target produksi hari ini | total ritase shift ini
+! produksi | ritase | tonase | ret | rit | target
+= Produksi, ritase, dan tonase tidak saya catat. Yang saya pegang laporan unit: BD, RFU, service, greasing, posisi, dan HM. Angka produksinya ada di pengawas produksi atau dispatcher.
++ Rekap shift ini
+
+jadwal-shift
+? besok saya shift apa | jadwal shift saya | saya masuk shift berapa besok | saya libur kapan | besok saya masuk malam atau siang | jadwal kerja saya
+= Jadwal Anda belum saya ketahui, yang saya baca hanya laporan di grup. Kalau mau, tulis misalnya "ingat: saya masuk malam sampai tanggal 28", nanti saya simpan.
+
+kecelakaan
+? teman saya jatuh dari unit | ada yang jatuh dari tangga | ada kecelakaan di pit | operator terluka | tangan mekanik terjepit | teman saya kecelakaan | ada yang pingsan | kaki teman saya bengkak
+= Semoga tidak parah. Lapor pengawas dan tim medis atau klinik site sekarang lewat radio, sebut lokasinya. Jangan digeser, dipijat, atau disuruh berjalan dulu; kalau berdarah, tekan dengan kain bersih. Amankan sekitarnya sampai petugas datang.
+= Turut prihatin. Yang pertama hubungi klinik site atau tim tanggap darurat, lalu pengawasnya. Selama menunggu, jangan dipaksa bergerak dan jangan ditinggal sendirian. Sekarang keadaannya bagaimana?
+
+unit-terbalik
+? unit terbalik harus bagaimana | dt terbalik | apa yang harus dilakukan kalau unit terbalik | unit nyungsep | unit masuk parit
+= Yang pertama orangnya: pastikan operator selamat, panggil tim tanggap darurat dan pengawas lewat radio, dan jauhkan yang lain karena solar bisa bocor. Unitnya jangan digeser sebelum diizinkan, karena posisinya dibutuhkan untuk penyelidikan. Di Base Control, catat jam kejadian, nomor unit, dan lokasinya.

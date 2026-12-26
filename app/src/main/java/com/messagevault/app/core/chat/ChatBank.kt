@@ -15,10 +15,14 @@ object ChatBank {
     private const val RESOURCE = "/chat_ai/balasan.txt"
 
     /** Balasan yang disusun dari data, bukan kalimat tetap. */
-    enum class Live { KERJAAN, KEADAAN, TERBARU, TERPARAH, PAMIT, KELUHAN, PAHAM, ULANGI, BISA_APA, SIAPA, SAPA, LUCU, JAM, TENTANG_SAYA, TANYA_NAMA, TEBAKAN, PANTUN }
+    enum class Live { KERJAAN, KEADAAN, TERBARU, TERPARAH, PAMIT, KELUHAN, PAHAM, ULANGI, BISA_APA, SIAPA, SAPA, LUCU, JAM, TENTANG_SAYA, TANYA_NAMA, TEBAKAN, PANTUN, BAGIKAN }
 
     /** [needs] = kalimatnya harus memuat salah satu kata ini; kosong = tidak ada syaratnya. */
-    class Topic(val name: String, val examples: List<String>, val replies: List<String>, val chips: List<String>, val live: Live?, val needs: Set<String> = emptySet()) {
+    class Topic(
+        val name: String, val examples: List<String>, val replies: List<String>, val chips: List<String>, val live: Live?, val needs: Set<String> = emptySet(),
+        /** Dipakai sebagai ganti [replies] bila model bahasa bawaannya ada. */
+        val withBrain: List<String> = emptyList()
+    ) {
         /** Hanya berlaku tepat sesudah topik ini dijawab; null = kapan saja. */
         val parent: String? = name.substringBefore('/').takeIf { '/' in name }
     }
@@ -51,7 +55,7 @@ object ChatBank {
         fun rows(mark: Char) = lines.drop(1).filter { it.first() == mark }.map { it.drop(1).trim() }
         fun cells(mark: Char) = rows(mark).flatMap { r -> r.split('|').map { it.trim() } }.filter { it.isNotEmpty() }
         val needs = cells('!').ifEmpty { if (name.startsWith("cara-")) HOW else emptyList() }
-        Topic(name, cells('?'), rows('=').map { it.replace("\\n", "\n") }, cells('+'), rows('@').firstOrNull()?.let { Live.valueOf(it) }, needs.map { ChatWords.canonical(it) }.toSet())
+        Topic(name, cells('?'), rows('=').map { it.replace("\\n", "\n") }, cells('+'), rows('@').firstOrNull()?.let { Live.valueOf(it) }, needs.map { ChatWords.canonical(it) }.toSet(), rows('~'))
     }
 
     /** Contoh kalimat dan artinya, siap dicari yang paling mirip. Dipakai juga untuk balasan yang diajarkan pengguna. */
@@ -120,7 +124,7 @@ object ChatBank {
 
     /** Berakhiran "mu" atau "ku", tetapi bukan milik siapa pun. */
     private val WHOLE = setOf("bertemu", "ketemu", "melaku", "berlaku", "laku", "perilaku", "sesuku", "membeku", "waktuku")
-    private val HOW = listOf("cara", "caranya", "bagaimana", "dimana", "lupa", "kenapa", "gimana", "kalau")
+    private val HOW = listOf("cara", "caranya", "bagaimana", "dimana", "mana", "lupa", "kenapa", "gimana", "kalau")
 
     /** Kata sapaan dan penegas yang tidak mengubah maksud kalimat. */
     private val LIGHT = setOf("dong", "pak", "sih", "nih", "tuh", "deh", "bos", "kah", "nya", "lah", "kok", "bang", "mas", "bu", "min", "asisten", "coba", "tolong", "sekali", "juga", "iya", "kan", "loh", "lho", "yuk", "bro", "gan", "om", "banget", "sangat")

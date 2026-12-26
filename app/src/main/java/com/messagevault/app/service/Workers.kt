@@ -49,6 +49,8 @@ class MaintenanceWorker(appContext: Context, params: WorkerParameters) : Corouti
             container.activityLog.prune(now)
         } catch (_: Exception) {
         }
+        // Berkas aplikasi yang dibuat untuk dibagikan besar; yang sudah lewat satu jam tidak ditinggalkan.
+        container.sharing.clean(now)
         try {
             // Hitungan ketepatan disimpan sebelum pesan lamanya dibersihkan.
             container.assistant.freezeDaily(now)

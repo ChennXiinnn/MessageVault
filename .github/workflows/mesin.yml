@@ -1,0 +1,67 @@
+# Membangun mesin model bahasa untuk Android (app/src/main/cpp: llama.cpp + jembatannya) dan menyimpannya di Release DRAFT "otak" sebagai
+# mesin-<sidik>.zip. Hasilnya dipakai workflow Build APK lewat sidiknya di tools/otak/pakai.txt, jadi membangun aplikasinya tetap cepat.
+#
+# Pemicu: push ke branch uji/mesin, atau tombol "Run workflow".
+name: Siapkan mesin otak
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - "uji/mesin"
+
+permissions:
+  contents: write # menyimpan hasilnya di draft release
+
+env:
+  GH_TOKEN: ${{ github.token }}
+
+jobs:
+  bangun:
+    name: Bangun untuk ${{ matrix.abi }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      matrix:
+        abi: [arm64-v8a, x86_64] # x86_64 = emulator
+    steps:
+      - uses: actions/checkout@v4
+      - name: Bangun
+        run: |
+          set -euo pipefail
+          sudo apt-get install -y -qq ninja-build > /dev/null
+          NDK="${ANDROID_NDK_LATEST_HOME:-$ANDROID_NDK_HOME}"
+          grep Pkg.Revision "$NDK/source.properties"; nproc; cmake --version | head -1
+          B="$RUNNER_TEMP/bangun"
+          cmake -G Ninja -S app/src/main/cpp -B "$B" -DCMAKE_TOOLCHAIN_FILE="$NDK/build/cmake/android.toolchain.cmake" -DANDROID_ABI=${{ matrix.abi }} -DANDROID_PLATFORM=android-29 \
+            -DANDROID_STL=c++_shared -DANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES=ON -DCMAKE_BUILD_TYPE=Release | tail -30
+          cmake --build "$B" 2>&1 | tail -3
+          mkdir -p "hasil/${{ matrix.abi }}"
+          find "$B" -name "lib*.so" -exec cp {} "hasil/${{ matrix.abi }}/" \;
+          case ${{ matrix.abi }} in arm64-v8a) T=aarch64-linux-android ;; *) T=x86_64-linux-android ;; esac
+          BIN="$NDK/toolchains/llvm/prebuilt/linux-x86_64"
+          cp "$BIN/sysroot/usr/lib/$T/libc++_shared.so" "hasil/${{ matrix.abi }}/"
+          "$BIN/bin/llvm-strip" --strip-unneeded "hasil/${{ matrix.abi }}"/*.so
+          ls -la "hasil/${{ matrix.abi }}"
+          for f in "hasil/${{ matrix.abi }}"/*.so; do echo "$(basename "$f"): $("$BIN/bin/llvm-readelf" -d "$f" | grep NEEDED | sed 's/.*\[\(.*\)\]/\1/' | tr '\n' ' ') | sejajar $("$BIN/bin/llvm-readelf" -lW "$f" | awk '/LOAD/{print $NF}' | sort -u | tr '\n' ' ')"; done
+      - uses: actions/upload-artifact@v4
+        with: { name: "mesin-${{ matrix.abi }}", path: hasil, retention-days: 3 }
+
+  simpan:
+    name: Simpan ke draft release "otak"
+    needs: bangun
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { pattern: mesin-*, merge-multiple: true, path: hasil }
+      - name: Simpan
+        run: |
+          set -euo pipefail
+          cd hasil && find . -type f -name "*.so" | sort | TZ=UTC xargs touch -t 202601010000 && find . -type f -name "*.so" | sort | TZ=UTC zip -X -9 -q ../mesin.zip -@ && cd ..
+          NAMA="mesin-$(sha256sum mesin.zip | cut -c1-12).zip"
+          sha256sum mesin.zip; ls -la mesin.zip; unzip -l mesin.zip
+          ID="$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq '[.[] | select(.draft and .name == "otak") | .id][0] // empty')"
+          [ -n "$ID" ] || { echo "::error::Draft release \"otak\" belum ada; jalankan dulu workflow Siapkan otak."; exit 1; }
+          if [ -z "$(gh api "repos/$GITHUB_REPOSITORY/releases/$ID/assets" --jq ".[] | select(.name == \"$NAMA\") | .id")" ]; then
+            curl -fsS -X POST -H "Authorization: Bearer $GH_TOKEN" -H "Content-Type: application/zip" -T mesin.zip "https://uploads.github.com/repos/$GITHUB_REPOSITORY/releases/$ID/assets?name=$NAMA" | python3 -c "import json,sys; x=json.load(sys.stdin); print(x['name'], x['size'], x['id'])"
+          fi

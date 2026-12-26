@@ -18,10 +18,11 @@ internal class ChatDraft(private val f: ChatFacts, private val typed: String, pr
 
     fun answer(): ChatReply? {
         quoted()?.let { return reply(it) }
+        if (SEND.containsMatchIn(lower)) return state().copy(after = CANNOT_SEND)
         if (!ASK.containsMatchIn(lower)) return null
         return when {
             Regex("lengkap|melengkapi|dilengkapi|kelengkapan").containsMatchIn(lower) -> complete()
-            Regex("atasan|pengawas|bos\\b|pimpinan|manager|manajer|serah terima|kondisi|keadaan|rekap|laporan shift|shift ini").containsMatchIn(lower) && !Regex("izin|sakit|cuti").containsMatchIn(lower) -> state()
+            Regex("atasan|pengawas|bos\\b|pimpinan|manager|manajer|serah terima|kondisi|keadaan|rekap|laporan shift|shift ini").containsMatchIn(lower) && !Regex("izin|sakit|cuti").containsMatchIn(lower) -> state().let { if (REPORTING.containsMatchIn(lower) && !REQUESTING.containsMatchIn(lower.replace(POLITE, ""))) it else it.copy(loose = true) }
             Regex("izin|cuti|sakit|tidak masuk").containsMatchIn(lower) -> leave()
             Regex("ucapan|sapaan|selamat|salam").containsMatchIn(lower) -> greeting()
             else -> null
@@ -46,7 +47,7 @@ internal class ChatDraft(private val f: ChatFacts, private val typed: String, pr
             asked.has("laporan") && asked.has("mana", "belum", "lengkap", "kirim") -> "laporannya sedang saya rapikan, segera saya kirim."
             else -> return ChatReply(
                 "Pesannya tidak menyebut unit atau hal yang ada di laporan, jadi saya hanya bisa membuat balasan umum:", listOf(ChatLine("Balasan", "Siap pak, saya cek dulu lalu saya kabari.", plate = false)),
-                listOf(COPY), memory = m.copy(draft = "Siap pak, saya cek dulu lalu saya kabari.")
+                listOf(COPY), memory = m.copy(draft = "Siap pak, saya cek dulu lalu saya kabari."), loose = true
             )
         }
         return draft("Balasannya bisa begini:", if (polite.isEmpty()) body.replaceFirstChar { it.uppercase() } else polite + body, "Isinya dari laporan yang tersimpan. Periksa dulu sebelum dikirim.", units)
@@ -83,6 +84,12 @@ internal class ChatDraft(private val f: ChatFacts, private val typed: String, pr
     }
 
     private fun state(): ChatReply {
+        // "buatkan laporan DT 907 ke atasan": hanya unit itu.
+        if (q.units.isNotEmpty()) return draft("Laporannya bisa begini:", "Izin melaporkan:\n" + q.units.take(6).joinToString("\n") { "- " + unit(it, text) }, null, q.units)
+        // "buat laporan ke atasan soal unit yang sering bd".
+        if (Regex("\\bsering\\b").containsMatchIn(lower)) ChatAnswers(f, ChatQuery.of(ChatWords.read("unit yang paling sering bd", f.prefixes), f), m).topUnits().takeIf { it.lines.isNotEmpty() }?.let { r ->
+            return draft("Laporannya bisa begini:", "Izin melaporkan unit yang paling sering BD:\n" + r.lines.take(8).joinToString("\n") { "- ${it.title.replace('-', ' ')}: ${it.detail}" }, "Hitungannya dari laporan yang tersimpan di HP ini.", emptyList())
+        }
         val recap = ChatAnswers(f, q, m).recapText() ?: return draft("Laporannya bisa begini:", "Izin melaporkan, ${openList()}", null, emptyList())
         return draft("Laporannya bisa begini:", "Izin melaporkan kondisi unit:\n\n$recap", null, emptyList())
     }
@@ -90,7 +97,7 @@ internal class ChatDraft(private val f: ChatFacts, private val typed: String, pr
     private fun leave(): ChatReply = draft(
         "Pesannya bisa begini:", "Selamat ${part()} pak. Mohon izin, ${if ("besok" in lower) "besok" else "hari ini"} saya tidak bisa masuk kerja karena ${if ("sakit" in lower) "sakit" else "ada keperluan keluarga"}. Pekerjaan saya sudah saya serahkan ke rekan satu shift. Terima kasih.",
         "Sesuaikan alasannya sebelum dikirim.", emptyList()
-    )
+    ).copy(loose = true)
 
     private fun greeting(): ChatReply {
         val time = Regex("selamat (pagi|siang|sore|malam)").find(lower)?.groupValues?.get(1) ?: part()
@@ -98,7 +105,7 @@ internal class ChatDraft(private val f: ChatFacts, private val typed: String, pr
             "Selamat $time rekan-rekan. Semoga hari ini lancar dan semua pulang dengan selamat. Mohon laporan unitnya ditulis lengkap: jam, problem, dan mekaniknya. Terima kasih.",
             "Selamat $time semuanya. Tetap semangat, jaga jarak aman, dan jangan lupa pakai APD. Laporan BD dan RFU mohon langsung dikirim ke grup ya."
         )
-        return draft("Ucapannya bisa begini:", list[Math.floorMod(m.turn, list.size)], null, emptyList())
+        return draft("Ucapannya bisa begini:", list[Math.floorMod(m.turn, list.size)], null, emptyList()).copy(loose = true)
     }
 
     private fun part() = when (clock.hour) {
@@ -116,18 +123,33 @@ internal class ChatDraft(private val f: ChatFacts, private val typed: String, pr
 
         /** "buatkan pesan untuk grup: ...", "rapikan: ...", "terjemahkan ...": meminta dibuatkan tulisan. Isinya bukan laporan dan bukan pelajaran. */
         fun asksWriting(typed: String): Boolean = WRITING.containsMatchIn(typed.lowercase(Locale.ROOT).trim())
-        private const val PLEASE = "(?:tolong |coba |bisa |bisakah |mohon |boleh |bantu |saya mau )*"
+
+        /** "balas pesan ini: ...", "jawab ...": menyusun balasan untuk orang lain. */
+        fun replies(typed: String): Boolean = REPLY.containsMatchIn(typed.lowercase(Locale.ROOT).trim())
+        fun sends(low: String): Boolean = SEND.containsMatchIn(low)
+        const val CANNOT_SEND = "Saya tidak bisa mengirim sendiri. Salin, lalu kirim lewat WhatsApp."
+        private const val PLEASE = "(?:tolong |coba |bisa |bisakah |mohon |boleh |bantu saya |bantuin saya |bantu |bantuin |minta |saya mau |saya minta )*"
+
+        /** "bisa minta tolong buatkan ...": "minta" di sini bukan yang diminta ke penerimanya. */
+        private val POLITE = Regex("^$PLEASE")
+
+        /** "kirim laporan ke atasan dong": disusunkan; yang mengirim tetap pengguna. */
+        private val SEND = Regex("^$PLEASE(?:kirim|kirimkan|kirimin|laporkan|lapor|kabarkan|kabari)(?: \\S+){0,8} (?:ke|kepada|sama|buat|untuk) (?:pak |bapak )?(?:atasan|pengawas|bos|pimpinan|manager|manajer|foreman|supervisor)\\b")
         private const val REPLY_TO = "^$PLEASE(?:(?:buat|buatkan|bikin|bikinkan|susun|susunkan|tulis|tuliskan|carikan) )?(?:balas|balasan|jawab|jawaban|balaskan|jawabkan)(?: untuk| buat| dari| atas)?(?: pesan| chat| wa| pertanyaan)?"
         private val REPLY = Regex("$REPLY_TO\\b")
 
         /** "balas pesan ini ...", "balasan untuk: ...": sesudahnya barulah pesan orangnya. */
         private val THIS = Regex("$REPLY_TO(?:(?: orang| grup)?(?: ini| berikut)(?: ini)?|(?= ?[:\n]))")
-        private const val WISH = "(?:tolong |coba |bisa |bisakah |mohon |boleh |bantu |minta |saya mau |saya minta )*"
+        private const val WISH = "(?:tolong |coba |bisa |bisakah |mohon |boleh |bantu saya |bantuin saya |bantu |bantuin |minta |saya mau |saya minta )*"
         private val WRITING = Regex(
             "^$WISH(?:(?:rapikan|rapihkan|rapiin|benerin|betulkan|perbaiki|koreksi|ringkas|ringkaskan|persingkat|singkatkan|panjangkan|ubah|ganti)(?: \\S+){0,3} (?:kalimat|kata|kata-kata|tulisan|pesan|teks|bahasa|ejaan)\\b|" +
+                "(?:contoh )?(?:kalimat|kata kata|kata-kata|pesan|ucapan|caption|balasan) (?:untuk|buat|ke|yang|minta|izin|nanya|tanya|menolak)\\b|" +
                 "(?:rapikan|rapihkan|ringkas|ringkaskan|persingkat|terjemahkan|terjemahin|translate|artikan)\\b|(?:koreksi|betulkan|benerin|perbaiki|edit) ?:|(?:apa )?bahasa (?:inggris|indonesia|jawa|bugis|makassar|mandarin|cina)(?:nya)?\\b|" +
-                "(?:buat|buatkan|buatin|bikin|bikinkan|bikinin|tulis|tuliskan|tulisin|susun|susunkan|karang|karangkan)(?: \\S+){0,4} (?:pesan|kalimat|ucapan|surat|caption|pengumuman|puisi|cerita|email|balasan|status|judul|teks|kata|pantun|pidato|sambutan|undangan|permintaan|izin|contoh|daftar|jadwal)\\b)"
+                "(?:buat|buatkan|buatin|bikin|bikinkan|bikinin|tulis|tuliskan|tulisin|susun|susunkan|karang|karangkan)(?: \\S+){0,4} (?:pesan|kalimat|ucapan|surat|caption|pengumuman|puisi|cerita|email|balasan|status|judul|teks|kata|pantun|pidato|sambutan|undangan|permintaan|izin|contoh|daftar|jadwal|checklist|rencana|agenda|menu|langkah|langkah-langkah|lamaran|proposal|notulen|slogan|motto|yel-yel)\\b)"
         )
+        /** Yang dikabarkan keadaan unitnya; "buatkan pesan ke pengawas minta mekanik tambahan" meminta hal lain. */
+        private val REPORTING = Regex("lapor|kondisi|keadaan|rekap|serah terima|\\bunit|\\bbd\\b|\\brfu\\b|shift ini|status|update")
+        private val REQUESTING = Regex("\\b(?:minta|meminta|butuh|perlu|tambah|tambahan|pinjam|terima kasih|maaf)\\b")
         private val ASK = Regex("^$PLEASE(?:buat|buatkan|bikin|bikinkan|susun|susunkan|tulis|tuliskan|siapkan|karang|rangkai)\\b")
     }
 }

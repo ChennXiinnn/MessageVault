@@ -1,0 +1,66 @@
+# Uji cepat otak bawaan di emulator: hanya memasang APK terbaru dari workflow "Build APK", memuat modelnya, dan mengajaknya mengobrol.
+# Uji lengkapnya ada di uji-rilis.yml.
+#
+# Pemicu: tombol "Run workflow" di tab Actions, atau push ke branch uji/obrol**.
+# Hasil dan tangkapan layar (data fiktif) disimpan di Release DRAFT "ci-log" (hanya terlihat oleh pemilik repo).
+name: Uji otak bawaan
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - "uji/obrol**"
+
+permissions:
+  contents: write # menyimpan log di draft release "ci-log"
+  actions: read # mengambil APK dari workflow Build APK
+
+env:
+  GH_TOKEN: ${{ github.token }}
+
+jobs:
+  obrol:
+    name: Mengobrol di Android API 34
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: Aktifkan KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Kosongkan ruang
+        run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL "$ANDROID_HOME/ndk" /usr/local/share/boost
+          df -h / | tail -1; free -g | sed -n 2p; nproc; grep -m1 "model name" /proc/cpuinfo
+      - name: Ambil APK terbaru
+        run: |
+          set -euo pipefail
+          RUN="$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/build-apk.yml/runs?status=success&per_page=1" --jq '.workflow_runs[0].id')"
+          gh run download "$RUN" --repo "$GITHUB_REPOSITORY" --name MessageVault-apk --dir baru
+          mv "$(ls baru/*.apk | head -1)" baru.apk
+          ls -la baru.apk
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - name: Bangun aplikasi pengirim notifikasi (hanya untuk emulator)
+        run: bash .github/uji-notif/bangun.sh "$RUNNER_TEMP/apk-uji"
+      - name: Uji di emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          cores: 4
+          ram-size: 7168M
+          disk-size: 16384M
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: python3 .github/scripts/uji_rilis.py --otak --baru baru.apk --pengirim "$RUNNER_TEMP/apk-uji/pengirim.apk" --keluaran "$RUNNER_TEMP/rilis" > "$RUNNER_TEMP/uji-otak.log" 2>&1 || (tail -n 60 "$RUNNER_TEMP/uji-otak.log"; exit 1)
+      - name: Simpan hasil ke draft release ci-log
+        if: always()
+        run: |
+          shopt -s nullglob
+          cat "$RUNNER_TEMP/uji-otak.log" || true
+          bash .github/scripts/upload-ci-log.sh "otak34-${GITHUB_SHA::7}" "$RUNNER_TEMP/uji-otak.log" "$RUNNER_TEMP"/rilis/*.png

@@ -32,6 +32,8 @@
 - **`core/`** berisi semua keputusan penting: menafsirkan notifikasi, mendeteksi penarikan, mengurai
   ekspor chat, sidik jari anti-duplikat, dan format backup. Isinya Kotlin murni tanpa Android, sehingga diuji
   unit test JVM dengan data simulasi.
+- **`otak/`** (3.0.0) menjalankan model bahasa di proses tersendiri `:otak` (`isolatedProcess`). `OtakClient` memuat dan melepasnya, `OtakService` hidup di proses itu, dan
+  `core/otak` memutuskan kapan dipakai, menyusun soalnya, dan memeriksa tulisannya. `MessageVaultApp` tidak menyiapkan apa pun di proses itu.
 - `AppContainer` (di `MessageVaultApp.kt`) adalah wadah dependensi sederhana tanpa framework DI. Database
   dan repositori dibuat secara *lazy*.
 
@@ -303,7 +305,8 @@ saat aplikasi terkunci. Konsekuensinya, pencarian pertama pada arsip sangat besa
 
 - Workflow `Build APK` (`.github/workflows/build-apk.yml`) berjalan saat ada push ke `main` (kecuali perubahan dokumen),
   saat tag `v*` di-push, atau lewat *Run workflow*.
-  Urutannya: unit test → siapkan keystore → `assembleRelease` → `apksigner verify` → GitHub Release berisi APK.
+  Urutannya: unit test → siapkan keystore → ambil model dan mesin otak → `assembleRelease` → tanam model → tanda tangan ulang → `apksigner verify` → GitHub Release berisi APK.
+  Rinciannya di [OTAK_BAWAAN.md](OTAK_BAWAAN.md#cara-dibuatnya).
 - Keystore dibuat otomatis pada build pertama: PKCS12, RSA 4096, berlaku 10.000 hari, terenkripsi dengan
   password dari secret `MV_KEYSTORE_PASSWORD`. Keystore disimpan sebagai lampiran draft release `signing-key`
   (draft hanya terlihat oleh pemilik repo, juga pada repo publik), bukan di-commit ke repositori.

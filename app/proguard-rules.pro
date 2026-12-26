@@ -12,6 +12,11 @@
 # Pertahankan apa adanya agar optimasi R8 (mis. enum unboxing) tidak mengubah perilakunya.
 -keep enum com.messagevault.app.** { *; }
 
+# Dipanggil dari C++ (app/src/main/cpp/otak.cpp) lewat namanya.
+-keep class com.messagevault.app.otak.OtakNative { native <methods>; }
+-keep interface com.messagevault.app.otak.OtakNative$Sink { *; }
+-keepclassmembers class * implements com.messagevault.app.otak.OtakNative$Sink { boolean text(byte[]); }
+
 # Hapus log debug/verbose di build release (tidak ada isi pesan yang pernah dilog,
 # tetapi ini lapisan pengaman tambahan).
 -assumenosideeffects class android.util.Log {

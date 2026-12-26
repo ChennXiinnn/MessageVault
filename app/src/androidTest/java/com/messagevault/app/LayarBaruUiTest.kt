@@ -801,7 +801,9 @@ class LayarBaruUiTest {
             dengar.launch { app.container.assistant.news.collect { kabar += it } }
             kirim("Oka Uji", "DT 987 BD kopling slip udin jaya jam 09.15")
             runBlocking { app.container.bd.editField(dari("Oka Uji", "udin jaya")!!.id, null, BdPart.MEKANIK, "udin jaya") }
-            compose.waitUntil(60_000) { kabar.any { it.startsWith("Pembetulan Anda sudah dipelajari.") } }
+            // Kabar pertamanya bisa milik pembetulan yang sebelumnya; yang ditunggu pelajaran isian ini.
+            fun terbaca() = runBlocking { app.container.bd.reader(System.currentTimeMillis())("DT 988 BD hose bocor udin jaya jam 09.40").second.singleOrNull()?.value(BdPart.MEKANIK) } == "udin jaya"
+            compose.waitUntil(90_000) { kabar.any { it.startsWith("Pembetulan Anda sudah dipelajari.") } && terbaca() }
             dengar.cancel()
             kirim("Oka Uji", "DT 988 BD hose bocor udin jaya jam 09.40")
             assertEquals("udin jaya", dari("Oka Uji", "DT 988")!!.sheets.single().value(BdPart.MEKANIK))

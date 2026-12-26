@@ -54,6 +54,7 @@ class SettingsRepository(context: Context) {
         val BD_ALL_GROUPS = booleanPreferencesKey("bd_all_groups")
         val BD_ENGINE = intPreferencesKey("bd_engine_version")
         val LEARNING = booleanPreferencesKey("assistant_learning")
+        val OTAK = booleanPreferencesKey("otak_enabled")
         val HIDDEN_REPAIR = booleanPreferencesKey("hidden_repair_done")
         val SETUP_DONE = booleanPreferencesKey("setup_done")
     }
@@ -94,6 +95,7 @@ class SettingsRepository(context: Context) {
                 bdAllGroups = p[Keys.BD_ALL_GROUPS] ?: defaults.bdAllGroups,
                 bdEngineVersion = p[Keys.BD_ENGINE] ?: defaults.bdEngineVersion,
                 assistantLearning = p[Keys.LEARNING] ?: defaults.assistantLearning,
+                otakEnabled = p[Keys.OTAK] ?: defaults.otakEnabled,
                 hiddenRepairDone = p[Keys.HIDDEN_REPAIR] ?: defaults.hiddenRepairDone,
                 setupDone = p[Keys.SETUP_DONE] ?: defaults.setupDone
             )
@@ -133,6 +135,7 @@ class SettingsRepository(context: Context) {
     suspend fun setBdAllGroups(value: Boolean) = edit { it[Keys.BD_ALL_GROUPS] = value }
     suspend fun setBdEngineVersion(value: Int) = edit { it[Keys.BD_ENGINE] = value }
     suspend fun setAssistantLearning(value: Boolean) = edit { it[Keys.LEARNING] = value }
+    suspend fun setOtakEnabled(value: Boolean) = edit { it[Keys.OTAK] = value }
     suspend fun setHiddenRepairDone() = edit { it[Keys.HIDDEN_REPAIR] = true }
     suspend fun setSetupDone(value: Boolean) = edit { it[Keys.SETUP_DONE] = value }
 

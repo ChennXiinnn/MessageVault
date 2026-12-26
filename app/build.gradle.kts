@@ -92,6 +92,12 @@ android {
         resources {
             excludes += "/META-INF/{AL2.0,LGPL2.1}"
         }
+        // Mesin model bahasa (app/src/main/jniLibs, diisi tools/otak/ambil.py) dipilih menurut prosesor HP-nya dari berkas yang sudah terpasang,
+        // jadi harus ada sebagai berkas biasa. Isinya sudah dirapikan saat dibangun.
+        jniLibs {
+            useLegacyPackaging = true
+            keepDebugSymbols += "**/*.so"
+        }
     }
 
     lint {

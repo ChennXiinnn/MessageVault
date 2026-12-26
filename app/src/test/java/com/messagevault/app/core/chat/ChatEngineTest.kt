@@ -64,7 +64,7 @@ class ChatEngineTest {
         assertTrue(ask("saya ingin bertanya").text.contains("Saya memegang 8 laporan"))
         assertTrue(ask("makasih ya").text.contains("ama-sama"))
         assertTrue("pujian bukan terima kasih", ask("kamu pintar ya").text.let { "erima kasih" in it || "Senang mendengarnya" in it })
-        assertTrue(ask("capek banget hari ini").text.contains("4 j lagi"))
+        assertTrue(ask("capek banget hari ini").text.let { "4 j lagi" in it || "menguras tenaga" in it })
         assertTrue(ask("cerita lucu dong").understood)
         assertEquals("Lagi dong", memory.let { ask("lagi dong").chips.first() })
         assertTrue(ask("jam berapa sekarang").text.startsWith("Sekarang Kamis, 3 Desember 2026, jam 15.00. Shift 1 (DAY)"))
