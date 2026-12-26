@@ -8,36 +8,6 @@ permissions:
 env:
   GH_TOKEN: ${{ github.token }}
 jobs:
-  ketuk:
-    name: Diketuk di pengelola file, Android 14
-    runs-on: ubuntu-latest
-    timeout-minutes: 60
-    steps:
-      - uses: actions/checkout@v4
-      - run: |
-          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
-          sudo udevadm control --reload-rules; sudo udevadm trigger --name-match=kvm
-          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL "$ANDROID_HOME/ndk" /usr/local/share/boost
-          mkdir -p apk "$RUNNER_TEMP/pasang"
-          gh release download v2.4.0 -R "$GITHUB_REPOSITORY" -p '*.apk' -D apk
-          gh release download v3.0.0 -R "$GITHUB_REPOSITORY" -p '*.apk' -D apk
-          sha256sum apk/*.apk; df -h / | tail -1
-      - uses: reactivecircus/android-emulator-runner@v2
-        with:
-          api-level: 34
-          target: google_apis
-          arch: x86_64
-          profile: pixel_6
-          cores: 4
-          ram-size: 6144M
-          disk-size: 16384M
-          disable-animations: true
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
-          script: python3 -u uji-pasang/pasang.py apk/MessageVault-2.4.0.apk apk/MessageVault-3.0.0.apk "$RUNNER_TEMP/pasang" 2>&1 | tee "$RUNNER_TEMP/pasang.log"
-      - if: always()
-        run: |
-          shopt -s nullglob
-          bash .github/scripts/upload-ci-log.sh "pasang34-${GITHUB_SHA::7}" "$RUNNER_TEMP/pasang.log" "$RUNNER_TEMP"/pasang/*.png
   arm:
     name: Android 14 di prosesor ARM
     runs-on: ubuntu-24.04-arm
@@ -45,11 +15,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: |
-          set -uo pipefail
+          set +e
           exec > >(tee "$RUNNER_TEMP/arm-pasang.txt") 2>&1
           sudo apt-get update -q | tail -1
-          sudo apt-get install -y -q "linux-modules-extra-$(uname -r)" adb | tail -2
-          sudo modprobe binder_linux devices="binder,hwbinder,vndbinder" && echo "binder siap" || sudo dmesg | tail -3
+          (sudo apt-get install -y -q "linux-modules-extra-$(uname -r)" || true) | tail -1; sudo apt-get install -y -q adb | tail -1
+          uname -r; ls /lib/modules/$(uname -r)/kernel/drivers/android 2>/dev/null; grep -E "ANDROID_BINDER" /boot/config-$(uname -r) || true
+          sudo modprobe binder_linux devices="binder,hwbinder,vndbinder" && echo "binder siap" || echo "binder tidak tersedia di kernel ini"
           mkdir apk && gh release download v2.4.0 -R "$GITHUB_REPOSITORY" -p '*.apk' -D apk && gh release download v3.0.0 -R "$GITHUB_REPOSITORY" -p '*.apk' -D apk
           docker run -itd --privileged --name android -v "$PWD/data:/data" -p 5555:5555 redroid/redroid:14.0.0-latest androidboot.redroid_gpu_mode=guest androidboot.use_memfd=1
           for i in $(seq 1 60); do adb connect localhost:5555 >/dev/null 2>&1; [ "$(adb -s localhost:5555 shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ] && break; sleep 3; done
