@@ -1015,7 +1015,8 @@ def sambungkan(kotak):
     isi_kolom(0, f"127.0.0.1:{kotak.port}", 3)
     isi_kolom(1, "BC01", 3)
     isi_kolom(2, SANDI, 3)
-    tekan("Saya setuju laporan dari grup yang saya pilih dikirim ke server ini.")
+    n = gulir_ke("Saya setuju laporan dari grup yang saya pilih dikirim ke server ini", sama=False)
+    sh(f"input tap {n.cx} {n.cy}")
     tekan("Sambungkan")
     tunggu("Tersambung", 40)
 
@@ -1029,6 +1030,67 @@ def kabar_unit(kotak, chat, judul, nomor):
             catat(f'"{isi}" tidak sampai; yang ada {kotak.teks()[-3:]}')
         time.sleep(6)
     return [m["status"] for m in kotak.isi.values() if str(nomor) in m["teks"]]
+
+
+def periksa_sheet(kotak):
+    """
+    Permintaan pengguna: aplikasinya membaca Google Sheet Base Control yang resmi lewat website, lalu menunjukkan yang belum diinput atau salah direadykan.
+    Sambungan dari versi lama hanya boleh mengirim, jadi masuk sekali lagi. Dimulai dan diakhiri di halaman yang punya menu bawah.
+    """
+    catat("== Cek sheet ==")
+    menu("Beranda")
+    n = gulir_ke("Cek sheet sudah bisa di HP")
+    foto("4-beranda-cek-sheet")
+    sh(f"input tap {n.cx} {n.cy}")
+    cek("Sambungan dari versi lama diminta masuk sekali lagi, dan sebabnya tertulis", tunggu("Masuk sekali lagi", 20) and cari("hanya boleh mengirim", False), ringkas(500))
+    cek("Sebelum itu sheetnya belum pernah dibaca", kotak.jumlah("/api/bc/sheet/cek") == 0)
+    ketuk("Masuk lagi")
+    tunggu("Buka Cek sheet di HP ini", 20)
+    foto("4b-izin-cek-sheet")
+    isi_kolom(1, SANDI, 2)
+    tekan("Masuk")
+    cek("Masuk sekali lagi cukup dengan password", tunggu("Tersambung", 30) and len(kotak.token_sheet) == 1, str(kotak.token))
+    kembali()
+    cek("Keadaan sheetnya tertulis", tunggu("Sheet terbaca", 30, sama=False), ringkas(600))
+    foto("4c-cek-sheet")
+    cek("Yang salah direadykan dan yang belum diinput tampil", gulir_ke("Salah Ready (1)") and gulir_ke("Belum diinput (3)"), ringkas(600))
+    # Baris DT-910: ditempel mulai kolom UNIT, dan sel yang berumus kosong.
+    gulir_ke("DT-910")
+    for _ in range(6):
+        pelat = next((k for k in layar() if k.text == "DT-910"), None)
+        tombol = [k for k in cari("Salin baris") if pelat and k.cy > pelat.cy]
+        if tombol and tombol[0].cy < TINGGI * 0.9:
+            break
+        usap(True, 0.2)
+    foto("4d-belum-diinput")
+    sh(f"input tap {tombol[0].cx} {tombol[0].cy}")
+    cek("Sel tempat menempelnya disebut", tunggu("DT-910 disalin. Tempel di sel D14.", 15))
+    kembali()
+    if not cari("Beranda"):
+        kembali()
+    tunggu_papan_klip()
+    sel = tempel_di_coba_baca().split("\t")
+    rumus = [sel[i] for i in (6, 7, 9, 10, 15, 16, 17, 18, 19)] if len(sel) == 21 else None
+    cek("Baris salinannya 21 sel, dan kolom rumusnya kosong", rumus is not None and not any(rumus) and (sel[0], sel[11]) == ("DT-910", "KM 24"), str(sel))
+    tutup_keyboard()
+    kembali()
+    cek("Bisa ditanyakan ke asisten", tanya_asisten("DT 910 sudah diinput belum?", "DT-910 di sheet: belum diinput"), ringkas(400))
+    tutup_keyboard()
+    # Link dan tabnya diatur dari HP, dan berlaku di websitenya.
+    menu("Lainnya")
+    tekan("Cek sheet", turun=False)
+    tunggu("Sheet terbaca", 30, sama=False)
+    ketuk("Pengaturan sheet")
+    ketuk("Selalu tab ini")
+    if not cari("DESEMBER"):
+        ketuk("Pilih tab")
+        ketuk("DESEMBER", bawah=True)
+    tekan("Simpan")
+    cek("Nama tabnya tersimpan di websitenya", tunggu("Tersimpan. Berlaku juga di website.", 15) and (kotak.sheet["atur"]["mode"], kotak.sheet["atur"]["tab"]) == ("tetap", "DESEMBER"), str(kotak.sheet["atur"])[:300])
+    foto("4e-pengaturan-sheet")
+    cek("Baris sheetnya dipelajari", kotak.jumlah("/api/bc/sheet/pelajaran") > 0 and gulir_ke("10 baris", sama=False), ringkas(500))
+    kembali()
+    kembali()
 
 
 def periksa_sambungan_lama(antara, baru):
@@ -1045,6 +1107,7 @@ def periksa_sambungan_lama(antara, baru):
     nyalakan("Lindungi layar", False)
     kembali()
     kotak = Kotak()
+    kotak.ada_sheet = True  # websitenya sudah versi baru; versi lama aplikasinya belum mengenal Cek sheet
     sambungkan(kotak)
     time.sleep(4)
     foto("1-tersambung-versi-lama")
@@ -1075,6 +1138,7 @@ def periksa_sambungan_lama(antara, baru):
     tunggu("unit belum RFU", 90)
     cek("Beranda menulis bahwa HP-nya tersambung", tunggu("Tersambung ke website", 30))
     foto("2-beranda-tersambung")
+    periksa_sheet(kotak)
     menu("Lainnya")
     tekan("Kirim ke Base Control", turun=False)
     tekan("Putuskan")
@@ -1109,7 +1173,8 @@ def periksa_kirim():
     tekan("Sambungkan")
     time.sleep(2)
     cek("Tanpa centang persetujuan tidak ada yang tersambung", not kotak.permintaan)
-    tekan("Saya setuju laporan dari grup yang saya pilih dikirim ke server ini.")
+    n = gulir_ke("Saya setuju laporan dari grup yang saya pilih dikirim ke server ini", sama=False)
+    sh(f"input tap {n.cx} {n.cy}")
     tekan("Sambungkan")
     time.sleep(3)
     cek("Password yang salah dijelaskan", gulir_ke("password salah", sama=False))
