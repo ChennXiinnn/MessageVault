@@ -22,7 +22,7 @@ jobs:
   obrol:
     name: Mengobrol di Android API ${{ matrix.api }}
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 120
     strategy:
       fail-fast: false
       matrix:
@@ -69,8 +69,8 @@ jobs:
           arch: x86_64
           profile: pixel_6
           cores: 4
-          ram-size: 7168M
-          disk-size: 20480M
+          ram-size: 8704M # Otak penuh hanya dimuat di HP dengan RAM 8 GB ke atas
+          disk-size: 22528M
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           script: python3 .github/scripts/uji_rilis.py --otak otak/*.otak --baru baru.apk $LAMA --pengirim "$RUNNER_TEMP/apk-uji/pengirim.apk" --keluaran "$RUNNER_TEMP/rilis" > "$RUNNER_TEMP/uji-otak.log" 2>&1 || (tail -n 60 "$RUNNER_TEMP/uji-otak.log"; exit 1)

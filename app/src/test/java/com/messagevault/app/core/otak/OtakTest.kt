@@ -130,7 +130,7 @@ class OtakTest {
         val head = OtakPart.head(m, 2)
         assertEquals(OtakPart.HEAD, head.size)
         // Sama persis dengan yang ditulis tools/otak/potong.py, jadi berkas yang dibagikan dari HP sama dengan yang diterbitkan.
-        assertEquals("6bf7be7d72b2d5e2d085ca3be950cdf21dc28dd520fda5a218509ef4235dc7ed", java.security.MessageDigest.getInstance("SHA-256").digest(head).joinToString("") { "%02x".format(it) })
+        assertEquals("019519db3b94e2da808f15a349fc7d7c57c75efe13eb4d2a48a008145e115fce", java.security.MessageDigest.getInstance("SHA-256").digest(head).joinToString("") { "%02x".format(it) })
         val h = OtakPart.read(head)!!
         assertEquals(listOf<Any>("ringan", 2, 4, m.size), listOf<Any>(h.id, h.part, h.of, h.size))
         assertNull("terpotong", OtakPart.read(head.copyOf(100)))

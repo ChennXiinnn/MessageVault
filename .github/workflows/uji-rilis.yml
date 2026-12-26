@@ -34,7 +34,7 @@ jobs:
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
-      - name: Kosongkan ruang # APK-nya 1,6 GB dan dipasang beberapa kali di emulator
+      - name: Kosongkan ruang # rilis 3.0 dan 3.1 sebesar 1,6 GB dan dipasang beberapa kali di emulator
         run: |
           sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL "$ANDROID_HOME/ndk" /usr/local/share/boost
           df -h / | tail -1; free -g | sed -n 2p; nproc
@@ -71,7 +71,7 @@ jobs:
           arch: x86_64
           profile: pixel_6
           cores: 4
-          ram-size: 7168M # model bahasanya perlu 1 sampai 2 GB
+          ram-size: 7168M # otak bawaan di rilis sebelumnya perlu 1 sampai 2 GB
           disk-size: 16384M
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none

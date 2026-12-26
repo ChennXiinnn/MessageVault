@@ -83,12 +83,13 @@ Halaman *Asisten* adalah obrolan biasa. Kalimatnya bebas, boleh disingkat atau s
 | Pesan grup yang ditempel | Dinilai laporan atau bukan, lalu ditanyakan apakah dimasukkan |
 | "bukan laporan: DT 911 perdana RNI", "exka itu EX" | Diajari; langsung berlaku untuk pesan yang mirip |
 | "hapus laporan DT 901" | Ditunjukkan dulu yang mana, baru dihapus |
+| "DT 901 sudah diinput belum?", "yang belum diinput apa saja", "cek sheet" | Dari hasil [Cek sheet](CEK_SHEET.md), beserta tombol membukanya (sejak 3.2.0) |
 | "ayo latihan" | Ia menunjukkan pesan yang ia ragukan satu per satu |
 
 Yang terakhir dikerjakan (belajar, membetulkan, memasukkan, menghapus, menyalin) selalu bisa dibatalkan dengan *Batalkan yang tadi*.
 
-**Sejak 3.0.0** obrolan bebas, pertanyaan umum, dan permintaan menulis dikerjakan [otak bawaan](OTAK_BAWAAN.md), model bahasa yang ditanam di aplikasinya. Yang di bawah ini berlaku untuk
-semua jawaban tentang laporan, dan untuk seluruh obrolan di HP yang tidak kuat menjalankan modelnya.
+**Sejak 3.0.0** obrolan bebas, pertanyaan umum, dan permintaan menulis dikerjakan model bahasa; sejak 3.2.0 modelnya dipasang terpisah sebagai [otak asisten](OTAK_ASISTEN.md). Yang di bawah ini berlaku
+untuk semua jawaban tentang laporan, dan untuk seluruh obrolan bila otaknya belum dipasang atau HP-nya tidak kuat menjalankannya.
 
 **Batasnya.** Ini bukan AI besar seperti Claude atau ChatGPT: ia tidak memakai layanan apa pun di internet, jadi pertanyaan Anda dan isi arsipnya tidak pernah keluar dari HP. Maksud
 kalimat dikenali jaringan saraf kecil (0,8 MB) yang dilatih dari kalimat buatan, dan angkanya selalu dihitung dari laporan. Yang tidak ia ketahui ia katakan tidak tahu;
