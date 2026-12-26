@@ -157,7 +157,9 @@ class ChatEngineTest {
         ask("siapa yang lapor DT 901").let { r -> assertTrue(r.text, r.text.startsWith("Laporan DT-901: Dedi pukul 10.42")) }
         ask("siapa mekaniknya?").let { r -> assertTrue(r.text, "dikerjakan dedi" in r.text) }
         ask("laporan DT 205 sudah disalin belum").let { r -> assertTrue(r.text, r.text.startsWith("Belum, ini laporan DT-205")); assertEquals(listOf("DT-205"), r.lines.map { it.title }) }
-        ask("laporan DT 205 sudah lengkap belum").let { r -> assertEquals("Belum lengkap:", r.text) }
+        // Jam BD yang tidak ditulis memakai jam pesannya, jadi tidak disebut kurang. RFU tanpa laporan BD-nya kurang jam mulainya.
+        ask("laporan DT 205 sudah lengkap belum").let { r -> assertTrue(r.text, r.text.startsWith("Sudah lengkap.")) }
+        ask("laporan DT 915 sudah lengkap belum", records + rec("DT 915 ready jam 13.50", at(3, 14, 0))).let { r -> assertEquals("Belum lengkap:", r.text); assertTrue(r.lines.single().detail.startsWith("belum ada mulai, problem")) }
         assertTrue("tidak mulai dari nol" in ask("kalau nanti aplikasinya di-update atau saya bagikan ke atasan, apakah yang sudah saya ajari selama ini akan hilang dan harus mulai dari awal?").text)
         assertTrue(ask("buatkan pantun").text.lines().size == 4)
         ask("jam berapa DT 205 rusak").let { r -> assertTrue(r.text, r.text.startsWith("DT-205 BD sejak 13.00")) }

@@ -31,8 +31,9 @@ class BdReaderTest {
         assertEquals("Surya", s.value(BdPart.PENGAWAS))
         assertEquals("Kamis, 3 Desember 2026", s.value(BdPart.TANGGAL))
         assertEquals(BdOrigin.TERTULIS, s[BdPart.PROBLEM]!!.origin)
-        // Format ini memang tidak memuat jam mulai: disebut kurang, tidak ditebak.
-        assertEquals(listOf(BdPart.MULAI), s.missing)
+        // Format ini memang tidak memuat jam mulai: isiannya tetap kosong, dan tidak disebut kurang karena BD-nya memakai jam pesannya dikirim.
+        assertNull(s.value(BdPart.MULAI))
+        assertTrue(s.missing.isEmpty())
     }
 
     @Test fun formatService() {

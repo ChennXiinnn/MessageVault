@@ -172,7 +172,8 @@ object BdReader {
     private fun missingOf(have: Set<BdPart>, status: BdStatus, job: BdJob): List<BdPart> = buildList {
         if (BdPart.UNIT !in have) add(BdPart.UNIT)
         if (status == BdStatus.RUNNING) return@buildList
-        if (BdPart.MULAI !in have) add(BdPart.MULAI)
+        // BD yang jamnya tidak ditulis memakai jam pesannya dikirim di grup, jadi jam mulai hanya bisa kurang di laporan selesai.
+        if (status == BdStatus.RFU && BdPart.MULAI !in have) add(BdPart.MULAI)
         if (status == BdStatus.RFU && BdPart.SELESAI !in have) add(BdPart.SELESAI)
         if (!job.isScheduled && BdPart.PROBLEM !in have) add(BdPart.PROBLEM)
     }

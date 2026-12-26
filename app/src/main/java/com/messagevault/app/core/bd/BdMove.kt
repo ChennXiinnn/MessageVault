@@ -1,5 +1,7 @@
 package com.messagevault.app.core.bd
 
+import java.util.Locale
+
 /**
  * Kabar yang mengubah keadaan satu unit walaupun bukan laporan kerusakan: jalan ke workshop, tiba di sana, dan siap dipakai lagi.
  *
@@ -70,6 +72,9 @@ enum class BdMove(val label: String) {
         private val SHORT_DONE = Regex("^(?:(?:sudah|sdh|udah|unit|info|all|kondisi|status)\\s)*(?:aman|ok|oke|okey|done|clear|beres|kelar|tuntas|finish|normal)(?:\\s(?:pak|pk|bang|bos|mas|ya|semua|jalan|lagi|kembali))*$")
         private val SHORT_THERE = Regex("^(?:(?:unit|unitnya|info|posisi)\\s)*(?:(?:sudah|sdh|udah|telah|baru|barusan)\\s)*(?:tiba|sampai|sampe|smpai|nyampe|nyampai)(?:\\s(?:pak|pk|bang|bos|mas|ya|tadi|jam|pukul|di\\slokasi|disana|di\\ssana))*$")
         private val SPACE = Regex("\\s+")
+
+        /** Kabar pendek bahwa unitnya tiba di workshop. */
+        fun arrives(text: String): Boolean = text.length <= 120 && of(text.lowercase(Locale.ROOT), "").let { it == AT_WORKSHOP || it == ARRIVED }
 
         /**
          * Kabar di [lower] (huruf kecil, sudah dinormalkan). [rest] = teks itu tanpa kode unit dan jamnya. Null bila tidak ada, bila berupa

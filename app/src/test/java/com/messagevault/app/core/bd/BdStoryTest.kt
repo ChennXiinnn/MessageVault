@@ -60,6 +60,61 @@ class BdStoryTest {
         assertEquals(listOf("DT-920"), BdStory.openNow(list, now, zone).map { it.unit })
     }
 
+    @Test fun menujuWorkshopBelumBd_masalahnyaDiingatSaatTiba() {
+        val jalan = rec("DT 930 rem kurang pakem, unit otw workshop", at(3, 8, 0))
+        assertEquals(BdStatus.RUNNING, jalan.single().status)
+        assertTrue("belum BD selama masih jalan", BdStory.episodes(jalan, zone).isEmpty())
+        val tiba = BdStory.episodes(jalan + rec("DT 930 sudah tiba di workshop", at(3, 9, 10)), zone).single()
+        assertEquals("BD mulai saat tiba", at(3, 9, 10), tiba.startedAt)
+        assertEquals("rem kurang pakem", tiba.why)
+        // Temuan kemarin bukan sebab BD hari ini.
+        val lama = BdStory.episodes(rec("DT 930 rem kurang pakem, unit otw workshop", at(2, 8, 0)) + rec("DT 930 sudah tiba di workshop", at(3, 9, 10)), zone).single()
+        assertEquals("problem tidak tertulis", lama.why)
+    }
+
+    @Test fun jamMulaiHanyaKurangBilaLaporanBdNyaTidakAda() {
+        fun kurang(list: List<BdRecord>): List<BdPart> {
+            val e = BdStory.episodes(list, zone).single()
+            return e.last.let { BdStory.lacking(it.missing, it.status, e) }
+        }
+        val bd = rec("DT 940 BD rem blong", at(3, 8, 20))
+        assertEquals("jam pesannya dipakai sebagai mulai BD", emptyList<BdPart>(), kurang(bd))
+        assertEquals(emptyList<BdPart>(), kurang(bd + rec("DT 940 ready jam 10.40", at(3, 10, 42))))
+        assertEquals(listOf(BdPart.MULAI, BdPart.PROBLEM), kurang(rec("DT 940 ready jam 10.40", at(3, 10, 42))))
+    }
+
+    /** Kebiasaan di grup: operatornya menulis ready dulu, laporan mekaniknya menyusul. Tetap satu kejadian, bukan BD 2x. */
+    @Test fun readyOperatorDanLaporanMekanikSatuKejadian() {
+        val bd = rec("DT 950 rem blong", at(3, 8, 20))
+        val ready = rec("DT 950 ready", at(3, 10, 42), "Tono")
+        val mekanik = rec("Code Unit : DT 950\nHM/KM : 5141\nSTART : 08.45\nFINISH : 10.35\nLocation : Workshop\nProblem : Rem blong\nTindakan : Ganti brake chamber\nMP : Dedi, Yoga\nStatus : RFU", at(3, 11, 30), "Dedi")
+        for (list in listOf(bd + ready + mekanik, bd + mekanik.map { it.copy(sentAt = at(3, 10, 40)) } + ready)) {
+            val e = BdStory.episodes(list, zone).single()
+            assertEquals("jam BD memakai laporan pertama", at(3, 8, 20), e.startedAt)
+            assertEquals("jam selesai memakai jam mekanik", at(3, 10, 35), e.endedAt)
+            assertEquals("Ganti brake chamber", e.action)
+            assertEquals("Dedi, Yoga", e.mechanic)
+            assertEquals(3, e.events.size)
+        }
+        // Laporan BD-nya tidak pernah masuk: jam mulainya dari mekanik.
+        BdStory.episodes(ready + mekanik, zone).single().let { assertEquals(at(3, 8, 45) to at(3, 10, 35), it.startedAt to it.endedAt); assertTrue(it.startWritten) }
+        // BD kedua hari itu tetap kejadian lain, dengan atau tanpa laporan BD-nya.
+        val lagi = rec("Code Unit : DT 950\nSTART : 13.10\nFINISH : 14.00\nProblem : Kopling slip\nTindakan : Stel kopling\nStatus : RFU", at(3, 14, 10), "Dedi")
+        assertEquals(2, BdStory.episodes(bd + ready + mekanik + lagi, zone).size)
+        assertEquals(2, BdStory.episodes(bd + ready + rec("DT 950 BD kopling slip", at(3, 13, 0)) + lagi, zone).size)
+        assertEquals("ready keesokan harinya", 2, BdStory.episodes(bd + ready + rec("DT 950 ready", at(4, 9, 0)), zone).size)
+    }
+
+    @Test fun masalahYangDilaporkanSebelumTibaMulaiSaatTiba() {
+        val lapor = rec("DT 960 rem kurang pakem", at(3, 8, 0))
+        val tiba = rec("DT 960 sudah tiba di workshop", at(3, 8, 50))
+        assertEquals(at(3, 8, 50), BdStory.episodes(lapor + tiba, zone).single().startedAt)
+        // Yang ditulis BD memang sudah BD, dan yang jamnya tertulis tidak digeser.
+        assertEquals(at(3, 8, 0), BdStory.episodes(rec("DT 960 BD rem blong", at(3, 8, 0)) + tiba, zone).single().startedAt)
+        assertEquals(at(3, 7, 40), BdStory.episodes(rec("DT 960 rem kurang pakem jam 07.40", at(3, 8, 0)) + tiba, zone).single().startedAt)
+        assertEquals("sesudah lama dikerjakan", at(3, 8, 0), BdStory.episodes(lapor + rec("DT 960 sudah tiba di workshop", at(3, 12, 0)), zone).single().startedAt)
+    }
+
     @Test fun waktuKejadian() {
         assertEquals(at(3, 8, 15), BdStory.at("08.15", at(3, 8, 20), zone))
         assertEquals("jam semalam", at(2, 23, 50), BdStory.at("23.50", at(3, 0, 30), zone))
