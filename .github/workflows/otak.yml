@@ -1,4 +1,4 @@
-# Sementara: melihat model yang tersedia sebelum memilih otak penuh.
+# Sementara: membandingkan calon otak penuh dengan soal yang disusun aplikasinya.
 name: Siapkan otak
 on:
   push:
@@ -7,28 +7,64 @@ permissions:
   contents: write
 env:
   GH_TOKEN: ${{ github.token }}
+  MESIN: b13710
 jobs:
-  daftar:
-    name: Daftar model
+  bangun:
+    name: Bangun mesin
     runs-on: ubuntu-24.04-arm
-    timeout-minutes: 15
+    timeout-minutes: 30
+    steps:
+      - name: Bangun
+        run: |
+          set -euo pipefail
+          df -h / | tail -1; nproc; free -g | sed -n 2p; lscpu | grep -E "Model name|Flags" | cut -c1-400
+          git clone -q --depth 1 -b "$MESIN" https://github.com/ggml-org/llama.cpp mesin && cd mesin
+          sudo apt-get install -y -qq ninja-build > /dev/null
+          for V in baru:armv8.6-a+dotprod+i8mm+fp16 lama:armv8-a; do
+            cmake -G Ninja -B "b-${V%%:*}" -DCMAKE_BUILD_TYPE=Release -DLLAMA_CURL=OFF -DLLAMA_BUILD_TESTS=OFF -DLLAMA_BUILD_EXAMPLES=OFF -DLLAMA_BUILD_UI=OFF -DGGML_NATIVE=OFF -DGGML_CPU_ARM_ARCH="${V#*:}" -DBUILD_SHARED_LIBS=OFF > /dev/null
+            ninja -C "b-${V%%:*}" llama-server llama-bench llama-quantize | tail -1
+            mkdir -p "../keluar/${V%%:*}" && cp "b-${V%%:*}"/bin/llama-{server,bench,quantize} "../keluar/${V%%:*}/"
+          done
+          cd .. && tar cf mesin-uji.tar keluar
+      - uses: actions/upload-artifact@v4
+        with: { name: mesin-uji, path: mesin-uji.tar, retention-days: 2 }
+  banding:
+    name: ${{ matrix.m.nama }}
+    needs: bangun
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      matrix:
+        m:
+          - { nama: e2b-qat, repo: unsloth/gemma-4-E2B-it-qat-GGUF, berkas: gemma-4-E2B-it-qat-UD-Q4_K_XL.gguf }
+          - { nama: e4b-qat, repo: unsloth/gemma-4-E4B-it-qat-GGUF, berkas: gemma-4-E4B-it-qat-UD-Q4_K_XL.gguf }
+          - { nama: singa2-q4, repo: aisingapore/Gemma-SEA-LION-v5-E2B-GGUF, berkas: Gemma-SEA-LION-v5-E2B-Q4_K_M.gguf }
+          - { nama: singa2-q8, repo: aisingapore/Gemma-SEA-LION-v5-E2B-GGUF, berkas: Gemma-SEA-LION-v5-E2B-Q8_0.gguf }
+          - { nama: singa4-q4, repo: aisingapore/Nemotron-SEA-LION-v5-E4B-GGUF, berkas: Nemotron-SEA-LION-v5-E4B-Q4_K_M.gguf }
+          - { nama: singa4-q8, repo: aisingapore/Nemotron-SEA-LION-v5-E4B-GGUF, berkas: Nemotron-SEA-LION-v5-E4B-Q8_0.gguf }
     steps:
       - uses: actions/checkout@v4
-      - name: Daftar
+      - uses: actions/download-artifact@v4
+        with: { name: mesin-uji }
+      - name: Uji
         run: |
-          df -h / | tail -1; nproc; free -g | sed -n 2p; lscpu | grep -E "Model name|Flags" | cut -c1-400
-          cat > "$RUNNER_TEMP/daftar.py" <<'P'
-          import json, urllib.request, urllib.parse
-          def buka(u):
-              return urllib.request.urlopen(urllib.request.Request(u, headers={"User-Agent": "daftar"}), timeout=60).read()
-          for repo in ["aisingapore/Gemma-SEA-LION-v5-E2B-GGUF", "aisingapore/Nemotron-SEA-LION-v5-E4B-GGUF", "aisingapore/Gemma-SEA-LION-v5-E2B", "aisingapore/Nemotron-SEA-LION-v5-E4B", "turintech/gemma-4-E4B-it-Artemis-GGUF", "turintech/gemma-4-E2B-it-Artemis-GGUF", "unsloth/gemma-4-E2B-it-qat-mobile-GGUF"]:
-              print("=================", repo)
-              try:
-                  for x in json.loads(buka(f"https://huggingface.co/api/models/{repo}/tree/main")): print("  ", x["path"], round(x.get("size", 0) / 1e6), "MB")
-                  print(buka(f"https://huggingface.co/{repo}/raw/main/README.md").decode("utf-8", "replace")[:7000])
-              except Exception as e: print("gagal", e)
+          set -euo pipefail
+          tar xf mesin-uji.tar; df -h / | tail -1
+          curl -fsSL -o m.gguf "https://huggingface.co/${{ matrix.m.repo }}/resolve/main/${{ matrix.m.berkas }}"
+          ls -la m.gguf; sha256sum m.gguf
+          O="$RUNNER_TEMP/${{ matrix.m.nama }}"
+          pip install -q --break-system-packages gguf==0.19.0 || pip install -q gguf
+          python3 - <<'P' | tee "$O.txt"
+          import gguf, collections
+          r = gguf.GGUFReader("m.gguf"); k = collections.defaultdict(lambda: [0, 0])
+          for t in r.tensors: a = k[t.tensor_type.name]; a[0] += 1; a[1] += int(t.n_bytes)
+          print({x: (n, round(b / 1e6)) for x, (n, b) in k.items()})
+          for t in r.tensors:
+              if t.name.startswith(("token_embd", "per_layer_token")): print(t.name, t.tensor_type.name, round(int(t.n_bytes) / 1e6))
           P
-          python3 "$RUNNER_TEMP/daftar.py" | tee "$RUNNER_TEMP/daftar.txt"
-      - name: Simpan catatan
+          python3 tools/otak/banding.py keluar/baru/llama-server m.gguf "$O.jsonl" 11 23 | tee -a "$O.txt"
+          for V in baru lama; do for R in 0 1; do keluar/$V/llama-bench -m m.gguf -p 256 -n 32 -r 2 -t 4 --repack $R 2>&1 | grep -E "^\| *(gemma|.*pp|.*tg)" | sed "s/^/$V tata-ulang=$R /"; done; done | tee -a "$O.txt" || true
+      - name: Simpan
         if: always()
-        run: bash .github/scripts/upload-ci-log.sh "otak-${GITHUB_SHA::7}" "$RUNNER_TEMP"/daftar.txt
+        run: bash .github/scripts/upload-ci-log.sh "otak-${GITHUB_SHA::7}" "$RUNNER_TEMP"/${{ matrix.m.nama }}.txt "$RUNNER_TEMP"/${{ matrix.m.nama }}.jsonl
