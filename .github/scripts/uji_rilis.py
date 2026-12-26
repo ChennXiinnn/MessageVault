@@ -1455,7 +1455,13 @@ def tunggu_pasang(nama, detik):
 
 
 def halaman_otak():
+    """Membuka halaman Otak asisten. Halaman ini tidak punya menu bawah, jadi bila sudah terbuka cukup digulir ke atas."""
     buka()
+    if cari("Pilihan otak") or cari("Pasang dari berkas"):
+        gulir_ke("Pasang dari berkas", turun=False)
+        return
+    if not cari("Lainnya"):
+        kembali()
     menu("Lainnya")
     gulir_ke("Otak asisten")
     ketuk("Otak asisten")
