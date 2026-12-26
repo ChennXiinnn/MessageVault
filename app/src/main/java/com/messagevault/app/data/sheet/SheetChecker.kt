@@ -40,6 +40,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 
 /** Keadaan Cek sheet untuk ditampilkan. */
 data class SheetState(
@@ -90,7 +91,8 @@ class SheetChecker(
     private val knowledge: KnowledgeStore,
     private val crypto: CryptoManager,
     private val scope: CoroutineScope,
-    private val now: () -> Long = System::currentTimeMillis
+    private val now: () -> Long = System::currentTimeMillis,
+    folder: String = "kirim"
 ) {
     /** Salah Ready yang baru ketahuan, sekali tiap temuan. */
     var onWrongReady: suspend (List<Finding>) -> Unit = {}
@@ -109,7 +111,7 @@ class SheetChecker(
 
     private data class Live(val check: SheetCheck? = null, val loading: Boolean = false, val trouble: SendTrouble? = null, val detail: String? = null, val pulse: SheetPulse? = null)
 
-    private val file = AtomicFile(File(File(context.filesDir, "kirim"), "cek_sheet.bin"))
+    private val file = AtomicFile(File(File(context.filesDir, folder), "cek_sheet.bin"))
     private val fileMutex = Mutex()
     private val checking = Mutex()
     private val learning = Mutex()
@@ -233,6 +235,13 @@ class SheetChecker(
             delay(REFRESH_MS)
         }
     }.onStart { watchers.incrementAndGet() }.onCompletion { watchers.decrementAndGet() }
+
+    /** Hasil terakhir untuk asisten; dengan [fresh] diambil dulu yang baru. Tanpa sinyal: yang tersimpan. */
+    suspend fun latest(fresh: Boolean): SheetCheck? {
+        ready() ?: return null
+        if (fresh && now() - kept.value.at > ASK_GAP_MS) withTimeoutOrNull(ASK_WAIT_MS) { refresh() }
+        return live.value.check
+    }
 
     /** Jumlah temuan yang ikut di jawaban kiriman laporan. */
     fun onPulse(pulse: SheetPulse) {
@@ -389,6 +398,8 @@ class SheetChecker(
 
     private companion object {
         const val REFRESH_MS = 30_000L
+        const val ASK_GAP_MS = 20_000L
+        const val ASK_WAIT_MS = 6_000L
         const val LEARN_GAP_MS = 30 * 60_000L
         const val AFRESH_MS = 7 * 86_400_000L
 

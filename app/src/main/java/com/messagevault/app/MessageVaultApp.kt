@@ -212,7 +212,7 @@ class AppContainer(val app: MessageVaultApp) {
     val knowledge: KnowledgeStore by lazy { KnowledgeStore(app, database, crypto, appScope).apply { onImported = { bd.reclassifyRecent() } } }
     val assistant: AssistantRepository by lazy { AssistantRepository(database, crypto, settings, bd, skills) }
     val reader: ReaderMonitor by lazy { ReaderMonitor(app, database, crypto, settings, diagnostics, appScope) }
-    val chat: AssistantChat by lazy { AssistantChat(app, database, crypto, settings, bd, assistant, knowledge, unitBook, intake, reader, appScope, onCopied = { alerts.cancel() }, otak = writer) }
+    val chat: AssistantChat by lazy { AssistantChat(app, database, crypto, settings, bd, assistant, knowledge, unitBook, intake, reader, appScope, onCopied = { alerts.cancel() }, otak = writer, sheet = { fresh -> sheet.latest(fresh) }) }
 
     /** Model bahasa bawaan: ditanam di dalam berkas APK, berjalan di proses terkurung tanpa internet. */
     val otak: OtakClient by lazy { OtakClient(app, appScope) }

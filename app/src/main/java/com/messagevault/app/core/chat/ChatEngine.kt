@@ -72,6 +72,8 @@ class ChatEngine(private val phrases: ChatPhrases = ChatPhrases(), private val j
         if (text.tokens.none { it.kind == BdTokenKind.UNIT }) f.taught.find(text)?.let { return ChatReply(it, memory = clean) }
         val asked = ChatQuery.of(text, f)
         ChatEdit(f, typed, text, clean).answer()?.let { return it }
+        // "apa yang belum diinput?", "DT 901 di sheet sudah RFU belum?"
+        if (!ChatDraft.replies(typed)) ChatSheet(f, typed, asked, clean).answer()?.let { return it }
         // "unit BD 2x hari ini", "laporkan BD di atas 2 jam ke pengawas"; pesan orang yang minta dibalaskan tetap dibalas.
         if (!ChatDraft.replies(typed)) ChatAnswers(f, asked, clean).daily(typed)?.let { return it }
         ChatDraft(f, typed, text, asked, clean).answer()?.let { return it }
@@ -720,7 +722,8 @@ class ChatEngine(private val phrases: ChatPhrases = ChatPhrases(), private val j
         private val PAGES = mapOf(
             "buka pembaca" to ChatAction.Page.READER, "buka laporan" to ChatAction.Page.REPORTS, "buka pengetahuan" to ChatAction.Page.KNOWLEDGE, "lihat yang dipelajari" to ChatAction.Page.LEARNED, "yang sudah dipelajari" to ChatAction.Page.LEARNED,
             "cara membukanya" to ChatAction.Page.HIDDEN, "bagikan aplikasi" to ChatAction.Page.SHARE, "buka pengaturan laporan" to ChatAction.Page.REPORT_SETTINGS, "buka perkembangan" to ChatAction.Page.PROGRESS,
-            "buka posisi unit" to ChatAction.Page.UNITS, "buka posisi dan hm" to ChatAction.Page.UNITS, "buka daftar posisi" to ChatAction.Page.UNITS
+            "buka posisi unit" to ChatAction.Page.UNITS, "buka posisi dan hm" to ChatAction.Page.UNITS, "buka daftar posisi" to ChatAction.Page.UNITS,
+            "buka cek sheet" to ChatAction.Page.SHEET, "buka sheet" to ChatAction.Page.SHEET
         )
 
         // ---------------------------------------------------------------- kalimat sesudah pekerjaannya selesai

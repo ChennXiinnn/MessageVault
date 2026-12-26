@@ -11,15 +11,21 @@ import com.messagevault.app.core.NotificationSnapshot
 import com.messagevault.app.core.RevocationDetector
 import com.messagevault.app.core.SnapshotMessage
 import com.messagevault.app.core.send.SendTrouble
+import com.messagevault.app.core.sheet.SheetAnswer
+import com.messagevault.app.core.sheet.SheetLogRow
 import com.messagevault.app.data.db.AppDatabase
 import com.messagevault.app.data.net.BaseControlClient
 import com.messagevault.app.data.repo.ArchiveRepository
 import com.messagevault.app.data.repo.BdItem
 import com.messagevault.app.data.repo.BdRepository
+import com.messagevault.app.data.repo.KnowledgeStore
 import com.messagevault.app.data.send.ReportSender
 import com.messagevault.app.data.send.SendStore
 import com.messagevault.app.data.settings.DiagnosticsRepository
 import com.messagevault.app.data.settings.SettingsRepository
+import com.messagevault.app.data.sheet.SheetChecker
+import com.messagevault.app.data.sheet.SheetState
+import com.messagevault.app.data.sheet.SheetTeacher
 import com.messagevault.app.security.CryptoManager
 import com.messagevault.app.send.KotakTiruan
 import java.io.File
@@ -385,6 +391,138 @@ class KirimBaseControlInstrumentedTest {
         // Android sendiri juga menolak http ke alamat lain (res/xml/jaringan.xml).
         assertFalse(android.security.NetworkSecurityPolicy.getInstance().isCleartextTrafficPermitted("server.contoh.dev"))
         assertTrue(android.security.NetworkSecurityPolicy.getInstance().isCleartextTrafficPermitted("127.0.0.1"))
+    }
+
+    // ------------------------------------------------------------------ Cek sheet
+
+    private fun sheetChecker(knowledge: KnowledgeStore, store: SendStore = this.store) = SheetChecker(context, store, BaseControlClient("MessageVault uji"), knowledge, crypto, scope, folder = FOLDER)
+
+    @Test
+    fun cekSheetTersimpanDanBisaDijawab() = runBlocking {
+        val knowledge = KnowledgeStore(context, db, crypto, scope)
+        val salah = ArrayList<String>()
+        val checker = sheetChecker(knowledge).apply { onWrongReady = { l -> salah += l.map { it.unit } } }
+        try {
+            // Belum tersambung: tidak ada permintaan apa pun.
+            assertFalse(checker.refresh())
+            assertEquals(SheetState.Access.NOT_LINKED, checker.state.first { it.access != SheetState.Access.LOADING }.access)
+            assertTrue(server.permintaan.isEmpty())
+
+            assertNull(sender.connect(server.alamat, "BC01", KotakTiruan.SANDI))
+            assertTrue(store.link.value!!.sheet)
+            assertTrue(checker.refresh())
+            val state = checker.state.first { it.check != null }
+            assertEquals(server.temuan.size, state.check!!.findings.size)
+            // Salah Ready diberitahukan sekali saja.
+            checker.refresh()
+            assertEquals(listOf("DT-903"), salah)
+
+            // Dijawab, lalu diurungkan.
+            val belum = state.check!!.findings.first { it.unit == "DT-910" }
+            val jawab = checker.answer(belum, SheetAnswer.DISMISS)
+            assertTrue(jawab.text, jawab.ok && jawab.undo == belum.id)
+            assertTrue(checker.state.first { s -> s.check!!.findings.none { it.id == belum.id } }.check!!.findings.isNotEmpty())
+            assertTrue(checker.undo(jawab.undo!!).ok)
+            assertTrue(checker.state.first().check!!.findings.any { it.id == belum.id })
+
+            // Komponen dipilih: salinannya ikut berubah saat itu juga.
+            assertNull(checker.pick(belum, "komponen", "ENGINE"))
+            assertEquals("ENGINE", checker.state.first().check!!.let { c -> c.findings.first { it.id == belum.id }.cell("komponen", c.source) })
+            checker.copied(listOf(belum))
+            assertEquals("D14", checker.state.first().copies.marks[belum.id]!!.cell)
+            assertTrue("Link Google Sheet tidak dikenal" in checker.save("https://contoh.com", true, "")!!)
+            assertNull(checker.save("https://docs.google.com/spreadsheets/d/abc/edit", false, "LOG UJI"))
+            assertEquals("LOG UJI", checker.state.first().check!!.setup.tab)
+
+            // Tanpa sinyal, dan sesudah aplikasinya dibuka ulang: hasil terakhir tetap bisa dilihat.
+            server.close()
+            val lain = sheetChecker(knowledge, SendStore(context, crypto, FOLDER))
+            assertFalse(lain.refresh())
+            val tersimpan = lain.state.first { it.check != null }
+            assertEquals(SendTrouble.OFFLINE, tersimpan.trouble)
+            assertTrue(tersimpan.check!!.findings.isNotEmpty() && tersimpan.checkedAt > 0)
+            assertEquals("D14", tersimpan.copies.marks[belum.id]!!.cell)
+            // Berkasnya terenkripsi.
+            val isi = File(File(context.filesDir, FOLDER), "cek_sheet.bin").readBytes().toString(Charsets.ISO_8859_1)
+            assertFalse("DT-910" in isi || "docs.google" in isi)
+        } finally {
+            knowledge.remove()
+        }
+    }
+
+    @Test
+    fun sambunganLamaPerluMasukSekaliLagi() = runBlocking {
+        val knowledge = KnowledgeStore(context, db, crypto, scope)
+        val checker = sheetChecker(knowledge)
+        try {
+            server.adaSheet = false
+            assertNull(sender.connect(server.alamat, "BC01", KotakTiruan.SANDI))
+            assertNull("server lama tetap menerima laporan", sender.send(check = true))
+            assertEquals(SheetState.Access.NOT_SUPPORTED, checker.state.first { it.access != SheetState.Access.LOADING }.access)
+            // Sambungan yang dibuat versi sebelum 3.2.0.
+            store.update(store.link.value!!) { it.copy(sheetAsked = false) }
+            assertEquals(SheetState.Access.NOT_ALLOWED, checker.state.first { it.access != SheetState.Access.NOT_SUPPORTED }.access)
+            assertFalse(checker.refresh())
+            assertTrue(server.permintaan.none { "/sheet/" in it.jalur })
+            server.adaSheet = true
+            assertNull(sender.connect(server.alamat, "BC01", KotakTiruan.SANDI))
+            assertTrue(checker.refresh())
+        } finally {
+            knowledge.remove()
+        }
+    }
+
+    @Test
+    fun belajarDariSheet() = runBlocking {
+        val knowledge = KnowledgeStore(context, db, crypto, scope)
+        val baru = ArrayList<SheetLogRow>()
+        val checker = sheetChecker(knowledge).apply { onNewRows = { baru += it } }
+        try {
+            assertNull(knowledge.current())
+            assertNull(sender.connect(server.alamat, "BC01", KotakTiruan.SANDI))
+            assertEquals(10, checker.learn())
+            val k = knowledge.current()!!
+            assertTrue(k.checkUnit("DT-908").known)
+            assertEquals(6647, k.units["DT-908"]!!.hm)
+            assertEquals(3, k.people.size)
+            assertEquals(10, (knowledge.state.value as KnowledgeStore.State.Ready).sheet!!.rows)
+            assertTrue("pertama kali: bukan kabar baru", baru.isEmpty())
+            // Belum setengah jam: tidak bertanya lagi, kecuali diminta.
+            val sebelum = server.permintaan.size
+            assertNull(checker.learn())
+            assertEquals(sebelum, server.permintaan.size)
+            assertEquals(0, checker.learn(force = true))
+            assertTrue("hanya yang sesudahnya", "sesudah=" in server.permintaan.last().jalur)
+            // Tetap ada sesudah aplikasinya dibuka ulang, dan terenkripsi.
+            val lagi = KnowledgeStore(context, db, crypto, scope)
+            assertEquals(k.units.keys, lagi.current()!!.units.keys)
+            assertFalse("DT-908" in File(File(context.filesDir, "knowledge"), "sheet.bin").readBytes().toString(Charsets.ISO_8859_1))
+        } finally {
+            knowledge.remove()
+        }
+    }
+
+    @Test
+    fun pesanYangTerbuktiDiSheetJadiLaporan() = runBlocking {
+        val grup = masuk(GRUP, "Sari Uji", "selamat pagi semua", 50)
+        bd.setGroupSelected(grup, true, mulai)
+        // Tidak menulis BD maupun kata kerusakan yang pasti, jadi tidak langsung dianggap laporan.
+        masuk(GRUP, "Tono Uji", "DT 916 kabut tebal di dalam kaca depan", 40)
+        masuk(GRUP, "Budi Uji", "DT 917 muatan penuh ke stockpile", 38)
+        fun laporan() = runBlocking { bd.loadBox() }.filter { it.effective == com.messagevault.app.core.bd.BdVerdict.LAPORAN }.flatMap { i -> i.effectiveUnits.map { it.code } }
+        assertFalse("DT-916" in laporan())
+        val zone = java.time.ZoneId.systemDefault()
+        val jam = java.time.Instant.ofEpochMilli(mulai - 42 * 60_000L).atZone(zone)
+        val tanggal = java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy").format(jam.minusHours(7))
+        val start = "%d:%02d".format(jam.hour, jam.minute)
+        fun baris(unit: String, masalah: String) = SheetLogRow("x/UJI", unit.hashCode(), tanggal, unit, "", start, "", "B0", "", masalah, "CABIN", "", "")
+        // BD jam 7.00 tepat dianggap lanjutan kemarin; pada menit itu tes ini tidak membuktikan apa-apa.
+        if (start == "7:00") return@runBlocking
+        val teacher = SheetTeacher(bd)
+        assertEquals(1, teacher.learn(listOf(baris("DT-916", "Kaca depan berkabut tebal"), baris("DT-917", "Lampu mati")), null))
+        assertTrue("DT-916" in laporan())
+        assertFalse("DT-917" in laporan())
+        assertEquals("sudah diputuskan", 0, teacher.learn(listOf(baris("DT-916", "Kaca depan berkabut tebal")), null))
     }
 
     private object BdFilterClock {

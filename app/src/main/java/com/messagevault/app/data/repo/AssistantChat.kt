@@ -29,6 +29,7 @@ import com.messagevault.app.core.chat.ChatMemory
 import com.messagevault.app.core.chat.ChatReader
 import com.messagevault.app.core.chat.ChatReply
 import com.messagevault.app.core.chat.ChatSelf
+import com.messagevault.app.core.chat.ChatSheet
 import com.messagevault.app.core.otak.OtakChoice
 import com.messagevault.app.core.otak.OtakTurn
 import com.messagevault.app.data.db.AppDatabase
@@ -82,7 +83,9 @@ class AssistantChat(
     private val onCopied: () -> Unit = {},
     /** Model bahasa bawaan untuk obrolan bebas dan permintaan menulis; null = tidak dipakai. */
     private val otak: OtakWriter? = null,
-    private val zoneProvider: () -> ZoneId = { ZoneId.systemDefault() }
+    private val zoneProvider: () -> ZoneId = { ZoneId.systemDefault() },
+    /** Hasil Cek sheet; true = diperbarui dulu dari server. Null = HP ini belum boleh membukanya. */
+    private val sheet: suspend (Boolean) -> SheetCheck? = { null }
 ) {
     private class Undo(val what: String, val run: suspend () -> Unit)
     private class Reports(val stamp: ReportsStamp, val skill: Long, val prefixes: List<String>, val items: List<BdItem>, val records: List<BdRecord>, val filtered: List<BdItem>)
@@ -261,6 +264,7 @@ class AssistantChat(
     private suspend fun answer(text: String): ChatReply {
         crypto.ensureReady()
         val now = System.currentTimeMillis()
+        if (ChatSheet.about(text)) runCatching { sheet(true) }
         val read = bd.reader(now)
         val engine = ChatEngine(assistant.phrases()) { t -> judged(t, read(t)) }
         var r = engine.reply(text, memory, facts(now))
@@ -321,7 +325,7 @@ class AssistantChat(
         val (reading, self) = around.value ?: withTimeoutOrNull(3_000) { around.first { it != null } } ?: (null to ChatSelf())
         return ChatFacts(
             r.records, now, zoneProvider(), r.filtered.map { ChatFiltered(it.id, it.text, it.sender, it.sentAt, kindOf(it), it.reasons) }, known?.knowledge, known?.components, self, reading, r.prefixes, bodies,
-            book, unitBook.allPlaces(known?.knowledge, book), user(), assistant.replies(), brain = otak?.available() == true
+            book, unitBook.allPlaces(known?.knowledge, book), user(), assistant.replies(), brain = otak?.available() == true, sheet = sheet(false)
         )
     }
 
