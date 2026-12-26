@@ -1,9 +1,9 @@
-# Uji cepat otak bawaan di emulator: hanya memasang APK terbaru dari workflow "Build APK", memuat modelnya, dan mengajaknya mengobrol.
-# Uji lengkapnya ada di uji-rilis.yml.
+# Uji otak asisten di emulator: APK terbaru dari workflow "Build APK" dipasang, otaknya dipasang dari berkas-berkasnya lewat pemilih berkas Android
+# (di satu perangkat juga dari APK 3.1.0), diajak mengobrol, lalu dibagikan lagi. Uji aplikasinya sendiri ada di uji-rilis.yml.
 #
 # Pemicu: tombol "Run workflow" di tab Actions, atau push ke branch uji/obrol**.
 # Hasil dan tangkapan layar (data fiktif) disimpan di Release DRAFT "ci-log" (hanya terlihat oleh pemilik repo).
-name: Uji otak bawaan
+name: Uji otak asisten
 
 on:
   workflow_dispatch:
@@ -22,11 +22,13 @@ jobs:
   obrol:
     name: Mengobrol di Android API ${{ matrix.api }}
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 90
     strategy:
       fail-fast: false
       matrix:
-        api: [34, 36]
+        include:
+          - { api: 34, otak: penuh, lama: v3.1.0 }
+          - { api: 36, otak: penuh, lama: "" }
     steps:
       - uses: actions/checkout@v4
       - name: Aktifkan KVM
@@ -44,7 +46,17 @@ jobs:
           RUN="$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/build-apk.yml/runs?status=success&per_page=1" --jq '.workflow_runs[0].id')"
           gh run download "$RUN" --repo "$GITHUB_REPOSITORY" --name MessageVault-apk --dir baru
           mv "$(ls baru/*.apk | head -1)" baru.apk
-          ls -la baru.apk
+          LAMA=""
+          if [ -n "${{ matrix.lama }}" ]; then
+            gh release download "${{ matrix.lama }}" --repo "$GITHUB_REPOSITORY" --pattern '*.apk' --dir lama
+            mv "$(ls lama/*.apk | head -1)" lama.apk && LAMA="--antara lama.apk"
+          fi
+          echo "LAMA=$LAMA" >> "$GITHUB_ENV"
+          # Berkas otaknya diambil dari halaman unduhannya, seperti pengguna.
+          TAG="$(sed -n '/^\[${{ matrix.otak }}\]/,/^\[/s#^halaman = .*/tag/##p' app/src/main/resources/otak/daftar.txt)"
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern 'MessageVault-otak-${{ matrix.otak }}-*.otak' --dir otak
+          python3 tools/otak/potong.py --periksa otak/*.otak
+          ls -la ./*.apk otak; df -h / | tail -1
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: 17 }
       - name: Bangun aplikasi pengirim notifikasi (hanya untuk emulator)
@@ -58,10 +70,10 @@ jobs:
           profile: pixel_6
           cores: 4
           ram-size: 7168M
-          disk-size: 16384M
+          disk-size: 20480M
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
-          script: python3 .github/scripts/uji_rilis.py --otak --baru baru.apk --pengirim "$RUNNER_TEMP/apk-uji/pengirim.apk" --keluaran "$RUNNER_TEMP/rilis" > "$RUNNER_TEMP/uji-otak.log" 2>&1 || (tail -n 60 "$RUNNER_TEMP/uji-otak.log"; exit 1)
+          script: python3 .github/scripts/uji_rilis.py --otak otak/*.otak --baru baru.apk $LAMA --pengirim "$RUNNER_TEMP/apk-uji/pengirim.apk" --keluaran "$RUNNER_TEMP/rilis" > "$RUNNER_TEMP/uji-otak.log" 2>&1 || (tail -n 60 "$RUNNER_TEMP/uji-otak.log"; exit 1)
       - name: Simpan hasil ke draft release ci-log
         if: always()
         run: |

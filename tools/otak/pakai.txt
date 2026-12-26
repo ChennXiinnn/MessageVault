@@ -1,3 +1,3 @@
 # Mesin otak (llama.cpp dan jembatannya) yang ikut di APK: nama lampiran di Release DRAFT "otak", sidik SHA-256, dan ukurannya.
 # Dibuat workflow "Siapkan mesin otak". Model bahasanya tidak ikut di APK; daftarnya di app/src/main/resources/otak/daftar.txt.
-mesin-c9900ede1cdf.zip c9900ede1cdf4b01c6f1451e8f4240eb69f7e763030156fcca2909e951e1494e 16250793
+mesin-c106b207defc.zip c106b207defcfd5657a70e3c53d98762a0bd3f27215b3cf6798a9ecaff2e5291 16263663

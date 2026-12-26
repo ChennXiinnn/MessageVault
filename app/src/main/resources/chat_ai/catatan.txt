@@ -31,6 +31,10 @@ overheat
 ? engine overheat kenapa | mesin panas kenapa | temperatur mesin tinggi | penyebab overheat | suhu mesin naik terus | mesin overheat dicek apa
 = Overheat paling sering karena air radiator kurang atau bocor, kisi radiator tertutup debu, fan belt kendur atau putus, thermostat macet, atau water pump lemah. Unit diparkir dan mesinnya dibiarkan idle sebentar. Tutup radiator jangan dibuka selagi panas karena airnya bisa menyembur.
 
+radiator
+? fungsi radiator apa | radiator itu apa | cara kerja radiator | radiator untuk apa | apa itu radiator
+= Radiator membuang panas mesin. Air pendingin menyerap panas di dalam mesin, lalu mengalir ke kisi-kisi radiator yang dihembus kipas sehingga dingin lagi, begitu terus berputar. Kalau kisinya tertutup debu atau airnya kurang, panasnya tidak terbuang dan mesin overheat.
+
 radiator-bocor
 ? radiator bocor ditambal pakai apa | radiator bocor sementara diapakan | cara menambal radiator bocor | radiator bocor kenapa
 = Radiator bocor sebaiknya tidak ditambal sendiri: tunggu dingin, tambah air secukupnya supaya unit bisa bergeser ke tempat aman, lalu serahkan ke mekanik. Kisi yang bocor biasanya dipatri atau dilas, sedangkan selang cukup diganti atau klemnya dikencangkan. Cairan penambal hanya untuk darurat, karena bisa ikut menyumbat kisinya.
@@ -56,7 +60,7 @@ alternator
 = Aki tekor terus biasanya karena alternator tidak mengisi, fan belt kendur, terminal kotor, atau ada alat listrik yang tetap menyala saat mesin mati. Unit alat berat umumnya bersistem 24 volt; saat mesin hidup tegangannya yang sehat sekitar 27 sampai 28 volt.
 
 tekanan-oli
-? tekanan oli rendah | oil pressure low | lampu oli menyala | indikator oli mesin menyala | alarm oli bunyi
+? tekanan oli rendah | kenapa tekanan oli mesin turun | oil pressure low | lampu oli menyala | indikator oli mesin menyala | alarm oli bunyi
 = Lampu atau alarm tekanan oli menyala berarti mesin harus segera dimatikan, karena tanpa tekanan oli bagian dalamnya bisa rusak dalam hitungan menit. Yang dicek: jumlah oli, kebocoran, filter oli, sensornya, lalu pompa oli. Jangan dijalankan lagi sebelum mekanik memastikan.
 
 oli-air
@@ -80,7 +84,7 @@ filter-udara
 = Filter udara menahan debu supaya tidak masuk ke mesin. Kalau tersumbat, mesin low power, asap hitam, dan boros solar. Patokannya indikator filter: kalau merah, dibersihkan atau diganti. Membukanya terlalu sering juga tidak baik, karena debu bisa ikut masuk.
 
 injector
-? injector rusak tandanya | fungsi injector | ciri injector rusak | mesin pincang kenapa | mesin brebet
+? injector rusak tandanya | gejala injektor kotor apa saja | injektor rusak | fungsi injector | fungsi injektor | ciri injector rusak | mesin pincang kenapa | mesin brebet
 = Injector menyemprotkan solar ke ruang bakar dalam bentuk kabut halus. Kalau rusak, mesin pincang atau bergetar, asapnya banyak, dan boros solar. Penyebab tersering solar kotor atau tercampur air.
 
 fan-belt
@@ -118,6 +122,18 @@ mesin-mati-sendiri
 boros-solar
 ? unit boros solar | konsumsi solar tinggi kenapa | fuel boros
 = Boros solar biasanya karena filter udara kotor, injector rusak, turbo lemah, tekanan ban kurang, rem yang seret, atau terlalu lama idle. Bandingkan liter per jam unit itu dengan unit sejenis di pekerjaan yang sama.
+
+bearing-roda
+? kenapa bearing roda panas | hub roda panas | roda panas sebelah kenapa | bearing roda bunyi | velg panas | tromol panas | bearing roda aus tandanya
+= Roda atau bearing yang panas sebelah biasanya karena grease-nya kurang atau kotor, setelan bearingnya terlalu kencang, bearingnya aus, atau remnya seret. Bandingkan panasnya dengan roda lain dari jarak aman. Kalau berasap atau berbau hangus, unit berhenti dan dibiarkan dingin sendiri, jangan disiram air.
+
+air-dryer
+? apa fungsi air dryer di truk | air dryer itu apa | air dryer rusak tandanya | tangki angin banyak air | kenapa tangki angin harus dikuras | air di tangki angin
+= Air dryer mengeringkan udara dari kompresor sebelum masuk ke tangki angin, supaya air dan oli tidak ikut ke sistem rem. Kalau rusak, air menumpuk di tangki: katup rem berkarat dan tekanan anginnya mudah turun. Karena itu tangki angin tetap dikuras tiap hari lewat kerannya.
+
+aki-lemah
+? cara cek aki lemah | cara mengecek aki | tanda aki lemah | aki soak tandanya | tegangan aki normal berapa | aki masih bagus atau tidak
+= Tandanya starter berputar lemah atau hanya berbunyi cetek, lampu redup, dan klakson pelan. Mengeceknya dengan multimeter saat mesin mati: aki 12 volt yang sehat sekitar 12,6 volt, sistem 24 volt sekitar 25,2 volt. Kalau sudah diisi tetapi cepat turun lagi, akinya soak. Bersihkan juga terminalnya.
 
 # ================================================================== rem, kemudi, dan penggerak
 
@@ -577,6 +593,10 @@ blasting
 ? apa itu blasting | jarak aman blasting | peledakan di tambang
 = Blasting adalah peledakan untuk memecah batuan keras. Ikuti pengumuman jam dan radiusnya; yang lazim dipakai, orang menjauh 500 meter dan alat 300 meter. Baru boleh kembali sesudah ada tanda aman dari juru ledak.
 
+loto
+? kepanjangan loto apa | apa itu loto | lock out tag out | kenapa harus loto | fungsi loto
+= LOTO singkatan dari Lock Out Tag Out: sumber tenaga unit dikunci, misalnya battery isolator, lalu dipasangi label nama sebelum diperbaiki. Gunanya supaya tidak ada yang menghidupkan unit selagi orang bekerja di sana. Yang boleh melepasnya hanya pemilik kuncinya.
+
 jsa
 ? apa itu jsa | jsa itu apa | job safety analysis | beda jsa dan p2h
 = JSA (Job Safety Analysis) adalah daftar langkah pekerjaan, bahaya di tiap langkah, dan cara mencegahnya. Dibuat dan dibacakan sebelum pekerjaan yang berisiko, misalnya menurunkan engine atau kerja di ketinggian. P2H lain lagi: itu pemeriksaan unit sebelum dipakai.
@@ -590,6 +610,10 @@ unit-overload
 = Muatan berlebih mempercepat rusaknya ban, per, rem, gardan, dan rangka, dan jarak pengeremannya lebih panjang. Hematnya hanya di satu rit; biayanya kembali sebagai BD.
 
 # ================================================================== alat dan umum
+
+telematik
+? apa itu telematik | telematik di alat berat | fungsi telematik | gps di unit untuk apa | komtrax itu apa | vision link itu apa
+= Telematik adalah alat di unit yang mengirim datanya ke kantor lewat jaringan seluler atau satelit: lokasi, HM, pemakaian solar, lama idle, dan kode kerusakan. Contohnya Komtrax di Komatsu dan VisionLink di Caterpillar. Gunanya supaya servis dan kerusakan terlihat tanpa harus mendatangi unitnya.
 
 mode-excavator
 ? apa beda mode p dan e di excavator | mode power dan economy excavator | mode l di excavator buat apa | mode kerja excavator apa saja
@@ -644,6 +668,10 @@ gorontalo-makanan
 ! gorontalo | binte | milu
 ? apa makanan khas gorontalo | makanan gorontalo | kuliner gorontalo | binte biluhuta itu apa | milu siram itu apa
 = Yang paling terkenal binte biluhuta atau milu siram: sup jagung dengan ikan atau udang, kelapa parut, dan perasan jeruk nipis. Yang lain ada ilabulo (sagu dan ampela dibungkus daun pisang), ayam iloni, bilenthango, dan sate tuna.
+
+gorontalo-pahlawan
+? pahlawan nasional dari gorontalo siapa | pahlawan dari gorontalo | siapa nani wartabone | nani wartabone itu siapa | hari patriotik gorontalo
+= Nani Wartabone, pahlawan nasional dari Gorontalo. Ia memimpin rakyat merebut kekuasaan dari Belanda dan mengumumkan kemerdekaan di Gorontalo pada 23 Januari 1942, lebih dari tiga tahun sebelum Proklamasi. Tanggal itu diperingati sebagai Hari Patriotik.
 
 gorontalo-wisata
 ! gorontalo
