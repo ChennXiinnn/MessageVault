@@ -1478,7 +1478,8 @@ def pilih_beberapa(awalan):
     pilih = {}
     for _ in range(12):
         for n in layar():
-            if n.text.startswith(awalan) and n.text not in pilih:
+            # Yang paling bawah bisa tertutup tombol navigasi Android; ditunggu sampai tergulir ke atas.
+            if n.text.startswith(awalan) and n.text not in pilih and n.cy < TINGGI * 0.88:
                 if pilih:
                     sh(f"input tap {n.cx} {n.cy}")
                 else:
