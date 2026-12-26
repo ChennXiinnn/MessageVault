@@ -35,7 +35,7 @@ jobs:
           set -uo pipefail
           sudo rm -rf /usr/share/dotnet /opt/hostedtoolcache || true
           df -h / | tail -1; nproc; free -g | sed -n 2p
-          RUN="$(gh run list -R "$GITHUB_REPOSITORY" -w "Build APK" -s success -L 1 --json databaseId,headSha --jq '.[0]|"\(.databaseId) \(.headSha[0:7])"')"
+          RUN="$(gh run list -R "$GITHUB_REPOSITORY" -w "Build APK" -b main -s success -L 1 --json databaseId,headSha --jq '.[0]|"\(.databaseId) \(.headSha[0:7])"')"
           echo "APK dari Build APK $RUN"
           mkdir apk && gh run download "${RUN% *}" -R "$GITHUB_REPOSITORY" -n MessageVault-apk -D apk
           APK="$(ls -S apk/*.apk | head -1)"; ls -la apk
@@ -53,11 +53,11 @@ jobs:
           chmod -R a+rX hasil; chmod a+x hasil/uji_arm
           docker pull -q termux/termux-docker:aarch64
           jalan() { docker run --rm --security-opt seccomp=unconfined -v "$PWD/hasil:/uji:ro" --entrypoint /system/bin/sh termux/termux-docker:aarch64 -c "cd /uji && LD_LIBRARY_PATH=/uji ./uji_arm app.apk@$LETAK /uji $1 $2 $3 /uji/libggml-cpu-*.so" 2>&1 | grep -v "linker: Warning"; }
+          jalan80() { docker run --rm --security-opt seccomp=unconfined -v "$PWD/hasil:/uji:ro" --entrypoint /system/bin/sh termux/termux-docker:aarch64 -c "cd /uji && LD_LIBRARY_PATH=/uji ./uji_arm app.apk@$LETAK /uji $1 $2 $3 /uji/libggml-cpu-android_armv8.0_1.so" 2>&1 | grep -v "linker: Warning"; }
           {
             echo "APK dari Build APK $RUN, $(stat -c %s hasil/app.apk) bita, model pada $LETAK"
-            echo "===== dipilih sendiri"; jalan 4 1 auto
-            echo "===== tanpa tata ulang (memori sedikit)"; jalan 4 0 auto
-            echo "===== 3 utas"; jalan 3 1 auto
+            echo "===== prosesor ARMv8.0 saja, 4 utas"; jalan80 4 1 auto
+            echo "===== prosesor ARMv8.0 saja, tanpa tata ulang"; jalan80 4 0 auto
           } | tee "$RUNNER_TEMP/arm.txt"
           grep RINGKASAN "$RUNNER_TEMP/arm.txt"
       - if: always()
