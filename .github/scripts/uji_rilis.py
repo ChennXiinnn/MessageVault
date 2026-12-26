@@ -1729,10 +1729,13 @@ def periksa_otak():
     cek("Memorinya dilepas sesudah aplikasinya ditinggalkan", not proses_otak(), str(proses_otak()))
     # Dibuka lagi: petunjuknya tidak dibaca ulang, jadi jauh lebih cepat daripada yang pertama.
     buka()
+    if not cari("Beranda"):
+        kembali()
     menu("Asisten")
+    mulai = time.time()
     halaman_otak()
-    lagi = tunggu_siap(120)
-    cek("Pemuatan berikutnya tidak menyiapkan ulang", lagi is not None and lagi < 60, f"{lagi} detik")
+    siap = tunggu_siap(120) is not None
+    cek("Pemuatan berikutnya tidak menyiapkan ulang", siap and time.time() - mulai < 60, f"{time.time() - mulai:.0f} detik")
     kembali()
 
 

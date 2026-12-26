@@ -180,7 +180,7 @@ fun OtakScreen(navigator: Navigator) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Lamp(if (state is OtakClient.State.Ready) panel.rfu.lamp else if (state is OtakClient.State.Broken) panel.bd.lamp else panel.ink3, on = state is OtakClient.State.Ready)
                             Spacer(Modifier.width(11.dp))
-                            Column(Modifier.weight(1f)) {
+                            Column(Modifier.weight(1f).padding(end = 11.dp)) {
                                 Text(used?.let { "Menjawab dengan ${it.model.title}" } ?: "Menjawab obrolan bebas", style = MaterialTheme.typography.titleMedium, color = panel.ink)
                                 Text(state.note(enabled), style = MaterialTheme.typography.bodyMedium, color = panel.ink2, modifier = Modifier.testTag("keadaan_otak"))
                             }
