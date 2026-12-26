@@ -186,6 +186,29 @@ class KirimBaseControlInstrumentedTest {
         assertEquals(listOf("DT 905 BD kopling slip"), server.teks())
     }
 
+    /** HP yang sudah tersambung dengan 3.0.0 lalu diperbarui: tidak perlu masuk lagi, dan yang perlu dicek serta yang disalin sesudahnya ikut terkirim. */
+    @Test
+    fun sambunganDariVersiLamaLangsungMengirimSemuanya() = runBlocking {
+        val grup = masuk(GRUP, "Sari Uji", "selamat pagi", 60)
+        bd.setGroupSelected(grup, true, mulai)
+        assertNull(sender.connect(server.alamat, "BC01", KotakTiruan.SANDI))
+        // Seperti yang ditulis 3.0.0: tanpa tanggal mulainya, dan "Ikutkan yang perlu dicek" masih mati.
+        store.update(store.link.value!!) { it.copy(includeCheck = false, allSince = 0) }
+        masuk(GRUP, "Tono Uji", "DT 901 BD rem blong", 20)
+        bd.markCopied(listOf(laporan("DT-901").id), mulai)
+        val masuknya = server.permintaan.count { it.jalur == "/api/login" }
+
+        val sesudah = pengirim(SendStore(context, crypto, FOLDER))
+        assertNull(sesudah.send())
+        assertTrue("yang disalin sebelum diperbarui sudah ada di sheet", server.teks().isEmpty())
+        masuk(GRUP, "Tono Uji", "DT 905 BD kopling slip", -1)
+        masuk(GRUP, "Wira Uji", "Merah 950 hose bocor", -1)
+        bd.markCopied(listOf(laporan("DT-905").id), mulai + 60_000L)
+        assertNull(sesudah.send())
+        assertEquals(listOf("DT 905 BD kopling slip" to "laporan", "Merah 950 hose bocor" to "cek"), server.isi.values.map { it["teks"].toString() to it["hasil"].toString() }.sortedBy { it.first })
+        assertEquals("tidak masuk lagi", masuknya, server.permintaan.count { it.jalur == "/api/login" })
+    }
+
     @Test
     fun pembetulanPenghapusanDanUrungkanIkutBerubah() = runBlocking {
         val grup = masuk(GRUP, "Sari Uji", "selamat pagi", 30)

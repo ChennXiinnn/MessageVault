@@ -26,6 +26,19 @@ penuh laporan shift yang sudah lewat.
 - Yang Anda betulkan atau hapus di HP ikut berubah di alatnya, selama tiga hari.
 - Laporan yang sudah sampai bertanda **Terkirim ke Base Control** dan tidak ikut *Salin semua*. Sesudah kartunya disalin ke sheet di komputer, laporannya pindah ke *Sudah disalin*.
 
+## Apakah sudah tersambung?
+
+Sejak 3.1.0 keadaannya selalu tertulis di **Beranda**, di bawah *Membaca otomatis*:
+
+| Tulisan | Artinya |
+|---|---|
+| **Belum tersambung ke website** | Laporan baru ada di HP ini saja. Ketuk untuk menyambungkan, cukup sekali. Silang menyembunyikannya bila HP-nya memang tidak dipakai bersama website itu. |
+| **Tersambung ke website** · 12 laporan sampai dalam 24 jam | Laporan baru langsung dikirim. |
+| **Kiriman ke website dijeda** | *Jeda dulu* masih menyala. |
+| **Kirim ke Base Control: …** | Ada yang menahannya; sebabnya di tabel berikut. |
+
+Sambungan dari versi sebelumnya tetap berlaku sesudah memperbarui aplikasi; tidak perlu masuk lagi.
+
 ## Bila tidak terkirim
 
 Laporannya tidak hilang: tetap ada di HP, tetap bisa disalin, dan dikirim begitu bisa. Penyebabnya tertulis di halaman ini dan di Beranda.

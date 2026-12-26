@@ -66,7 +66,9 @@ data class AppSettings(
     /** Pesan lama yang sebenarnya disembunyikan Android sudah ditandai (sekali, sesudah pembaruan ke 2.0). */
     val hiddenRepairDone: Boolean = false,
     /** Petunjuk "4 langkah" di Beranda sudah ditutup pengguna. */
-    val setupDone: Boolean = false
+    val setupDone: Boolean = false,
+    /** Ajakan menyambungkan ke website di Beranda sudah disembunyikan pengguna. */
+    val sendHintHidden: Boolean = false
 ) {
     fun bdProblemWords(): List<String> = splitList(bdExtraProblemWords)
     fun bdUnitPrefixes(): List<String> = splitList(bdExtraUnitPrefixes)

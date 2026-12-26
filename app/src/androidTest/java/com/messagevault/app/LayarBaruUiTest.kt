@@ -341,7 +341,13 @@ class LayarBaruUiTest {
             compose.onNodeWithTag("sudah_semua").performClick()
             tunggu("Membaca otomatis")
             tunggu("Salin ${jumlahLaporan()} laporan")
+            // Belum tersambung ke website: ditulis di sini, karena itu sebabnya laporannya tidak ada di sana. Boleh disembunyikan.
+            tungguTag("kirim_belum")
             foto("04-beranda")
+            compose.onNodeWithTag("kirim_sembunyikan").performClick()
+            compose.waitUntil(15_000) { compose.onAllNodesWithTag("kirim_belum").fetchSemanticsNodes().isEmpty() }
+            runBlocking { app.container.settings.setSendHintHidden(false) }
+            tungguTag("kirim_belum")
             gulir("beranda", "Unit belum RFU")
             gulirTag("beranda", "belum_rfu_DT-901")
             compose.onAllNodesWithTag("belum_rfu_DT-905").assertCountEquals(0)
@@ -883,6 +889,10 @@ class LayarBaruUiTest {
                 tunggu("Terkirim ke Base Control", sebagian = true)
                 foto("45e-laporan-terkirim")
                 assertTrue(server.permintaan.none { "terima kasih" in it.isi })
+                menu("beranda")
+                tungguTag("kirim_lancar")
+                tunggu("Tersambung ke website")
+                foto("45e2-beranda-tersambung")
 
                 // Sambungannya habis: berhenti, memberi tahu di Beranda, dan cukup menulis password lagi.
                 server.token.clear()
