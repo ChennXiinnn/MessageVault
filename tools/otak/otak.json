@@ -1,0 +1,11 @@
+[
+  {
+    "id": "ringan",
+    "judul": "Otak ringan",
+    "untuk": "Otak dari MessageVault 3.0 dan 3.1. Kosakatanya dikurangi, jadi hanya lancar berbahasa Indonesia dan Inggris.",
+    "asal": "Gemma 4 E2B dari Google DeepMind (lisensi Apache 2.0), 4-bit, kosakata dikurangi.",
+    "memori": "5,2",
+    "lancar": "2,2",
+    "halaman": ""
+  }
+]

@@ -74,8 +74,10 @@ class SheetLog(
         rows.forEach { all[it.key] = it }
         page.rows.forEach { all[it.key] = it }
         val kept = all.values.filter { r -> page.last[r.tab.substringAfter('/')]?.let { r.row <= it } != false }
+        // Daftar yang datang kosong (servernya belum memuat data induknya) tidak menghapus yang sudah dikenal.
+        val staff = page.people?.takeIf { it.isNotEmpty() }
         return SheetLog(
-            page.next, if (kept.size > MAX_ROWS) kept.sortedBy { it.day }.takeLast(MAX_ROWS) else kept, page.units ?: units, page.people ?: people, if (page.people != null) page.peopleAt else peopleAt,
+            page.next, if (kept.size > MAX_ROWS) kept.sortedBy { it.day }.takeLast(MAX_ROWS) else kept, page.units?.takeIf { it.isNotEmpty() } ?: units, staff ?: people, if (staff != null) page.peopleAt else peopleAt,
             page.codes.ifEmpty { codes }, page.majors.ifEmpty { majors }
         )
     }

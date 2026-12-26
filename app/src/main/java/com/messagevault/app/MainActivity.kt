@@ -3,6 +3,7 @@ package com.messagevault.app
 import android.content.Intent
 import android.graphics.Color
 import android.net.Uri
+import android.provider.OpenableColumns
 import android.os.Bundle
 import android.view.WindowManager
 import androidx.activity.SystemBarStyle
@@ -84,13 +85,24 @@ class MainActivity : FragmentActivity() {
         intent.removeExtra(BdReminder.EXTRA_OPEN_ROUTE)
     }
 
-    /** Berkas chat di antara yang dibagikan: .txt atau .zip bila ada, selain itu berkas pertama. */
-    private fun sharedChatFile(intent: Intent): Uri? {
-        val uris = buildList {
-            if (intent.action == Intent.ACTION_SEND) IntentCompat.getParcelableExtra(intent, Intent.EXTRA_STREAM, Uri::class.java)?.let { add(it) }
-            else IntentCompat.getParcelableArrayListExtra(intent, Intent.EXTRA_STREAM, Uri::class.java)?.let { addAll(it) }
-            if (isEmpty()) intent.clipData?.let { clip -> for (i in 0 until clip.itemCount) clip.getItemAt(i).uri?.let { add(it) } }
+    private fun sharedFiles(intent: Intent): List<Uri> = buildList {
+        if (intent.action == Intent.ACTION_SEND) IntentCompat.getParcelableExtra(intent, Intent.EXTRA_STREAM, Uri::class.java)?.let { add(it) }
+        else IntentCompat.getParcelableArrayListExtra(intent, Intent.EXTRA_STREAM, Uri::class.java)?.let { addAll(it) }
+        if (isEmpty()) intent.clipData?.let { clip -> for (i in 0 until clip.itemCount) clip.getItemAt(i).uri?.let { add(it) } }
+    }
+
+    /** Bagian otak asisten, dari aplikasi pengelola berkas atau kiriman orang lain. */
+    private fun isBrain(uri: Uri): Boolean {
+        val name = try {
+            contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c -> if (c.moveToFirst()) c.getString(0) else null }
+        } catch (_: Exception) {
+            null
         }
+        return ".otak" in (name ?: uri.lastPathSegment.orEmpty())
+    }
+
+    /** Berkas chat di antara yang dibagikan: .txt atau .zip bila ada, selain itu berkas pertama. */
+    private fun sharedChatFile(uris: List<Uri>): Uri? {
         fun isChat(uri: Uri): Boolean {
             val type = try {
                 contentResolver.getType(uri)
@@ -106,7 +118,13 @@ class MainActivity : FragmentActivity() {
     /** File "Ekspor chat" atau teks yang dibagikan dari aplikasi lain. */
     private fun handleShareIntent(intent: Intent?) {
         if (intent == null || (intent.action != Intent.ACTION_SEND && intent.action != Intent.ACTION_SEND_MULTIPLE)) return
-        val stream: Uri? = sharedChatFile(intent)
+        val files = sharedFiles(intent)
+        if (files.isNotEmpty() && isBrain(files.first())) {
+            container.pendingBrain.value = files
+            container.pendingRoute.value = Routes.OTAK
+            return
+        }
+        val stream: Uri? = sharedChatFile(files)
         val text = intent.getStringExtra(Intent.EXTRA_TEXT)
         container.pendingShare.value = when {
             stream != null -> IncomingShare.ChatFile(stream)

@@ -89,13 +89,67 @@ class OtakTest {
     fun modelDitemukanDiDalamApk() {
         val body = "GGUF".toByteArray() + ByteArray(5000) { (it * 7).toByte() }
         val f = apk(stored = true, body)
-        val place = OtakFile.find(f)!!
+        fun find(file: File, entry: String = OtakFile.ENTRY) = java.io.RandomAccessFile(file, "r").use { OtakFile.find(it.channel, entry) }
+        val place = find(f)!!
         assertEquals(body.size.toLong(), place.size)
         assertTrue(f.readBytes().copyOfRange(place.offset.toInt(), (place.offset + place.size).toInt()).contentEquals(body))
-        assertNull("dimampatkan: tidak bisa dibaca langsung", OtakFile.find(apk(stored = false, body)))
-        assertNull("bukan model", OtakFile.find(apk(stored = true, "XXXX".toByteArray() + ByteArray(100))))
-        assertNull("tidak ada", OtakFile.find(f, "assets/lain.gguf"))
-        assertNull("bukan berkas ZIP", OtakFile.find(File.createTempFile("uji", ".apk").apply { writeText("bukan zip"); deleteOnExit() }))
+        assertNull("dimampatkan: tidak bisa dibaca langsung", find(apk(stored = false, body)))
+        assertNull("bukan model", find(apk(stored = true, "XXXX".toByteArray() + ByteArray(100))))
+        assertNull("tidak ada", find(f, "assets/lain.gguf"))
+        assertNull("bukan berkas ZIP", find(File.createTempFile("uji", ".apk").apply { writeText("bukan zip"); deleteOnExit() }))
+    }
+
+    // ------------------------------------------------------------------ berkas terpisah
+
+    @Test
+    fun daftarOtakUtuh() {
+        val all = OtakModels.all
+        assertTrue(all.isNotEmpty() && all.map { it.id }.distinct().size == all.size)
+        for (m in all) {
+            assertEquals(m.id, m.size, (1..m.parts.size).sumOf { m.length(it) })
+            assertTrue(m.id, m.parts.indices.all { m.length(it + 1) > 0 } && m.memory > m.comfort && m.title.startsWith("Otak "))
+            // Batas satu berkas di WhatsApp dan GitHub 2 GB; yang kecil lebih mudah diulang bila putus.
+            assertTrue(m.id, m.partSize <= 600L * 1024 * 1024 && m.parts.size in 2..12)
+            assertTrue(m.id, m.page == null || m.link(1) == m.page.replace("/tag/", "/download/") + "/" + m.fileName(1))
+        }
+        // Otak yang ditanam di MessageVault 3.0 dan 3.1 tetap dikenal, jadi bisa diambil dari berkas APK lamanya.
+        assertEquals(1623301440L, all.first { it.id == "ringan" }.size)
+        val a = "a".repeat(64)
+        val b = "b".repeat(64)
+        fun text(size: Int) = "# catatan\n[uji]\njudul = Otak uji\nuntuk = Uji.\nasal = Karangan.\nmemori = 1,5\nlancar = 0,5\nhalaman = https://contoh.com/releases/tag/otak-1\nukuran = $size\nbagian_ukuran = 100\nbagian = $a\nbagian = $b\n"
+        val m = OtakModels.parse(text(150)).single()
+        assertEquals(listOf(100L, 50L), listOf(m.length(1), m.length(2)))
+        assertEquals(listOf(1_500_000_000L, 500_000_000L, 100L, 150L + 2 * OtakPart.HEAD), listOf(m.memory, m.comfort, m.offset(2), m.download))
+        assertEquals("https://contoh.com/releases/download/otak-1/MessageVault-otak-uji-2-dari-2.otak", m.link(2))
+        assertTrue(runCatching { OtakModels.parse(text(250)) }.isFailure)
+    }
+
+    @Test
+    fun kepalaBagianDikenali() {
+        val m = OtakModels.all.first { it.id == "ringan" }
+        val head = OtakPart.head(m, 2)
+        assertEquals(OtakPart.HEAD, head.size)
+        // Sama persis dengan yang ditulis tools/otak/potong.py, jadi berkas yang dibagikan dari HP sama dengan yang diterbitkan.
+        assertEquals("6bf7be7d72b2d5e2d085ca3be950cdf21dc28dd520fda5a218509ef4235dc7ed", java.security.MessageDigest.getInstance("SHA-256").digest(head).joinToString("") { "%02x".format(it) })
+        val h = OtakPart.read(head)!!
+        assertEquals(listOf<Any>("ringan", 2, 4, m.size), listOf<Any>(h.id, h.part, h.of, h.size))
+        assertNull("terpotong", OtakPart.read(head.copyOf(100)))
+        assertNull("berkas lain", OtakPart.read(ByteArray(OtakPart.HEAD) { 65 }))
+        assertNull("model mentah", OtakPart.read(("GGUF" + "x".repeat(5000)).toByteArray()))
+    }
+
+    @Test
+    fun susunanIntiProsesor() {
+        fun crews(vararg s: Int?) = OtakCrew.choices(s.toList()).map { it.threads to it.cores }
+        // Snapdragon 680: empat inti kencang dan empat yang hemat daya. Dua-duanya dicoba.
+        assertEquals(listOf(4 to listOf(4, 5, 6, 7), 8 to (0..7).toList()), crews(430, 430, 430, 430, 1024, 1024, 1024, 1024))
+        // Sekelas S25 FE: satu inti utama, lima inti tengah, empat hemat daya.
+        assertEquals(listOf(6 to (4..9).toList(), 10 to (0..9).toList()), crews(330, 330, 330, 330, 800, 800, 800, 860, 860, 1024))
+        // Emulator dan HP yang tidak menuliskannya: Android yang memilih.
+        assertEquals(listOf(3 to emptyList<Int>()), crews(null, null, null, null))
+        assertEquals(listOf(4 to emptyList<Int>(), 3 to emptyList()), crews(1024, 1024, 1024, 1024))
+        assertEquals(listOf(2 to emptyList<Int>()), crews(1024, 512))
+        assertEquals(listOf(4, 2, 6, 7, 2, 0), OtakCrew.encode(listOf(OtakCrew(4, listOf(6, 7)), OtakCrew(2, emptyList()))).toList())
     }
 
     // ------------------------------------------------------------------ kapan dipakai
@@ -240,8 +294,8 @@ class OtakTest {
     fun asistenTahuPunyaOtakBawaan() {
         fun reply(q: String, brain: Boolean) = engine.reply(q, ChatMemory(), ChatFacts(records, now, zone, brain = brain))
         for (q in listOf("kamu siapa", "apakah kamu chatgpt", "kamu pakai internet")) {
-            assertTrue(q, "ditanam di aplikasi" in reply(q, true).text)
-            assertFalse(q, "ditanam di aplikasi" in reply(q, false).text)
+            assertTrue(q, "dipasang di HP ini" in reply(q, true).text)
+            assertFalse(q, "dipasang di HP ini" in reply(q, false).text)
         }
         assertTrue(reply("kamu bisa apa saja", true).lines.any { it.title == "Menulis" })
         assertTrue(reply("kamu bisa apa saja", false).lines.none { it.title == "Menulis" })
@@ -252,9 +306,12 @@ class OtakTest {
     @Test
     fun pertanyaanTentangAplikasinyaTidakDikarang() {
         fun reply(q: String, brain: Boolean) = engine.reply(q, ChatMemory(), ChatFacts(records, now, zone, brain = brain))
-        assertTrue("1,6 GB" in reply("kenapa aplikasinya besar sekali", true).text)
-        assertFalse("1,6 GB" in reply("kenapa aplikasinya besar sekali", false).text)
-        assertTrue("titik tiga" in reply("cara mematikan otak bawaan", true).text)
+        assertTrue("Otak asisten" in reply("kenapa aplikasinya besar sekali", true).text)
+        assertFalse("Otak asisten" in reply("kenapa aplikasinya besar sekali", false).text)
+        assertTrue("Sakelar" in reply("cara mematikan otak bawaan", true).text)
+        assertTrue("Pasang dari berkas" in reply("menu otak bawaan di mana ya", false).text)
+        assertTrue("Sudah terpasang" in reply("otak asisten di mana", true).text)
+        assertTrue("belum dipasang" in reply("matikan otak asisten", false).text)
         for (q in listOf("bisa ganti bahasa ke inggris tidak", "cara matikan notifikasi whatsapp", "aplikasi ini bisa dipakai di iphone tidak", "cara balikin laporan yang terhapus")) assertNull(q, ask(q))
         // Yang belum ada jawabannya ditulis modelnya dari daftar halaman dan fitur yang sebenarnya.
         for (q in listOf("ada fitur kalender tidak di aplikasi ini", "fitur aplikasinya bisa hitung bbm tidak")) assertEquals(q, listOf(OtakNotes.app), ask(q)!!.notes)

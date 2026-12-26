@@ -71,7 +71,7 @@ object ApkPack {
 
     /**
      * Menulis salinan [source] yang membawa [payload]; null = tanpa titipan. Isi dan tanda tangan aplikasinya tidak berubah.
-     * [copied] dipanggil berkala dengan banyaknya bita yang sudah disalin; berkasnya bisa lebih dari 1,5 GB.
+     * [copied] dipanggil berkala dengan banyaknya bita yang sudah disalin.
      */
     fun write(source: File, payload: ByteArray?, out: OutputStream, copied: (Long) -> Unit = {}) {
         require(payload == null || payload.size <= MAX_BYTES) { "Isinya terlalu besar untuk dititipkan." }

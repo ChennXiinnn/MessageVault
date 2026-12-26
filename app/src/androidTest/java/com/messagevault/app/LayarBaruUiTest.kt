@@ -251,6 +251,9 @@ class LayarBaruUiTest {
         tungguTag("tanya")
         compose.onNodeWithTag("tanya").performTextInput(text)
         compose.onNodeWithTag("tanya_kirim").performClick()
+        // Papan ketik yang baru naik bisa menggeser tombolnya tepat saat diketuk; kalimatnya lalu masih di kotak tulis, dan tombolnya diketuk sekali lagi.
+        runCatching { compose.waitUntil(4_000) { compose.onAllNodes(hasTestTag("tanya") and hasText(text)).fetchSemanticsNodes().isEmpty() } }
+            .onFailure { compose.onNodeWithTag("tanya_kirim").performClick() }
         tunggu(jawaban, sebagian = true)
     }
 
@@ -977,11 +980,13 @@ class LayarBaruUiTest {
                 foto("46e-sheet-disalin")
 
                 // Dijawab lalu diurungkan.
+                gulirTag("cek_sheet", "saring_ALL")
                 compose.onNodeWithTag("saring_WRONG").performScrollTo().performClick()
                 gulirTag("cek_sheet", "jawab_DT-903_FOLLOW")
                 ketuk("jawab_DT-903_FOLLOW")
                 tunggu("DT-903 mengikuti sheet", sebagian = true)
                 compose.waitUntil(15_000) { server.temuan.values.none { it["k"] == "salah" } }
+                gulirTag("cek_sheet", "saring_ALL")
                 compose.onNodeWithTag("saring_ALL").performScrollTo().performClick()
                 gulirTag("cek_sheet", "jawab_DT-904_DISMISS")
                 ketuk("jawab_DT-904_DISMISS")

@@ -44,6 +44,7 @@ import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.ArrowUpward
+import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.Stop
 import androidx.compose.material3.DropdownMenu
@@ -117,9 +118,11 @@ class AssistantViewModel(container: AppContainer) : ViewModel() {
     val entries: StateFlow<List<ChatEntry>?> = chat.entries
     val busy: StateFlow<Boolean> = chat.busy
 
-    /** Jawaban yang sedang ditulis otak bawaan; kosong = masih berpikir, null = tidak sedang menulis. */
+    /** Jawaban yang sedang ditulis otaknya; kosong = masih berpikir, null = tidak sedang menulis. */
     val writing: StateFlow<String?> = chat.writing
     val otak: StateFlow<OtakClient.State?> = container.otak.state
+    val brainInvited: StateFlow<Boolean> = container.shelf.invited
+    val dismissBrain: () -> Unit = container.shelf::dismissInvitation
     val open: SharedFlow<ChatAction.Page> = chat.open
 
     /** Ditampung selama halamannya terlihat, jadi pertanyaan soal grup dan ketepatan juga langsung terjawab. */
@@ -144,6 +147,7 @@ fun AssistantScreen(navigator: Navigator) {
     val busy by vm.busy.collectAsStateWithLifecycle()
     val writing by vm.writing.collectAsStateWithLifecycle()
     val otak by vm.otak.collectAsStateWithLifecycle()
+    val invited by vm.brainInvited.collectAsStateWithLifecycle()
     val around by vm.around.collectAsStateWithLifecycle()
     val progress by vm.progress.collectAsStateWithLifecycle()
     val list = rememberLazyListState()
@@ -163,11 +167,16 @@ fun AssistantScreen(navigator: Navigator) {
             else -> "Membaca ${reader.groups.count { it.selected }} grup, ${reader.read24h} pesan dalam 24 jam"
         },
         topLevel = true,
-        actions = { Menu(navigator, otak != null && otak != OtakClient.State.Absent, vm::send) }
+        actions = { Menu(navigator, vm::send) }
     ) { padding ->
         Column(Modifier.padding(padding).fillMaxSize().imePadding()) {
             // Saat mengetik, ruangnya untuk obrolan.
-            AnimatedVisibility(!typing) { Column { Growth(progress) { navigator.open(Routes.PROGRESS) } } }
+            AnimatedVisibility(!typing) {
+                Column {
+                    Growth(progress) { navigator.open(Routes.PROGRESS) }
+                    if (otak == OtakClient.State.Absent && invited) NoBrain({ navigator.open(Routes.OTAK) }, vm::dismissBrain)
+                }
+            }
             LazyColumn(
                 state = list,
                 modifier = Modifier.weight(1f).fillMaxWidth().testTag("asisten"),
@@ -183,7 +192,7 @@ fun AssistantScreen(navigator: Navigator) {
                 }
                 if (busy) item(key = "berpikir") {
                     val text = writing
-                    if (text.isNullOrBlank()) Thinking(waking = text != null && otak == OtakClient.State.Waking) else Writing(text)
+                    if (text.isNullOrBlank()) Thinking(otak.takeIf { text != null }) else Writing(text)
                 }
             }
             Composer(vm::send, enabled = !busy, onStop = if (writing != null) vm::stop else null)
@@ -260,7 +269,7 @@ private fun FollowChat(list: LazyListState, entries: List<ChatEntry>, busy: Bool
 private const val FAR = 100_000f
 
 @Composable
-private fun Menu(navigator: Navigator, otak: Boolean, onAsk: (String) -> Unit) {
+private fun Menu(navigator: Navigator, onAsk: (String) -> Unit) {
     var open by remember { mutableStateOf(false) }
     @Composable
     fun entry(label: String, action: () -> Unit) = DropdownMenuItem(text = { Text(label) }, onClick = {
@@ -273,12 +282,28 @@ private fun Menu(navigator: Navigator, otak: Boolean, onAsk: (String) -> Unit) {
             entry("Perkembangan") { navigator.open(Routes.PROGRESS) }
             entry("Yang sudah dipelajari") { navigator.open(Routes.LEARNED) }
             entry("Pengetahuan Base Control") { navigator.open(Routes.KNOWLEDGE) }
-            if (otak) entry("Otak bawaan") { navigator.open(Routes.OTAK) }
+            entry("Otak asisten") { navigator.open(Routes.OTAK) }
             entry("Posisi dan HM unit") { navigator.open(Routes.UNITS) }
             entry("Coba baca pesan") { navigator.open(Routes.TRY_READ) }
             entry("Bagikan aplikasi") { navigator.open(Routes.SHARE_APP) }
             entry("Hapus obrolan") { onAsk("Hapus obrolan ini") }
         }
+    }
+}
+
+/** Otaknya belum dipasang: tanpa itu obrolan bebas dijawab seadanya. Bisa ditutup. */
+@Composable
+private fun NoBrain(onOpen: () -> Unit, onClose: () -> Unit) {
+    val panel = LocalPanel.current
+    Row(
+        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp).clip(RoundedCornerShape(12.dp)).background(panel.raised).clickable(onClick = onOpen).padding(start = 13.dp).testTag("ajakan_otak"),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Column(Modifier.weight(1f).padding(vertical = 10.dp)) {
+            Text("Otak asisten belum dipasang", style = MaterialTheme.typography.titleSmall, color = panel.ink)
+            Text("Perlu sekali saja, supaya bisa mengobrol bebas dan menulis. Soal laporan tetap dijawab.", style = MaterialTheme.typography.bodySmall, color = panel.ink2)
+        }
+        IconButton(onClick = onClose) { Icon(Icons.Rounded.Close, contentDescription = "Tutup ajakan", tint = panel.ink3) }
     }
 }
 
@@ -389,7 +414,7 @@ private fun Suggestions(texts: List<String>, onAsk: (String) -> Unit) {
 
 /** Tiga titik yang berkedip bergantian. Jawaban yang cepat tidak sempat memunculkannya. */
 @Composable
-private fun Thinking(waking: Boolean = false) {
+private fun Thinking(otak: OtakClient.State? = null) {
     var late by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) {
         delay(180)
@@ -402,7 +427,12 @@ private fun Thinking(waking: Boolean = false) {
             val alpha by pulse.animateFloat(0.25f, 1f, infiniteRepeatable(tween(460, easing = LinearEasing), RepeatMode.Reverse, StartOffset(i * 150)), label = "titik$i")
             Box(Modifier.size(8.dp).graphicsLayer { this.alpha = alpha }.clip(CircleShape).background(panel.accent))
         }
-        if (late && waking) Text("Menyiapkan otaknya, sekali di awal", style = MaterialTheme.typography.bodySmall, color = panel.ink3, modifier = Modifier.padding(start = 6.dp))
+        val note = when (otak) {
+            OtakClient.State.Waking -> "Menyiapkan otaknya, sekali di awal"
+            is OtakClient.State.Preparing -> "Otaknya disiapkan di HP ini, sekali saja: ${(otak.part * 100).toInt()}%"
+            else -> null
+        }
+        if (late && note != null) Text(note, style = MaterialTheme.typography.bodySmall, color = panel.ink3, modifier = Modifier.padding(start = 6.dp))
     }
 }
 

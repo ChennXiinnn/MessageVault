@@ -1,0 +1,15 @@
+# Otak yang diterima versi aplikasi ini. Dibuat tools/otak/potong.py dari tools/otak/otak.json; jangan diubah sendiri.
+# memori = memori HP paling sedikit, lancar = memori kosong supaya bisa ditata ulang untuk prosesornya; dalam gigabita.
+[ringan]
+judul = Otak ringan
+untuk = Otak dari MessageVault 3.0 dan 3.1. Kosakatanya dikurangi, jadi hanya lancar berbahasa Indonesia dan Inggris.
+asal = Gemma 4 E2B dari Google DeepMind (lisensi Apache 2.0), 4-bit, kosakata dikurangi.
+memori = 5,2
+lancar = 2,2
+halaman =
+ukuran = 1623301440
+bagian_ukuran = 536870912
+bagian = 45cf9e8324b57af5e9580883b2081b40dc3ed191376ee477b183e3b7f971c688
+bagian = 7ceb4c501ca6464aa47473a40d6f004c4c4c0cb0619d673fdfc54c570344cb81
+bagian = 07fae7e3629ddf2ec6c0bb6937755a83d4e566424455494394b539918872e02f
+bagian = 5a0c41bafea2400a83b3a54e14af5a70f50f9fd7570c61339367298f664c251f

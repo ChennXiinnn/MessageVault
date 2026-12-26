@@ -8,10 +8,18 @@ internal object OtakNative {
     }
 
     /**
-     * [offset] = letak modelnya di dalam berkas [fd]; [engines] = letak tiap versi mesin hitung, yang paling cocok dipilih sendiri; [cores] = inti prosesor
-     * yang dipakai. Hasilnya 0 bila gagal.
+     * [offset] = letak modelnya di dalam berkas [fd]; [engines] = letak tiap versi mesin hitung, yang paling cocok dipilih sendiri; [workers] = susunan utas
+     * untuk menulis lalu untuk membaca ([OtakCrew.encode]). Hasilnya 0 bila gagal.
      */
-    external fun load(fd: Int, offset: Long, engines: Array<String>, context: Int, threads: Int, cores: IntArray, repack: Boolean): Long
+    external fun load(fd: Int, offset: Long, engines: Array<String>, context: Int, workers: IntArray, repack: Boolean): Long
+
+    /**
+     * Membaca bagian soal yang selalu sama, atau mengambilnya dari berkas [state] bila sudah pernah dibaca (-1 = tidak disimpan). Bila [workers] berisi lebih
+     * dari satu susunan, semuanya dicoba dan yang paling kencang dipakai.
+     *
+     * {alasan berhenti, token, 1 bila dari berkas, milidetik, susunan untuk menulis, susunan untuk membaca}
+     */
+    external fun prime(handle: Long, prefix: ByteArray, state: Int, workers: IntArray, sink: Sink): IntArray
 
     /** {alasan berhenti, token soal, token yang dipakai lagi, milidetik membaca, token jawaban, milidetik menulis} */
     external fun generate(handle: Long, prompt: ByteArray, limit: Int, temperature: Float, topP: Float, seed: Int, sink: Sink): IntArray

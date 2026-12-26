@@ -35,6 +35,8 @@ import com.messagevault.app.data.settings.SettingsRepository
 import com.messagevault.app.data.sheet.SheetChecker
 import com.messagevault.app.data.sheet.SheetTeacher
 import com.messagevault.app.otak.OtakClient
+import com.messagevault.app.otak.OtakJobs
+import com.messagevault.app.otak.OtakShelf
 import com.messagevault.app.security.AppLockManager
 import com.messagevault.app.security.CryptoManager
 import com.messagevault.app.service.CaptureProcessor
@@ -214,8 +216,10 @@ class AppContainer(val app: MessageVaultApp) {
     val reader: ReaderMonitor by lazy { ReaderMonitor(app, database, crypto, settings, diagnostics, appScope) }
     val chat: AssistantChat by lazy { AssistantChat(app, database, crypto, settings, bd, assistant, knowledge, unitBook, intake, reader, appScope, onCopied = { alerts.cancel() }, otak = writer, sheet = { fresh -> sheet.latest(fresh) }) }
 
-    /** Model bahasa bawaan: ditanam di dalam berkas APK, berjalan di proses terkurung tanpa internet. */
-    val otak: OtakClient by lazy { OtakClient(app, appScope) }
+    /** Otak asisten yang terpasang: berkasnya terpisah dari aplikasi, dan berjalan di proses terkurung tanpa internet. */
+    val shelf: OtakShelf by lazy { OtakShelf(app) }
+    val otak: OtakClient by lazy { OtakClient(app, appScope, shelf) }
+    val otakJobs: OtakJobs by lazy { OtakJobs(appScope, shelf, otak) }
     private val writer: OtakWriter by lazy { OtakWriter(otak, settings) }
     val readingProbe: ReadingProbe by lazy { ReadingProbe(app) }
     val intake: ReportIntake by lazy { ReportIntake(database, archive, importer, bd, crypto) }
@@ -245,6 +249,9 @@ class AppContainer(val app: MessageVaultApp) {
     val appLock = AppLockManager(settings, appScope) { archive.clearSearchCache() }
 
     val pendingShare = MutableStateFlow<IncomingShare?>(null)
+
+    /** Berkas otak yang dibagikan ke aplikasi ini dari aplikasi lain; dipasang di halaman Otak asisten. */
+    val pendingBrain = MutableStateFlow<List<Uri>?>(null)
 
     /** Halaman yang diminta dibuka dari notifikasi (mis. pengingat Kotak Laporan BD). */
     val pendingRoute = MutableStateFlow<String?>(null)

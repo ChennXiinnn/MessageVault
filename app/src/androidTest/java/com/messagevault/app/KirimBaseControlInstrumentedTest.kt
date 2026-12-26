@@ -506,8 +506,8 @@ class KirimBaseControlInstrumentedTest {
     fun pesanYangTerbuktiDiSheetJadiLaporan() = runBlocking {
         val grup = masuk(GRUP, "Sari Uji", "selamat pagi semua", 50)
         bd.setGroupSelected(grup, true, mulai)
-        // Tidak menulis BD maupun kata kerusakan yang pasti, jadi tidak langsung dianggap laporan.
-        masuk(GRUP, "Tono Uji", "DT 916 kabut tebal di dalam kaca depan", 40)
+        // Tidak menulis BD maupun kata kerusakan yang pasti, jadi masih ditanyakan.
+        masuk(GRUP, "Tono Uji", "DT 916 kabin berdebu sekali", 40)
         masuk(GRUP, "Budi Uji", "DT 917 muatan penuh ke stockpile", 38)
         fun laporan() = runBlocking { bd.loadBox() }.filter { it.effective == com.messagevault.app.core.bd.BdVerdict.LAPORAN }.flatMap { i -> i.effectiveUnits.map { it.code } }
         assertFalse("DT-916" in laporan())
@@ -519,10 +519,10 @@ class KirimBaseControlInstrumentedTest {
         // BD jam 7.00 tepat dianggap lanjutan kemarin; pada menit itu tes ini tidak membuktikan apa-apa.
         if (start == "7:00") return@runBlocking
         val teacher = SheetTeacher(bd)
-        assertEquals(1, teacher.learn(listOf(baris("DT-916", "Kaca depan berkabut tebal"), baris("DT-917", "Lampu mati")), null))
+        assertEquals(1, teacher.learn(listOf(baris("DT-916", "Kabin berdebu, filter AC kotor"), baris("DT-917", "Lampu mati")), null))
         assertTrue("DT-916" in laporan())
         assertFalse("DT-917" in laporan())
-        assertEquals("sudah diputuskan", 0, teacher.learn(listOf(baris("DT-916", "Kaca depan berkabut tebal")), null))
+        assertEquals("sudah diputuskan", 0, teacher.learn(listOf(baris("DT-916", "Kabin berdebu, filter AC kotor")), null))
     }
 
     private object BdFilterClock {

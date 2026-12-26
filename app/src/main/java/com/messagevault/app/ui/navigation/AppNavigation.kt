@@ -114,7 +114,7 @@ object Routes {
     const val TRY_READ = "asisten_coba"
     const val KNOWLEDGE = "asisten_pengetahuan"
     const val PROGRESS = "asisten_perkembangan"
-    /** Model bahasa yang ditanam di aplikasi. */
+    /** Otak asisten: memasang, mengganti, dan membagikannya. */
     const val OTAK = "asisten_otak"
     const val OTAK_LICENSE = "asisten_otak_lisensi"
     const val SHARE_APP = "bagikan"

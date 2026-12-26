@@ -4,7 +4,7 @@
 #   baris pertama  = nama topik; "makan/sudah" = lanjutan dari topik "makan", hanya berlaku tepat sesudah topik itu dijawab
 #   ? contoh | contoh   = kalimat pengguna
 #   = jawaban           = satu baris satu pilihan, dipakai bergantian
-#   ~ jawaban           = sama, tetapi untuk versi yang membawa model bahasa (otak bawaan)
+#   ~ jawaban           = sama, tetapi untuk HP yang otak asistennya (model bahasa) sudah dipasang
 #   + tombol | tombol   = kalimat lanjutan yang tinggal diketuk
 #   @ nama              = jawabannya disusun aplikasi, bukan kalimat tetap
 #
@@ -214,7 +214,7 @@ manusia
 ai-apa
 ? kamu ai apa | apakah kamu ai | kamu chatgpt | kamu claude | kamu gemini | kamu pakai chatgpt | kamu ai seperti chatgpt | kamu sama dengan chatgpt | kamu meta ai
 = Saya AI kecil yang jalan di HP ini tanpa internet, bukan ChatGPT atau Claude. Soal laporan di HP ini saya hafal; pengetahuan umum saya terbatas.
-~ Saya AI yang jalan di HP ini tanpa internet, dengan model bahasa kecil yang ditanam di aplikasinya. Bukan ChatGPT atau Claude, dan tidak sepintar mereka, tetapi soal laporan di HP ini saya hafal.
+~ Saya AI yang jalan di HP ini tanpa internet, dengan model bahasa kecil yang dipasang di HP ini. Bukan ChatGPT atau Claude, dan tidak sepintar mereka, tetapi soal laporan di HP ini saya hafal.
 + Kamu bisa apa saja?
 
 beda-ai
@@ -506,7 +506,7 @@ contoh
 lambat
 ? kamu lambat | kok lama jawabnya | kenapa lama | lama sekali balasnya | kok lemot | lemot | kenapa kamu jawabnya lama | jawabnya lama sekali | kenapa aplikasi ini lambat | aplikasinya lemot
 = Maaf. Pertanyaan pertama sesudah aplikasi dibuka memang sedikit lebih lama, karena laporannya sedang saya siapkan. Berikutnya lebih cepat.
-~ Maaf. Yang saya tulis sendiri memang perlu beberapa detik, karena dikerjakan prosesor HP ini tanpa internet. Pertanyaan tentang laporan lebih cepat. Kalau mengganggu, matikan di menu Asisten, Otak bawaan.
+~ Maaf. Yang saya tulis sendiri memang perlu beberapa detik, karena dikerjakan prosesor HP ini tanpa internet. Pertanyaan tentang laporan lebih cepat. Kalau mengganggu, matikan di Lainnya, Otak asisten.
 
 salah-jenis
 ? kenapa laporan greasing masuk ke bd | kenapa laporan service masuk bd | jenis laporannya salah | laporannya masuk ke jenis yang salah | kenapa rfu masuk ke bd | laporan masuk tab yang salah
@@ -540,7 +540,7 @@ rahasia
 internet
 ? kamu tersambung internet | kamu pakai internet | kamu bisa buka google | kamu bisa cari di internet | coba cari di google | searching dong | googling dong | kamu online
 = Tidak, saya tidak mencari di internet. Jawaban saya dari laporan di HP ini, istilah alat berat, dan yang Anda ajarkan.
-~ Tidak, saya tidak mencari di internet. Jawaban saya dari laporan di HP ini, yang Anda ajarkan, dan otak bawaan yang ditanam di aplikasinya. Karena itu saya tidak tahu berita, cuaca, atau harga terbaru.
+~ Tidak, saya tidak mencari di internet. Jawaban saya dari laporan di HP ini, yang Anda ajarkan, dan otak asisten yang dipasang di HP ini. Karena itu saya tidak tahu berita, cuaca, atau harga terbaru.
 
 bahasa
 ? kamu bisa bahasa inggris | bisa bahasa inggris | bisa bahasa daerah | bisa bahasa jawa | bisa bahasa gorontalo | bisa bahasa manado | bisa bahasa makassar | kamu bisa bahasa apa saja | kamu mengerti bahasa gaul
@@ -844,13 +844,19 @@ ukuran
 ? kenapa ukuran aplikasinya besar sekali | kenapa aplikasinya besar | kenapa apk nya besar | ukuran aplikasi berapa | kenapa makan banyak memori | kenapa aplikasinya berat ukurannya
 ! ukuran | ukurannya | besar | gede | gb | mb | memori | penyimpanan
 = Yang disimpan hanya tulisan, jadi ukurannya kecil. Arsip lama bisa dihapus otomatis lewat Lainnya, Pengaturan, Kebijakan penyimpanan arsip.
-~ Karena otak bawaannya ikut di dalam: model bahasa sekitar 1,6 GB yang membuat saya bisa mengobrol tanpa internet. Laporan dan arsip pesannya sendiri kecil. Kalau HP kekurangan ruang, ada versi kecil tanpa otak bawaan, yaitu 2.4.0.
+~ Aplikasinya sendiri kecil. Yang besar otak asistennya, model bahasa beberapa gigabita yang membuat saya bisa mengobrol tanpa internet. Kalau HP kekurangan ruang, otaknya bisa dihapus di Lainnya, Otak asisten. Soal laporan tetap saya jawab.
 
 otak-matikan
-? cara mematikan otak bawaan | matikan otak bawaan | cara menyalakan otak bawaan | nonaktifkan otak bawaan | cara menonaktifkan model bahasa | jawabannya lama bisa dimatikan tidak
+? cara mematikan otak bawaan | matikan otak bawaan | cara menyalakan otak bawaan | nonaktifkan otak bawaan | cara menonaktifkan model bahasa | jawabannya lama bisa dimatikan tidak | cara mematikan otak asisten | matikan otak asisten | nonaktifkan otak asisten
 ! otak | model | jawabannya | jawab
-= Versi ini tidak membawa otak bawaan, jadi tidak ada yang perlu dimatikan.
-~ Buka halaman Asisten, menu titik tiga di kanan atas, lalu Otak bawaan. Sakelar "Menjawab obrolan bebas" bisa dimatikan di sana. Pertanyaan tentang laporan tetap saya jawab.
+= Otak asistennya belum dipasang, jadi tidak ada yang perlu dimatikan. Kalau ingin memasangnya: Lainnya, lalu Otak asisten.
+~ Buka Lainnya, lalu Otak asisten. Sakelar di paling atas mematikannya. Pertanyaan tentang laporan tetap saya jawab.
+
+otak-pasang
+? cara memasang otak asisten | cara pasang otak | menu otak di mana | otak bawaan di mana | otak asisten di mana | cara download otak asisten | unduh otak asisten | kenapa otaknya hilang | otak bawaannya ke mana | kenapa otak bawaan tidak ada | cara mengganti otak asisten
+! otak | otaknya | bawaan
+= Buka Lainnya, lalu Otak asisten. Ketuk tiap nomor bagian untuk mengunduhnya lewat peramban, kemudian ketuk Pasang dari berkas dan pilih semuanya. Cukup sekali: pembaruan aplikasi tidak menghapusnya.
+~ Sudah terpasang. Keadaannya ada di Lainnya, Otak asisten. Di sana juga bisa diganti, dibagikan, atau dihapus.
 
 salin-kenapa
 ? kenapa saya harus copy manual | kenapa harus salin sendiri | kenapa tidak langsung masuk ke sheet | kenapa harus copy paste | apa bisa langsung masuk ke spreadsheet | bisa langsung masuk ke google sheet tidak

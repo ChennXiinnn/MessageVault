@@ -9,6 +9,8 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -45,10 +47,13 @@ import androidx.lifecycle.viewModelScope
 import com.messagevault.app.AppContainer
 import com.messagevault.app.BuildConfig
 import com.messagevault.app.core.BackupCrypto
+import com.messagevault.app.core.otak.OtakModel
 import com.messagevault.app.data.repo.ShareContents
 import com.messagevault.app.data.repo.ShareOptions
 import com.messagevault.app.data.repo.SharedSkill
 import com.messagevault.app.data.repo.SkillSharing
+import com.messagevault.app.otak.OtakJobs
+import com.messagevault.app.otak.OtakShelf
 import com.messagevault.app.ui.common.ButtonKind
 import com.messagevault.app.ui.common.Format
 import com.messagevault.app.ui.common.LocalAppContainer
@@ -60,6 +65,7 @@ import com.messagevault.app.ui.common.VaultScaffold
 import com.messagevault.app.ui.common.vaultViewModel
 import com.messagevault.app.ui.navigation.Navigator
 import com.messagevault.app.ui.navigation.Routes
+import com.messagevault.app.ui.screens.assistant.shareBrain
 import com.messagevault.app.ui.theme.LocalPanel
 import com.messagevault.app.ui.theme.PlateNumber
 import java.io.File
@@ -75,6 +81,9 @@ class ShareAppViewModel(private val container: AppContainer) : ViewModel() {
     val contents = MutableStateFlow<ShareContents?>(null)
     val busy = MutableStateFlow(false)
     val progress: StateFlow<Float?> = container.sharing.progress
+    val brains: StateFlow<List<OtakShelf.Item>?> = container.shelf.items
+    val work: StateFlow<OtakShelf.Work?> = container.shelf.work
+    val jobs: OtakJobs = container.otakJobs
 
     /** Berkasnya sudah jadi: menu Bagikan dibuka oleh halamannya. */
     private val _ready = MutableSharedFlow<File>(extraBufferCapacity = 1)
@@ -86,6 +95,7 @@ class ShareAppViewModel(private val container: AppContainer) : ViewModel() {
     class Result(val text: String, val ok: Boolean)
 
     init {
+        viewModelScope.launch { container.shelf.look() }
         run("Gagal membaca isinya") { contents.value = container.sharing.contents() }
     }
 
@@ -113,7 +123,7 @@ class ShareAppViewModel(private val container: AppContainer) : ViewModel() {
     }
 }
 
-/** Bagikan aplikasi: satu berkas berisi aplikasinya dan semua yang sudah diajarkan. Yang ikut selalu terlihat sebelum dikirim. */
+/** Bagikan aplikasi: satu berkas berisi aplikasinya dan semua yang sudah diajarkan, dan otaknya dalam berkas-berkas tersendiri. Yang ikut selalu terlihat sebelum dikirim. */
 @Composable
 fun ShareAppScreen(navigator: Navigator) {
     val vm = vaultViewModel { ShareAppViewModel(it) }
@@ -134,8 +144,9 @@ fun ShareAppScreen(navigator: Navigator) {
     val saver = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument(SkillSharing.MIME)) { uri -> if (uri != null) vm.save(uri, options) }
     // Layarnya tidak padam selama berkasnya ditulis.
     val view = LocalView.current
-    DisposableEffect(busy) {
-        view.keepScreenOn = busy
+    val writing = vm.work.collectAsStateWithLifecycle().value != null
+    DisposableEffect(busy, writing) {
+        view.keepScreenOn = busy || writing
         onDispose { view.keepScreenOn = false }
     }
     LaunchedEffect(vm) {
@@ -145,11 +156,20 @@ fun ShareAppScreen(navigator: Navigator) {
         }
     }
 
-    VaultScaffold(title = "Bagikan aplikasi", subtitle = "Satu berkas, tinggal dipasang", onBack = navigator::back) { padding ->
+    val brains by vm.brains.collectAsStateWithLifecycle()
+    val work by vm.work.collectAsStateWithLifecycle()
+    val note by vm.jobs.note.collectAsStateWithLifecycle()
+    var saving by rememberSaveable { mutableStateOf<String?>(null) }
+    val folder = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { tree ->
+        brains?.firstOrNull { it.model.id == saving }?.let { if (tree != null) vm.jobs.export(it.model, tree) }
+        saving = null
+    }
+
+    VaultScaffold(title = "Bagikan aplikasi", subtitle = "Aplikasi dan otaknya, berkas terpisah", onBack = navigator::back) { padding ->
         LazyColumn(Modifier.padding(padding).imePadding().testTag("bagikan"), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 6.dp, bottom = 32.dp)) {
             item {
                 Text(
-                    "Penerima cukup memasang berkasnya. Yang sudah Anda ajarkan langsung dipakai di sana, tanpa ekspor atau impor.",
+                    "Aplikasinya satu berkas kecil. Yang sudah Anda ajarkan ikut di dalamnya dan langsung dipakai di HP penerima. Otak asistennya dikirim terpisah, di bawah.",
                     style = MaterialTheme.typography.bodyLarge, color = panel.ink, modifier = Modifier.padding(start = 2.dp, end = 2.dp, bottom = 14.dp)
                 )
             }
@@ -191,7 +211,23 @@ fun ShareAppScreen(navigator: Navigator) {
                 )
                 result?.let { Text(it.text, style = MaterialTheme.typography.bodyMedium, color = if (it.ok) panel.rfu.text else panel.bd.text, modifier = Modifier.padding(start = 2.dp, end = 2.dp, top = 11.dp).testTag("bagikan_hasil")) }
                 if (busy && progress != null) Text("Biarkan halaman ini terbuka sampai selesai.", style = MaterialTheme.typography.bodyMedium, color = panel.ink2, modifier = Modifier.padding(start = 2.dp, end = 2.dp, top = 11.dp))
-                contents?.let { Text(sizeNote(it.appBytes), style = MaterialTheme.typography.bodySmall, color = panel.ink2, modifier = Modifier.padding(start = 2.dp, top = 9.dp)) }
+                contents?.let { Text("Sekitar ${Format.bytes(it.appBytes)}. Di WhatsApp, kirim sebagai dokumen.", style = MaterialTheme.typography.bodySmall, color = panel.ink2, modifier = Modifier.padding(start = 2.dp, top = 9.dp)) }
+            }
+            item { SectionHeader("Otak asisten") }
+            item {
+                BrainFiles(
+                    brains, work, note, vm.jobs,
+                    onShare = { m, part ->
+                        container.appLock.allowExternalTrip()
+                        shareBrain(context, m, part)
+                    },
+                    onSave = { m ->
+                        saving = m.id
+                        container.appLock.allowExternalTrip()
+                        folder.launch(null)
+                    },
+                    onOpen = { navigator.open(Routes.OTAK) }
+                )
             }
             item { SectionHeader("Di HP penerima") }
             item {
@@ -200,7 +236,8 @@ fun ShareAppScreen(navigator: Navigator) {
                         listOf(
                             "Buka berkasnya, izinkan memasang dari sumber ini, lalu Pasang. Bila MessageVault sudah ada, pasang di atasnya; data di sana tidak hilang.",
                             "Buka aplikasinya dan ikuti empat langkahnya. Izin membaca notifikasi hanya bisa dinyalakan pemilik HP itu.",
-                            "Bila izinnya tidak bisa dinyalakan: Info aplikasi, titik tiga, Izinkan setelan terbatas, lalu coba lagi."
+                            "Bila izinnya tidak bisa dinyalakan: Info aplikasi, titik tiga, Izinkan setelan terbatas, lalu coba lagi.",
+                            "Bila otaknya ikut dikirim: Lainnya, Otak asisten, Pasang dari berkas, lalu pilih semua bagiannya."
                         ).forEachIndexed { i, line ->
                             Row(Modifier.padding(vertical = 5.dp)) {
                                 Text("${i + 1}", style = PlateNumber, color = panel.accentText, modifier = Modifier.width(26.dp))
@@ -220,9 +257,44 @@ fun ShareAppScreen(navigator: Navigator) {
     }
 }
 
-/** Berkas yang membawa otak bawaan besar: yang perlu diketahui sebelum dikirim. Batas WhatsApp untuk satu berkas 2 GB. */
-private fun sizeNote(bytes: Long): String = "Sekitar ${Format.bytes(bytes)}. Di WhatsApp, kirim sebagai dokumen." +
-    (if (bytes > 500L * 1024 * 1024) " Pakai Wi-Fi, karena otak asistennya ikut di dalamnya. HP penerima perlu ruang kosong sekitar ${Format.bytes(bytes * 2)} saat memasang." else "")
+/** Otak yang terpasang di HP ini, dikirim per bagian. Berkasnya disusun saat dikirim, jadi tidak memakan ruang tambahan. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun BrainFiles(
+    brains: List<OtakShelf.Item>?, work: OtakShelf.Work?, note: OtakJobs.Note?, jobs: OtakJobs, onShare: (OtakModel, Int?) -> Unit, onSave: (OtakModel) -> Unit, onOpen: () -> Unit
+) {
+    val panel = LocalPanel.current
+    val ready = brains.orEmpty().filter { it.ready }
+    PanelCard(Modifier.testTag("bagikan_otak")) {
+        Column(Modifier.padding(15.dp)) {
+            if (ready.isEmpty()) {
+                Text("Belum ada otak yang terpasang di HP ini, jadi belum ada yang bisa dikirim. Penerima juga bisa mengunduhnya sendiri di Lainnya, Otak asisten.", style = MaterialTheme.typography.bodyMedium, color = panel.ink2)
+                PanelButton("Buka Otak asisten", onOpen, kind = ButtonKind.QUIET, compact = true)
+            }
+            ready.forEachIndexed { i, item ->
+                val m = item.model
+                if (i > 0) HorizontalDivider(Modifier.padding(vertical = 13.dp), color = panel.line)
+                Text(m.title, style = MaterialTheme.typography.titleSmall, color = panel.ink)
+                Text(
+                    "${m.parts.size} berkas, seluruhnya ${OtakShelf.size(m.download)}. Penerima perlu semuanya. Paling cepat lewat Quick Share atau kartu memori; di WhatsApp, kirim sebagai dokumen.",
+                    style = MaterialTheme.typography.bodySmall, color = panel.ink2, modifier = Modifier.padding(top = 2.dp, bottom = 11.dp)
+                )
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    PanelButton("Bagikan semua", { onShare(m, null) }, kind = ButtonKind.OUTLINE, icon = Icons.Outlined.IosShare, compact = true, enabled = work == null, modifier = Modifier.testTag("bagikan_otak_${m.id}"))
+                    PanelButton("Simpan ke folder", { onSave(m) }, kind = ButtonKind.OUTLINE, compact = true, enabled = work == null, modifier = Modifier.testTag("simpan_otak_${m.id}"))
+                }
+                Text("Atau satu per satu:", style = MaterialTheme.typography.bodySmall, color = panel.ink2, modifier = Modifier.padding(top = 13.dp, bottom = 7.dp))
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    for (p in 1..m.parts.size) PanelButton("Bagian $p", { onShare(m, p) }, kind = ButtonKind.OUTLINE, compact = true, enabled = work == null, modifier = Modifier.testTag("bagikan_otak_${m.id}_$p"))
+                }
+            }
+            if (work != null) {
+                Text("${work.title}: ${(work.part * 100).toInt()}%. Biarkan halaman ini terbuka.", style = MaterialTheme.typography.bodyMedium, color = panel.ink, modifier = Modifier.padding(top = 11.dp))
+                PanelButton("Hentikan", jobs::stop, kind = ButtonKind.QUIET, compact = true)
+            } else if (note != null && ready.isNotEmpty()) Text(note.text, style = MaterialTheme.typography.bodyMedium, color = if (note.ok) panel.rfu.text else panel.bd.text, modifier = Modifier.padding(top = 11.dp).testTag("bagikan_otak_hasil"))
+        }
+    }
+}
 
 private fun taughtNote(c: ShareContents): String {
     val parts = listOfNotNull(
