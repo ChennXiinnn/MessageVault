@@ -151,6 +151,41 @@ class KirimBaseControlInstrumentedTest {
         assertEquals(sebelum, server.permintaan.size)
     }
 
+    /** Menuju workshop belum BD, tiba di sana BD, dan kabar pendek operatornya hanya berarti bila unitnya memang sedang BD. */
+    @Test
+    fun kabarUnitIkutSampai() = runBlocking {
+        val grup = masuk(GRUP, "Sari Uji", "selamat pagi", 60)
+        bd.setGroupSelected(grup, true, mulai)
+        assertNull(sender.connect(server.alamat, "BC01", KotakTiruan.SANDI))
+        masuk(GRUP, "Tono Uji", "DT 901 rem kurang pakem, unit otw workshop", 50)
+        masuk(GRUP, "Budi Uji", "DT 905 lanjut produksi", 45)
+        masuk(GRUP, "Budi Uji", "otw workshop pak", 44)
+        masuk(GRUP, "Tono Uji", "sudah tiba di workshop", 40)
+        masuk(GRUP, "Wira Uji", "DT 901 aman lanjut jalan", 10)
+        masuk(GRUP, "Wira Uji", "Ready DT 906", 9)
+        assertNull(sender.send())
+        val isi = server.isi.values.toList()
+        assertEquals(isi.joinToString { it["teks"].toString() }, listOf("RUNNING", "BD", "RFU", "RFU"), isi.map { it["status"] })
+        assertTrue("unit balasannya ditulis", "DT-901" in isi[1]["teks"].toString())
+        assertTrue("semuanya yakin, jadi tidak ditanyakan", isi.all { it["hasil"] == "laporan" })
+        assertTrue(server.permintaan.none { "905" in it.isi && "produksi" in it.isi })
+        assertTrue(laporan("DT-901").let { i -> i.effectiveUnits.isNotEmpty() })
+    }
+
+    @Test
+    fun yangSudahDisalinDiHpTetapSampai() = runBlocking {
+        val grup = masuk(GRUP, "Sari Uji", "selamat pagi", 30)
+        bd.setGroupSelected(grup, true, mulai)
+        masuk(GRUP, "Tono Uji", "DT 901 BD rem blong", 20)
+        bd.markCopied(listOf(laporan("DT-901").id), mulai)
+        assertNull(sender.connect(server.alamat, "BC01", KotakTiruan.SANDI))
+        assertTrue("disalin sebelum tersambung: barisnya sudah ada di sheet", server.teks().isEmpty())
+        masuk(GRUP, "Tono Uji", "DT 905 BD kopling slip", -1)
+        bd.markCopied(listOf(laporan("DT-905").id), mulai + 60_000L)
+        assertNull(sender.send())
+        assertEquals(listOf("DT 905 BD kopling slip"), server.teks())
+    }
+
     @Test
     fun pembetulanPenghapusanDanUrungkanIkutBerubah() = runBlocking {
         val grup = masuk(GRUP, "Sari Uji", "selamat pagi", 30)

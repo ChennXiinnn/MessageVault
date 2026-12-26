@@ -10,10 +10,10 @@ import org.junit.Test
 /** Belajar di HP: naik karena koreksi yang masuk akal, menolak koreksi yang merusak. Semua contoh fiktif. */
 class BdLearnerTest {
     private val good = listOf(
-        true to "DT 220 menuju ws", true to "LV 12 menuju workshop", true to "EX 950 merapat ke workshop", true to "DT 145 masuk pit stop", true to "DT 233 ke bengkel",
-        true to "WT 05 arah workshop", true to "DT 190 merapat pitstop", true to "ADT 71 menuju pit stop", false to "DT 205 cuci unit", false to "DT 206 cuci unit di pencucian",
-        false to "DT 209 sementara cuci", false to "EX 960 cuci unit selesai", false to "LV 07 cuci unit dulu pak", false to "DT 118 selesai cuci unit", false to "DT 145 ganti shift operator",
-        false to "DT 146 pergantian operator", false to "EX 951 ganti operator", false to "DT 177 operator diganti Tono", false to "DT 178 ganti operator selesai", true to "DT 201 merapat ws ban"
+        true to "DT 920 hold", true to "LV 92 hold dulu", true to "EX 950 unit hold", true to "DT 945 hold pak", true to "DT 933 di hold",
+        true to "WT 95 sementara hold", true to "DT 990 masih hold", true to "ADT 97 hold malam", false to "DT 965 cuci unit", false to "DT 966 cuci unit di pencucian",
+        false to "DT 969 sementara cuci", false to "EX 960 cuci unit selesai", false to "LV 97 cuci unit dulu pak", false to "DT 918 selesai cuci unit", false to "DT 945 ganti shift operator",
+        false to "DT 946 pergantian operator", false to "EX 951 ganti operator", false to "DT 977 operator diganti Tono", false to "DT 978 ganti operator selesai", true to "DT 961 hold siang"
     ).mapIndexed { i, (r, t) -> BdExample(t, r, at = i.toLong()) }
 
     @Test fun belajarDariKoreksi_lebihBenarPadaPesanBaru() {
@@ -23,8 +23,8 @@ class BdLearnerTest {
         assertTrue("ujian ${t.examBefore} → ${t.examAfter}", t.examAfter >= t.examBefore - 1)
         // Pesan yang tidak pernah diajarkan persis, tetapi sejenis.
         fun verdict(text: String, skill: BdSkill?) = BdFilter.classify(BdInput(text, 1_766_500_000_000L, skill = skill)).verdict
-        assertTrue(verdict("DT 244 cuci unit sebentar", t.skill) == BdVerdict.OBROLAN)
-        assertTrue(verdict("DT 251 merapat ke workshop", t.skill) == BdVerdict.LAPORAN)
+        assertTrue(verdict("DT 944 cuci unit sebentar", t.skill) == BdVerdict.OBROLAN)
+        assertTrue(verdict("DT 951 hold dulu pak", t.skill) == BdVerdict.LAPORAN)
         // Kemampuan lama tidak hilang.
         assertEquals(BdVerdict.LAPORAN, verdict("DT 901 BD rem blong", t.skill))
         assertEquals(BdVerdict.OBROLAN, verdict("DT 911 perdana RNI", t.skill))

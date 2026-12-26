@@ -116,7 +116,9 @@ data class BdResult(
     /** Unitnya tertulis, tetapi belum pasti yang mana ("Merah 950"): ditanyakan ke pengguna. */
     val unitAsk: BdUnitGuess? = null,
     /** Kalimat yang sama pernah dijawab pengguna: true = laporan, false = bukan; null bila belum pernah. */
-    val taught: Boolean? = null
+    val taught: Boolean? = null,
+    /** Kabar yang mengubah keadaan unitnya ("otw workshop", "sudah tiba", "ready di parkiran"); null bila bukan kabar seperti itu. */
+    val move: BdMove? = null
 ) {
     /** Keputusannya dipengaruhi koreksi pengguna yang mirip. */
     val lessonUsed: Boolean get() = rule == BdFilter.RULE_LESSON
@@ -203,7 +205,7 @@ object BdFilter {
     )
 
     private val DEFAULT_PREFIXES = listOf(
-        "adt", "exhjp", "ex", "dz", "dt", "rb", "lp", "mh", "st", "wt", "ft", "lv", "mg", "vb", "cp", "ct", "gs", "tl", "d"
+        "adt", "exhjp", "ex", "dz", "dt", "rb", "lp", "mh", "st", "wt", "ft", "lv", "mg", "vb", "cp", "ct", "gs", "tl", "th", "md", "lb", "d"
     )
 
     /** Pola kode unit untuk teks huruf kecil: bawaan, awalan tambahan pengguna, dan yang diajarkan ("exka=ex"). */
@@ -257,8 +259,8 @@ object BdFilter {
         // Awalan panjang dulu (exhjp sebelum ex); satu tulisan untuk satu unit paling dulu.
         val one = forms.sortedByDescending { it.length }.joinToString("|") { f -> PIECES.findAll(f).joinToString("[^\\p{L}\\d\\n]{0,6}") { it.value } }.ifEmpty { "(?!)" }
         val all = words.sortedByDescending { it.length }.joinToString("|") { loose(it) }
-        // "EX 5 unit", "DT 20 unit" adalah jumlah, bukan kode unit.
-        return UnitPattern(Regex("(?<![\\p{L}\\d])(?:($one)|($all)\\s*-?\\s*(?!\\d{1,2}\\s*(?:unit|buah)\\b)(\\d{1,5}))\\b"), words, types, exact)
+        // "EX 5 unit", "DT 20 unit" adalah jumlah, bukan kode unit; "th 2026" adalah tahun.
+        return UnitPattern(Regex("(?<![\\p{L}\\d])(?!th\\s*-?\\s*(?:19|20)\\d{2}\\b)(?:($one)|($all)\\s*-?\\s*(?!\\d{1,2}\\s*(?:unit|buah)\\b)(\\d{1,5}))\\b"), words, types, exact)
     }
 
     /** Potongan huruf dan angka satu tulisan unit: "dt.950" → "dt", "950". */
@@ -415,13 +417,13 @@ object BdFilter {
     private val LABELS: Map<Field, Set<String>> = mapOf(
         Field.DATE to setOf("date", "tanggal", "tgl", "hari/tanggal", "hari"),
         Field.SHIFT to setOf("shift"),
-        Field.UNIT to setOf("code unit", "kode unit", "unit", "no unit", "unit no", "code number", "no lambung"),
+        Field.UNIT to setOf("code unit", "kode unit", "unit", "no unit", "unit no", "code number", "no lambung", "cn", "c/n", "unit code", "equipment"),
         Field.HM to setOf("hm", "hm/km", "hour meter", "odometer", "km"),
-        Field.START to setOf("start", "mulai", "jam mulai", "bd start", "waktu mulai"),
-        Field.FINISH to setOf("finish", "selesai", "jam selesai", "stop", "bd stop", "jam rfu"),
-        Field.LOCATION to setOf("location", "lokasi", "posisi", "lokasi/posisi"),
+        Field.START to setOf("start", "mulai", "jam mulai", "bd start", "waktu mulai", "jam bd", "start bd", "mulai bd", "jam breakdown", "time in"),
+        Field.FINISH to setOf("finish", "selesai", "jam selesai", "stop", "bd stop", "jam rfu", "jam ready", "finish bd", "selesai bd", "time out"),
+        Field.LOCATION to setOf("location", "lokasi", "posisi", "lokasi/posisi", "area"),
         Field.PROBLEM to setOf("problem", "kendala", "keluhan", "keluhan operator", "masalah", "trouble", "kerusakan"),
-        Field.ACTION to setOf("action", "tindakan", "perbaikan", "pekerjaan", "troubleshooting"),
+        Field.ACTION to setOf("action", "tindakan", "perbaikan", "pekerjaan", "troubleshooting", "penanganan", "activity", "aktivitas"),
         Field.STATUS to setOf("status", "status unit"),
         Field.MP to setOf("mp", "man power", "mekanik", "teknisi", "pelaksana"),
         Field.SUPERVISOR to setOf("pengawas", "pengawas lapangan", "supervisor", "gl"),
@@ -549,7 +551,8 @@ object BdFilter {
             keywords = keywords,
             numberOnly = numberOnly,
             looseUnit = looseUnit,
-            unitAsk = ask
+            unitAsk = ask,
+            move = a.move
         )
 
         // --- Aturan 1: kosong, pesan sistem, media tanpa keterangan, "Laporan … sudah/diterima" ---
@@ -625,6 +628,9 @@ object BdFilter {
         val positional = rule.number == 10 && hasUnit && BdUnitNotes.onlyPosition(lower, unitSpans(lower, unitPattern(input.extraUnitPrefixes)).map { it.second })
         val decided: BdVerdict = when {
             appTitle != null -> BdVerdict.LAPORAN
+            // "otw workshop", "sudah tiba di workshop", "Ready DT 901": menurut AI mirip info operasional, padahal keadaan unitnya berubah.
+            // "ready malam ini DT 34 EX 11 ADT 9" adalah jumlah unit tiap jenis.
+            hasUnit && a.move?.needsOpen == false && !((a.move == BdMove.READY || a.move == BdMove.READY_LATER) && a.units.map { it.type }.distinct().size > 1 && a.units.all { it.code.substringAfterLast('-').length < 3 }) -> BdVerdict.LAPORAN
             formatted -> when {
                 contentful -> if (p >= 0.08f || explicit != null) BdVerdict.LAPORAN else BdVerdict.CEK
                 p >= 0.5f -> BdVerdict.LAPORAN
@@ -679,6 +685,7 @@ object BdFilter {
             positional -> reasons += "hanya menyebut posisi atau HM $unitText"
             hasUnit -> reasons += "$unitText disebut, tetapi isinya bukan laporan mekanik"
         }
+        if (a.move != null && hasUnit && learned != BdVerdict.OBROLAN) reasons += "keadaan unitnya: ${a.move.label}"
         val doubt = decided == BdVerdict.CEK && p in 0.1f..0.9f
         // Pertanyaan pendek ditentukan aturan 7.3; pendapat AI yang sebaliknya hanya membingungkan.
         if ((rule.number != 4 && !positional) || learned != BdVerdict.OBROLAN || !view.second.intent.isReport) {
@@ -710,12 +717,13 @@ object BdFilter {
         return r.copy(
             status = status, job = job, units = units, reasons = r.reasons + "jenisnya mengikuti laporan serupa yang Anda ganti: \"${same.text.replace('\n', ' ').take(60)}\"",
             // Tanda yang menyangkut status lamanya diganti dengan yang sesuai status barunya.
-            flags = r.flags.filterNot { it.startsWith(NO_FINISH) || it.startsWith("status ") || it.endsWith(STILL_RUNNING) } + units.mapNotNull(::statusFlag)
+            flags = r.flags.filterNot { it.startsWith(NO_FINISH) || it.startsWith("status ") || it.endsWith(STILL_RUNNING) || it.endsWith(ON_THE_WAY) } + units.mapNotNull(::statusFlag)
         )
     }
 
     private const val NO_FINISH = "jam selesai tidak tertulis"
     private const val STILL_RUNNING = "masih running: pengingat, bukan BD"
+    private const val ON_THE_WAY = "menuju workshop: belum BD, BD mulai saat unitnya tiba"
     private fun statusFlag(u: BdUnit): String? = if (u.status == BdStatus.RFU && u.finish == null) "$NO_FINISH (${u.code})" else if (u.status == BdStatus.RUNNING) "${u.code} $STILL_RUNNING" else null
 
     private fun readingNote(g: BdUnitGuess): String = "unit ditulis \"${g.written}\", dibaca ${g.code}" + if (g.why.isEmpty()) "" else ": ${g.why.joinToString(", ")}"
@@ -842,7 +850,8 @@ object BdFilter {
         val titleUnit: String?,
         val titleKind: String?,
         /** Bagian yang paling mirip laporan di pesan berisi beberapa unit; null = pakai penilaian seluruh pesan. */
-        val best: Pair<BdFeatures.Prepared, BdOpinion>?
+        val best: Pair<BdFeatures.Prepared, BdOpinion>?,
+        val move: BdMove?
     ) {
         fun unitReason(): List<String> = if (units.isEmpty()) emptyList() else listOf("unit ${units.joinToString(", ") { it.code }}")
     }
@@ -890,6 +899,8 @@ object BdFilter {
         // --- Unit & status per unit ---
         val unitEntries = ArrayList<BdUnit>()
         var best: Pair<BdFeatures.Prepared, BdOpinion>? = null
+        var move: BdMove? = null
+        val moves = HashMap<String, BdMove>()
         val statusFromLabel = labels.firstOrNull { it.first == Field.STATUS }?.second?.let { statusOfLabelValue(it) }
         val statusFromTitle = when (titleKind) {
             "breakdown" -> BdStatus.BD
@@ -907,24 +918,30 @@ object BdFilter {
             val m = unitValue?.let { unitPattern.regex.find(it) } ?: titleUnitRaw?.let { unitPattern.regex.find(it) } ?: unitPattern.regex.find(lower)
             val scheduledDone = job.isScheduled && (labeledFinish?.let(::labelTime) != null || SCHEDULED_DONE.containsMatchIn(lower))
             // Isian "Status :" paling dipercaya, lalu judul format aplikasi, lalu kata status di teks, lalu maksudnya menurut AI.
-            val status = statusFromLabel ?: statusFromTitle ?: statusOfText(lower) ?: when {
+            val start = times.firstOrNull { !it.isFinish }?.text?.let { formatTime(it) }
+            val finish = times.firstOrNull { it.isFinish }?.text?.let { formatTime(it) }
+            // Formulir yang jam mulai dan selesainya belum diisi, dengan lokasi "otw workshop": unitnya belum BD.
+            val told = BdMove.of(lower, lower)
+            move = told?.takeIf { it == BdMove.TO_WORKSHOP && start == null && finish == null && statusFromLabel != BdStatus.RFU && statusFromLabel != BdStatus.CONTINUE }
+            val text = statusOfText(lower)?.let { w -> if (w == BdStatus.RFU && told == BdMove.READY_LATER) (if (STATUS_BD.containsMatchIn(lower)) BdStatus.BD else BdStatus.CONTINUE) else w }
+            val status = if (move != null) BdStatus.RUNNING else statusFromLabel ?: statusFromTitle ?: text ?: when {
                 scheduledDone -> BdStatus.RFU
                 else -> ai?.status(0.75f) ?: BdStatus.BD
             }
-            val start = times.firstOrNull { !it.isFinish }?.text?.let { formatTime(it) }
-            val finish = times.firstOrNull { it.isFinish }?.text?.let { formatTime(it) }
             if (m != null) unitEntries += BdUnit(unitPattern.code(m), m.value, status, start, finish, job)
         } else {
             val free = unitsFromFreeText(lines, unitPattern, job, ai, prefixes, skill)
             unitEntries += free.units
             flags += free.notes
             best = free.best
+            moves += free.moves
+            move = free.units.firstNotNullOfOrNull { free.moves[it.code]?.takeIf { m -> !m.needsOpen } } ?: free.moves.values.firstOrNull()
         }
         val statusWithoutUnit = if (unitEntries.isEmpty()) (statusFromLabel ?: statusOfText(lower) ?: ai?.status()) else null
 
         // --- Tanda tambahan ---
         for (u in unitEntries) {
-            statusFlag(u)?.let { flags += it }
+            if (u.status == BdStatus.RUNNING && (moves[u.code] ?: move) == BdMove.TO_WORKSHOP) flags += "${u.code} $ON_THE_WAY" else statusFlag(u)?.let { flags += it }
         }
 
         // --- Tanggal tertulis & tanggal shift (9.4) ---
@@ -963,7 +980,8 @@ object BdFilter {
             detailFollows = detailFollows,
             titleUnit = titleUnitRaw?.let { raw -> unitPattern.regex.find(raw)?.let { unitPattern.code(it) } ?: raw.uppercase(Locale.ROOT) },
             titleKind = titleKind,
-            best = best
+            best = best,
+            move = move
         )
     }
 
@@ -997,7 +1015,7 @@ object BdFilter {
         }.filter { !it.isEmpty() }.ifEmpty { whole }
     }
 
-    private class FreeUnits(val units: List<BdUnit>, val notes: List<String>, val best: Pair<BdFeatures.Prepared, BdOpinion>?)
+    private class FreeUnits(val units: List<BdUnit>, val notes: List<String>, val best: Pair<BdFeatures.Prepared, BdOpinion>?, val moves: Map<String, BdMove>)
 
     /**
      * Unit di teks bebas: tiap baris yang memuat kode unit memulai bagian unit itu; baris lain ikut bagian sebelumnya.
@@ -1045,11 +1063,16 @@ object BdFilter {
 
         val out = ArrayList<BdUnit>()
         val notes = ArrayList<String>()
+        val moves = LinkedHashMap<String, BdMove>()
         for (part in parts) {
             val text = part.text
             val opinion = part.opinion
             val written = statusMatch(text)
-            if (multi && opinion != null && !part.bare && top >= 0.5f && opinion.report < 0.2f && !STATUS_EXPLICIT.containsMatchIn(text)) {
+            // "Unit ready:" lalu daftar kode unit saja: judulnya yang menulis keadaannya.
+            val whole = if (part.bare && head != null) head + "\n" + text else text
+            val move = BdMove.of(whole, TIME.replace(unitPattern.regex.replace(whole, " "), " "))
+            if (move != null) for (u in part.segment.units) moves[u.code] = move
+            if (multi && opinion != null && !part.bare && top >= 0.5f && opinion.report < 0.2f && !STATUS_EXPLICIT.containsMatchIn(text) && move?.needsOpen != false) {
                 notes += part.segment.codes + " di pesan ini hanya info, tidak dihitung sebagai laporan"
                 continue
             }
@@ -1059,6 +1082,11 @@ object BdFilter {
             val sure = opinion?.status(0.7f)
             val codes = part.segment.codes
             val status = when {
+                move == BdMove.READY_LATER -> BdStatus.CONTINUE
+                move == BdMove.READY -> BdStatus.RFU
+                // "tunggu part, sudah di workshop" tetap CONTINUE.
+                move == BdMove.TO_WORKSHOP && (written == null || written.first != BdStatus.CONTINUE || written.second.startsWith("lanjut")) -> BdStatus.RUNNING
+                (move == BdMove.AT_WORKSHOP || move == BdMove.TOWED) && (written == null || written.first == BdStatus.RUNNING || written.second.startsWith("lanjut")) -> BdStatus.BD
                 // "rem blong lanjut ke workshop": kata "lanjut" di sini bukan status, jadi maksud kalimatnya yang dipakai.
                 written != null && !STATUS_EXPLICIT.containsMatchIn(text) && sure != null && sure != written.first &&
                     (written.second == "lanjut" || written.second == "ready") -> {
@@ -1090,7 +1118,7 @@ object BdFilter {
                 notes += "${listed.joinToString(", ") { it.code }} ditulis nomornya saja: alat hanya membaca ${part.segment.units.first { !it.listed }.code}, lengkapi di alat"
             }
         }
-        return FreeUnits(out, notes, best)
+        return FreeUnits(out, notes, best, moves)
     }
 
     private fun timesIn(lines: List<String>): List<TimeHit> {

@@ -19,7 +19,10 @@ penuh laporan shift yang sudah lewat.
 | Unit, status, dan alasan bacaannya | Chat pribadi dan grup yang tidak dipilih |
 | Pembatalan, bila laporannya Anda hapus atau ditarik pengirimnya | Foto, arsip pesan, pelajaran asisten, dan pengetahuan Base Control |
 
-- Laporan yang **perlu dicek** menunggu jawaban Anda dulu. Bila ingin langsung ikut, nyalakan *Ikutkan yang perlu dicek*; di alatnya diberi tanda "perlu dicek".
+- Laporan yang **perlu dicek** ikut dikirim dengan tanda itu (sejak 3.1.0), dan websitenya memastikan sekali lagi. Matikan *Ikutkan yang perlu dicek* bila ingin menjawab pertanyaannya di HP dulu.
+- Laporan yang **sudah Anda salin** di HP tetap dikirim (sejak 3.1.0). Yang disalin sebelum memasang versi itu tidak ikut, karena barisnya sudah ada di sheet.
+- **Kabar unit** ikut dikirim: "otw workshop", "sudah tiba di workshop", dan "lanjut produksi" untuk unit yang memang sedang BD (sejak 3.1.0).
+- Selama ada pesan grup yang masuk, HP menghubungi servernya paling sering sekali dalam 10 menit walaupun tidak ada laporan baru, supaya di website terlihat HP-nya masih jalan.
 - Yang Anda betulkan atau hapus di HP ikut berubah di alatnya, selama tiga hari.
 - Laporan yang sudah sampai bertanda **Terkirim ke Base Control** dan tidak ikut *Salin semua*. Sesudah kartunya disalin ke sheet di komputer, laporannya pindah ke *Sudah disalin*.
 

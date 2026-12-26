@@ -211,7 +211,7 @@ fun SendScreen(navigator: Navigator) {
                         Column(Modifier.padding(horizontal = 15.dp, vertical = 5.dp)) {
                             Toggle("Jeda dulu", "Laporan tetap masuk di HP, tetapi tidak dikirim.", link.paused, "kirim_jeda", vm::pause)
                             HorizontalDivider(color = panel.line)
-                            Toggle("Ikutkan yang perlu dicek", "Dikirim dengan tanda “perlu dicek”. Bila mati, dikirim sesudah Anda menjawab pertanyaannya.", link.includeCheck, "kirim_cek", vm::includeCheck)
+                            Toggle("Ikutkan yang perlu dicek", "Websitenya memastikan sekali lagi. Bila mati, dikirim sesudah Anda menjawab pertanyaannya di HP.", link.includeCheck, "kirim_cek", vm::includeCheck)
                         }
                     }
                 }
@@ -347,6 +347,7 @@ private fun WhatIsSent() {
         Column(Modifier.padding(15.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Bullet(true, "Laporan dari grup yang Anda pilih: teksnya, jam, nama grup, dan nama pengirim seperti yang tampil di notifikasi (nomornya, bila belum ada di kontak).")
             Bullet(true, "Unit dan status yang dibaca asisten. Yang Anda betulkan atau hapus di HP ikut berubah di sana.")
+            Bullet(true, "Juga yang masih perlu dicek dan yang sudah Anda salin, supaya tidak ada yang ketinggalan.")
             HorizontalDivider(color = panel.line)
             Bullet(false, "Obrolan, chat pribadi, dan grup lain tidak pernah dikirim.")
             Bullet(false, "Foto, arsip pesan, dan yang diajarkan ke asisten tetap di HP ini.")

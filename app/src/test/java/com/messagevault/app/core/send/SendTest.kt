@@ -138,14 +138,29 @@ class SendTest {
             item(1, state = SendItem.State.DROPPED), item(2, state = SendItem.State.MERGED), item(3, state = SendItem.State.CHECK),
             item(4, copied = true), item(5, at = link.since - 1), item(6, text = "x".repeat(4_001))
         )
-        assertTrue(SendPlan.of(none, emptyMap(), link, now).isEmpty())
-        // "Perlu cek" ikut hanya bila diminta, dan tandanya ikut.
-        val step = SendPlan.of(none, emptyMap(), link.copy(includeCheck = true), now).single()
+        assertTrue(SendPlan.of(none, emptyMap(), link.copy(includeCheck = false), now).isEmpty())
+        // "Perlu cek" ikut dengan tandanya, kecuali pengguna mematikannya.
+        val step = SendPlan.of(none, emptyMap(), link, now).single()
         assertEquals(3L, step.mark.itemId)
         assertFalse((step.out as Outgoing.Report).sure)
         // Sudah ada di sana lalu diedit pengirimnya sampai meragukan: tetap diperbarui, dengan tanda "perlu dicek".
         val edited = SendPlan.of(listOf(item(1, "DT 901 rem", SendItem.State.CHECK)), sent(listOf(item(1))), link, now).single().out as Outgoing.Report
         assertFalse(edited.sure)
+    }
+
+    @Test
+    fun yangSudahDisalinTetapDikirimSejakVersiIni() {
+        // Sambungan dari versi lama: tersimpan tanpa "allSince", dan yang perlu dicek dulu bawaannya tidak dikirim.
+        val old = SendLink.decode(link.copy(includeCheck = false).encode().replace(",\"allSince\":0", ""))!!
+        assertEquals(0L to false, old.allSince to old.includeCheck)
+        val new = old.upgraded(now - 30 * 60_000L)
+        assertEquals(now - 30 * 60_000L to true, new.allSince to new.includeCheck)
+        assertEquals("sekali saja, jadi pilihan pengguna sesudahnya dihormati", new.copy(includeCheck = false), new.copy(includeCheck = false).upgraded(now))
+        assertEquals(new, SendLink.decode(new.encode()))
+        val before = item(1, at = now - 40 * 60_000L, copied = true)
+        val after = item(2, "EX 950 BD hose bocor", at = now - 20 * 60_000L, copied = true)
+        assertTrue(SendPlan.of(listOf(before, after), emptyMap(), old, now).isEmpty())
+        assertEquals(listOf(2L), SendPlan.of(listOf(before, after), emptyMap(), new, now).map { it.mark.itemId })
     }
 
     @Test

@@ -22,26 +22,34 @@ data class SendLink(
     val since: Long,
     /** Pengguna bisa menjeda tanpa memutuskan. */
     val paused: Boolean = false,
-    /** Ikut mengirim yang masih "perlu cek". */
-    val includeCheck: Boolean = false,
+    /** Ikut mengirim yang masih "perlu cek": websitenya memastikan sekali lagi, dan hanya bertanya bila benar-benar ragu. */
+    val includeCheck: Boolean = true,
     /** Kiriman terakhir gagal karena ini; null = lancar. */
     val trouble: SendTrouble? = null,
     /** Kata servernya tentang [trouble], bila ada. */
     val detail: String? = null,
     /** Terakhir kali server menjawab dengan baik; 0 = belum pernah. */
-    val lastOkAt: Long = 0
+    val lastOkAt: Long = 0,
+    /** Mulai pesan ini, laporan yang sudah disalin sendiri tetap dikirim; 0 = sambungan dari versi sebelum 3.1.0 yang belum disesuaikan. */
+    val allSince: Long = 0
 ) {
     val host: String get() = address.substringAfter("://")
 
     /** Boleh mencoba mengirim tanpa pengguna berbuat apa-apa. */
     val active: Boolean get() = !paused && trouble?.retry != SendRetry.SIGN_IN
 
+    /**
+     * Sambungan dari versi lama: yang perlu dicek ikut dikirim, dan mulai sekarang yang sudah disalin juga. Yang telanjur disalin sebelumnya tidak
+     * ikut, karena barisnya sudah ada di sheet.
+     */
+    fun upgraded(now: Long): SendLink = if (allSince > 0) this else copy(includeCheck = true, allSince = now)
+
     /** Masa berlakunya habis menurut jam HP; 0 = server tidak menyebutkannya. */
     fun expired(now: Long): Boolean = expiresAt in 1..now
 
     fun encode(): String = Json.write(
         mapOf("address" to address, "token" to token, "expiresAt" to expiresAt, "user" to user, "name" to name, "connectedAt" to connectedAt, "since" to since, "paused" to paused, "includeCheck" to includeCheck,
-            "trouble" to trouble?.name, "detail" to detail, "lastOkAt" to lastOkAt)
+            "trouble" to trouble?.name, "detail" to detail, "lastOkAt" to lastOkAt, "allSince" to allSince)
     )
 
     companion object {
@@ -50,7 +58,7 @@ data class SendLink(
             fun s(k: String) = o[k] as String
             fun n(k: String) = (o[k] as Double).toLong()
             SendLink(s("address"), s("token"), n("expiresAt"), s("user"), s("name"), n("connectedAt"), n("since"), o["paused"] == true, o["includeCheck"] == true,
-                SendTrouble.entries.firstOrNull { it.name == o["trouble"] }, o["detail"] as? String, (o["lastOkAt"] as? Double)?.toLong() ?: 0L)
+                SendTrouble.entries.firstOrNull { it.name == o["trouble"] }, o["detail"] as? String, (o["lastOkAt"] as? Double)?.toLong() ?: 0L, (o["allSince"] as? Double)?.toLong() ?: 0L)
         }.getOrNull()
     }
 }
@@ -181,8 +189,9 @@ object SendPlan {
     private fun step(item: SendItem, mark: SentMark?, used: MutableSet<String>, link: SendLink, now: Long): SendStep? {
         val content = contentOf(item)
         if (mark == null || mark.cancelled) {
-            // Yang sudah disalin sendiri sudah ada di alat Base Control.
-            if (item.copied || item.messageAt < from(link, now)) return null
+            if (item.messageAt < from(link, now)) return null
+            // Laporan yang ditempel di alat dan yang dikirim dari sini digabung di sana, jadi menyalin tidak lagi membuatnya hilang dari BD aktif.
+            if (item.copied && (link.allSince == 0L || item.messageAt < link.allSince)) return null
         } else {
             if (mark.content == content) return null
             // Sesudah disalin ke sheet, hanya perubahan teks yang masih penting.
