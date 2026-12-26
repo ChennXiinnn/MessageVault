@@ -113,7 +113,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
 
-class AssistantViewModel(container: AppContainer) : ViewModel() {
+class AssistantViewModel(private val container: AppContainer) : ViewModel() {
     private val chat = container.chat
     val entries: StateFlow<List<ChatEntry>?> = chat.entries
     val busy: StateFlow<Boolean> = chat.busy
@@ -122,7 +122,6 @@ class AssistantViewModel(container: AppContainer) : ViewModel() {
     val writing: StateFlow<String?> = chat.writing
     val otak: StateFlow<OtakClient.State?> = container.otak.state
     val brainInvited: StateFlow<Boolean> = container.shelf.invited
-    val dismissBrain: () -> Unit = container.shelf::dismissInvitation
     val open: SharedFlow<ChatAction.Page> = chat.open
 
     /** Ditampung selama halamannya terlihat, jadi pertanyaan soal grup dan ketepatan juga langsung terjawab. */
@@ -132,6 +131,7 @@ class AssistantViewModel(container: AppContainer) : ViewModel() {
     fun opened() = chat.prepare()
     fun send(text: String) = chat.send(text)
     fun stop() = chat.stopWriting()
+    fun dismissBrain() = container.shelf.dismissInvitation()
 }
 
 private val dayLabel = DateTimeFormatter.ofPattern("EEEE d MMMM", Locale.forLanguageTag("id-ID"))

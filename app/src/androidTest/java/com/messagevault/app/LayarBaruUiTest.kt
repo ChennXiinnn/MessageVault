@@ -1039,6 +1039,51 @@ class LayarBaruUiTest {
         }
     }
 
+    /** Otaknya terpisah dari aplikasi: tanpa otak semuanya tetap jalan, dan caranya memasang mudah ditemukan. */
+    @Test
+    fun ci_otakAsisten() {
+        izinkanPembaca()
+        val otak = com.messagevault.app.core.otak.OtakModels.all.first { it.page != null }
+        val asing = File(app.cacheDir, "foto-uji.jpg").apply { writeBytes(ByteArray(9000) { 7 }) }
+        try {
+            ActivityScenario.launch(MainActivity::class.java).use {
+                tungguTag("nav_asisten")
+                menu("asisten")
+                tungguTag("ajakan_otak")
+                foto("47-asisten-tanpa-otak")
+                compose.onNodeWithTag("ajakan_otak").performClick()
+                tungguTag("otak")
+                tunggu("Belum dipasang")
+                foto("47b-otak-belum-dipasang")
+                gulirTag("otak", "otak_${otak.id}_bagian_1")
+                assertTrue(compose.onAllNodesWithTag("otak_${otak.id}_bagian_${otak.parts.size}").fetchSemanticsNodes().isNotEmpty())
+                foto("47c-otak-bagian")
+                // Berkas yang bukan otak ditolak dengan alasannya.
+                app.container.otakJobs.install(listOf(android.net.Uri.fromFile(asing)))
+                gulirTag("otak", "otak_hasil")
+                tunggu("bukan berkas otak", sebagian = true)
+                foto("47d-otak-bukan-berkasnya")
+                kembali()
+                compose.onNodeWithContentDescription("Tutup ajakan").performClick()
+                compose.waitUntil(5_000) { compose.onAllNodesWithTag("ajakan_otak").fetchSemanticsNodes().isEmpty() }
+                // Obrolan tentang laporan tetap jalan tanpa otak.
+                tanya("cara memasang otak asisten", "Pasang dari berkas")
+
+                shell("input keyevent KEYCODE_BACK")
+                menu("lainnya")
+                gulirTag("lainnya", "buka_otak")
+                foto("47e-lainnya-otak")
+                compose.onNodeWithTag("buka_bagikan").performClick()
+                gulirTag("bagikan", "bagikan_otak")
+                tunggu("Belum ada otak yang terpasang", sebagian = true)
+                foto("47f-bagikan-tanpa-otak")
+            }
+        } finally {
+            asing.delete()
+            app.getSharedPreferences("otak", 0).edit().clear().commit()
+        }
+    }
+
     @Test
     fun d_fiturLamaDiLainnya() {
         ActivityScenario.launch(MainActivity::class.java).use {
