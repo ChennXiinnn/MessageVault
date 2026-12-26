@@ -19,23 +19,14 @@ jobs:
           df -h / | tail -1; nproc; free -g | sed -n 2p; lscpu | grep -E "Model name|Flags" | cut -c1-400
           cat > "$RUNNER_TEMP/daftar.py" <<'P'
           import json, urllib.request, urllib.parse
-          def api(p):
-              return json.load(urllib.request.urlopen(urllib.request.Request("https://huggingface.co/api/" + p, headers={"User-Agent": "daftar"}), timeout=60))
-          def berkas(repo):
-              try: return [(x["path"], x.get("size", 0)) for x in api(f"models/{repo}/tree/main")]
-              except Exception as e: return [(f"gagal {e}", 0)]
-          for repo in ["unsloth/gemma-4-E2B-it-qat-GGUF", "unsloth/gemma-4-E4B-it-qat-GGUF", "google/gemma-4-E4B-it-qat-q4_0-gguf", "google/gemma-4-E2B-it-qat-q4_0-gguf", "unsloth/gemma-4-E4B-it-GGUF", "unsloth/gemma-4-E2B-it-GGUF"]:
-              print("==", repo)
-              for p, s in berkas(repo): print("  ", p, round(s / 1e6), "MB")
-          lihat = set()
-          for q in ["sea-lion", "sahabat", "gemma-4", "gemma-5", "gemma 4 indonesian", "indonesia", "qwen3.5-4b", "qwen3.6", "qwen4", "cendol", "komodo", "sailor2", "nusantara", "merak"]:
-              print("== cari", q)
+          def buka(u):
+              return urllib.request.urlopen(urllib.request.Request(u, headers={"User-Agent": "daftar"}), timeout=60).read()
+          for repo in ["aisingapore/Gemma-SEA-LION-v5-E2B-GGUF", "aisingapore/Nemotron-SEA-LION-v5-E4B-GGUF", "aisingapore/Gemma-SEA-LION-v5-E2B", "aisingapore/Nemotron-SEA-LION-v5-E4B", "turintech/gemma-4-E4B-it-Artemis-GGUF", "turintech/gemma-4-E2B-it-Artemis-GGUF", "unsloth/gemma-4-E2B-it-qat-mobile-GGUF"]:
+              print("=================", repo)
               try:
-                  for m in api("models?" + urllib.parse.urlencode({"search": q, "filter": "gguf", "sort": "downloads", "direction": "-1", "limit": "25"})):
-                      if m["id"] in lihat: continue
-                      lihat.add(m["id"])
-                      print("  ", m["id"], m.get("downloads"), m.get("likes"), (m.get("createdAt") or m.get("lastModified") or "")[:10], [t for t in m.get("tags", []) if t.startswith("license")])
-              except Exception as e: print("  gagal", e)
+                  for x in json.loads(buka(f"https://huggingface.co/api/models/{repo}/tree/main")): print("  ", x["path"], round(x.get("size", 0) / 1e6), "MB")
+                  print(buka(f"https://huggingface.co/{repo}/raw/main/README.md").decode("utf-8", "replace")[:7000])
+              except Exception as e: print("gagal", e)
           P
           python3 "$RUNNER_TEMP/daftar.py" | tee "$RUNNER_TEMP/daftar.txt"
       - name: Simpan catatan
