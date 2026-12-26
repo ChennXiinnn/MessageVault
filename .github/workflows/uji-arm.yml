@@ -1,0 +1,93 @@
+# Sementara: aplikasinya sendiri di Android 14 berprosesor ARM (redroid di runner ARM GitHub), dan mesin ARMv8.0 (seperti Snapdragon 680) dengan Otak penuh.
+name: Uji mesin di ARM
+on:
+  push:
+    branches: ["uji/arm**"]
+permissions:
+  contents: write
+  actions: read
+env:
+  GH_TOKEN: ${{ github.token }}
+jobs:
+  bangun:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - run: |
+          set -euo pipefail
+          mkdir hasil && cp uji-arm/*.soal uji-arm/*.x86 hasil/
+          bash .github/uji-notif/bangun.sh "$RUNNER_TEMP/apk-uji" && cp "$RUNNER_TEMP/apk-uji/pengirim.apk" hasil/
+          python3 tools/otak/ambil.py
+          curl -fsSL https://github.com/ggml-org/llama.cpp/archive/refs/tags/b13710.tar.gz | tar xz
+          NDK="${ANDROID_NDK_LATEST_HOME:-$ANDROID_NDK_HOME}"
+          "$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android29-clang++" -O2 -std=c++17 uji-arm/uji_arm.cpp -I llama.cpp-b13710/include -I llama.cpp-b13710/ggml/include -L app/src/main/jniLibs/arm64-v8a -lllama -lggml -lggml-base -ldl -o hasil/uji_arm
+      - uses: actions/upload-artifact@v4
+        with: { name: uji-arm, path: hasil, retention-days: 1 }
+
+  aplikasi:
+    name: Aplikasinya di Android 14, prosesor ARM
+    needs: bangun
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 100
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: uji-arm, path: hasil }
+      - name: Siapkan Android
+        run: |
+          set -uo pipefail
+          sudo rm -rf /usr/share/dotnet /opt/hostedtoolcache || true
+          sudo apt-get update -q | tail -1
+          sudo apt-get install -y -q "linux-modules-extra-$(uname -r)" adb | tail -2
+          sudo modprobe binder_linux devices="binder,hwbinder,vndbinder" && echo "binder siap" || sudo dmesg | tail -3
+          docker run -itd --privileged --name android -v "$RUNNER_TEMP/data:/data" -p 5555:5555 redroid/redroid:14.0.0-latest androidboot.redroid_width=1080 androidboot.redroid_height=2400 androidboot.redroid_dpi=420 androidboot.redroid_gpu_mode=guest androidboot.use_memfd=1
+          for i in $(seq 1 60); do adb connect localhost:5555 >/dev/null 2>&1; [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ] && break; sleep 3; done
+          adb shell getprop ro.build.fingerprint; adb shell getprop ro.product.cpu.abilist; adb shell wm size; adb shell pm list packages | grep -i -E "documentsui|settings$|intentresolver"; df -h / | tail -1; free -g | sed -n 2p; nproc
+          adb shell svc power stayon true; adb shell input keyevent 82; adb shell locksettings set-disabled true || true
+      - name: Ambil APK dan berkas otaknya
+        run: |
+          set -euo pipefail
+          RUN="$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/build-apk.yml/runs?status=success&per_page=1" --jq '.workflow_runs[0].id')"
+          gh run download "$RUN" --repo "$GITHUB_REPOSITORY" --name MessageVault-apk --dir baru && mv "$(ls baru/*.apk | head -1)" baru.apk
+          gh release download v3.1.0 --repo "$GITHUB_REPOSITORY" --pattern '*.apk' --dir lama && mv "$(ls lama/*.apk | head -1)" lama.apk
+          gh release download otak-1 --repo "$GITHUB_REPOSITORY" --pattern 'MessageVault-otak-penuh-*.otak' --dir otak
+          python3 tools/otak/potong.py --periksa otak/*.otak
+      - name: Uji aplikasinya
+        run: python3 .github/scripts/uji_rilis.py --otak otak/*.otak --baru baru.apk --antara lama.apk --pengirim hasil/pengirim.apk --keluaran "$RUNNER_TEMP/rilis" > "$RUNNER_TEMP/uji-otak.log" 2>&1 || (tail -n 60 "$RUNNER_TEMP/uji-otak.log"; exit 1)
+      - if: always()
+        run: |
+          shopt -s nullglob
+          cat "$RUNNER_TEMP/uji-otak.log" || true
+          adb logcat -d -s MV-Otak > "$RUNNER_TEMP/mv-otak.txt" || true
+          adb logcat -d -b crash | tail -40 >> "$RUNNER_TEMP/mv-otak.txt" || true
+          bash .github/scripts/upload-ci-log.sh "arm-${GITHUB_SHA::7}" "$RUNNER_TEMP/uji-otak.log" "$RUNNER_TEMP/mv-otak.txt" "$RUNNER_TEMP"/rilis/*.png
+
+  mesin:
+    name: Mesin ARMv8.0 dengan Otak penuh
+    needs: bangun
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: uji-arm, path: hasil }
+      - run: |
+          set -uo pipefail
+          sudo rm -rf /usr/share/dotnet /opt/hostedtoolcache || true
+          gh release download otak-1 --repo "$GITHUB_REPOSITORY" --pattern 'MessageVault-otak-penuh-*.otak' --dir otak
+          for i in 1 2 3 4 5 6 7 8; do tail -c +4097 "otak/MessageVault-otak-penuh-$i-dari-8.otak"; done > hasil/penuh.gguf; rm -rf otak
+          sha256sum hasil/penuh.gguf; grep sidik tools/otak/otak.json
+          python3 tools/otak/ambil.py && cp app/src/main/jniLibs/arm64-v8a/*.so hasil/
+          chmod -R a+rX hasil; chmod a+x hasil/uji_arm
+          docker pull -q termux/termux-docker:aarch64
+          jalan() { docker run --rm --security-opt seccomp=unconfined -v "$PWD/hasil:/uji:ro" --entrypoint /system/bin/sh termux/termux-docker:aarch64 -c "cd /uji && LD_LIBRARY_PATH=/uji ./uji_arm penuh.gguf /uji $1 $2 auto $3" 2>&1 | grep -v "linker: Warning"; }
+          {
+            echo "===== prosesor ARMv8.0, 4 utas, ditata ulang"; jalan 4 1 /uji/libggml-cpu-android_armv8.0_1.so
+            echo "===== prosesor ARMv8.0, 4 utas, tanpa tata ulang"; jalan 4 0 /uji/libggml-cpu-android_armv8.0_1.so
+            echo "===== mesin yang dipilih sendiri"; jalan 4 1 "/uji/libggml-cpu-*.so"
+          } | tee "$RUNNER_TEMP/arm.txt"
+          grep RINGKASAN "$RUNNER_TEMP/arm.txt"
+      - if: always()
+        run: bash .github/scripts/upload-ci-log.sh "armmesin-${GITHUB_SHA::7}" "$RUNNER_TEMP/arm.txt"
