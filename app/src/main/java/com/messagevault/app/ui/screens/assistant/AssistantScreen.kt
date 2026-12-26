@@ -62,6 +62,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -234,6 +235,8 @@ private fun FollowChat(list: LazyListState, entries: List<ChatEntry>, busy: Bool
         var height = 0
         snapshotFlow { list.layoutInfo.viewportSize.height }.collect { h ->
             if (h in 1 until height) try {
+                // Tingginya berubah di tengah pengukuran, dan saat itu daftarnya belum boleh digulir: ditunggu sampai bingkai berikutnya.
+                withFrameNanos { }
                 list.scrollBy((height - h).toFloat())
             } catch (e: CancellationException) {
                 // Guliran lain (jari pengguna atau jawaban baru) menggantikannya; hanya diteruskan bila halamannya memang ditutup.
