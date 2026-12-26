@@ -55,7 +55,7 @@ layak, jawaban cara lama yang dipakai.
 - Ini **model kecil** dibanding Claude atau ChatGPT. Untuk pengetahuan umum ia **tetap bisa keliru**, jadi periksa dulu hal yang penting.
 - Ia tidak tahu berita, cuaca, harga, dan siapa yang menjabat sekarang.
 - Ia tidak bertambah pintar sendiri dari obrolan. Yang belajar dari Anda dan dari sheet tetap bagian laporannya, dan balasan yang Anda ajarkan selalu didahulukan.
-- Otak penuh perlu sekitar 3 GB memori kosong. Bila sedang penuh, otaknya tidak dipaksakan: halamannya menulis sebabnya, dan asistennya menjawab tanpa otak.
+- Memori yang harus sedang kosong: Otak penuh 2,6 GB (3,7 GB supaya paling kencang), Otak ringan 1,3 GB (2,2 GB). Bila kurang, otaknya tidak dipaksakan: halamannya menulis sebabnya, dan asistennya menjawab tanpa otak.
 
 ## Pemakaian di HP
 
