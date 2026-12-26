@@ -1,5 +1,5 @@
 # Menyiapkan berkas otak asisten menurut tools/otak/otak.json: modelnya diambil dari sumbernya, dicocokkan sidiknya, dipotong menjadi berkas-berkas
-# .otak, lalu ditaruh di rilis unduhannya. Rilis itu dibuat sebagai DRAFT; orang lain baru melihatnya sesudah diterbitkan dengan tangan.
+# .otak, lalu disimpan di Release DRAFT ("draf" di otak.json). Workflow Build APK menyalinnya ke rilis aplikasi yang disebut di "halaman".
 #
 # Blok untuk app/src/main/resources/otak/daftar.txt ada di catatannya. Pemicu: push ke branch uji/otak, atau tombol "Run workflow".
 name: Siapkan otak
@@ -11,7 +11,7 @@ on:
       - "uji/otak"
 
 permissions:
-  contents: write # menaruh berkasnya di rilis
+  contents: write # menyimpan berkasnya di draft release
 
 env:
   GH_TOKEN: ${{ github.token }}
@@ -27,10 +27,10 @@ jobs:
       - id: baca
         run: |
           python3 -c "import json; print('otak=' + json.dumps([o['id'] for o in json.load(open('tools/otak/otak.json'))]))" >> "$GITHUB_OUTPUT"
-          # Rilisnya dibuat sekali di sini, supaya dua pekerjaan di bawah tidak membuatnya bersamaan.
-          python3 -c "import json; print('\n'.join(sorted({o['halaman'].rsplit('/', 1)[1] for o in json.load(open('tools/otak/otak.json'))})))" | while read -r TAG; do
+          # Draftnya dibuat sekali di sini, supaya dua pekerjaan di bawah tidak membuatnya bersamaan.
+          python3 -c "import json; print('\n'.join(sorted({o['draf'] for o in json.load(open('tools/otak/otak.json'))})))" | while read -r TAG; do
             [ -n "$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq ".[] | select(.tag_name == \"$TAG\") | .id")" ] ||
-              gh api -X POST "repos/$GITHUB_REPOSITORY/releases" -f tag_name="$TAG" -f name="Otak asisten MessageVault" -F draft=true -f make_latest=false -F body=@tools/otak/rilis.md --jq .id
+              gh api -X POST "repos/$GITHUB_REPOSITORY/releases" -f tag_name="$TAG" -f name="$TAG" -F draft=true -f body='Berkas otak asisten (tools/otak). Disalin workflow Build APK ke rilis aplikasinya; jangan dihapus.' --jq .id
           done
 
   siapkan:
@@ -56,7 +56,7 @@ jobs:
             *) curl -fsSL --retry 4 -o model.gguf "$SUMBER" ;;
           esac
           echo "$(nilai sidik)  model.gguf" | sha256sum -c -
-          echo "TAG=$(nilai halaman | sed 's#.*/##')" >> "$GITHUB_ENV"
+          echo "TAG=$(nilai draf)" >> "$GITHUB_ENV"
       - name: Potong
         run: |
           python3 tools/otak/potong.py "${{ matrix.otak }}" model.gguf keluar | tee "$RUNNER_TEMP/daftar-${{ matrix.otak }}.txt"
@@ -73,7 +73,7 @@ jobs:
       - name: Simpan catatan
         if: always()
         run: bash .github/scripts/upload-ci-log.sh "otak-${GITHUB_SHA::7}" "$RUNNER_TEMP"/{daftar,jawaban,nilai}-${{ matrix.otak }}.*
-      - name: Taruh di rilis unduhannya
+      - name: Simpan di draftnya
         run: |
           set -euo pipefail
           ID="$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq ".[] | select(.tag_name == \"$TAG\") | .id" | head -1)"

@@ -52,10 +52,8 @@ jobs:
             mv "$(ls lama/*.apk | head -1)" lama.apk && LAMA="--antara lama.apk"
           fi
           echo "LAMA=$LAMA" >> "$GITHUB_ENV"
-          # Berkas otaknya diambil dari halaman unduhannya, seperti pengguna.
-          TAG="$(sed -n '/^\[${{ matrix.otak }}\]/,/^\[/s#^halaman = .*/tag/##p' app/src/main/resources/otak/daftar.txt)"
-          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern 'MessageVault-otak-${{ matrix.otak }}-*.otak' --dir otak
-          python3 tools/otak/potong.py --periksa otak/*.otak
+          # Dari halaman unduhannya seperti pengguna, atau dari draftnya bila rilisnya belum terbit.
+          python3 tools/otak/terbit.py --ambil otak --otak ${{ matrix.otak }}
           ls -la ./*.apk otak; df -h / | tail -1
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: 17 }

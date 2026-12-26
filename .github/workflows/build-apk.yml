@@ -45,7 +45,7 @@ jobs:
   build:
     name: Unit test + APK + Release
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 120
     env:
       GH_TOKEN: ${{ github.token }}
       MV_VERSION_CODE: ${{ github.run_number }}
@@ -159,12 +159,17 @@ jobs:
       - name: Ambil mesin otak
         run: python3 tools/otak/ambil.py
 
-      - name: Pastikan berkas otaknya bisa diunduh
-        # Aplikasinya menyebut halaman unduhan tiap otak dan menerima hanya berkas yang sidiknya terdaftar. Rilis resmi dibatalkan bila ada yang belum terbit.
+      - name: Siapkan berkas otaknya
+        # Aplikasinya menyebut halaman unduhan tiap otak dan hanya menerima berkas yang sidiknya terdaftar. Yang halamannya rilis ini diambil dari draft
+        # penyimpanannya dan ikut diunggah di bawah; yang lain harus sudah terbit. Rilis resmi dibatalkan bila ada yang kurang.
         run: |
-          if ! python3 tools/otak/terbit.py; then
-            [ "$GITHUB_REF" = "refs/heads/main" ] && { echo "::error::Berkas otaknya belum terbit. Terbitkan dulu, lalu jalankan ulang."; exit 1; }
-            echo "::warning::Berkas otaknya belum terbit; ini build uji, jadi dilanjutkan."
+          if ! python3 tools/otak/terbit.py --periksa --rilis "$RELEASE_TAG"; then
+            [ "$GITHUB_REF" = "refs/heads/main" ] && { echo "::error::Berkas otaknya belum lengkap. Jalankan workflow Siapkan otak, lalu ulangi."; exit 1; }
+            echo "::warning::Berkas otaknya belum lengkap; ini build uji, jadi dilanjutkan."
+          fi
+          if [ "$GITHUB_REF" = "refs/heads/main" ] && ! gh release view "$RELEASE_TAG" > /dev/null 2>&1; then
+            python3 tools/otak/terbit.py --ambil otak-rilis --rilis "$RELEASE_TAG"
+            ls -la otak-rilis; df -h / | tail -1
           fi
 
       - name: Build APK
@@ -217,13 +222,15 @@ jobs:
             echo "## MessageVault $MV_VERSION_NAME"
             echo
             if [ "$SIGNED" = "true" ]; then
-              echo "Unduh **$(basename "$APK_FILE")** ($(numfmt --to=si --format=%.1f "$(stat -c %s "$APK_FILE")")B) di bawah dari HP Android (10 ke atas), lalu ketuk untuk memasang."
+              echo "Unduh **[$(basename "$APK_FILE")](https://github.com/$GITHUB_REPOSITORY/releases/download/$RELEASE_TAG/$(basename "$APK_FILE"))** ($(numfmt --to=si --format=%.1f "$(stat -c %s "$APK_FILE")")B) dari HP Android (10 ke atas), lalu ketuk untuk memasang."
               echo "Versi baru dari workflow ini bisa dipasang langsung di atas versi lama. Arsip tetap aman."
               echo
               echo "**Otak asisten** (supaya bisa mengobrol bebas) berkasnya terpisah dan cukup dipasang sekali; pembaruan aplikasi tidak menghapusnya:"
+              echo
               python3 tools/otak/terbit.py --tulis
               echo
-              echo "Unduh semua bagian satu otak, lalu di aplikasi: **Lainnya → Otak asisten → Pasang dari berkas**, dan pilih semuanya."
+              echo "Pilih satu otak, unduh **semua bagiannya** (Wi-Fi, boleh dicicil), lalu di aplikasi: **Lainnya → Otak asisten → Pasang dari berkas**, dan pilih semuanya sekaligus."
+              echo "Masih menyimpan berkas APK 3.0 atau 3.1? Pilih berkas itu di sana: Otak ringan diambil darinya, tanpa mengunduh lagi."
             else
               echo "⚠️ **APK UJI (debug).** Secret \`MV_KEYSTORE_PASSWORD\` belum dibuat, jadi versi berikutnya tidak bisa"
               echo "dipasang sebagai update. Buat secret itu, lalu jalankan ulang workflow untuk APK release."
@@ -248,8 +255,15 @@ jobs:
           else
             PRE_FLAG=""
             [ "$RELEASE_PRE" = "true" ] && PRE_FLAG="--prerelease"
-            # Untuk pemicu selain tag, tag rilis dibuat di sini (oleh GitHub Actions) pada commit yang dibangun.
-            gh release create "$RELEASE_TAG" "$APK_FILE" --title "MessageVault $MV_VERSION_NAME" \
+            # Untuk pemicu selain tag, tag rilis dibuat di sini (oleh GitHub Actions) pada commit yang dibangun. Rilisnya baru terlihat sesudah semua berkasnya
+            # selesai diunggah.
+            shopt -s nullglob
+            OTAK=(otak-rilis/*.otak)
+            if [ "${#OTAK[@]}" -gt 0 ]; then
+              cp app/src/main/assets/lisensi/otak.txt otak-rilis/LISENSI-otak.txt
+              OTAK+=(otak-rilis/LISENSI-otak.txt)
+            fi
+            gh release create "$RELEASE_TAG" "$APK_FILE" "${OTAK[@]}" --title "MessageVault $MV_VERSION_NAME" \
               --notes-file "$RUNNER_TEMP/notes.md" --target "$GITHUB_SHA" $PRE_FLAG
           fi
 
