@@ -962,9 +962,7 @@ class LayarBaruUiTest {
                 ketik("kirim_password", KotakTiruan.SANDI)
                 ketuk("kirim_sambung")
                 compose.waitUntil(15_000) { app.container.send.link.value?.sheet == true }
-                tunggu("Tersambung")
-                kembali()
-
+                // Sesudah boleh, halaman Cek sheet langsung terbuka dengan hasilnya.
                 tungguTag("temuan_salah_DT-903")
                 tunggu("Sheet terbaca", sebagian = true)
                 foto("46c-sheet-hasil")

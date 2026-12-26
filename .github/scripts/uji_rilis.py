@@ -1049,9 +1049,7 @@ def periksa_sheet(kotak):
     foto("4b-izin-cek-sheet")
     isi_kolom(1, SANDI, 2)
     tekan("Masuk")
-    cek("Masuk sekali lagi cukup dengan password", tunggu("Tersambung", 30) and len(kotak.token_sheet) == 1, str(kotak.token))
-    kembali()
-    cek("Keadaan sheetnya tertulis", tunggu("Sheet terbaca", 30, sama=False), ringkas(600))
+    cek("Masuk sekali lagi cukup dengan password, lalu halamannya langsung terbuka", tunggu("Sheet terbaca", 40, sama=False) and len(kotak.token_sheet) == 1, str(kotak.token))
     foto("4c-cek-sheet")
     cek("Yang salah direadykan dan yang belum diinput tampil", gulir_ke("Salah Ready (1)") and gulir_ke("Belum diinput (3)"), ringkas(600))
     # Baris DT-910: ditempel mulai kolom UNIT, dan sel yang berumus kosong.
