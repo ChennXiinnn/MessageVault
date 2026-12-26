@@ -106,6 +106,8 @@ class SendViewModel(private val container: AppContainer) : ViewModel() {
     val error = MutableStateFlow<String?>(null)
     private val _events = MutableSharedFlow<String>(extraBufferCapacity = 4)
     val events: SharedFlow<String> = _events.asSharedFlow()
+    private val _sheetOpened = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+    val sheetOpened: SharedFlow<Unit> = _sheetOpened.asSharedFlow()
 
     /** Satu permintaan ke server pada satu waktu. */
     private fun run(block: suspend () -> Unit) {
@@ -122,15 +124,19 @@ class SendViewModel(private val container: AppContainer) : ViewModel() {
         }
     }
 
-    fun connect(address: String, id: String, password: String) = run {
+    /** [forSheet] = masuk sekali lagi supaya HP ini juga boleh membaca Cek sheet; sesudah boleh, halaman itu langsung dibuka. */
+    fun connect(address: String, id: String, password: String, forSheet: Boolean = false) = run {
         error.value = null
         error.value = sender.connect(address, id, password)
         if (error.value == null) {
             SendNotice.cancel(container.app)
-            if (container.send.link.value?.sheet == true) container.saveScope.launch {
+            val allowed = container.send.link.value?.sheet == true
+            if (allowed) container.saveScope.launch {
                 container.sheet.refresh()
                 container.sheet.learn(force = true)
             }
+            if (forSheet && allowed) _sheetOpened.emit(Unit)
+            else if (forSheet) _events.emit("Websitenya belum versi yang punya Cek sheet.")
         }
     }
 
@@ -194,6 +200,13 @@ fun SendScreen(navigator: Navigator) {
     val panel = LocalPanel.current
     var leaving by remember { mutableStateOf(false) }
     MessageEvents(vm.events, snackbar)
+    LaunchedEffect(vm) {
+        vm.sheetOpened.collect {
+            // Biasanya datang dari Cek sheet; dari mana pun, yang ditunggu pengguna halaman itu.
+            navigator.back()
+            navigator.open(Routes.SHEET)
+        }
+    }
     val link = page.send.link
     val listState = rememberLazyListState()
     // Sesudah tersambung, terputus, atau perlu masuk lagi, yang perlu dibaca ada di paling atas.
@@ -212,17 +225,17 @@ fun SendScreen(navigator: Navigator) {
                 item(key = "isi") { WhatIsSent() }
                 item(key = "masuk") {
                     Spacer(Modifier.height(12.dp))
-                    SignInCard(null, busy, error, vm::connect)
+                    SignInCard(null, busy, error, { address, id, password -> vm.connect(address, id, password) })
                 }
                 if (page.groups == 0) item(key = "grup") { NoGroups(navigator) }
             } else {
                 item(key = "keadaan") { StatusCard(page, link, busy, vm::sendNow) }
                 if (link.trouble?.retry == SendRetry.SIGN_IN) item(key = "masuk-lagi") {
                     Spacer(Modifier.height(12.dp))
-                    SignInCard(link, busy, error, vm::connect)
+                    SignInCard(link, busy, error, { address, id, password -> vm.connect(address, id, password) })
                 } else if (!link.sheet) item(key = "masuk-sheet") {
                     Spacer(Modifier.height(12.dp))
-                    SignInCard(link, busy, error, vm::connect, forSheet = true)
+                    SignInCard(link, busy, error, { address, id, password -> vm.connect(address, id, password, forSheet = true) }, forSheet = true)
                 }
                 if (page.groups == 0) item(key = "grup") { NoGroups(navigator) }
                 item(key = "pilihan") {

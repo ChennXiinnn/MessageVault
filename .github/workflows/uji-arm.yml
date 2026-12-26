@@ -8,6 +8,7 @@ permissions:
   actions: read
 env:
   GH_TOKEN: ${{ github.token }}
+  ANDROID_SERIAL: localhost:5555 # tanpa ini adb melihat dua perangkat: alamat ini dan "emulator-5554"
 jobs:
   bangun:
     runs-on: ubuntu-latest

@@ -1049,9 +1049,7 @@ def periksa_sheet(kotak):
     foto("4b-izin-cek-sheet")
     isi_kolom(1, SANDI, 2)
     tekan("Masuk")
-    cek("Masuk sekali lagi cukup dengan password", tunggu("Tersambung", 30) and len(kotak.token_sheet) == 1, str(kotak.token))
-    kembali()
-    cek("Keadaan sheetnya tertulis", tunggu("Sheet terbaca", 30, sama=False), ringkas(600))
+    cek("Masuk sekali lagi cukup dengan password, lalu halamannya langsung terbuka", tunggu("Sheet terbaca", 40, sama=False) and len(kotak.token_sheet) == 1, str(kotak.token))
     foto("4c-cek-sheet")
     cek("Yang salah direadykan dan yang belum diinput tampil", gulir_ke("Salah Ready (1)") and gulir_ke("Belum diinput (3)"), ringkas(600))
     # Baris DT-910: ditempel mulai kolom UNIT, dan sel yang berumus kosong.
@@ -1731,10 +1729,13 @@ def periksa_otak():
     cek("Memorinya dilepas sesudah aplikasinya ditinggalkan", not proses_otak(), str(proses_otak()))
     # Dibuka lagi: petunjuknya tidak dibaca ulang, jadi jauh lebih cepat daripada yang pertama.
     buka()
+    if not cari("Beranda"):
+        kembali()
     menu("Asisten")
+    mulai = time.time()
     halaman_otak()
-    lagi = tunggu_siap(120)
-    cek("Pemuatan berikutnya tidak menyiapkan ulang", lagi is not None and lagi < 60, f"{lagi} detik")
+    siap = tunggu_siap(120) is not None
+    cek("Pemuatan berikutnya tidak menyiapkan ulang", siap and time.time() - mulai < 60, f"{time.time() - mulai:.0f} detik")
     kembali()
 
 
