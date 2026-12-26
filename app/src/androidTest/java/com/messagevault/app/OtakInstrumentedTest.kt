@@ -50,7 +50,7 @@ class OtakInstrumentedTest {
     private fun sha(b: ByteArray) = MessageDigest.getInstance("SHA-256").digest(b).joinToString("") { "%02x".format(it) }
 
     private fun model(id: String, body: ByteArray, size: Int = 1 shl 20) =
-        OtakModel(id, "Otak $id", "Untuk uji.", "Karangan.", body.size.toLong(), size.toLong(), 1, 1, null, body.toList().chunked(size).map { sha(it.toByteArray()) })
+        OtakModel(id, "Otak $id", "Untuk uji.", "Karangan.", body.size.toLong(), size.toLong(), 1, 1, 1, null, body.toList().chunked(size).map { sha(it.toByteArray()) })
 
     private fun file(name: String, bytes: ByteArray): Uri = Uri.fromFile(File(work, name).apply { writeBytes(bytes) })
     private fun part(p: Int, m: OtakModel = model, from: ByteArray = body): ByteArray = OtakPart.head(m, p) + from.copyOfRange(m.offset(p).toInt(), (m.offset(p) + m.length(p)).toInt())

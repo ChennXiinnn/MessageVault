@@ -47,6 +47,9 @@ class OtakClient(private val context: Context, private val scope: CoroutineScope
         /** HP-nya tidak kuat menjalankannya. */
         data class Unfit(val why: String) : State
 
+        /** HP-nya kuat, tetapi memorinya sedang dipakai aplikasi lain. Dicoba lagi saat halaman Asisten dibuka berikutnya. */
+        data class Crowded(val why: String) : State
+
         /** Ada, sedang tidak dimuat. */
         data object Resting : State
         data object Waking : State
@@ -95,7 +98,7 @@ class OtakClient(private val context: Context, private val scope: CoroutineScope
         private fun lost() {
             val working = !loaded.isCompleted || events != null
             release()
-            drop(this, working)
+            drop(this, working && visible)
         }
 
         /** Yang masih menunggu jawabannya tidak dibiarkan menggantung. */
@@ -119,6 +122,10 @@ class OtakClient(private val context: Context, private val scope: CoroutineScope
     /** Otak yang sedang atau terakhir dipakai. */
     @Volatile
     private var model: OtakModel? = null
+
+    /** Aplikasinya sedang terlihat. Yang dihentikan Android selagi ditinggalkan bukan tanda HP-nya tidak kuat. */
+    @Volatile
+    private var visible = true
     private val _state = MutableStateFlow<State?>(null)
 
     /** Null selama belum diperiksa. */
@@ -181,15 +188,21 @@ class OtakClient(private val context: Context, private val scope: CoroutineScope
         if (_state.value.let { it is State.Waking || it is State.Preparing }) _state.value = null // sisa pemuatan yang dibatalkan
         if (check() != State.Resting) return@withLock false
         val (m, file) = shelf.current() ?: return@withLock false
+        val free = withContext(Dispatchers.IO) { memoryInfo().availMem }
+        if (free < m.work) {
+            // Dipaksakan pun modelnya terus dibaca ulang dari penyimpanan, dan HP-nya ikut tersendat.
+            _state.value = State.Crowded("Memori HP sedang penuh: tersisa ${OtakShelf.size(free)}, perlu ${OtakShelf.size(m.work)}. Tutup aplikasi lain, lalu coba lagi.")
+            return@withLock false
+        }
         _state.value = State.Waking
         val l = Link()
         link = l
+        var ready = false
         try {
-            start(l, m, file)
-        } catch (e: Throwable) {
+            start(l, m, file).also { ready = it }
+        } finally {
             // Gagal di tengah jalan: prosesnya tidak dibiarkan menggantung.
-            if (link === l) rest()
-            throw e
+            if (!ready && link === l) rest()
         }
     }
 
@@ -356,10 +369,12 @@ class OtakClient(private val context: Context, private val scope: CoroutineScope
     }
 
     fun onBackground() {
+        visible = false
         if (link != null) restLater(BACKGROUND_MS)
     }
 
     fun onForeground() {
+        visible = true
         if (link != null) restLater()
     }
 

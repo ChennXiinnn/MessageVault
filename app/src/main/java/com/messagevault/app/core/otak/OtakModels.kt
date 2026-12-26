@@ -15,8 +15,11 @@ class OtakModel(
     val origin: String,
     val size: Long,
     val partSize: Long,
-    /** HP dengan memori di bawah ini tidak kuat menjalankannya, dan memori yang diperlukan supaya lancar; dalam bita. */
+    /** HP yang memorinya di bawah ini tidak kuat menjalankannya, dalam bita. */
     val memory: Long,
+    /** Memori yang harus sedang kosong saat dimuat; di bawah ini HP-nya tersendat. */
+    val work: Long,
+    /** Memori kosong yang cukup untuk menatanya ulang bagi prosesor HP ini, supaya lebih kencang. */
     val comfort: Long,
     /** Halaman tempat berkasnya diunduh; null = tidak diterbitkan, hanya bisa diambil dari aplikasi versi lama. */
     val page: String?,
@@ -52,7 +55,7 @@ object OtakModels {
             val name = id ?: return
             fun need(key: String) = value[key] ?: throw IllegalArgumentException("$name: $key tidak ada")
             val m = OtakModel(
-                name, need("judul"), need("untuk"), need("asal"), need("ukuran").toLong(), need("bagian_ukuran").toLong(), giga(need("memori")), giga(need("lancar")),
+                name, need("judul"), need("untuk"), need("asal"), need("ukuran").toLong(), need("bagian_ukuran").toLong(), giga(need("memori")), giga(need("kerja")), giga(need("lancar")),
                 value["halaman"]?.takeIf { it.isNotEmpty() }, parts.toList()
             )
             require(m.size > 0 && m.partSize > 0 && m.parts.size.toLong() == (m.size + m.partSize - 1) / m.partSize && m.parts.all { SHA.matches(it) }) { "$name: bagiannya tidak pas" }

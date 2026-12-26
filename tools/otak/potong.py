@@ -65,7 +65,7 @@ def potong(nama, model, folder):
                     for b in potongan(f, (ke - 1) * BAGIAN, min(BAGIAN, ukuran - (ke - 1) * BAGIAN)):
                         t.write(b)
     print(f"[{nama}]")
-    for kunci in ("judul", "untuk", "asal", "memori", "lancar", "halaman"):
+    for kunci in ("judul", "untuk", "asal", "memori", "kerja", "lancar", "halaman"):
         print(f"{kunci} = {o.get(kunci, '')}".rstrip())
     print(f"ukuran = {ukuran}\nbagian_ukuran = {BAGIAN}")
     for s in sidik:

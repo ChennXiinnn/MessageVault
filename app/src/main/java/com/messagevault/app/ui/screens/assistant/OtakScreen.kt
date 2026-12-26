@@ -132,6 +132,7 @@ internal fun OtakClient.State?.note(enabled: Boolean?): String = when (this) {
     OtakClient.State.Absent -> "Belum dipasang"
     is OtakClient.State.Unfit -> why
     is OtakClient.State.Broken -> why
+    is OtakClient.State.Crowded -> if (enabled == false) "Dimatikan" else why
     else -> if (enabled == false) "Dimatikan" else when (this) {
         OtakClient.State.Waking -> "Sedang dimuat…"
         is OtakClient.State.Preparing -> "Sedang disiapkan di HP ini, sekali saja: ${(part * 100).toInt()}%"
@@ -193,7 +194,7 @@ fun OtakScreen(navigator: Navigator) {
                                 style = MaterialTheme.typography.bodySmall, color = panel.ink3, modifier = Modifier.padding(top = 9.dp).testTag("laju_otak")
                             )
                         }
-                        if (state is OtakClient.State.Broken) {
+                        if (state is OtakClient.State.Broken || state is OtakClient.State.Crowded && enabled == true) {
                             Spacer(Modifier.height(12.dp))
                             PanelButton("Coba lagi", vm::retry, compact = true, modifier = Modifier.testTag("otak_coba_lagi"))
                         }

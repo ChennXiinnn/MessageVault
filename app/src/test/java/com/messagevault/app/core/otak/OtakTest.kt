@@ -107,7 +107,7 @@ class OtakTest {
         assertTrue(all.isNotEmpty() && all.map { it.id }.distinct().size == all.size)
         for (m in all) {
             assertEquals(m.id, m.size, (1..m.parts.size).sumOf { m.length(it) })
-            assertTrue(m.id, m.parts.indices.all { m.length(it + 1) > 0 } && m.memory > m.comfort && m.title.startsWith("Otak "))
+            assertTrue(m.id, m.parts.indices.all { m.length(it + 1) > 0 } && m.memory > m.comfort && m.comfort > m.work && m.title.startsWith("Otak "))
             // Batas satu berkas di WhatsApp dan GitHub 2 GB; yang kecil lebih mudah diulang bila putus.
             assertTrue(m.id, m.partSize <= 600L * 1024 * 1024 && m.parts.size in 2..12)
             assertTrue(m.id, m.page == null || m.link(1) == m.page.replace("/tag/", "/download/") + "/" + m.fileName(1))
@@ -116,10 +116,10 @@ class OtakTest {
         assertEquals(1623301440L, all.first { it.id == "ringan" }.size)
         val a = "a".repeat(64)
         val b = "b".repeat(64)
-        fun text(size: Int) = "# catatan\n[uji]\njudul = Otak uji\nuntuk = Uji.\nasal = Karangan.\nmemori = 1,5\nlancar = 0,5\nhalaman = https://contoh.com/releases/tag/otak-1\nukuran = $size\nbagian_ukuran = 100\nbagian = $a\nbagian = $b\n"
+        fun text(size: Int) = "# catatan\n[uji]\njudul = Otak uji\nuntuk = Uji.\nasal = Karangan.\nmemori = 1,5\nkerja = 0,25\nlancar = 0,5\nhalaman = https://contoh.com/releases/tag/otak-1\nukuran = $size\nbagian_ukuran = 100\nbagian = $a\nbagian = $b\n"
         val m = OtakModels.parse(text(150)).single()
         assertEquals(listOf(100L, 50L), listOf(m.length(1), m.length(2)))
-        assertEquals(listOf(1_500_000_000L, 500_000_000L, 100L, 150L + 2 * OtakPart.HEAD), listOf(m.memory, m.comfort, m.offset(2), m.download))
+        assertEquals(listOf(1_500_000_000L, 250_000_000L, 500_000_000L, 100L, 150L + 2 * OtakPart.HEAD), listOf(m.memory, m.work, m.comfort, m.offset(2), m.download))
         assertEquals("https://contoh.com/releases/download/otak-1/MessageVault-otak-uji-2-dari-2.otak", m.link(2))
         assertTrue(runCatching { OtakModels.parse(text(250)) }.isFailure)
     }
