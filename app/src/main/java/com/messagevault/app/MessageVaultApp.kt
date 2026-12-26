@@ -32,6 +32,8 @@ import com.messagevault.app.data.send.SendStore
 import com.messagevault.app.data.settings.DiagnosticsRepository
 import com.messagevault.app.data.settings.PortableSettings
 import com.messagevault.app.data.settings.SettingsRepository
+import com.messagevault.app.data.sheet.SheetChecker
+import com.messagevault.app.data.sheet.SheetTeacher
 import com.messagevault.app.otak.OtakClient
 import com.messagevault.app.security.AppLockManager
 import com.messagevault.app.security.CryptoManager
@@ -43,6 +45,7 @@ import com.messagevault.app.service.ReplyRegistry
 import com.messagevault.app.service.ReportAlerts
 import com.messagevault.app.service.SelfTestRunner
 import com.messagevault.app.service.SendNotice
+import com.messagevault.app.service.SheetNotice
 import com.messagevault.app.service.StatusReaderState
 import com.messagevault.app.service.WorkScheduler
 import kotlinx.coroutines.CoroutineScope
@@ -70,6 +73,7 @@ class MessageVaultApp : Application() {
         ProcessLifecycleOwner.get().lifecycle.addObserver(LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_START) {
                 container.sender.onOpened()
+                container.sheet.onOpened()
                 container.otak.onForeground()
             } else if (event == Lifecycle.Event.ON_STOP) container.otak.onBackground()
         })
@@ -171,11 +175,22 @@ class AppContainer(val app: MessageVaultApp) {
 
     /** Sambungan ke server Base Control yang disetujui pengguna, dan catatan laporan yang sudah sampai di sana. */
     val send = SendStore(app, crypto)
+    private val server = BaseControlClient("MessageVault ${BuildConfig.VERSION_NAME}")
     val sender: ReportSender by lazy {
-        ReportSender(app, bd, send, BaseControlClient("MessageVault ${BuildConfig.VERSION_NAME}"), diagnostics, appScope).apply {
+        ReportSender(app, bd, send, server, diagnostics, appScope).apply {
             onDelivered = { alerts.onDelivered() }
             onStopped = { trouble -> SendNotice.show(app, trouble) }
             retryLater = { WorkScheduler.sendWhenOnline(app) }
+            onSheet = { pulse -> sheet.onPulse(pulse) }
+        }
+    }
+
+    /** Cek sheet: laporan dibandingkan dengan Google Sheet Base Control di server, dan belajar dari baris-barisnya. */
+    val sheet: SheetChecker by lazy {
+        SheetChecker(app, send, server, knowledge, crypto, appScope).apply {
+            onWrongReady = { found -> SheetNotice.show(app, found) }
+            onNewRows = { rows -> runCatching { SheetTeacher(bd).learn(rows, knowledge.current()) } }
+            onExpired = { runCatching { sender.send(check = true) } }
         }
     }
 
@@ -241,6 +256,7 @@ class AppContainer(val app: MessageVaultApp) {
     suspend fun wipeEverything() = withContext(Dispatchers.IO) {
         // Lebih dulu, selagi kunci lamanya masih ada: tokennya juga dihapus di server Base Control.
         sender.clear()
+        sheet.clear()
         archive.wipeDatabase()
         avatars.deleteAll()
         media.releaseAllPermissions()

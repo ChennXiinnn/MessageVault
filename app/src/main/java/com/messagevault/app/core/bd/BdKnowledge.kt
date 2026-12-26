@@ -97,14 +97,23 @@ class BdKnowledge(
     /** Komponen yang sudah pernah ditentukan pengguna untuk laporan tertentu; selalu menang atas kebiasaan di log. */
     val decisions: List<BkLesson>,
     private val aliases: Map<String, String>,
-    private val sections: Map<String, List<String>>
+    private val sections: Map<String, List<String>>,
+    /** Tanggal yang baris log-nya sudah lengkap di berkas ini. */
+    val days: Set<String> = emptySet(),
+    /** Kapan daftar man power-nya dibuat; 0 = tidak tertulis di berkasnya. */
+    val peopleAt: Long = 0
 ) {
     val mechanics: Int get() = people.count { it.mechanic }
     val hasRules: Boolean get() = majors.isNotEmpty()
 
     /** Pengetahuan yang sama dengan daftar unit yang lebih baru (HM dan posisi dari pesan grup). */
-    fun withUnits(units: Map<String, BkUnit>): BdKnowledge =
-        BdKnowledge(built, source, until, units, places, people, cases, majors, subs, groupOf, reasons, codes, rules, reasonWords, synonyms, decisions, aliases, sections)
+    fun withUnits(units: Map<String, BkUnit>): BdKnowledge = with(units = units)
+
+    /** Pengetahuan yang sama dengan sebagian isinya diganti yang lebih baru; aturan dan nama panggilannya tetap. */
+    internal fun with(
+        units: Map<String, BkUnit> = this.units, places: List<BkPlace> = this.places, people: List<BkPerson> = this.people, cases: List<BkCase> = this.cases,
+        codes: List<BkCode> = this.codes, majors: Map<String, String> = this.majors, until: String? = this.until
+    ): BdKnowledge = BdKnowledge(built, source, until, units, places, people, cases, majors, subs, groupOf, reasons, codes, rules, reasonWords, synonyms, decisions, aliases, sections, days, peopleAt)
 
     private val byNumber: Map<Int, List<BkUnit>> = units.values.groupBy { it.number }
     private val placeByKey: Map<String, BkPlace> = places.associateBy { it.key }
@@ -322,6 +331,11 @@ class BdKnowledge(
             return d[a.length][b.length]
         }
 
+        /** Belum ada berkas yang diimpor. */
+        fun empty(): BdKnowledge = BdKnowledge(
+            "", "", null, emptyMap(), emptyList(), emptyList(), emptyList(), emptyMap(), emptyMap(), emptyMap(), emptyList(), emptyList(), emptyList(), emptyList(), emptyMap(), emptyList(), emptyMap(), emptyMap()
+        )
+
         /** Membaca berkasnya. Melempar [Json.Invalid] dengan pesan yang bisa ditampilkan bila bukan berkas yang dimaksud. */
         fun parse(text: String): BdKnowledge {
             val root = Json.parse(text) as? Map<*, *> ?: throw Json.Invalid("Ini bukan berkas pengetahuan Base Control.")
@@ -358,7 +372,8 @@ class BdKnowledge(
                 codes = list(rules?.get("codes")).mapNotNull { row -> (row as? List<*>)?.let { r -> str(r.getOrNull(0))?.let { BkCode(it, str(r.getOrNull(1)).orEmpty(), str(r.getOrNull(2)).orEmpty()) } } },
                 rules = list(rules?.get("rules")).mapNotNull(::rule),
                 reasonWords = list(rules?.get("reasonWords")).mapNotNull { row -> (row as? List<*>)?.let { r -> regex(r.getOrNull(0))?.let { x -> str(r.getOrNull(1))?.let { x to it } } } },
-                synonyms = strings(rules?.get("synonyms")), decisions = list(rules?.get("decisions")).flatMap(::decision), aliases = strings(root["alias"]), sections = lists(root["typeSection"])
+                synonyms = strings(rules?.get("synonyms")), decisions = list(rules?.get("decisions")).flatMap(::decision), aliases = strings(root["alias"]), sections = lists(root["typeSection"]),
+                days = list(root["days"]).mapNotNull(::str).toSet(), peopleAt = (root["mpTs"] as? Double)?.takeIf { it.isFinite() }?.toLong() ?: 0L
             )
         }
 

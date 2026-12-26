@@ -1,0 +1,88 @@
+{
+ "atur": {
+  "link": "",
+  "id": "",
+  "mode": "bulan",
+  "tab": "",
+  "oleh": "",
+  "diubah": 0,
+  "bulan": "DESEMBER",
+  "daftar": [],
+  "dibaca": [],
+  "galat": "",
+  "jembatan": {
+   "ada": false,
+   "pernah": 0,
+   "waktu": 0,
+   "baca": 0,
+   "versi": 0,
+   "terbaru": 2,
+   "cara": ""
+  },
+  "tempel": 0,
+  "baris": []
+ },
+ "hasil": {
+  "t": 1798246200000,
+  "tanggal": "26/12/2026",
+  "shift": "DAY",
+  "temuan": [],
+  "masih": [],
+  "cocok": 0,
+  "diabaikan": 0,
+  "jumlah": {},
+  "sumber": {
+   "id": "",
+   "tab": "",
+   "tempel": false,
+   "gid": null,
+   "huruf": "D",
+   "akhir": 0,
+   "rumus": [],
+   "kolom": [
+    "unit",
+    "hm",
+    "bd_date",
+    "hours",
+    "bd_start",
+    "bd_stop",
+    "",
+    "",
+    "code",
+    "",
+    "",
+    "posisi",
+    "problem",
+    "komponen",
+    "tindakan",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "man_power"
+   ],
+   "baris": 0
+  },
+  "pilihan": {
+   "code": [
+    [
+     "B0",
+     "UNDER REPAIR"
+    ],
+    [
+     "B1",
+     "WAITING PARTS"
+    ]
+   ],
+   "komponen": [
+    "BRAKE",
+    "CABIN",
+    "ELECTRICAL SYSTEM",
+    "ENGINE",
+    "TYRE"
+   ]
+  },
+  "belajar": null
+ }
+}

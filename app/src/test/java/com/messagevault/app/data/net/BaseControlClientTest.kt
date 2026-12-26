@@ -5,6 +5,10 @@ import com.messagevault.app.core.send.InboxReply
 import com.messagevault.app.core.send.Outgoing
 import com.messagevault.app.core.send.SendTrouble
 import com.messagevault.app.core.send.SignInReply
+import com.messagevault.app.core.sheet.FindingKind
+import com.messagevault.app.core.sheet.SheetAnswer
+import com.messagevault.app.core.sheet.SheetProtocol
+import com.messagevault.app.core.sheet.SheetReply
 import com.messagevault.app.send.KotakTiruan
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -35,7 +39,7 @@ class BaseControlClientTest {
         assertEquals("ID karyawan, nomor HP, atau password salah.", salah.message)
         val ok = client.signIn(base, " BC01 ", KotakTiruan.SANDI, a) { "" } as SignInReply.Ok
         assertEquals("Base Control Uji" to "basecontrol", ok.name to ok.role)
-        val login = server.permintaan.last()
+        val login = server.permintaan.last { it.jalur == "/api/login" }
         assertEquals(mapOf("id" to "BC01", "password" to KotakTiruan.SANDI, "perangkat" to a), login.json)
         assertNull(login.token)
 
@@ -57,7 +61,7 @@ class BaseControlClientTest {
         assertEquals(SendTrouble.NOT_READY, trouble(404, """{"galat":"Tidak ada"}"""))
         assertEquals(SendTrouble.SERVER, trouble(500, "aduh"))
         assertEquals(SendTrouble.NOT_SERVER, trouble(200, "<html></html>"))
-        assertEquals("terlalu besar", SendTrouble.NOT_SERVER, trouble(200, "x".repeat(600 * 1024)))
+        assertEquals("terlalu besar", SendTrouble.NOT_SERVER, trouble(200, "x".repeat(1_100 * 1024)))
         // Pengalihan tidak diikuti: laporan tidak pernah sampai ke alamat lain.
         val before = server.permintaan.size
         assertEquals(SendTrouble.NOT_SERVER, trouble(302, ""))
@@ -76,5 +80,57 @@ class BaseControlClientTest {
     fun tanpaHttpsTidakAdaYangDikirim() = runBlocking {
         assertEquals(SendTrouble.INSECURE, (client.send("http://server.contoh.dev", "t", listOf(report)) as InboxReply.Failed).trouble)
         assertTrue(server.permintaan.isEmpty())
+    }
+
+    // ------------------------------------------------------------------ Cek sheet
+
+    private suspend fun masuk() = client.signIn(base, "BC01", KotakTiruan.SANDI, "a".repeat(32)) { "" } as SignInReply.Ok
+
+    @Test
+    fun masukSekaliMembukaCekSheet() = runBlocking {
+        val ok = masuk()
+        assertTrue(ok.sheet)
+        // Token yang disimpan bukan sesi biasa, dan token kirim yang pertama sudah digantikan.
+        assertEquals("sesi-1", server.permintaan.last().token)
+        val check = (client.check(base, ok.token) as SheetReply.Ok).value.check
+        val asked = server.permintaan.last()
+        assertEquals("GET" to "", asked.metode to asked.isi)
+        assertEquals(FindingKind.WRONG_READY, check.findings.first().kind)
+        val sent = (client.send(base, ok.token, listOf(report)) as InboxReply.Ok).sheet!!
+        assertEquals(check.counts(), sent.counts)
+
+        val wrong = check.findings.first()
+        assertEquals(listOf("RFU jam 10.15"), (client.answer(base, ok.token, SheetProtocol.answer(wrong, SheetAnswer.FOLLOW)) as SheetReply.Ok).value)
+        assertTrue((client.check(base, ok.token) as SheetReply.Ok).value.check.findings.none { it.id == wrong.id })
+        // Dijawab dua kali: temuannya sudah tidak ada, dan alasannya sampai ke pengguna.
+        assertEquals(SheetReply.Failed(SendTrouble.REJECTED, "Barisnya di sheet sudah berubah. Muat ulang halamannya"), client.answer(base, ok.token, SheetProtocol.answer(wrong, SheetAnswer.FOLLOW)))
+
+        val saved = (client.setup(base, ok.token, SheetProtocol.setup("https://docs.google.com/spreadsheets/d/abc/edit", false, "LOG UJI")) as SheetReply.Ok).value
+        assertEquals(false to "LOG UJI", saved.byMonth to saved.tab)
+        assertEquals("Link Google Sheet tidak dikenal", (client.setup(base, ok.token, SheetProtocol.setup("https://contoh.com", true, "")) as SheetReply.Failed).detail)
+        assertTrue(client.readAgain(base, ok.token) is SheetReply.Ok && client.pick(base, ok.token, SheetProtocol.pick("WA-1", "komponen", "ENGINE")) is SheetReply.Ok)
+
+        val page = (client.lessons(base, ok.token, null, 0) as SheetReply.Ok).value
+        assertEquals(10, page.rows.size)
+        assertEquals(0, (client.lessons(base, ok.token, page.next, page.peopleAt) as SheetReply.Ok).value.rows.size)
+        assertEquals("/api/bc/sheet/pelajaran?orang=${page.peopleAt}&sesudah=${page.next}", server.permintaan.last().jalur)
+    }
+
+    @Test
+    fun serverLamaTetapBisaDikirimi() = runBlocking {
+        server.adaSheet = false
+        val ok = masuk()
+        assertEquals(false, ok.sheet)
+        // Token kirimnya diganti juga di server lama; yang dipakai harus yang baru.
+        assertEquals(1, (client.send(base, ok.token, listOf(report)) as InboxReply.Ok).accepted)
+        assertNull((client.send(base, ok.token, emptyList()) as InboxReply.Ok).sheet)
+        assertEquals(SheetReply.Failed(SendTrouble.NOT_READY), client.check(base, ok.token))
+    }
+
+    @Test
+    fun tokenLamaBelumBolehMembukaCekSheet() = runBlocking {
+        server.token += "kirim-lama"
+        assertTrue(client.send(base, "kirim-lama", emptyList()) is InboxReply.Ok)
+        assertEquals(SheetReply.Failed(SendTrouble.EXPIRED), client.check(base, "kirim-lama"))
     }
 }

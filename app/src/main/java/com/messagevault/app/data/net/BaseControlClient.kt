@@ -6,6 +6,12 @@ import com.messagevault.app.core.send.Outgoing
 import com.messagevault.app.core.send.SendTrouble
 import com.messagevault.app.core.send.ServerAddress
 import com.messagevault.app.core.send.SignInReply
+import com.messagevault.app.core.sheet.SheetCheck
+import com.messagevault.app.core.sheet.SheetLessons
+import com.messagevault.app.core.sheet.SheetProtocol
+import com.messagevault.app.core.sheet.SheetReply
+import com.messagevault.app.core.sheet.SheetSetup
+import com.messagevault.app.core.sheet.SheetSnapshot
 import java.io.ByteArrayOutputStream
 import java.io.IOException
 import java.io.InputStream
@@ -18,6 +24,7 @@ import javax.net.ssl.SSLHandshakeException
 import javax.net.ssl.SSLPeerUnverifiedException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runInterruptible
+import kotlinx.coroutines.withContext
 
 /**
  * SATU-SATUNYA tempat di aplikasi ini yang membuka sambungan internet, dan tujuannya hanya server Base Control yang alamatnya ditulis dan disetujui
@@ -33,10 +40,17 @@ class BaseControlClient(private val app: String) {
     /** Tidak sampai ke server, atau jawabannya tidak bisa dibaca. */
     private class Unreachable(val trouble: SendTrouble) : IOException(trouble.title)
 
-    /** Masuk sekali untuk mendapat token kirim. Password hanya dipakai di sini dan tidak disimpan. */
+    /**
+     * Masuk sekali untuk mendapat token kirim yang juga boleh membuka Cek sheet. Server lama hanya memberi token kirim. Password hanya dipakai di
+     * sini dan tidak disimpan.
+     */
     suspend fun signIn(base: String, id: String, password: String, device: String, clock: (Long) -> String): SignInReply = try {
         val a = post(base, InboxProtocol.SIGN_IN, InboxProtocol.signIn(id, password, device), null)
-        InboxProtocol.readSignIn(a.status, a.body, clock)
+        val reply = InboxProtocol.readSignIn(a.status, a.body, clock)
+        if (reply is SignInReply.Ok) {
+            val b = post(base, SheetProtocol.TOKEN, SheetProtocol.token(), reply.session)
+            SheetProtocol.readToken(b.status, b.body)?.let { reply.copy(token = it.value, expiresAt = it.expiresAt, sheet = it.sheet) } ?: reply
+        } else reply
     } catch (e: Unreachable) {
         SignInReply.Refused(
             when (e.trouble) {
@@ -63,25 +77,53 @@ class BaseControlClient(private val app: String) {
         }
     }
 
-    private suspend fun post(base: String, path: String, body: String, token: String?): Answer = runInterruptible(Dispatchers.IO) {
+    // ------------------------------------------------------------------ Cek sheet
+
+    suspend fun check(base: String, token: String): SheetReply<SheetSnapshot> = sheet(base, SheetProtocol.CHECK, null, token, SheetSnapshot::parse)
+
+    /** Jawaban satu temuan; hasilnya yang disamakan di laporannya. */
+    suspend fun answer(base: String, token: String, body: String): SheetReply<List<String>> = sheet(base, SheetProtocol.ANSWER, body, token, SheetProtocol::changed)
+
+    suspend fun setup(base: String, token: String, body: String): SheetReply<SheetSetup> = sheet(base, SheetProtocol.SETUP, body, token, SheetCheck::parseSetup)
+
+    /** Meminta jembatannya membaca sheet lagi. */
+    suspend fun readAgain(base: String, token: String): SheetReply<Unit> = sheet(base, SheetProtocol.AGAIN, "{}", token) { }
+
+    /** Komponen atau CODE yang dipilih untuk satu laporan. */
+    suspend fun pick(base: String, token: String, body: String): SheetReply<Unit> = sheet(base, SheetProtocol.PICK, body, token) { }
+
+    /** Baris sheet yang berubah sejak [after], untuk dipelajari asisten. */
+    suspend fun lessons(base: String, token: String, after: String?, peopleAt: Long): SheetReply<SheetLessons> = sheet(base, SheetProtocol.lessons(after, peopleAt), null, token, SheetLessons::parse)
+
+    private suspend fun <T : Any> sheet(base: String, path: String, body: String?, token: String, read: (String) -> T?): SheetReply<T> = try {
+        val a = post(base, path, body, token)
+        withContext(Dispatchers.Default) { SheetProtocol.read(a.status, a.body, read) }
+    } catch (e: Unreachable) {
+        SheetReply.Failed(e.trouble)
+    }
+
+    /** [body] null = hanya membaca (GET). */
+    private suspend fun post(base: String, path: String, body: String?, token: String?): Answer = runInterruptible(Dispatchers.IO) {
         val url = URL(base + path)
         if (url.protocol != "https" && !ServerAddress.isLocal(base)) throw Unreachable(SendTrouble.INSECURE)
         val c = url.openConnection() as HttpURLConnection
         if (url.protocol == "https" && c !is HttpsURLConnection) throw Unreachable(SendTrouble.INSECURE)
         try {
-            c.requestMethod = "POST"
+            c.requestMethod = if (body == null) "GET" else "POST"
             c.instanceFollowRedirects = false
             c.useCaches = false
             c.connectTimeout = CONNECT_MS
             c.readTimeout = READ_MS
-            c.doOutput = true
-            c.setRequestProperty("Content-Type", "application/json; charset=utf-8")
+            if (body != null) {
+                c.doOutput = true
+                c.setRequestProperty("Content-Type", "application/json; charset=utf-8")
+            }
             c.setRequestProperty("Accept", "application/json")
             c.setRequestProperty("User-Agent", app.replace(' ', '/'))
             // Kiriman jarang, jadi sambungan lama yang mungkin sudah ditutup server tidak dipakai ulang.
             c.setRequestProperty("Connection", "close")
             if (token != null) c.setRequestProperty("Authorization", "Bearer $token")
-            c.outputStream.use { it.write(body.toByteArray(Charsets.UTF_8)) }
+            if (body != null) c.outputStream.use { it.write(body.toByteArray(Charsets.UTF_8)) }
             val status = c.responseCode
             Answer(status, (if (status >= 400) c.errorStream else c.inputStream)?.use(::limited).orEmpty())
         } catch (e: Unreachable) {
@@ -111,6 +153,6 @@ class BaseControlClient(private val app: String) {
     private companion object {
         const val CONNECT_MS = 10_000
         const val READ_MS = 20_000
-        const val MAX_ANSWER = 512 * 1024
+        const val MAX_ANSWER = 1024 * 1024
     }
 }

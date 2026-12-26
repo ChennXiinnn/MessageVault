@@ -13,6 +13,7 @@ import com.messagevault.app.core.send.SendTrouble
 import com.messagevault.app.core.send.SentMark
 import com.messagevault.app.core.send.ServerAddress
 import com.messagevault.app.core.send.SignInReply
+import com.messagevault.app.core.sheet.SheetPulse
 import com.messagevault.app.data.net.BaseControlClient
 import com.messagevault.app.data.repo.BdRepository
 import com.messagevault.app.data.settings.DiagnosticsRepository
@@ -72,6 +73,9 @@ class ReportSender(
 
     /** Gagal sementara: dicoba lagi begitu ada internet. */
     var retryLater: () -> Unit = {}
+
+    /** Jumlah temuan Cek sheet, yang ikut di setiap jawaban bila sambungannya boleh membukanya. */
+    var onSheet: (SheetPulse) -> Unit = {}
 
     private val mutex = Mutex()
     private val wake = Channel<Unit>(Channel.CONFLATED)
@@ -192,6 +196,7 @@ class ReportSender(
                 after.values.filter { it.taken && before[it.itemId]?.taken != true }.map { it.itemId }.takeIf { it.isNotEmpty() }?.let { bd.markCopied(it, now()) }
                 store.update(link) { it.copy(trouble = null, detail = null, lastOkAt = now(), expiresAt = reply.expiresAt ?: it.expiresAt) }
                 delivered = delivered || steps.any { it.out is Outgoing.Report }
+                reply.sheet?.let(onSheet)
                 continue
             }
             val failed = reply as InboxReply.Failed
@@ -246,7 +251,7 @@ class ReportSender(
                     val old = store.link.value?.takeIf { it.address == base }
                     val since = SendPlan.firstSince(at, zone)
                     store.connect(
-                        SendLink(base, reply.token, reply.expiresAt, id.trim(), reply.name, old?.connectedAt ?: at, maxOf(since, old?.since ?: 0L), includeCheck = old?.includeCheck != false, allSince = old?.allSince?.takeIf { it > 0 } ?: at)
+                        SendLink(base, reply.token, reply.expiresAt, id.trim(), reply.name, old?.connectedAt ?: at, maxOf(since, old?.since ?: 0L), includeCheck = old?.includeCheck != false, sheet = reply.sheet, sheetAsked = true, allSince = old?.allSince?.takeIf { it > 0 } ?: at)
                     )
                 }
                 send(check = true)

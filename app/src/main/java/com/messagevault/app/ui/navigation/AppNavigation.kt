@@ -75,6 +75,8 @@ import com.messagevault.app.ui.screens.recovery.RecoveryScreen
 import com.messagevault.app.ui.screens.send.SendScreen
 import com.messagevault.app.ui.screens.settings.SettingsScreen
 import com.messagevault.app.ui.screens.share.ShareAppScreen
+import com.messagevault.app.ui.screens.sheet.SheetScreen
+import com.messagevault.app.ui.screens.sheet.SheetSetupScreen
 import com.messagevault.app.ui.screens.status.StatusDetailScreen
 import com.messagevault.app.ui.screens.status.StatusHomeScreen
 import com.messagevault.app.ui.screens.status.StatusSetupScreen
@@ -118,6 +120,9 @@ object Routes {
     const val SHARE_APP = "bagikan"
     /** Kirim ke Base Control; juga dibuka dari pemberitahuan "perlu masuk lagi". */
     const val SEND = "kirim"
+    /** Cek sheet; juga dibuka dari pemberitahuan "Salah Ready". */
+    const val SHEET = "cek_sheet"
+    const val SHEET_SETUP = "cek_sheet_atur"
     /** Posisi dan HM terakhir tiap unit. */
     const val UNITS = "unit"
     const val MORE = "lainnya"
@@ -298,6 +303,8 @@ fun AppNavHost(container: AppContainer, startWithWelcome: Boolean) {
             composable(Routes.OTAK_LICENSE) { OtakLicenseScreen(navigator) }
             composable(Routes.SHARE_APP) { ShareAppScreen(navigator) }
             composable(Routes.SEND) { SendScreen(navigator) }
+            composable(Routes.SHEET) { SheetScreen(navigator) }
+            composable(Routes.SHEET_SETUP) { SheetSetupScreen(navigator) }
             composable(Routes.UNITS) { UnitBookScreen(navigator) }
             composable(Routes.MORE) { MoreScreen(navigator) }
             composable(Routes.READER) { ReaderScreen(navigator) }

@@ -1,0 +1,220 @@
+{
+ "sampai": "1798246800000.13",
+ "lagi": false,
+ "baris": [
+  [
+   "1ContohC/DESEMBER",
+   4,
+   "25/12/2026",
+   "DT-901",
+   "1.234",
+   "15:47",
+   "7:00",
+   "B0",
+   "Workshop",
+   "Track lepas",
+   "ENGINE",
+   "Track lepas",
+   ""
+  ],
+  [
+   "1ContohC/DESEMBER",
+   5,
+   "25/12/2026",
+   "DT-902",
+   "1.234",
+   "20:00",
+   "",
+   "B0",
+   "Workshop",
+   "Oli bocor",
+   "ENGINE",
+   "Oli bocor",
+   ""
+  ],
+  [
+   "1ContohC/DESEMBER",
+   6,
+   "26/12/2026",
+   "DT-903",
+   "1.234",
+   "8:40",
+   "10:15",
+   "B0",
+   "Workshop",
+   "Rem blong",
+   "BRAKE",
+   "Rem blong",
+   ""
+  ],
+  [
+   "1ContohC/DESEMBER",
+   7,
+   "26/12/2026",
+   "DT-904",
+   "1.234",
+   "8:00",
+   "",
+   "BT",
+   "Workshop",
+   "Tyre pos 8 leak",
+   "TYRE",
+   "Tyre pos 8 leak",
+   ""
+  ],
+  [
+   "1ContohC/DESEMBER",
+   8,
+   "26/12/2026",
+   "DT-905",
+   "",
+   "8:00",
+   "9:00",
+   "B0",
+   "",
+   "Lampu mati",
+   "ENGINE",
+   "Replace fuse",
+   ""
+  ],
+  [
+   "1ContohC/DESEMBER",
+   9,
+   "26/12/2026",
+   "DT-906",
+   "1.234",
+   "8:10",
+   "",
+   "B0",
+   "Workshop",
+   "Oli bocor",
+   "ENGINE",
+   "Oli bocor",
+   ""
+  ],
+  [
+   "1ContohC/DESEMBER",
+   10,
+   "26/12/2026",
+   "DT-906",
+   "1.234",
+   "8:10",
+   "",
+   "B0",
+   "Workshop",
+   "Oli bocor",
+   "ENGINE",
+   "Oli bocor",
+   ""
+  ],
+  [
+   "1ContohC/DESEMBER",
+   11,
+   "26/12/2026",
+   "DT-907",
+   "1.234",
+   "11:10",
+   "10:04",
+   "B0",
+   "Workshop",
+   "Vessel crack",
+   "ENGINE",
+   "Welding",
+   "Andi Uji"
+  ],
+  [
+   "1ContohC/DESEMBER",
+   12,
+   "26/12/2026",
+   "DT-908",
+   "6.647",
+   "7:30",
+   "",
+   "B0",
+   "CE 3",
+   "Transmisi rusak",
+   "TRANSMISSION SYSTEM",
+   "Transmisi rusak",
+   ""
+  ],
+  [
+   "1ContohC/DESEMBER",
+   13,
+   "26/12/2026",
+   "DT-909",
+   "1.234",
+   "7:10",
+   "8:20",
+   "B0",
+   "Workshop",
+   "Lampu \"depan\" mati",
+   "ELECTRICAL SYSTEM",
+   "Replace lampu",
+   "Andi Uji"
+  ]
+ ],
+ "akhir": {
+  "DESEMBER": 13
+ },
+ "unit": [
+  "DT-901",
+  "DT-902",
+  "DT-903",
+  "DT-904",
+  "DT-906",
+  "DT-907",
+  "DT-908",
+  "DT-909",
+  "DT-905",
+  "DT-910",
+  "DT-911",
+  "DT-912",
+  "DT-913",
+  "DT-914",
+  "DT-915",
+  "DT-916",
+  "DT-917",
+  "DT-918",
+  "DT-919",
+  "DT-920"
+ ],
+ "orang": {
+  "ts": 1798116420000,
+  "rows": [
+   [
+    "Andi Uji",
+    "BAGIAN UJI",
+    "M1",
+    "Mekanik Uji",
+    true
+   ],
+   [
+    "Budi Uji",
+    "BAGIAN BAN UJI",
+    "TM",
+    "Tukang Ban Uji",
+    true
+   ],
+   [
+    "Citra Uji",
+    "KANTOR UJI",
+    "ADM",
+    "Admin Uji",
+    false
+   ]
+  ]
+ },
+ "ketentuan": {
+  "code": [
+   [
+    "B0",
+    "UNSCHEDULE BREAKDOWN",
+    "UNSCHEDULE"
+   ]
+  ],
+  "komponen": [
+   "ENGINE",
+   "KOMPONEN BARU UJI"
+  ]
+ }
+}

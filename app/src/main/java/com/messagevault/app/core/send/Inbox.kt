@@ -2,6 +2,7 @@ package com.messagevault.app.core.send
 
 import com.messagevault.app.core.Json
 import com.messagevault.app.core.bd.BdStatus
+import com.messagevault.app.core.sheet.SheetPulse
 
 /** Yang dikirim ke kotak masuk Base Control. Kontraknya ada di docs/KIRIM_BASE_CONTROL.md. */
 sealed interface Outgoing {
@@ -54,8 +55,11 @@ enum class SendTrouble(val retry: SendRetry, val title: String, val help: String
 
 /** Jawaban server atas permintaan masuk. */
 sealed interface SignInReply {
-    /** [token] hanya bisa mengirim ke kotak masuk; [session] tidak disimpan. */
-    data class Ok(val token: String, val expiresAt: Long, val name: String, val role: String, val session: String) : SignInReply
+    /**
+     * [token] hanya bisa mengirim ke kotak masuk dan, bila [sheet], membuka Cek sheet; tidak bisa membuka laporan atau akun. [session] tidak
+     * disimpan.
+     */
+    data class Ok(val token: String, val expiresAt: Long, val name: String, val role: String, val session: String, val sheet: Boolean = false) : SignInReply
 
     /** [session] terisi bila akunnya benar tetapi tidak boleh dipakai di sini, supaya sesinya ditutup lagi. */
     data class Refused(val message: String, val session: String? = null) : SignInReply
@@ -70,7 +74,9 @@ sealed interface InboxReply {
         /** Id yang kartunya sudah disalin ke sheet di alat Base Control. */
         val taken: Set<String>,
         /** Masa berlaku sambungan yang baru, bila server memperpanjangnya. */
-        val expiresAt: Long?
+        val expiresAt: Long?,
+        /** Jumlah temuan Cek sheet; hanya ada bila sambungannya boleh membukanya. */
+        val sheet: SheetPulse? = null
     ) : InboxReply
 
     data class Failed(val trouble: SendTrouble, val detail: String? = null) : InboxReply
@@ -157,7 +163,7 @@ object InboxProtocol {
                 InboxReply.Ok(
                     accepted = o.count("diterima"), known = o.count("sudah_ada"), updated = o.count("diperbarui"), cancelled = o.count("dibatalkan"),
                     refused = (o["ditolak"] as? List<*>).orEmpty().mapNotNull { r -> (r as? Map<*, *>)?.let { m -> m.text("id")?.let { it to (m.text("galat") ?: "ditolak server") } } }.toMap(),
-                    taken = (o["diambil"] as? List<*>).orEmpty().filterIsInstance<String>().toSet(), expiresAt = o.number("habis")
+                    taken = (o["diambil"] as? List<*>).orEmpty().filterIsInstance<String>().toSet(), expiresAt = o.number("habis"), sheet = SheetPulse.of(o["sheet"])
                 )
             }
             401 -> InboxReply.Failed(SendTrouble.EXPIRED)
