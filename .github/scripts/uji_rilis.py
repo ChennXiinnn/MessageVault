@@ -401,7 +401,9 @@ def ke_laporan():
 
 def saring(label):
     """Mengetuk satu saringan di Laporan; deretannya digeser bila belum terlihat."""
-    y = int(TINGGI * 0.155)
+    # Letaknya dibaca dari layarnya: di sebagian emulator bilah statusnya lebih pendek, jadi seluruh isinya lebih tinggi.
+    deret = [k.cy for k in layar() if k.text in ("Semua", "BD", "Continue", "RFU", "Service", "Greasing", "Running", "Perlu cek", "Disaring") and TINGGI * 0.08 < k.cy < TINGGI * 0.24]
+    y = sorted(deret)[0] if deret else int(TINGGI * 0.155)
     for arah in ("", "awal", "awal", "akhir", "akhir", "akhir"):
         if arah:
             a, b = (0.2, 0.9) if arah == "awal" else (0.9, 0.2)
