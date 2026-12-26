@@ -70,6 +70,19 @@ object BdStory {
     private const val GAP_MS = 4 * 24 * 3_600_000L
     private const val TOLERANCE_MS = 60 * 60_000L
 
+    /** Selama ini, "sudah tiba di workshop" masih kelanjutan temuan yang membuat unitnya jalan ke sana. */
+    private const val GOING_MS = 12 * 3_600_000L
+
+    /** Lapor masalah, lalu unitnya tiba di workshop selama ini: BD-nya baru mulai saat tiba. */
+    private const val ARRIVE_MS = 3 * 3_600_000L
+
+    /** Operatornya biasanya lebih dulu menulis ready; laporan mekaniknya untuk kejadian yang sama ditunggu selama ini. */
+    private const val LATE_MS = 36 * 3_600_000L
+
+    /** "Ready" lagi tanpa jam mulai, selama ini dan tanpa BD di antaranya, masih kabar yang sama. */
+    private const val AGAIN_MS = 3 * 3_600_000L
+    private val SAID_BD = Regex("\\b(?:bd|b/d|breakdown)\\b", RegexOption.IGNORE_CASE)
+
     /** Waktu kejadian dari jam yang tertulis: hari kirim, atau kemarin bila jamnya melewati jam kirim. */
     fun at(time: String?, sentAt: Long, zone: ZoneId): Long? {
         val m = Regex("^(\\d{1,2})[.:](\\d{2})$").find(time?.trim() ?: return null) ?: return null
@@ -85,7 +98,7 @@ object BdStory {
      * tidak ikut, karena sering dikerjakan sambil unitnya BD: "greasing selesai" bukan berarti rem blongnya sudah RFU.
      */
     fun episodes(events: List<BdRecord>, zone: ZoneId): List<BdEpisode> = events
-        .filter { it.unit != null && !it.check && it.job != BdJob.GREASING && it.job != BdJob.INSPEKSI && it.status != BdStatus.RUNNING && it.status != BdStatus.BELUM_TERTULIS }
+        .filter { it.unit != null && !it.check && it.job != BdJob.GREASING && it.job != BdJob.INSPEKSI && it.status != BdStatus.BELUM_TERTULIS }
         .groupBy { it.unit!! }
         .flatMap { (unit, list) -> ofUnit(unit, list.sortedBy { it.sentAt }, zone) }
         .sortedByDescending { it.events.last().sentAt }
@@ -100,23 +113,36 @@ object BdStory {
     private fun ofUnit(unit: String, list: List<BdRecord>, zone: ZoneId): List<BdEpisode> {
         val out = ArrayList<BdEpisode>()
         var open: BdEpisode? = null
+        // Temuan yang unitnya masih jalan belum BD, tetapi masalahnya diingat untuk laporan "sudah tiba" yang biasanya tidak menulisnya lagi.
+        var going: BdRecord? = null
         for (e in list) {
+            if (e.status == BdStatus.RUNNING) {
+                if (open == null) going = e
+                continue
+            }
+            val found = going?.takeIf { e.sentAt - it.sentAt <= GOING_MS }?.problem
+            going = null
             val start = at(e.start, e.sentAt, zone)
             val finish = at(e.finish, e.sentAt, zone)
             val current = open?.takeIf { e.sentAt - it.events.last().sentAt <= GAP_MS }
             if (open != null && current == null) out += open
             if (e.status == BdStatus.RFU) {
+                val last = out.lastOrNull()?.takeIf { current == null && it.sameJobAs(e, start, finish) }
+                if (last != null) {
+                    // Jam selesai yang ditulis mekanik lebih pasti daripada jam operatornya menulis ready.
+                    out[out.lastIndex] = last.with(e).startingAt(start, first = last.events.none { it.status != BdStatus.RFU })
+                        .let { if (finish != null && !it.endWritten) it.copy(endedAt = finish, endWritten = true) else it }.copy(status = BdStatus.RFU, waiting = null).knowing(found)
+                    continue
+                }
                 val end = finish ?: e.sentAt
                 val base = current ?: BdEpisode(unit, start ?: end, start != null, null, false, e.status, null, null, null, null, null, emptyList())
-                out += base.with(e).copy(
-                    startedAt = if (current == null || (start != null && !current.startWritten)) start ?: base.startedAt else base.startedAt,
-                    startWritten = base.startWritten || start != null,
-                    endedAt = end, endWritten = finish != null, status = BdStatus.RFU, waiting = null
-                )
+                out += base.with(e).startingAt(start).copy(endedAt = end, endWritten = finish != null, status = BdStatus.RFU, waiting = null).knowing(found)
                 open = null
             } else {
                 val base = current ?: BdEpisode(unit, start ?: e.sentAt, start != null, null, false, e.status, null, null, null, null, null, emptyList())
-                open = base.with(e).let { if (start != null && !it.startWritten) it.copy(startedAt = start, startWritten = true) else it }
+                val arrived = start == null && current?.events?.size == 1 && !base.startWritten && e.status == BdStatus.BD && e.sentAt - base.startedAt <= ARRIVE_MS &&
+                    !SAID_BD.containsMatchIn(base.last.text) && BdMove.arrives(e.text)
+                open = base.with(e).startingAt(start).let { if (arrived) it.copy(startedAt = e.sentAt) else it }.knowing(found)
             }
         }
         open?.let { out += it }
@@ -127,6 +153,33 @@ object BdStory {
         status = e.status, problem = problem ?: e.problem, action = e.action ?: action, waiting = e.waiting ?: waiting,
         mechanic = e.mechanic ?: mechanic, location = location ?: e.location, events = events + e
     )
+
+    /**
+     * Jam mulai yang ditulis menyusul. START mekanik biasanya jam mulai dikerjakan, sesudah unitnya dilaporkan, jadi BD yang sudah diketahui hanya bergeser
+     * ke jam yang lebih awal. [first] = laporan BD-nya tidak ada, jadi jam itu satu-satunya yang diketahui.
+     */
+    private fun BdEpisode.startingAt(start: Long?, first: Boolean = false): BdEpisode =
+        if (start != null && !startWritten && (first || start < startedAt)) copy(startedAt = start, startWritten = true) else this
+
+    /** Laporan selesai [e] untuk kejadian yang sudah ditutup ini: laporan mekanik yang menyusul, atau orang lain yang menulis ready juga. */
+    private fun BdEpisode.sameJobAs(e: BdRecord, start: Long?, finish: Long?): Boolean {
+        val ended = endedAt ?: return false
+        if (e.job.isScheduled != last.job.isScheduled) return false
+        val gap = e.sentAt - last.sentAt
+        val known = events.any { it.status != BdStatus.RFU }
+        return when {
+            start != null -> gap <= LATE_MS && start <= ended && (finish ?: e.sentAt) >= (if (known) startedAt else ended - AGAIN_MS)
+            finish != null -> gap <= LATE_MS && finish <= ended + TOLERANCE_MS && finish >= (if (known) startedAt else ended - AGAIN_MS)
+            else -> gap <= AGAIN_MS
+        }
+    }
+
+    private fun BdEpisode.knowing(found: String?) = if (problem == null && found != null) copy(problem = found) else this
+
+    /** Yang masih kurang dari satu laporan: jam mulai dan problem laporan RFU tidak kurang bila laporan BD-nya ada. */
+    fun lacking(missing: List<BdPart>, status: BdStatus, episode: BdEpisode?): List<BdPart> =
+        if (status != BdStatus.RFU || episode == null) missing
+        else missing.filterNot { it == BdPart.MULAI && (episode.startWritten || episode.events.any { e -> e.status != BdStatus.RFU }) || it == BdPart.PROBLEM && episode.problem != null }
 
     /** "2 j 25 m". */
     fun duration(ms: Long): String {

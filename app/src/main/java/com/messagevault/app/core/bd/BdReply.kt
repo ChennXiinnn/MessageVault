@@ -24,7 +24,9 @@ class BdNews(
     /** Komponen, kerusakan, dan pekerjaan yang disebut. */
     val topics: Set<String>,
     /** Jenis unit yang disebut tanpa nomornya: "exa sudah ready". */
-    val types: Set<String> = emptySet()
+    val types: Set<String> = emptySet(),
+    /** "otw workshop", "sudah tiba": hanya kelanjutan laporan pengirimnya sendiri, tidak pernah ditanyakan untuk laporan orang lain. */
+    val move: BdMove? = null
 )
 
 /**
@@ -41,6 +43,9 @@ object BdReply {
     /** Sesudah ini unit yang belum ada RFU-nya mungkin sudah selesai tanpa tertangkap, jadi selalu ditanyakan. */
     private const val FRESH_MS = 24 * 3_600_000L
     private const val HOUR_MS = 3_600_000L
+
+    /** Unit yang BD-nya lebih lama dari ini mungkin sudah selesai tanpa tertangkap, jadi kabar pendek tidak dihubungkan ke sana. */
+    private const val OPEN_MS = 72 * HOUR_MS
 
     /** "Ready" sesudah RFU-nya dilaporkan orang lain: selama ini masih kabar yang sama, bukan kejadian baru. */
     private const val REPEAT_MS = 30 * 60_000L
@@ -106,7 +111,7 @@ object BdReply {
         val news = read(text, result, sentAt, zone, prefixes) ?: return null
         return when {
             // Kalimat yang sama pernah dijawab "laporan": berikutnya tidak ditanyakan lagi.
-            result.taught == true -> BdNews(news.status, true, news.topics, news.types)
+            result.taught == true -> BdNews(news.status, true, news.topics, news.types, news.move)
             // Pernah dihapus: "Ready pak" tidak muncul lagi, tetapi "Ready per jam sekarang" tetap ditanyakan, karena yang dihapus mungkin hanya salah unit.
             result.taught == false || result.verdict == BdVerdict.OBROLAN && result.lessonUsed ->
                 news.takeIf { it.firm && (result.finish != null || result.start != null) }?.let { BdNews(it.status, false, it.topics, it.types) }
@@ -122,6 +127,10 @@ object BdReply {
         val words = p.tokens.filterIndexed { i, w -> w != "per" || p.tokens.getOrNull(i + 1) !in PERIOD }
         if (words.isEmpty() || p.question || words.any { it == "?" || BdLexicon.Group.TANYA in BdLexicon.groupsOf(it) }) return null
         val lower = BdFilter.normalize(body).lowercase(Locale.ROOT)
+        // "otw workshop pak", "sudah tiba di workshop": kelanjutan laporan pengirimnya sendiri.
+        val move = if (lower.length <= 80) BdMove.of(lower, lower) else null
+        if (move == BdMove.TO_WORKSHOP) return BdNews(BdStatus.RUNNING, true, emptySet(), move = move)
+        if (move == BdMove.AT_WORKSHOP || move == BdMove.TOWED || move == BdMove.ARRIVED) return BdNews(BdStatus.BD, true, emptySet(), move = move)
         val written = BdFilter.statusIn(lower)
         val at = words.indexOfFirst { it in READY || it in DONE }
         val before = if (at < 0) emptyList() else words.subList(maxOf(0, at - 3), at)
@@ -190,7 +199,7 @@ object BdReply {
     /** Satu kejadian: semua laporan satu unit sejak BD-nya; [closed] = laporan RFU-nya. */
     private class Case(val unit: String?, val events: ArrayList<Report>, var status: BdStatus, var closed: Report? = null)
 
-    private fun casesAt(at: Long, reports: List<Report>): List<Case> {
+    private fun casesAt(at: Long, reports: List<Report>, everywhere: Boolean = false): List<Case> {
         val last = LinkedHashMap<String, Case>()
         for (r in reports.filter { it.at <= at && at - it.at <= WINDOW_MS }.sortedWith(compareBy({ it.at }, { it.itemId }))) for ((unit, status) in r.units) {
             val key = unit ?: "#${r.itemId}"
@@ -205,7 +214,34 @@ object BdReply {
                 }
             }
         }
-        return last.values.filter { c -> c.events.any { it.here } }
+        return if (everywhere) last.values.toList() else last.values.filter { c -> c.events.any { it.here } }
+    }
+
+    /** Laporan terakhir [unit] yang belum ditutup RFU, paling lama [OPEN_MS] yang lalu, di grup mana pun; null bila unitnya tidak sedang BD. */
+    fun openCase(unit: String, at: Long, reports: List<Report>): Pair<BdStatus, Long>? {
+        val case = casesAt(at, reports, everywhere = true).lastOrNull { it.unit == unit && it.closed == null } ?: return null
+        val last = case.events.last()
+        return if (at - last.at <= OPEN_MS) case.status to last.at else null
+    }
+
+    /**
+     * Kabar satu unit yang baru berarti bila unitnya sedang BD atau menuju workshop: "lanjut produksi", "aman", "sudah tiba", dan status yang
+     * diragukan AI. [open] = keadaan unit itu menurut laporan sebelumnya. Null bila bacaannya tidak berubah.
+     */
+    fun afterOpen(result: BdResult, verdict: BdVerdict, open: Pair<BdStatus, Long>?, clock: (Long) -> String): BdResult? {
+        if (open == null || verdict == BdVerdict.LAPORAN) return null
+        val status = when {
+            result.move == BdMove.BACK -> BdStatus.RFU
+            result.move == BdMove.ARRIVED -> if (open.first == BdStatus.RUNNING) BdStatus.BD else return null
+            // "belum bisa jalan", "mekanik sudah merapat": AI ragu, tetapi unitnya memang sedang BD.
+            verdict == BdVerdict.CEK && result.status == BdStatus.CONTINUE -> BdStatus.CONTINUE
+            else -> return null
+        }
+        val told = result.move?.label ?: "masih dikerjakan"
+        return result.copy(
+            verdict = BdVerdict.LAPORAN, status = status, rule = RULE, units = result.units.map { it.copy(status = status, finish = if (status == BdStatus.RFU) it.finish ?: it.start else it.finish, start = if (status == BdStatus.RFU) null else it.start) },
+            reasons = listOf("$told; ${result.units.first().code} masih tercatat ${open.first.label} dari laporan ${clock(open.second)}") + result.reasons.filterNot { it.startsWith("AI") || it.contains("bukan laporan mekanik") }
+        )
     }
 
     private class Scored(val case: Case, val report: Report, val score: Double, val why: String, val fresh: Boolean, val related: Boolean)
@@ -245,7 +281,7 @@ object BdReply {
         val open = cases.filter { typed(it) && it.closed == null && (it.status != BdStatus.RUNNING || news.status == BdStatus.BD || news.status == BdStatus.RUNNING) }
         val scored = open.map { score(it, news, sender, at, open.size == 1) }
             // Kabar BD tanpa unit bisa juga kerusakan baru, jadi hanya disambungkan ke laporan yang memang ada kaitannya.
-            .filter { news.status != BdStatus.BD || it.related }
+            .filter { s -> if (news.move != null) s.case.events.any { it.here && it.same } && (news.move != BdMove.ARRIVED || s.case.status == BdStatus.RUNNING) else news.status != BdStatus.BD || s.related }
             .sortedWith(compareByDescending<Scored> { it.score }.thenByDescending { it.report.at })
         if (news.status == BdStatus.RFU && scored.none { it.related }) {
             val done = cases.filter { c -> c.closed?.let { at - it.at <= REPEAT_MS } == true }.map { score(it, news, sender, at, false) }.filter { it.score >= ENOUGH }.maxByOrNull { it.case.closed!!.at }

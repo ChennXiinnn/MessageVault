@@ -7,6 +7,7 @@ import com.messagevault.app.core.bd.BdFilter
 import com.messagevault.app.core.bd.BdKnowledge
 import com.messagevault.app.core.bd.BdLevel
 import com.messagevault.app.core.bd.BdLexicon
+import com.messagevault.app.core.bd.BdPart
 import com.messagevault.app.core.bd.BdPlaces
 import com.messagevault.app.core.bd.BdRecord
 import com.messagevault.app.core.bd.BdStatus
@@ -90,6 +91,11 @@ class ChatFacts(
         val parts = n.split(' ').filter { it.isNotBlank() }
         if (parts.size > 1 && parts.all { it.lowercase(Locale.ROOT) in alone }) parts else listOf(n)
     }
+
+    private val stories: Map<Pair<Long, String?>, BdEpisode> by lazy { episodes.flatMap { e -> e.events.map { (it.itemId to it.unit) to e } }.toMap() }
+
+    /** Isian yang masih kurang, sesudah dilihat laporan lain untuk kejadian yang sama. */
+    fun lacking(r: BdRecord): List<BdPart> = BdStory.lacking(r.missing, r.status, stories[r.itemId to r.unit])
 
     fun touching(e: BdEpisode, range: ChatRange): Boolean = e.events.any(range::has)
     fun category(r: BdRecord): BdCategory = r.category

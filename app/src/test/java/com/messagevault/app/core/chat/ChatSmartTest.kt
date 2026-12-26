@@ -195,7 +195,10 @@ class ChatSmartTest {
         assertTrue(a.text, "Izin info pak, EX 950 masih BD sejak jam 13.00, problem hose boom bocor, menunggu hose." in a.text)
         assertEquals(ChatAction.CopyText(a.memory.draft!!), ask("Salin balasannya").action)
         assertTrue(fresh("buatkan balasan untuk pesan ini: dt 901 sudah ready belum?").text.contains("DT 901 sudah RFU jam 10.25"))
-        assertTrue(fresh("buatkan pesan minta laporan dilengkapi").text.contains("Mohon rekan-rekan melengkapi laporan berikut:\n- "))
+        // RFU yang laporan BD-nya ada tidak kekurangan jam mulai maupun problem; yang laporan BD-nya tidak pernah masuk, iya.
+        assertEquals("Semua laporan yang belum disalin sudah lengkap, jadi tidak ada yang perlu diminta.", fresh("buatkan pesan minta laporan dilengkapi").text)
+        val kurang = ChatFacts(records + report(at(3, 14, 0), "Tono Uji", "DT 915 ready jam 13.50"), now, zone)
+        fresh("buatkan pesan minta laporan dilengkapi", kurang).let { r -> assertTrue(r.text, "Mohon rekan-rekan melengkapi laporan berikut:\n- DT 915: jam mulai, problem" in r.text) }
         assertTrue(fresh("buatkan laporan shift untuk atasan").text.contains("REKAP SHIFT 1"))
         // Titipan kalimat tidak tersimpan sebagai pelajaran dan tidak dinilai sebagai laporan.
         for (q in listOf("buatkan pesan untuk grup: mulai besok laporan wajib tulis jam mulai dan jam selesai", "rapikan kalimat ini: unit tadi sdh di cek mekanik tp blm bs jalan krn nunggu part")) fresh(q).let { r ->

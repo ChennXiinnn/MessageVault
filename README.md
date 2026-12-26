@@ -7,6 +7,10 @@ Sejak versi 1.1.0 ada juga **Story Analytics** (siapa saja yang melihat Status A
 (galeri, riwayat, dan cadangan media WhatsApp dari folder yang Anda izinkan), serta sejak 1.2.0 penyaring laporan
 breakdown dari grup WhatsApp pilihan Anda, siap disalin ke alat Base Control.
 
+**Versi 3.1.0** membaca kabar yang mengubah keadaan unit: "otw workshop" (belum BD), "sudah tiba di workshop" (BD mulai), dan "Ready DT 901" dari operatornya, yang dulu sering dianggap
+info biasa. Untuk yang menyambungkannya ke Base Control, laporan yang masih perlu dicek dan yang sudah disalin sekarang ikut terkirim, dan Beranda menulis
+apakah HP-nya tersambung ke website atau belum.
+
 **Versi 3.0.0** membawa **otak bawaan**: model bahasa yang sudah ada di dalam satu berkas aplikasinya, jadi asistennya bisa diajak mengobrol bebas, menjawab pertanyaan umum, dan menulis
 tanpa internet dan tanpa unduhan kedua. Pertanyaan harian Base Control seperti "BD 2x hari ini" dan "BD di atas 2 jam" dihitung dari laporannya. Berkasnya sekitar 1,65 GB; sediakan ruang kosong sekitar 5 GB saat memasang. Versi 2.4.0 yang kecil (8 MB) tetap ada di halaman Releases.
 
@@ -30,11 +34,11 @@ dengan ejaan ketentuan.
 laporan, dan **Asisten** yang membaca isi laporan, menjawab pertanyaan, dan belajar dari jawaban Anda. Bila laporan tidak masuk,
 aplikasi menulis penyebabnya beserta tombol perbaikannya. Membaca dan memilahnya berjalan di HP, tanpa layanan AI di internet.
 
-> **Status jujur (versi 3.0.0)**
-> - **Tes otomatis lolos di GitHub Actions**: 344 unit test (termasuk 26 contoh uji dari dokumen Base Control dan 428 soal ujian AI) dan 55 uji
+> **Status jujur (versi 3.1.0)**
+> - **Tes otomatis lolos di GitHub Actions**: 358 unit test (termasuk 26 contoh uji dari dokumen Base Control dan 428 soal ujian AI) dan 58 uji
 >   di **emulator Android 14** (Room + Keystore asli, migrasi database, semua layar baru, dan notifikasi grup sungguhan dari aplikasi
 >   pengirim tiruan).
-> - **Pembaruan dari 1.3.0 lewat 2.4.0 ke 3.0.0 diuji di emulator Android 14, 15, dan 16**: data dan pengaturan lama tetap ada, dan laporan grup masuk sendiri
+> - **Pembaruan dari 1.3.0 lewat 3.0.0 ke 3.1.0 diuji di emulator Android 14, 15, dan 16**: data dan pengaturan lama tetap ada, dan laporan grup masuk sendiri
 >   saat layar mati tanpa membuka aplikasi apa pun.
 > - **Otak bawaan sudah dijalankan dari dalam APK-nya** di emulator (3 sampai 4 kata per detik) dan di server berprosesor ARMv9 dengan lingkungan Android (14 kata per detik).
 >   **Kecepatannya di HP sungguhan belum diukur**, dan untuk pengetahuan umum model sekecil ini tetap bisa keliru ([docs/OTAK_BAWAAN.md](docs/OTAK_BAWAAN.md)).

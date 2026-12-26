@@ -135,9 +135,7 @@ fun BdSheet.details(episode: BdEpisode?, now: Long): String = buildList {
 }.take(3).joinToString(" · ")
 
 /** Yang belum tertulis; jam mulai dan problem RFU tidak dianggap kurang bila sudah ada di laporan BD-nya. */
-fun BdSheet.lacking(episode: BdEpisode?): List<BdPart> =
-    if (status != BdStatus.RFU || episode == null) missing
-    else missing.filterNot { it == BdPart.MULAI && episode.startWritten || it == BdPart.PROBLEM && episode.problem != null }
+fun BdSheet.lacking(episode: BdEpisode?): List<BdPart> = BdStory.lacking(missing, status, episode)
 
 /** Garis sobek di atas kaki kartu, seperti lembar laporan rangkap. */
 fun Modifier.dashedTop(color: Color): Modifier = drawBehind {

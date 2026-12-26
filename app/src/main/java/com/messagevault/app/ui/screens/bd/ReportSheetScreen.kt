@@ -354,10 +354,12 @@ private fun FieldsCard(
                 val entry = sheet[part]
                 // Jam mulai dan problem RFU biasanya sudah ditulis di laporan BD-nya; ditampilkan sebagai keterangan, bukan isian baru.
                 val from: Pair<String, BdRecord>? = if (entry != null || episode == null) null else when (part) {
-                    BdPart.MULAI -> episode.events.first().takeIf { episode.startWritten && it.itemId != item.id }?.let { Format.time(episode.startedAt) to it }
+                    BdPart.MULAI -> episode.events.first().takeIf { it.itemId != item.id }?.let { Format.time(episode.startedAt) to it }
                     BdPart.PROBLEM -> episode.events.firstOrNull { it.problem != null && it.itemId != item.id }?.let { it.problem.orEmpty().asHeadline() to it }
                     else -> null
                 }
+                // BD yang jamnya tidak ditulis: jam pesannya dikirim di grup. Unit yang masih jalan belum BD.
+                val sent = part == BdPart.MULAI && entry == null && from == null && (sheet.status == BdStatus.BD || sheet.status == BdStatus.CONTINUE)
                 val onClick: (() -> Unit)? = when (part) {
                     BdPart.TANGGAL, BdPart.SHIFT -> null
                     else -> ({ onEdit(part, entry) })
@@ -380,11 +382,13 @@ private fun FieldsCard(
                     Column(Modifier.weight(1f)) {
                         when {
                             entry != null -> Text(entry.value, style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Medium), color = panel.ink)
-                            from != null -> Text(from.first, style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Medium), color = panel.ink)
+                            from != null || sent -> Text(from?.first ?: Format.time(item.sentAt), style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Medium), color = panel.ink)
+                            part == BdPart.MULAI && sheet.status == BdStatus.RUNNING -> Text("belum BD", style = MaterialTheme.typography.bodyLarge, color = panel.ink3)
                             else -> Text("belum tertulis", style = MaterialTheme.typography.bodyLarge, color = panel.ink3)
                         }
                         val note = when {
                             from != null -> "dari laporan ${kindLabel(from.second.job, from.second.status)} ${Format.time(from.second.sentAt)}"
+                            sent -> "jam pesannya dikirim, karena jam BD-nya tidak ditulis"
                             entry == null -> null
                             !entry.sure -> "dibaca asisten, perlu cek"
                             entry.note != null -> entry.note

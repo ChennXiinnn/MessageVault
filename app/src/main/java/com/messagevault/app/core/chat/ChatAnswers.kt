@@ -502,7 +502,7 @@ internal class ChatAnswers(private val f: ChatFacts, private val q: ChatQuery, p
         if (q.units.isNotEmpty()) {
             val own = f.sure.filter { it.unit in q.units }
             val last = own.firstOrNull() ?: return units(q.units)
-            val lacking = own.filter { it.missing.isNotEmpty() }
+            val lacking = own.filter { f.lacking(it).isNotEmpty() }
             if (lacking.isEmpty()) return say("Sudah lengkap. " + line(last).let { "Laporan ${it.title} terakhir: ${it.detail}." }, units = q.units)
             return say("Belum lengkap:", lacking.map(::lackingLine), units = q.units)
         }
@@ -512,7 +512,7 @@ internal class ChatAnswers(private val f: ChatFacts, private val q: ChatQuery, p
             else -> INCOMPLETE.firstOrNull { (words, _) -> words.any { it in q.text.words } }?.second
         }
         val range = q.range ?: ChatRange.ALL
-        val list = f.sure.filter(range::has).filter { it.missing.isNotEmpty() && (!it.copied || q.range != null) && (part == null || it.missing.any { p -> p.name in part }) }
+        val list = f.sure.filter(range::has).filter { f.lacking(it).let { l -> l.isNotEmpty() && (part == null || l.any { p -> p.name in part }) } && (!it.copied || q.range != null) }
         if (list.isEmpty()) return say(if (part == null) "Semua laporan yang belum disalin sudah lengkap." else "Tidak ada laporan belum disalin yang kekurangan itu.", chips = listOf("Laporan yang belum disalin"))
         return say(
             "${list.size} laporan belum lengkap:", list.map(::lackingLine),
@@ -521,7 +521,7 @@ internal class ChatAnswers(private val f: ChatFacts, private val q: ChatQuery, p
     }
 
     private fun lackingLine(r: BdRecord) =
-        ChatLine(r.unit ?: "Unit ?", "belum ada " + r.missing.joinToString(", ") { it.label.lowercase(Locale.ROOT) } + " · ${r.sender} ${clock(r.sentAt)}, ${day(r.sentAt)}", r.status, r.itemId)
+        ChatLine(r.unit ?: "Unit ?", "belum ada " + f.lacking(r).joinToString(", ") { it.label.lowercase(Locale.ROOT) } + " · ${r.sender} ${clock(r.sentAt)}, ${day(r.sentAt)}", r.status, r.itemId)
 
     fun toCheck(): ChatReply {
         val list = f.checks.filter { q.range?.has(it) ?: true }
@@ -627,11 +627,11 @@ internal class ChatAnswers(private val f: ChatFacts, private val q: ChatQuery, p
         val range = q.range ?: ChatRange.ALL
         val senders = q.text.has("kirim", "lapor", "melapor") || Regex("\\b(?:lapor|melapor|kirim|mengirim)\\b").containsMatchIn(q.text.original.lowercase(Locale.ROOT)) || q.text.matches(Regex("(kirim|sering|banyak) laporan")) || REPORTER.containsMatchIn(q.text.original.lowercase(Locale.ROOT))
         if (senders && q.text.has("lengkap") && q.text.has("tidak", "kurang", "belum")) {
-            val short = f.sure.filter(range::has).filter { it.missing.isNotEmpty() }.groupBy { it.sender }.entries.sortedByDescending { it.value.size }
+            val short = f.sure.filter(range::has).filter { f.lacking(it).isNotEmpty() }.groupBy { it.sender }.entries.sortedByDescending { it.value.size }
             if (short.isEmpty()) return say("Tidak ada. Semua laporan (${range.label}) sudah lengkap.", range = range)
             return say(
                 "Yang laporannya paling sering tidak lengkap ${short.first().key}, ${short.first().value.size} laporan (${range.label}).",
-                short.map { (n, v) -> ChatLine(n, "${v.size} laporan · kurang ${v.flatMap { it.missing }.groupingBy { it.label.lowercase(Locale.ROOT) }.eachCount().entries.sortedByDescending { it.value }.take(3).joinToString(", ") { it.key }}", plate = false) },
+                short.map { (n, v) -> ChatLine(n, "${v.size} laporan · kurang ${v.flatMap(f::lacking).groupingBy { it.label.lowercase(Locale.ROOT) }.eachCount().entries.sortedByDescending { it.value }.take(3).joinToString(", ") { it.key }}", plate = false) },
                 listOf("Buatkan pesan minta laporan dilengkapi"), range = range, units = emptyList()
             )
         }

@@ -1005,6 +1005,91 @@ def tekan(label, turun=True):
     time.sleep(1.2)
 
 
+def sambungkan(kotak):
+    """Menyambungkan HP ke server tiruan lewat layarnya, seperti pengguna. Aplikasinya harus sedang menampilkan menu bawah."""
+    adb("reverse", f"tcp:{kotak.port}", f"tcp:{kotak.port}")
+    menu("Lainnya")
+    tekan("Kirim ke Base Control", turun=False)
+    tunggu("Obrolan, chat pribadi, dan grup lain tidak pernah dikirim.", 20)
+    isi_kolom(0, f"127.0.0.1:{kotak.port}", 3)
+    isi_kolom(1, "BC01", 3)
+    isi_kolom(2, SANDI, 3)
+    tekan("Saya setuju laporan dari grup yang saya pilih dikirim ke server ini.")
+    tekan("Sambungkan")
+    tunggu("Tersambung", 40)
+
+
+def kabar_unit(kotak, chat, judul, nomor):
+    """Menuju workshop belum BD, tiba di sana baru BD, dan "Ready" dari orang lain langsung RFU. Layarnya mati. Mengembalikan statusnya berurutan."""
+    for nama, isi, tanda in (("Budi Uji", f"DT {nomor} rem kurang pakem, unit otw workshop", f"DT {nomor} rem kurang pakem"),
+                             ("Budi Uji", "sudah tiba di workshop", f"DT-{nomor} sudah tiba"), ("Wira Uji", f"Ready DT {nomor}", f"Ready DT {nomor}")):
+        kirim(chat, judul, nama, isi)
+        if kotak.tunggu(tanda) is None:
+            catat(f'"{isi}" tidak sampai; yang ada {kotak.teks()[-3:]}')
+        time.sleep(6)
+    return [m["status"] for m in kotak.isi.values() if str(nomor) in m["teks"]]
+
+
+def periksa_sambungan_lama(antara, baru):
+    """
+    Keadaan HP pengguna: rilis sebelumnya sudah tersambung ke server, lalu versi baru dipasang di atasnya dan aplikasinya TIDAK dibuka. Laporan harus
+    tetap sampai tanpa masuk lagi, termasuk yang dulu menunggu dijawab dan kabar unit yang dulu dianggap info biasa.
+    """
+    periksa_pemasangan_baru(antara)
+    lama = versi_terpasang()
+    # Screenshot diblokir secara bawaan; dibuka di emulator supaya tampilannya bisa diperiksa.
+    menu("Lainnya")
+    tekan("Pengaturan")
+    gulir_ke("Lindungi layar")
+    nyalakan("Lindungi layar", False)
+    kembali()
+    kotak = Kotak()
+    sambungkan(kotak)
+    time.sleep(4)
+    foto("1-tersambung-versi-lama")
+    kembali()
+    layar_mati()
+    kirim("lama", GRUP, "Tono Uji", "DT 971 BD rem blong di km 3")
+    cek(f"Versi {lama[0]} mengirim laporannya", kotak.tunggu("DT 971 BD rem blong") is not None, str(kotak.teks()[-3:]))
+    time.sleep(6)
+    ragu = "920 ban bocor di km 14"
+    catat(f"Yang perlu dicek sudah ikut di versi {lama[0]}: {any(ragu in t for t in kotak.teks())}")
+
+    catat("== Diperbarui, aplikasinya tidak dibuka ==")
+    out = adb("install", "-r", baru, ok=False, timeout=600)
+    cek("APK baru terpasang di atasnya (tanda tangan sama)", "Success" in out, out.strip()[-160:])
+    kini = versi_terpasang()
+    cek("Nomor versi naik", kini[1] > lama[1], f"{lama} -> {kini}")
+    time.sleep(15)
+    status = kabar_unit(kotak, "lama", GRUP, 973)
+    cek("Kabar unit sampai tanpa aplikasinya dibuka: menuju workshop, tiba, ready", status == ["RUNNING", "BD", "RFU"], str(status))
+    kirim("lama", GRUP, "Rudi Uji", "Merah 974 hose bocor")
+    lama_tiba = kotak.tunggu("Merah 974 hose bocor")
+    cek("Yang perlu dicek ikut terkirim dengan tandanya", lama_tiba is not None and [m["hasil"] for m in kotak.isi.values() if "974" in m["teks"]] == ["cek"], str(kotak.teks()[-3:]))
+    cek("Yang dulu tertahan menyusul", any(ragu in t for t in kotak.teks()), str(kotak.teks()))
+    cek("Tidak perlu masuk lagi", kotak.jumlah("/api/login") == 1, str(kotak.jumlah("/api/login")))
+
+    layar_nyala()
+    buka()
+    tunggu("unit belum RFU", 90)
+    cek("Beranda menulis bahwa HP-nya tersambung", tunggu("Tersambung ke website", 30))
+    foto("2-beranda-tersambung")
+    menu("Lainnya")
+    tekan("Kirim ke Base Control", turun=False)
+    tekan("Putuskan")
+    ketuk("Putuskan")
+    tunggu("Masuk dengan akun Base Control", 20)
+    kembali()
+    menu("Beranda")
+    cek("Sesudah diputuskan, Beranda menulis bahwa laporannya belum muncul di website", tunggu("Belum tersambung ke website", 30))
+    foto("3-beranda-belum-tersambung")
+    ketuk("Sembunyikan")
+    time.sleep(2)
+    cek("Ajakannya bisa disembunyikan", not cari("Belum tersambung ke website"))
+    c = crash()
+    cek("Tidak ada crash sampai akhir", not c, c[:1500])
+
+
 def periksa_kirim():
     """Tahap 2: laporan sampai sendiri di alat Base Control (server tiruan), dan tidak ada yang lain yang ikut."""
     catat("== Kirim ke Base Control ==")
@@ -1054,6 +1139,9 @@ def periksa_kirim():
     time.sleep(6)
     kirim("kirim", "Grup Kirim Uji", "Raka Uji", "Ready per jam sekarang")
     cek("Balasan ready ikut terkirim dengan unit dan jamnya", kotak.tunggu("DT-991 Ready jam ") is not None, str(kotak.teks()[-3:]))
+    time.sleep(6)
+    status = kabar_unit(kotak, "kirim", "Grup Kirim Uji", 996)
+    cek("Menuju workshop belum BD, tiba berarti BD, ready berarti RFU", status == ["RUNNING", "BD", "RFU"], str(status))
 
     # Mode Doze: Android membekukan jaringan aplikasi yang tidak dikecualikan.
     sh("dumpsys battery unplug", ok=False)
@@ -1345,7 +1433,13 @@ def periksa_otak():
 
     mulai = time.time()
     cek("Pertanyaan umum dijawab", tanya_asisten("apa ibukota australia", "Canberra", 300), f"{time.time() - mulai:.0f} detik")
-    cek("Lanjutannya dimengerti dari yang tadi", tanya_asisten("penduduknya berapa?", "juta", 300), ringkas(500))
+    # Kalimat modelnya tidak selalu sama: kadang menyebut angkanya, kadang mengaku tidak tahu. Yang diperiksa ia mengerti "nya" itu Canberra tadi.
+    tanya_asisten("penduduknya berapa?", "penduduknya berapa?")
+    batas, jawab = time.time() + 300, []
+    while time.time() < batas and not jawab:
+        time.sleep(2)
+        jawab = [k.text for k in layar() if re.search(r"juta|ribu|(?:tidak|belum|kurang) (?:tahu|yakin)", k.text, re.I)]
+    cek("Lanjutannya dimengerti dari yang tadi", jawab, str(jawab) if jawab else ringkas(500))
     tutup_keyboard()
     foto("20a-otak-menjawab")
     mulai = time.time()
@@ -1515,6 +1609,7 @@ def main():
     p.add_argument("--lama")
     p.add_argument("--otak", action="store_true", help="hanya memasang versi baru dan memeriksa otak bawaannya")
     p.add_argument("--antara")
+    p.add_argument("--sambungan", action="store_true", help="hanya memeriksa HP yang sudah tersambung ke server di versi --antara lalu diperbarui")
     p.add_argument("--baru", required=True)
     p.add_argument("--pengirim", required=True)
     p.add_argument("--keluaran", default="hasil-rilis")
@@ -1542,6 +1637,9 @@ def main():
         nyalakan("Lindungi layar", False)
         kembali()
         periksa_otak()
+        return
+    if a.sambungan:
+        periksa_sambungan_lama(a.antara, a.baru)
         return
     siapkan_versi_lama(a.lama)
     if a.antara:

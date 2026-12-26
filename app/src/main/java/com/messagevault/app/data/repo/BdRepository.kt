@@ -766,10 +766,21 @@ class BdRepository(
         val judged = judge(text, sentAt, isMedia, senderKey, sender, prefs)
         // Aturan pengguna "abaikan" selalu menang.
         if (judged.rule == 0 && judged.verdict == BdVerdict.OBROLAN) return judged
+        openNews(judged, conversationId, itemId, sentAt, senderKey)?.let { return it }
         val news = BdReply.newsOf(text, judged.result, sentAt, zone, prefs.prefixes) ?: return judged
         val out = BdReply.outcome(judged.result, news, BdReply.find(news, sender, sentAt, reportsBefore(conversationId, sentAt, senderKey, itemId)), ::clock) ?: return judged
         if (judged.rule == 0) return Judged(out.result, judged.verdict, judged.reasons + out.result.reasons.take(1), 0, out.link, out.options)
         return Judged(out.result, out.result.verdict, out.result.reasons, out.result.rule, out.link, out.options)
+    }
+
+    /** "DT 901 lanjut produksi", "DT 901 sudah tiba": laporan bila unitnya memang sedang BD atau menuju workshop, dan info biasa bila tidak. */
+    private suspend fun openNews(judged: Judged, conversationId: Long, itemId: Long?, sentAt: Long, senderKey: String): Judged? {
+        val r = judged.result
+        if (judged.verdict == BdVerdict.LAPORAN || r.lessonUsed || r.taught != null) return null
+        if (r.move?.needsOpen != true && !(judged.verdict == BdVerdict.CEK && r.status == BdStatus.CONTINUE)) return null
+        val unit = r.units.map { it.code }.distinct().singleOrNull() ?: return null
+        val out = BdReply.afterOpen(r, judged.verdict, BdReply.openCase(unit, sentAt, reportsBefore(conversationId, sentAt, senderKey, itemId)), ::clock) ?: return null
+        return Judged(out, out.verdict, out.reasons, out.rule)
     }
 
     /** Semua laporan sebelum [at], untuk mencari yang dibalas. Isinya baru dibaca bila laporannya masih terbuka. */

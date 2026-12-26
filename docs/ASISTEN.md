@@ -8,7 +8,7 @@ Tugasnya tiga: memisahkan laporan dari pesan lain, membaca isi laporannya ke dal
 | Bagian | Cara membacanya |
 |---|---|
 | Laporan atau bukan, dan jenisnya | Aturan panduan (format, unit, status, jam) digabung dengan jaringan saraf kecil 10 maksud. Lihat [PENYARING_BD.md](PENYARING_BD.md) |
-| Unit, HM/KM, jam mulai dan selesai, status | Aturan. Hanya diisi bila tertulis; yang tidak ada ditulis "belum tertulis" |
+| Unit, HM/KM, jam mulai dan selesai, status | Aturan. Hanya diisi bila tertulis; yang tidak ada ditulis "belum tertulis". Jam BD yang tidak ditulis memakai jam pesannya dikirim di grup, dengan keterangan itu (sejak 3.1.0) |
 | Problem, tindakan, lokasi, mekanik, yang ditunggu, operator | Format berlabel dibaca dari labelnya. Kalimat bebas dibaca model penanda kata (rantai CRF, ±230 KB); hasilnya ditandai *dibaca asisten* dan digarisbawahi di pesan aslinya |
 
 Satu baris berisi dua unit atau lebih ("DT 903 kopling slip, DT 906 lampu mati") dipecah per unit, masing-masing dengan status dan
@@ -97,6 +97,12 @@ dengan *Ajari jawabannya*. Balasan obrolan biasa dipilih dari kalimat yang sudah
 
 *Belum RFU* dihitung dari dua shift terakhir. RFU yang dikirim sesudahnya menutup unitnya; laporan greasing dan inspeksi tidak, karena sering
 dikerjakan sambil unitnya BD. Bila jam mulai atau selesai tidak tertulis, lamanya dihitung dari jam kirim dan itu disebutkan.
+
+Sejak 3.1.0 laporannya dirangkai menurut kebiasaan di grup, sama seperti di website Laporan BD:
+
+- Operatornya menulis ready lebih dulu dan laporan mekaniknya menyusul (sampai 36 jam) = **satu kejadian**, bukan BD 2x. Jam selesainya memakai jam yang ditulis mekanik.
+- START mekanik yang lebih lambat dari laporan pertama tidak menggeser jam BD-nya; yang lebih awal menggesernya.
+- Temuan yang unitnya masih jalan ke workshop belum BD. Saat "sudah tiba", BD mulai, dan masalahnya diambil dari temuan itu.
 
 Dengan [pengetahuan Base Control](PENGETAHUAN.md) dimasukkan, ia juga menjawab "komponen untuk rem blong?" dan "siapa Dimas?".
 

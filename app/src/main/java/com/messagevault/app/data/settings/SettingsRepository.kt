@@ -57,6 +57,7 @@ class SettingsRepository(context: Context) {
         val OTAK = booleanPreferencesKey("otak_enabled")
         val HIDDEN_REPAIR = booleanPreferencesKey("hidden_repair_done")
         val SETUP_DONE = booleanPreferencesKey("setup_done")
+        val SEND_HINT = booleanPreferencesKey("send_hint_hidden")
     }
 
     val settings: Flow<AppSettings> = store.data
@@ -97,7 +98,8 @@ class SettingsRepository(context: Context) {
                 assistantLearning = p[Keys.LEARNING] ?: defaults.assistantLearning,
                 otakEnabled = p[Keys.OTAK] ?: defaults.otakEnabled,
                 hiddenRepairDone = p[Keys.HIDDEN_REPAIR] ?: defaults.hiddenRepairDone,
-                setupDone = p[Keys.SETUP_DONE] ?: defaults.setupDone
+                setupDone = p[Keys.SETUP_DONE] ?: defaults.setupDone,
+                sendHintHidden = p[Keys.SEND_HINT] ?: defaults.sendHintHidden
             )
         }
 
@@ -138,6 +140,7 @@ class SettingsRepository(context: Context) {
     suspend fun setOtakEnabled(value: Boolean) = edit { it[Keys.OTAK] = value }
     suspend fun setHiddenRepairDone() = edit { it[Keys.HIDDEN_REPAIR] = true }
     suspend fun setSetupDone(value: Boolean) = edit { it[Keys.SETUP_DONE] = value }
+    suspend fun setSendHintHidden(value: Boolean) = edit { it[Keys.SEND_HINT] = value }
 
     suspend fun setAppLockEnabled(value: Boolean) = edit {
         it[Keys.LOCK] = value

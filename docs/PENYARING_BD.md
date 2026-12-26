@@ -126,11 +126,27 @@ atasnya tidak ikut, dan hasil *Ekspor chat* juga tidak memuatnya. Jadi aplikasi 
 - **Belum pasti**: ditanyakan "Ready: untuk unit yang mana?", dengan masalah tiap laporan yang mungkin. Pertanyaannya juga muncul di notifikasi, dan sampai dijawab tidak ikut disalin.
 - **Kabar yang bisa berarti lain** ("Ready pak", "sudah jalan") ditanyakan dulu bila pengirimnya punya laporan BD yang terbuka. Sekali dijawab "ya", kalimat yang sama berikutnya langsung masuk.
 - "Masih menunggu part" dan "BD per jam sekarang" dibaca dengan cara yang sama, sebagai CONTINUE dan BD.
-- Bukan kabar satu unit yang selesai, jadi tidak disambungkan: "kapan ready", "estimasi ready jam 10", "part sudah ready", "driver ready", "semua unit ready".
+- Bukan kabar satu unit yang selesai, jadi tidak disambungkan bila unitnya tidak tertulis: "kapan ready", "estimasi ready jam 10", "part sudah ready", "driver ready", "semua unit ready".
 - Bila laporan BD-nya sendiri belum jelas unitnya, jawab di sana; balasannya ikut terisi. Bila unitnya baru saja (30 menit terakhir) dilaporkan RFU orang lain, kabar yang mengulang masuk *Disaring* dengan alasan itu.
 
 **Jamnya.** "Per jam sekarang", "prjam skrg", "jam saat ini", dan ejaan lainnya dibaca sebagai jam pesannya dikirim, bila kalimatnya tentang status unit. "DT 901 RNI per jam sekarang"
 tetap info ritase.
+
+### Kabar yang mengubah keadaan unit (sejak 3.1.0)
+
+Kalimat pendek seperti ini mirip info operasional, jadi tidak diserahkan ke pendapat AI:
+
+| Contoh | Dibaca |
+|---|---|
+| "DT 901 rem kurang pakem, unit otw workshop", "move ke ws", "izin ke workshop" | **Running, menuju workshop**: belum BD, BD mulai saat unitnya tiba |
+| "DT 901 sudah tiba di workshop", "masuk ws jam 09.10" | **BD** |
+| "DT 901 towing ke workshop", "cant running, ditarik ke bengkel" | **BD** sejak di tempatnya |
+| "Ready DT 901", "DT 901 ready di parkiran", "Unit ready:" lalu daftar unit | **RFU** |
+| "estimasi ready jam 15.00", "ready besok", "batal ready" | **CONTINUE**, belum ready |
+| "DT 901 lanjut produksi", "DT 901 aman", "DT 901 sudah tiba" | dilihat dari laporan sebelumnya: RFU atau BD bila unitnya memang sedang BD atau menuju workshop, dan info biasa bila tidak |
+| "otw workshop pak", "sudah tiba di workshop" tanpa kode unit | kelanjutan laporan **pengirimnya sendiri**; bila tidak ada, info biasa |
+
+Bukan kabar unit: "mekanik otw workshop", "nanti kalau DT 908 lewat suruh singgah di pit stop", "DT 933 ready di front menunggu ex", dan rekap seperti "unit ready DT 34 EX 11".
 
 ## Menghapus laporan, dan AI belajar
 

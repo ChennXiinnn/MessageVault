@@ -148,7 +148,7 @@ Model bahasanya sudah di dalam APK, jadi tidak ada unduhan lain. Yang perlu disi
 - **Ruang kosong sekitar 5 GB** saat memasang: berkas unduhannya, salinan sementara Android, dan aplikasinya. Sesudah terpasang, berkas unduhannya boleh dihapus.
 - **Wi-Fi**, dan jangan menutup unduhannya di tengah jalan. Bila muncul *"There was a problem parsing the package"*, unduhannya terpotong: hapus, lalu unduh lagi.
 - Memasangnya lebih lama daripada versi kecil, karena Android memeriksa seluruh isinya.
-- HP dengan RAM di bawah 6 GB, atau yang ruangnya sempit: pakai versi 2.4.0 (8 MB). Fiturnya sama, hanya tanpa otak bawaan.
+- HP dengan RAM di bawah 6 GB, atau yang ruangnya sempit: pakai versi 2.4.0 (8 MB). Isinya seperti 3.0.0 tanpa otak bawaan; yang baru di 3.1.0 (kabar unit, dan yang perlu dicek ikut terkirim dari awal) tidak ada di sana.
 
 ### Memperbarui ke versi baru
 

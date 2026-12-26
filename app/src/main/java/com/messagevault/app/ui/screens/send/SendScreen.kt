@@ -22,6 +22,7 @@ import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SnackbarHostState
@@ -49,6 +50,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import com.messagevault.app.AppContainer
+import com.messagevault.app.core.send.SendLine
 import com.messagevault.app.core.send.SendLink
 import com.messagevault.app.core.send.SendRetry
 import com.messagevault.app.core.send.SendTrouble
@@ -86,14 +88,18 @@ data class SendPage(
     /** Laporan yang sampai dalam 24 jam terakhir. */
     val delivered: Int = 0,
     /** Alasan server menolak laporan dua hari terakhir; laporannya masih perlu disalin sendiri. */
-    val refused: List<String> = emptyList()
-)
+    val refused: List<String> = emptyList(),
+    /** Ajakan menyambungkan di Beranda disembunyikan. */
+    val hintHidden: Boolean = true
+) {
+    val line: SendLine? get() = if (!send.loaded) null else SendLine.of(send.link, send.waiting, delivered, refused.size, groups, hintHidden, Format::clockDay)
+}
 
 class SendViewModel(private val container: AppContainer) : ViewModel() {
     private val sender = container.sender
-    val page: StateFlow<SendPage> = combine(sender.state, container.send.marks, container.bd.observeGroupCount()) { send, marks, groups ->
+    val page: StateFlow<SendPage> = combine(sender.state, container.send.marks, container.bd.observeGroupCount(), container.settings.settings) { send, marks, groups, settings ->
         val now = System.currentTimeMillis()
-        SendPage(send, groups, marks.values.count { it.delivered && now - it.sentAt < DAY_MS }, refused(marks.values, now))
+        SendPage(send, groups, marks.values.count { it.delivered && now - it.sentAt < DAY_MS }, refused(marks.values, now), settings.sendHintHidden)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SendPage())
 
     val busy = MutableStateFlow(false)
@@ -138,6 +144,10 @@ class SendViewModel(private val container: AppContainer) : ViewModel() {
         container.saveScope.launch { sender.includeCheck(on) }
     }
 
+    fun hideHint() {
+        container.saveScope.launch { container.settings.setSendHintHidden(true) }
+    }
+
     fun disconnect() = run {
         sender.disconnect()
         SendNotice.cancel(container.app)
@@ -152,7 +162,7 @@ class SendViewModel(private val container: AppContainer) : ViewModel() {
 /** Satu kalimat keadaan kirimannya, untuk menu Lainnya. */
 fun SendState.summary(): String = when {
     !loaded -> ""
-    link == null -> "Laporan langsung muncul di alatnya, tanpa salin-tempel"
+    link == null -> "Belum tersambung: laporan belum muncul di website"
     link.paused -> "Dijeda"
     link.trouble != null -> link.trouble.title + if (waiting > 0) ", $waiting laporan menunggu" else ""
     link.lastOkAt > 0 -> "Tersambung, terakhir ${Format.clockDay(link.lastOkAt)}"
@@ -188,7 +198,7 @@ fun SendScreen(navigator: Navigator) {
             if (link == null) {
                 item(key = "pengantar") {
                     Text(
-                        "Laporan yang masuk di HP ini langsung muncul di alat Base Control di komputer, tanpa salin-tempel.",
+                        "Laporan yang masuk di HP ini langsung muncul di website Laporan BD dan alat Base Control di komputer, tanpa salin-tempel.",
                         style = MaterialTheme.typography.bodyLarge, color = panel.ink, modifier = Modifier.padding(start = 2.dp, end = 2.dp, bottom = 14.dp)
                     )
                 }
@@ -211,7 +221,7 @@ fun SendScreen(navigator: Navigator) {
                         Column(Modifier.padding(horizontal = 15.dp, vertical = 5.dp)) {
                             Toggle("Jeda dulu", "Laporan tetap masuk di HP, tetapi tidak dikirim.", link.paused, "kirim_jeda", vm::pause)
                             HorizontalDivider(color = panel.line)
-                            Toggle("Ikutkan yang perlu dicek", "Dikirim dengan tanda “perlu dicek”. Bila mati, dikirim sesudah Anda menjawab pertanyaannya.", link.includeCheck, "kirim_cek", vm::includeCheck)
+                            Toggle("Ikutkan yang perlu dicek", "Websitenya memastikan sekali lagi. Bila mati, dikirim sesudah Anda menjawab pertanyaannya di HP.", link.includeCheck, "kirim_cek", vm::includeCheck)
                         }
                     }
                 }
@@ -316,7 +326,7 @@ private fun SignInCard(again: SendLink?, busy: Boolean, error: String?, onConnec
             )
             PasswordField(password, { password = it }, label = "Password", modifier = Modifier.testTag("kirim_password"))
             Text(
-                (if (again == null) "Alamatnya sama dengan yang dibuka di browser untuk alat Base Control. " else "") + "Password dipakai sekali untuk masuk dan tidak disimpan.",
+                (if (again == null) "Alamatnya sama dengan website Laporan BD yang Anda buka di browser. " else "") + "Password dipakai sekali untuk masuk dan tidak disimpan.",
                 style = MaterialTheme.typography.bodySmall, color = panel.ink2
             )
             if (again == null) Row(
@@ -347,6 +357,7 @@ private fun WhatIsSent() {
         Column(Modifier.padding(15.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Bullet(true, "Laporan dari grup yang Anda pilih: teksnya, jam, nama grup, dan nama pengirim seperti yang tampil di notifikasi (nomornya, bila belum ada di kontak).")
             Bullet(true, "Unit dan status yang dibaca asisten. Yang Anda betulkan atau hapus di HP ikut berubah di sana.")
+            Bullet(true, "Juga yang masih perlu dicek dan yang sudah Anda salin, supaya tidak ada yang ketinggalan.")
             HorizontalDivider(color = panel.line)
             Bullet(false, "Obrolan, chat pribadi, dan grup lain tidak pernah dikirim.")
             Bullet(false, "Foto, arsip pesan, dan yang diajarkan ke asisten tetap di HP ini.")
@@ -388,25 +399,37 @@ private fun Toggle(title: String, note: String, on: Boolean, tag: String, onChan
     }
 }
 
-/** Peringatan di Beranda bila kirimannya tertahan; tidak tampil selama lancar, dijeda, atau belum disambungkan. */
+/** Keadaan kirimannya di Beranda: tersambung, belum, dijeda, atau tertahan beserta sebabnya. */
 @Composable
 fun SendStrip(navigator: Navigator, modifier: Modifier = Modifier) {
     val vm = vaultViewModel { SendViewModel(it) }
     val page by vm.page.collectAsStateWithLifecycle()
-    val link = page.send.link?.takeIf { !it.paused } ?: return
-    val trouble = link.trouble ?: return
-    // Sinyal putus sebentar itu biasa: baru ditulis bila memang ada laporan yang tertahan.
-    if (trouble == SendTrouble.OFFLINE && page.send.waiting == 0) return
+    val line = page.line ?: return
     val panel = LocalPanel.current
-    PanelCard(modifier.testTag("kirim_masalah"), highlighted = trouble.retry == SendRetry.SIGN_IN, onClick = { navigator.open(Routes.SEND) }) {
-        Row(Modifier.padding(horizontal = 14.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-            Lamp(panel.lampOf(link), size = 11.dp)
+    val tag = when (line.kind) {
+        SendLine.Kind.NOT_LINKED -> "kirim_belum"
+        SendLine.Kind.PAUSED -> "kirim_dijeda"
+        SendLine.Kind.TROUBLE -> "kirim_masalah"
+        SendLine.Kind.FINE -> "kirim_lancar"
+    }
+    PanelCard(modifier.testTag(tag), highlighted = line.tone == SendLine.Tone.BAD, onClick = { navigator.open(Routes.SEND) }) {
+        Row(Modifier.padding(start = 14.dp, end = if (line.canHide) 2.dp else 14.dp, top = 12.dp, bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+            Lamp(
+                when (line.tone) {
+                    SendLine.Tone.BAD -> panel.bd.lamp
+                    SendLine.Tone.WAIT -> panel.continued.lamp
+                    else -> panel.rfu.lamp
+                },
+                size = 11.dp, on = line.tone != SendLine.Tone.OFF
+            )
             Spacer(Modifier.width(13.dp))
             Column(Modifier.weight(1f)) {
-                Text("Kirim ke Base Control: ${trouble.title.replaceFirstChar { it.lowercase() }}", style = MaterialTheme.typography.titleSmall, color = panel.ink)
-                Text(if (page.send.waiting > 0) "${page.send.waiting} laporan belum sampai di sana" else "Belum ada laporan yang tertahan", style = MaterialTheme.typography.bodySmall, color = panel.ink2)
+                Text(line.title, style = MaterialTheme.typography.titleSmall, color = panel.ink)
+                Text(line.text, style = MaterialTheme.typography.bodySmall, color = panel.ink2)
             }
-            Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = null, tint = panel.ink3)
+            if (line.canHide) IconButton(onClick = vm::hideHint, modifier = Modifier.testTag("kirim_sembunyikan")) {
+                Icon(Icons.Rounded.Close, contentDescription = "Sembunyikan", tint = panel.ink3, modifier = Modifier.size(18.dp))
+            } else Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = null, tint = panel.ink3)
         }
     }
 }

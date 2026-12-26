@@ -77,6 +77,7 @@ class ReportSender(
     private val wake = Channel<Unit>(Channel.CONFLATED)
     private val sending = MutableStateFlow(false)
     private var lastCheckAt = 0L
+    private var lastBeatAt = 0L
 
     /** Berapa kali laporannya berubah sejak aplikasi berjalan. */
     private val changes = AtomicInteger()
@@ -94,10 +95,16 @@ class ReportSender(
         return SendPlan.of(bd.sendItems(SendPlan.from(link, at), SendPlan.followed(marks, at)), marks, link, at)
     }
 
+    /** Berkasnya dibuka, dan sambungan dari versi lama disesuaikan sekali. */
+    private suspend fun ready() {
+        store.load()
+        store.link.value?.takeIf { it.allSince == 0L }?.let { old -> store.update(old) { it.upgraded(now()) } }
+    }
+
     /** Dipanggil sekali saat aplikasi dimulai. Selama belum tersambung, tidak ada yang berjalan. */
     fun start() {
         scope.launch {
-            store.load()
+            ready()
             store.link.map { it?.takeIf(SendLink::active)?.let { l -> listOf(l.address, l.token, l.includeCheck) } }.distinctUntilChanged()
                 .flatMapLatest { key -> if (key == null) emptyFlow() else bd.changes() }
                 .collect {
@@ -111,7 +118,10 @@ class ReportSender(
                 // Pesan yang datang berdekatan dikirim sekali jalan, dan laporan yang sedang digabung sempat selesai dulu.
                 delay(SETTLE_MS)
                 try {
-                    send()
+                    // Tidak ada laporan baru pun servernya dihubungi sesekali, supaya di website terlihat HP ini masih mengirim.
+                    val beat = now() - maxOf(lastCheckAt, lastBeatAt) >= BEAT_MS
+                    if (beat) lastBeatAt = now()
+                    send(check = beat)
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
@@ -144,7 +154,7 @@ class ReportSender(
      * Mengirim semua yang perlu dikirim, lalu memberi tahu masalahnya bila ada. [check] = tetap menghubungi server walaupun tidak ada yang baru.
      */
     suspend fun send(check: Boolean = false): SendTrouble? = mutex.withLock {
-        store.load()
+        ready()
         val link = store.link.value ?: return@withLock null
         if (!link.active) return@withLock link.trouble
         if (link.expired(now())) return@withLock fail(link, SendTrouble.EXPIRED, null)
@@ -236,7 +246,7 @@ class ReportSender(
                     val old = store.link.value?.takeIf { it.address == base }
                     val since = SendPlan.firstSince(at, zone)
                     store.connect(
-                        SendLink(base, reply.token, reply.expiresAt, id.trim(), reply.name, old?.connectedAt ?: at, maxOf(since, old?.since ?: 0L), includeCheck = old?.includeCheck == true)
+                        SendLink(base, reply.token, reply.expiresAt, id.trim(), reply.name, old?.connectedAt ?: at, maxOf(since, old?.since ?: 0L), includeCheck = old?.includeCheck != false, allSince = old?.allSince?.takeIf { it > 0 } ?: at)
                     )
                 }
                 send(check = true)
@@ -270,6 +280,9 @@ class ReportSender(
     private companion object {
         const val SETTLE_MS = 700L
         const val CHECK_GAP_MS = 30_000L
+
+        /** Paling sering sekali dalam waktu ini menghubungi server hanya untuk memberi tahu HP ini masih jalan. */
+        const val BEAT_MS = 10 * 60_000L
         const val AWAKE_MS = 60_000L
 
         /** Pengaman: 50 laporan sekali jalan, jadi ini jauh lebih banyak daripada dua hari laporan. */

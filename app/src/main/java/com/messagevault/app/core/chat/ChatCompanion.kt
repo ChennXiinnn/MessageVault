@@ -59,10 +59,10 @@ internal class ChatCompanion(private val f: ChatFacts, private val m: ChatMemory
         val items = ArrayList<Pair<ChatLine, String>>()
         fun add(title: String, detail: String, chip: String) { items += ChatLine(title, detail, plate = false) to chip }
         val checks = f.checks.filter { f.now - it.sentAt < DAY }
-        val lacking = f.sure.filter { !it.copied && it.missing.isNotEmpty() }
+        val lacking = f.sure.filter { !it.copied && f.lacking(it).isNotEmpty() }
         val waiting = f.sure.filter { !it.copied }
         if (checks.isNotEmpty()) add("Periksa ${checks.size} pesan yang meragukan", "Belum ikut disalin sampai Anda pastikan.", "Ayo latihan")
-        if (lacking.isNotEmpty()) add("Lengkapi ${lacking.size} laporan", lacking.take(3).joinToString("; ") { r -> "${r.unit ?: "tanpa unit"} belum ada ${r.missing.joinToString(", ") { it.label.lowercase(Locale.ROOT) }}" }, "Buatkan pesan minta laporan dilengkapi")
+        if (lacking.isNotEmpty()) add("Lengkapi ${lacking.size} laporan", lacking.take(3).joinToString("; ") { r -> "${r.unit ?: "tanpa unit"} belum ada ${f.lacking(r).joinToString(", ") { it.label.lowercase(Locale.ROOT) }}" }, "Buatkan pesan minta laporan dilengkapi")
         if (waiting.isNotEmpty()) add("Salin ${waiting.size} laporan ke Base Control", "Yang terbaru ${waiting.first().unit ?: "tanpa unit"}, ${BdStory.clock(waiting.first().sentAt, f.zone)}.", "Laporan yang belum disalin")
         f.open.firstOrNull { it.duration(f.now) >= 4 * HOUR }?.let { e -> add("Tanyakan kabar ${e.unit}", "Sudah berhenti ${BdStory.duration(e.duration(f.now))}" + (e.waiting?.let { ", menunggu $it" } ?: "") + ".", "${e.unit} kenapa?") }
         if (endsSoon()) add("Siapkan serah terima", "Shift ini tinggal ${talk.left()} lagi.", "Rekap shift ini")

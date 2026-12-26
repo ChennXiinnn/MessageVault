@@ -71,9 +71,9 @@ internal class ChatDraft(private val f: ChatFacts, private val typed: String, pr
 
     private fun complete(): ChatReply {
         val asked = q.units.ifEmpty { m.units.takeIf { text.has("itu", "ini", "tadi") }.orEmpty() }
-        val list = f.sure.filter { r -> r.missing.isNotEmpty() && if (asked.isEmpty()) !r.copied else r.unit in asked }.distinctBy { it.itemId to it.unit }
-        if (list.isEmpty()) return ChatReply(if (asked.isEmpty()) "Semua laporan yang belum disalin sudah lengkap, jadi tidak ada yang perlu diminta." else "Laporan ${asked.joinToString(" dan ")} sudah lengkap.", memory = m)
-        val rows = list.take(12).joinToString("\n") { r -> "- ${r.unit?.replace('-', ' ') ?: "Laporan jam ${BdStory.clock(r.sentAt, f.zone)}"}: ${r.missing.joinToString(", ") { label(it) }}" }
+        val list = f.sure.filter { r -> f.lacking(r).isNotEmpty() && if (asked.isEmpty()) !r.copied else r.unit in asked }.distinctBy { it.itemId to it.unit }
+        if (list.isEmpty()) return ChatReply(if (asked.isEmpty()) "Semua laporan yang belum disalin sudah lengkap, jadi tidak ada yang perlu diminta." else "Laporan ${asked.joinToString(" dan ")} sudah lengkap.", memory = m, settled = true)
+        val rows = list.take(12).joinToString("\n") { r -> "- ${r.unit?.replace('-', ' ') ?: "Laporan jam ${BdStory.clock(r.sentAt, f.zone)}"}: ${f.lacking(r).joinToString(", ") { label(it) }}" }
         return draft("Pesannya bisa begini:", "Mohon rekan-rekan melengkapi laporan berikut:\n$rows\nTerima kasih.", null, list.mapNotNull { it.unit }.distinct())
     }
 

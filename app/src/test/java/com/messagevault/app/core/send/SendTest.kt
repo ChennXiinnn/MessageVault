@@ -138,14 +138,29 @@ class SendTest {
             item(1, state = SendItem.State.DROPPED), item(2, state = SendItem.State.MERGED), item(3, state = SendItem.State.CHECK),
             item(4, copied = true), item(5, at = link.since - 1), item(6, text = "x".repeat(4_001))
         )
-        assertTrue(SendPlan.of(none, emptyMap(), link, now).isEmpty())
-        // "Perlu cek" ikut hanya bila diminta, dan tandanya ikut.
-        val step = SendPlan.of(none, emptyMap(), link.copy(includeCheck = true), now).single()
+        assertTrue(SendPlan.of(none, emptyMap(), link.copy(includeCheck = false), now).isEmpty())
+        // "Perlu cek" ikut dengan tandanya, kecuali pengguna mematikannya.
+        val step = SendPlan.of(none, emptyMap(), link, now).single()
         assertEquals(3L, step.mark.itemId)
         assertFalse((step.out as Outgoing.Report).sure)
         // Sudah ada di sana lalu diedit pengirimnya sampai meragukan: tetap diperbarui, dengan tanda "perlu dicek".
         val edited = SendPlan.of(listOf(item(1, "DT 901 rem", SendItem.State.CHECK)), sent(listOf(item(1))), link, now).single().out as Outgoing.Report
         assertFalse(edited.sure)
+    }
+
+    @Test
+    fun yangSudahDisalinTetapDikirimSejakVersiIni() {
+        // Sambungan dari versi lama: tersimpan tanpa "allSince", dan yang perlu dicek dulu bawaannya tidak dikirim.
+        val old = SendLink.decode(link.copy(includeCheck = false).encode().replace(",\"allSince\":0", ""))!!
+        assertEquals(0L to false, old.allSince to old.includeCheck)
+        val new = old.upgraded(now - 30 * 60_000L)
+        assertEquals(now - 30 * 60_000L to true, new.allSince to new.includeCheck)
+        assertEquals("sekali saja, jadi pilihan pengguna sesudahnya dihormati", new.copy(includeCheck = false), new.copy(includeCheck = false).upgraded(now))
+        assertEquals(new, SendLink.decode(new.encode()))
+        val before = item(1, at = now - 40 * 60_000L, copied = true)
+        val after = item(2, "EX 950 BD hose bocor", at = now - 20 * 60_000L, copied = true)
+        assertTrue(SendPlan.of(listOf(before, after), emptyMap(), old, now).isEmpty())
+        assertEquals(listOf(2L), SendPlan.of(listOf(before, after), emptyMap(), new, now).map { it.mark.itemId })
     }
 
     @Test
@@ -250,5 +265,38 @@ class SendTest {
         assertTrue(SentMark.decode("rusak").isEmpty())
         val old = mapOf(9L to SentMark(9, now - SendPlan.KEEP_MS - 1, "mv-d", "x.y", now))
         assertTrue(SendPlan.applied(old, emptyList(), ok(), now).isEmpty())
+    }
+
+    // ------------------------------------------------------------------ baris di Beranda
+
+    private fun line(l: SendLink?, waiting: Int = 0, delivered: Int = 0, refused: Int = 0, groups: Int = 1, hidden: Boolean = false) = SendLine.of(l, waiting, delivered, refused, groups, hidden) { "23.41" }
+
+    @Test
+    fun berandaMenulisKenapaLaporanBelumAdaDiWebsite() {
+        val belum = line(null)!!
+        assertEquals(SendLine.Kind.NOT_LINKED to SendLine.Tone.WAIT, belum.kind to belum.tone)
+        assertTrue(belum.canHide && "belum muncul di website" in belum.text)
+        assertNull("belum ada grup yang dibaca", line(null, groups = 0))
+        assertNull("disembunyikan", line(null, hidden = true))
+
+        // Yang sudah tersambung selalu ditulis, walaupun ajakannya pernah disembunyikan.
+        val baik = line(link.copy(lastOkAt = now), delivered = 12, hidden = true)!!
+        assertEquals(SendLine.Kind.FINE to SendLine.Tone.GOOD, baik.kind to baik.tone)
+        assertEquals("12 laporan sampai dalam 24 jam. Terakhir tersambung 23.41.", baik.text)
+        assertEquals("3 laporan sedang dikirim.", line(link, waiting = 3)!!.text)
+        assertEquals("Laporan baru langsung dikirim.", line(link)!!.text)
+        assertEquals(SendLine.Tone.WAIT, line(link, delivered = 4, refused = 1)!!.tone)
+
+        val dijeda = line(link.copy(paused = true), waiting = 2)!!
+        assertTrue(dijeda.kind == SendLine.Kind.PAUSED && "2 laporan belum sampai" in dijeda.text)
+    }
+
+    @Test
+    fun berandaTidakMencemaskanSinyalPutusSebentar() {
+        val putus = link.copy(trouble = SendTrouble.OFFLINE, lastOkAt = now)
+        assertEquals(SendLine.Kind.FINE to SendLine.Tone.OFF, line(putus)!!.let { it.kind to it.tone })
+        assertEquals(SendLine.Kind.TROUBLE to SendLine.Tone.WAIT, line(putus, waiting = 2)!!.let { it.kind to it.tone })
+        val habis = line(link.copy(trouble = SendTrouble.EXPIRED))!!
+        assertEquals("Kirim ke Base Control: perlu masuk lagi" to SendLine.Tone.BAD, habis.title to habis.tone)
     }
 }
