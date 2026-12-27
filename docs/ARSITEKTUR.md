@@ -305,8 +305,8 @@ saat aplikasi terkunci. Konsekuensinya, pencarian pertama pada arsip sangat besa
 
 - Workflow `Build APK` (`.github/workflows/build-apk.yml`) berjalan saat ada push ke `main` (kecuali perubahan dokumen),
   saat tag `v*` di-push, atau lewat *Run workflow*.
-  Urutannya: unit test → siapkan keystore → ambil model dan mesin otak → `assembleRelease` → tanam model → tanda tangan ulang → `apksigner verify` → GitHub Release berisi APK.
-  Rinciannya di [OTAK_BAWAAN.md](OTAK_BAWAAN.md#cara-dibuatnya).
+  Urutannya: unit test → siapkan keystore → ambil mesin otak → `assembleRelease` → `apksigner verify` → GitHub Release berisi APK, beserta berkas otak yang `halaman`-nya rilis itu (yang lain harus sudah terbit).
+  Modelnya tidak ada di APK; rinciannya di [OTAK_ASISTEN.md](OTAK_ASISTEN.md#cara-dibuatnya).
 - Keystore dibuat otomatis pada build pertama: PKCS12, RSA 4096, berlaku 10.000 hari, terenkripsi dengan
   password dari secret `MV_KEYSTORE_PASSWORD`. Keystore disimpan sebagai lampiran draft release `signing-key`
   (draft hanya terlihat oleh pemilik repo, juga pada repo publik), bukan di-commit ke repositori.

@@ -1,6 +1,6 @@
-Otak bawaan memakai dua karya orang lain, dengan lisensi yang mengizinkannya dibagikan bersama aplikasi ini.
+Otak asisten memakai karya orang lain, dengan lisensi yang mengizinkannya dibagikan.
 
-Model bahasa: Gemma 4 E2B, dibuat Google DeepMind; berkas 4-bit-nya dikemas Unsloth. Lisensi Apache 2.0, teks lengkapnya di bawah. Yang diubah: kosakatanya dikurangi dari 262.144 menjadi 94.901 potongan kata supaya muat di satu berkas aplikasi. Bobot untuk potongan kata yang tersisa tidak diubah.
+Model bahasa: Gemma 4, dibuat Google DeepMind; berkas 4-bit-nya dikemas Unsloth. Lisensi Apache 2.0, teks lengkapnya di bawah. Otak penuh adalah Gemma 4 E4B, utuh: modelnya hanya dipotong menjadi beberapa berkas. Otak ringan adalah Gemma 4 E2B dengan satu perubahan: kosakatanya dikurangi dari 262.144 menjadi 94.901 potongan kata. Bobot untuk potongan kata yang tersisa tidak diubah.
 
 Mesin: llama.cpp dan ggml, dibuat The ggml authors. Lisensi MIT, teks lengkapnya di bagian akhir.
 

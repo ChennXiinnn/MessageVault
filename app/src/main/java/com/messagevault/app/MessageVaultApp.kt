@@ -32,7 +32,11 @@ import com.messagevault.app.data.send.SendStore
 import com.messagevault.app.data.settings.DiagnosticsRepository
 import com.messagevault.app.data.settings.PortableSettings
 import com.messagevault.app.data.settings.SettingsRepository
+import com.messagevault.app.data.sheet.SheetChecker
+import com.messagevault.app.data.sheet.SheetTeacher
 import com.messagevault.app.otak.OtakClient
+import com.messagevault.app.otak.OtakJobs
+import com.messagevault.app.otak.OtakShelf
 import com.messagevault.app.security.AppLockManager
 import com.messagevault.app.security.CryptoManager
 import com.messagevault.app.service.CaptureProcessor
@@ -43,6 +47,7 @@ import com.messagevault.app.service.ReplyRegistry
 import com.messagevault.app.service.ReportAlerts
 import com.messagevault.app.service.SelfTestRunner
 import com.messagevault.app.service.SendNotice
+import com.messagevault.app.service.SheetNotice
 import com.messagevault.app.service.StatusReaderState
 import com.messagevault.app.service.WorkScheduler
 import kotlinx.coroutines.CoroutineScope
@@ -70,6 +75,7 @@ class MessageVaultApp : Application() {
         ProcessLifecycleOwner.get().lifecycle.addObserver(LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_START) {
                 container.sender.onOpened()
+                container.sheet.onOpened()
                 container.otak.onForeground()
             } else if (event == Lifecycle.Event.ON_STOP) container.otak.onBackground()
         })
@@ -171,11 +177,22 @@ class AppContainer(val app: MessageVaultApp) {
 
     /** Sambungan ke server Base Control yang disetujui pengguna, dan catatan laporan yang sudah sampai di sana. */
     val send = SendStore(app, crypto)
+    private val server = BaseControlClient("MessageVault ${BuildConfig.VERSION_NAME}")
     val sender: ReportSender by lazy {
-        ReportSender(app, bd, send, BaseControlClient("MessageVault ${BuildConfig.VERSION_NAME}"), diagnostics, appScope).apply {
+        ReportSender(app, bd, send, server, diagnostics, appScope).apply {
             onDelivered = { alerts.onDelivered() }
             onStopped = { trouble -> SendNotice.show(app, trouble) }
             retryLater = { WorkScheduler.sendWhenOnline(app) }
+            onSheet = { pulse -> sheet.onPulse(pulse) }
+        }
+    }
+
+    /** Cek sheet: laporan dibandingkan dengan Google Sheet Base Control di server, dan belajar dari baris-barisnya. */
+    val sheet: SheetChecker by lazy {
+        SheetChecker(app, send, server, knowledge, crypto, appScope).apply {
+            onWrongReady = { found -> SheetNotice.show(app, found) }
+            onNewRows = { rows -> runCatching { SheetTeacher(bd).learn(rows, knowledge.current()) } }
+            onExpired = { runCatching { sender.send(check = true) } }
         }
     }
 
@@ -197,10 +214,12 @@ class AppContainer(val app: MessageVaultApp) {
     val knowledge: KnowledgeStore by lazy { KnowledgeStore(app, database, crypto, appScope).apply { onImported = { bd.reclassifyRecent() } } }
     val assistant: AssistantRepository by lazy { AssistantRepository(database, crypto, settings, bd, skills) }
     val reader: ReaderMonitor by lazy { ReaderMonitor(app, database, crypto, settings, diagnostics, appScope) }
-    val chat: AssistantChat by lazy { AssistantChat(app, database, crypto, settings, bd, assistant, knowledge, unitBook, intake, reader, appScope, onCopied = { alerts.cancel() }, otak = writer) }
+    val chat: AssistantChat by lazy { AssistantChat(app, database, crypto, settings, bd, assistant, knowledge, unitBook, intake, reader, appScope, onCopied = { alerts.cancel() }, otak = writer, sheet = { fresh -> sheet.latest(fresh) }) }
 
-    /** Model bahasa bawaan: ditanam di dalam berkas APK, berjalan di proses terkurung tanpa internet. */
-    val otak: OtakClient by lazy { OtakClient(app, appScope) }
+    /** Otak asisten yang terpasang: berkasnya terpisah dari aplikasi, dan berjalan di proses terkurung tanpa internet. */
+    val shelf: OtakShelf by lazy { OtakShelf(app) }
+    val otak: OtakClient by lazy { OtakClient(app, appScope, shelf) }
+    val otakJobs: OtakJobs by lazy { OtakJobs(appScope, shelf, otak) }
     private val writer: OtakWriter by lazy { OtakWriter(otak, settings) }
     val readingProbe: ReadingProbe by lazy { ReadingProbe(app) }
     val intake: ReportIntake by lazy { ReportIntake(database, archive, importer, bd, crypto) }
@@ -231,6 +250,9 @@ class AppContainer(val app: MessageVaultApp) {
 
     val pendingShare = MutableStateFlow<IncomingShare?>(null)
 
+    /** Berkas otak yang dibagikan ke aplikasi ini dari aplikasi lain; dipasang di halaman Otak asisten. */
+    val pendingBrain = MutableStateFlow<List<Uri>?>(null)
+
     /** Halaman yang diminta dibuka dari notifikasi (mis. pengingat Kotak Laporan BD). */
     val pendingRoute = MutableStateFlow<String?>(null)
 
@@ -241,6 +263,7 @@ class AppContainer(val app: MessageVaultApp) {
     suspend fun wipeEverything() = withContext(Dispatchers.IO) {
         // Lebih dulu, selagi kunci lamanya masih ada: tokennya juga dihapus di server Base Control.
         sender.clear()
+        sheet.clear()
         archive.wipeDatabase()
         avatars.deleteAll()
         media.releaseAllPermissions()

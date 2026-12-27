@@ -75,6 +75,7 @@ import com.messagevault.app.ui.screens.bd.minutes
 import com.messagevault.app.ui.screens.reader.ReaderStrip
 import com.messagevault.app.ui.screens.send.SendStrip
 import com.messagevault.app.ui.screens.share.SharedSkillCard
+import com.messagevault.app.ui.screens.sheet.SheetStrip
 import com.messagevault.app.ui.theme.LocalPanel
 import com.messagevault.app.ui.theme.PanelColors
 import com.messagevault.app.ui.theme.PlateNumber
@@ -187,6 +188,7 @@ fun HomeScreen(navigator: Navigator) {
             item(key = "pembaca") {
                 if (setup) SetupCard(navigator, permission = facts?.permission == true) else ReaderStrip(reader, navigator)
                 SendStrip(navigator, Modifier.padding(top = 9.dp))
+                SheetStrip(navigator, Modifier.padding(top = 9.dp))
             }
             item(key = "jam") { Dial(state, navigator) }
             item(key = "jumlah") { Tiles(state, navigator) }

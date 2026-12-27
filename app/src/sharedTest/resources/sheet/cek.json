@@ -1,0 +1,603 @@
+{
+ "atur": {
+  "link": "https://docs.google.com/spreadsheets/d/1ContohContohContohContohContohContohContoh1/edit",
+  "id": "1ContohContohContohContohContohContohContoh1",
+  "mode": "bulan",
+  "tab": "",
+  "oleh": "Base Control Uji",
+  "diubah": 1798246200000,
+  "bulan": "DESEMBER",
+  "daftar": [
+   "POPULASI UNIT",
+   "DESEMBER"
+  ],
+  "dibaca": [
+   "DESEMBER"
+  ],
+  "galat": "",
+  "jembatan": {
+   "ada": true,
+   "pernah": 1798254300000,
+   "waktu": 1798254300000,
+   "baca": 1798254300000,
+   "versi": 2,
+   "terbaru": 2,
+   "cara": "baca"
+  },
+  "tempel": 0,
+  "baris": [
+   {
+    "tab": "DESEMBER",
+    "akhir": 13,
+    "mulai": 4,
+    "sapu": false
+   }
+  ]
+ },
+ "hasil": {
+  "t": 1798254300000,
+  "tanggal": "26/12/2026",
+  "shift": "DAY",
+  "temuan": [
+   {
+    "id": "salah|WA-20261226-HP-01|1ContohC/DESEMBER|10:15",
+    "k": "salah",
+    "unit": "DT-903",
+    "l": {
+     "no": "WA-20261226-HP-01",
+     "unit": "DT-903",
+     "tanggal": "26/12/2026",
+     "shift": "DAY",
+     "mulai": "8:40",
+     "selesai": "",
+     "status": "BD",
+     "code": "B0",
+     "komponen": "BRAKE",
+     "problem": "Rem blong",
+     "tindakan": "",
+     "man_power": "",
+     "posisi": "",
+     "hm": "",
+     "grup": "Grup Driver Uji",
+     "disalin": 0
+    },
+    "r": {
+     "tab": "1ContohC/DESEMBER",
+     "baris": 6,
+     "unit": "DT-903",
+     "tanggal": "26/12/2026",
+     "mulai": "8:40",
+     "selesai": "10:15",
+     "status": "RFU",
+     "problem": "Rem blong",
+     "posisi": "Workshop",
+     "hm": "1.234",
+     "komponen": "BRAKE"
+    },
+    "kabar": 1798254000000,
+    "ubah": {
+     "bd_stop": ""
+    },
+    "salin": [
+     {
+      "tanggal": "26/12/2026",
+      "baris": 6,
+      "teks": "DT-903\t1.234\t26/12/2026\t\t8:40\t\t\t\tB0\t\t\tWorkshop\tRem blong\tBRAKE\tRem blong\t\t\t\t\t\t"
+     }
+    ],
+    "catatan": [
+     "Di sheet RFU jam 10.15, tetapi sesudah itu masih ada kabar unitnya belum ready"
+    ],
+    "sejak": 1798251300000
+   },
+   {
+    "id": "ready|WA-20261226-HP-03|1ContohC/DESEMBER|10:40",
+    "k": "ready",
+    "unit": "DT-908",
+    "l": {
+     "no": "WA-20261226-HP-03",
+     "unit": "DT-908",
+     "tanggal": "26/12/2026",
+     "shift": "DAY",
+     "mulai": "7:30",
+     "selesai": "10:40",
+     "status": "RFU",
+     "code": "B0",
+     "komponen": "TRANSMISSION SYSTEM",
+     "problem": "Transmisi rusak",
+     "tindakan": "",
+     "man_power": "",
+     "posisi": "",
+     "hm": "",
+     "grup": "Grup Driver Uji",
+     "disalin": 0
+    },
+    "r": {
+     "tab": "1ContohC/DESEMBER",
+     "baris": 12,
+     "unit": "DT-908",
+     "tanggal": "26/12/2026",
+     "mulai": "7:30",
+     "selesai": "",
+     "status": "CONTINUE",
+     "problem": "Transmisi rusak",
+     "posisi": "CE 3",
+     "hm": "6.647",
+     "komponen": "TRANSMISSION SYSTEM"
+    },
+    "ubah": {
+     "bd_stop": "10:40"
+    },
+    "salin": [
+     {
+      "tanggal": "26/12/2026",
+      "baris": 12,
+      "teks": "DT-908\t6.647\t26/12/2026\t\t7:30\t10:40\t\t\tB0\t\t\tCE 3\tTransmisi rusak\tTRANSMISSION SYSTEM\tTransmisi rusak\t\t\t\t\t\t"
+     }
+    ],
+    "catatan": [
+     "Tindakan mekanik belum ada",
+     "Man power belum ada"
+    ],
+    "sejak": 1798252800000
+   },
+   {
+    "id": "belum|WA-20261226-HP-05|BD",
+    "k": "belum",
+    "unit": "DT-910",
+    "l": {
+     "no": "WA-20261226-HP-05",
+     "unit": "DT-910",
+     "tanggal": "26/12/2026",
+     "shift": "DAY",
+     "mulai": "9:40",
+     "selesai": "",
+     "status": "BD",
+     "code": "B0",
+     "komponen": "HYDRAULIC SYSTEM",
+     "problem": "Oli hydraulic bocor",
+     "tindakan": "",
+     "man_power": "",
+     "posisi": "KM 24",
+     "hm": "",
+     "grup": "Grup Driver Uji",
+     "disalin": 0
+    },
+    "salin": [
+     {
+      "tanggal": "26/12/2026",
+      "shift": "DAY",
+      "teks": "DT-910\t\t26/12/2026\t\t9:40\t\t\t\tB0\t\t\tKM 24\tOli hydraulic bocor\tHYDRAULIC SYSTEM\tOli hydraulic bocor\t\t\t\t\t\t"
+     }
+    ],
+    "mungkin": null,
+    "catatan": [
+     "HM belum ada"
+    ],
+    "sejak": 1798249200000
+   },
+   {
+    "id": "belum|WA-20261226-HP-04|BD",
+    "k": "belum",
+    "unit": "DT-904",
+    "l": {
+     "no": "WA-20261226-HP-04",
+     "unit": "DT-904",
+     "tanggal": "26/12/2026",
+     "shift": "DAY",
+     "mulai": "9:35",
+     "selesai": "",
+     "status": "BD",
+     "code": "B0",
+     "komponen": "WORK EQUIPMENT",
+     "problem": "Lampu depan mati",
+     "tindakan": "",
+     "man_power": "",
+     "posisi": "",
+     "hm": "",
+     "grup": "Grup Driver Uji",
+     "disalin": 0
+    },
+    "salin": [
+     {
+      "tanggal": "26/12/2026",
+      "shift": "DAY",
+      "teks": "DT-904\t\t26/12/2026\t\t9:35\t\t\t\tB0\t\t\t\tLampu depan mati\tWORK EQUIPMENT\tLampu depan mati\t\t\t\t\t\t"
+     }
+    ],
+    "mungkin": {
+     "baris": 7,
+     "problem": "Tyre pos 8 leak",
+     "kunci": "DT-904 26/12/2026 8:00"
+    },
+    "catatan": [
+     "Unit ini sudah ada di baris 7 dengan masalah lain: Tyre pos 8 leak",
+     "HM belum ada",
+     "Lokasi belum ada"
+    ],
+    "sejak": 1798248900000,
+    "saran": [
+     [
+      "ELECTRICAL SYSTEM",
+      1
+     ]
+    ]
+   },
+   {
+    "id": "belum|WA-20261226-HP-06|RFU",
+    "k": "belum",
+    "unit": "DT-911",
+    "l": {
+     "no": "WA-20261226-HP-06",
+     "unit": "DT-911",
+     "tanggal": "26/12/2026",
+     "shift": "DAY",
+     "mulai": "8:10",
+     "selesai": "9:45",
+     "status": "RFU",
+     "code": "B0",
+     "komponen": "ELECTRICAL SYSTEM",
+     "problem": "Aki lemah",
+     "tindakan": "Replace battery",
+     "man_power": "Zefanya",
+     "posisi": "Workshop",
+     "hm": "5120",
+     "grup": "Grup Mekanik Uji",
+     "disalin": 0
+    },
+    "salin": [
+     {
+      "tanggal": "26/12/2026",
+      "shift": "DAY",
+      "teks": "DT-911\t5120\t26/12/2026\t\t8:10\t9:45\t\t\tB0\t\t\tWorkshop\tAki lemah\tELECTRICAL SYSTEM\tReplace battery\t\t\t\t\t\tZefanya"
+     }
+    ],
+    "mungkin": null,
+    "catatan": [],
+    "sejak": 1798243800000
+   },
+   {
+    "id": "bawa|1ContohC/DESEMBER|DT-901|25/12/2026|15:47",
+    "k": "bawa",
+    "unit": "DT-901",
+    "l": null,
+    "r": {
+     "tab": "1ContohC/DESEMBER",
+     "baris": 4,
+     "unit": "DT-901",
+     "tanggal": "25/12/2026",
+     "mulai": "15:47",
+     "selesai": "7:00",
+     "status": "BD",
+     "problem": "Track lepas",
+     "posisi": "Workshop",
+     "hm": "1.234",
+     "komponen": "ENGINE"
+    },
+    "ubah": {
+     "bd_start": "7:00",
+     "bd_stop": "7:00"
+    },
+    "catatan": [
+     "Tercatat masih BD sampai jam 7.00, belum ada barisnya di tanggal 26/12"
+    ],
+    "sejak": 1798184820000,
+    "salin": [
+     {
+      "tanggal": "26/12/2026",
+      "shift": "DAY",
+      "lanjut": true,
+      "teks": "DT-901\t1.234\t25/12/2026\t15:47\t7:00\t7:00\t\t\tB0\t\t\tWorkshop\tTrack lepas\tENGINE\tTrack lepas\t\t\t\t\t\t"
+     }
+    ]
+   },
+   {
+    "id": "gantung|1ContohC/DESEMBER|DT-902|25/12/2026|20:00",
+    "k": "gantung",
+    "unit": "DT-902",
+    "l": null,
+    "r": {
+     "tab": "1ContohC/DESEMBER",
+     "baris": 5,
+     "unit": "DT-902",
+     "tanggal": "25/12/2026",
+     "mulai": "20:00",
+     "selesai": "",
+     "status": "CONTINUE",
+     "problem": "Oli bocor",
+     "posisi": "Workshop",
+     "hm": "1.234",
+     "komponen": "ENGINE"
+    },
+    "ubah": {
+     "bd_stop": "7:00",
+     "hours": "20:00"
+    },
+    "salin": [
+     {
+      "tanggal": "25/12/2026",
+      "baris": 5,
+      "teks": "DT-902\t1.234\t25/12/2026\t20:00\t20:00\t7:00\t\t\tB0\t\t\tWorkshop\tOli bocor\tENGINE\tOli bocor\t\t\t\t\t\t"
+     }
+    ],
+    "catatan": [
+     "BD STOP masih kosong di tanggal 25/12, jadi statusnya CONTINUE. Isi 7:00 bila unitnya masih BD sampai pagi, atau jam selesainya"
+    ],
+    "sejak": 1798200000000
+   },
+   {
+    "id": "kosong|1ContohC/DESEMBER|DT-903|26/12/2026|8:40|1",
+    "k": "kosong",
+    "unit": "DT-903",
+    "l": {
+     "no": "WA-20261226-HP-01",
+     "unit": "DT-903",
+     "tanggal": "26/12/2026",
+     "shift": "DAY",
+     "mulai": "8:40",
+     "selesai": "",
+     "status": "BD",
+     "code": "B0",
+     "komponen": "BRAKE",
+     "problem": "Rem blong",
+     "tindakan": "",
+     "man_power": "",
+     "posisi": "",
+     "hm": "",
+     "grup": "Grup Driver Uji",
+     "disalin": 0
+    },
+    "r": {
+     "tab": "1ContohC/DESEMBER",
+     "baris": 6,
+     "unit": "DT-903",
+     "tanggal": "26/12/2026",
+     "mulai": "8:40",
+     "selesai": "10:15",
+     "status": "RFU",
+     "problem": "Rem blong",
+     "posisi": "Workshop",
+     "hm": "1.234",
+     "komponen": "BRAKE"
+    },
+    "ubah": {},
+    "salin": [],
+    "catatan": [
+     "Man power belum ada di laporan mana pun"
+    ],
+    "sejak": 1798245600000
+   },
+   {
+    "id": "kosong|1ContohC/DESEMBER|DT-905|26/12/2026|8:00|hm+man_power+posisi",
+    "k": "kosong",
+    "unit": "DT-905",
+    "l": {
+     "no": "WA-20261226-HP-02",
+     "unit": "DT-905",
+     "tanggal": "26/12/2026",
+     "shift": "DAY",
+     "mulai": "8:00",
+     "selesai": "9:00",
+     "status": "RFU",
+     "code": "B0",
+     "komponen": "WORK EQUIPMENT",
+     "problem": "Lampu mati",
+     "tindakan": "Replace fuse",
+     "man_power": "Zefanya",
+     "posisi": "CE 5",
+     "hm": "7147",
+     "grup": "Grup Mekanik Uji",
+     "disalin": 0
+    },
+    "r": {
+     "tab": "1ContohC/DESEMBER",
+     "baris": 8,
+     "unit": "DT-905",
+     "tanggal": "26/12/2026",
+     "mulai": "8:00",
+     "selesai": "9:00",
+     "status": "RFU",
+     "problem": "Lampu mati",
+     "posisi": "",
+     "hm": "",
+     "komponen": "ENGINE"
+    },
+    "ubah": {
+     "hm": "7147",
+     "posisi": "CE 5",
+     "man_power": "Zefanya"
+    },
+    "salin": [
+     {
+      "tanggal": "26/12/2026",
+      "baris": 8,
+      "teks": "DT-905\t7147\t26/12/2026\t\t8:00\t9:00\t\t\tB0\t\t\tCE 5\tLampu mati\tENGINE\tReplace fuse\t\t\t\t\t\tZefanya"
+     }
+    ],
+    "catatan": [
+     "HM: 7147",
+     "Lokasi: CE 5",
+     "Man power: Zefanya"
+    ],
+    "sejak": 1798243200000
+   },
+   {
+    "id": "dobel|1ContohC/DESEMBER|DT-906|26/12/2026|8:10",
+    "k": "dobel",
+    "unit": "DT-906",
+    "r": {
+     "tab": "1ContohC/DESEMBER",
+     "baris": 10,
+     "unit": "DT-906",
+     "tanggal": "26/12/2026",
+     "mulai": "8:10",
+     "selesai": "",
+     "status": "CONTINUE",
+     "problem": "Oli bocor",
+     "posisi": "Workshop",
+     "hm": "1.234",
+     "komponen": "ENGINE"
+    },
+    "catatan": [
+     "Sama dengan baris 9"
+    ],
+    "sejak": 1798243800000
+   },
+   {
+    "id": "tanggal|1ContohC/DESEMBER|DT-907|26/12/2026|11:10|10:04",
+    "k": "tanggal",
+    "unit": "DT-907",
+    "l": null,
+    "r": {
+     "tab": "1ContohC/DESEMBER",
+     "baris": 11,
+     "unit": "DT-907",
+     "tanggal": "26/12/2026",
+     "mulai": "11:10",
+     "selesai": "10:04",
+     "status": "RFU",
+     "problem": "Vessel crack",
+     "posisi": "Workshop",
+     "hm": "1.234",
+     "komponen": "ENGINE"
+    },
+    "catatan": [
+     "BD STOP 10.04 lebih awal dari BD START 11.10, jadi TOTAL BD terhitung 22,9 jam. Cek jamnya"
+    ],
+    "sejak": 1798254600000
+   }
+  ],
+  "masih": [
+   {
+    "tab": "1ContohC/DESEMBER",
+    "baris": 9,
+    "unit": "DT-906",
+    "tanggal": "26/12/2026",
+    "mulai": "8:10",
+    "selesai": "",
+    "status": "CONTINUE",
+    "problem": "Oli bocor",
+    "posisi": "Workshop",
+    "hm": "1.234",
+    "komponen": "ENGINE",
+    "sejak": 1798243800000,
+    "bd_date": "26/12/2026"
+   },
+   {
+    "tab": "1ContohC/DESEMBER",
+    "baris": 10,
+    "unit": "DT-906",
+    "tanggal": "26/12/2026",
+    "mulai": "8:10",
+    "selesai": "",
+    "status": "CONTINUE",
+    "problem": "Oli bocor",
+    "posisi": "Workshop",
+    "hm": "1.234",
+    "komponen": "ENGINE",
+    "sejak": 1798243800000,
+    "bd_date": "26/12/2026"
+   },
+   {
+    "tab": "1ContohC/DESEMBER",
+    "baris": 7,
+    "unit": "DT-904",
+    "tanggal": "26/12/2026",
+    "mulai": "8:00",
+    "selesai": "",
+    "status": "CONTINUE",
+    "problem": "Tyre pos 8 leak",
+    "posisi": "Workshop",
+    "hm": "1.234",
+    "komponen": "TYRE",
+    "sejak": 1798243200000,
+    "bd_date": "26/12/2026"
+   }
+  ],
+  "cocok": 3,
+  "diabaikan": 0,
+  "jumlah": {
+   "salah": 1,
+   "ready": 1,
+   "belum": 3,
+   "bawa": 1,
+   "gantung": 1,
+   "kosong": 2,
+   "dobel": 1,
+   "tanggal": 1
+  },
+  "sumber": {
+   "id": "1ContohContohContohContohContohContohContoh1",
+   "tab": "DESEMBER",
+   "tempel": false,
+   "gid": 77,
+   "huruf": "D",
+   "akhir": 13,
+   "rumus": [
+    4
+   ],
+   "kolom": [
+    "unit",
+    "hm",
+    "bd_date",
+    "hours",
+    "bd_start",
+    "bd_stop",
+    "",
+    "",
+    "code",
+    "",
+    "",
+    "posisi",
+    "problem",
+    "komponen",
+    "tindakan",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "man_power"
+   ],
+   "baris": 10
+  },
+  "pilihan": {
+   "code": [
+    [
+     "B0",
+     "UNDER REPAIR"
+    ],
+    [
+     "B1",
+     "WAITING PARTS"
+    ]
+   ],
+   "komponen": [
+    "BRAKE",
+    "CABIN",
+    "ELECTRICAL SYSTEM",
+    "ENGINE",
+    "TYRE"
+   ]
+  },
+  "belajar": {
+   "unit": {
+    "t": 1798246800000,
+    "n": 11,
+    "l": [
+     "DT-910",
+     "DT-911",
+     "DT-912",
+     "DT-913",
+     "DT-914",
+     "DT-915",
+     "DT-916",
+     "DT-917",
+     "DT-918",
+     "DT-919",
+     "DT-920"
+    ]
+   }
+  }
+ }
+}

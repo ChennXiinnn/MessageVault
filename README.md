@@ -7,12 +7,16 @@ Sejak versi 1.1.0 ada juga **Story Analytics** (siapa saja yang melihat Status A
 (galeri, riwayat, dan cadangan media WhatsApp dari folder yang Anda izinkan), serta sejak 1.2.0 penyaring laporan
 breakdown dari grup WhatsApp pilihan Anda, siap disalin ke alat Base Control.
 
+**Versi 3.2.0** mencocokkan laporan dengan Google Sheet Base Control yang resmi (**Cek sheet**): yang belum diinput, yang sudah Ready tetapi sheetnya masih BD, yang salah direadykan, dan yang HM atau lokasinya
+masih kosong, lengkap dengan baris siap tempel yang melewati kolom rumus. Asistennya juga belajar dari baris sheet yang baru tiap hari. Sheetnya hanya dibaca, lewat website Laporan BD. **Otaknya sekarang terpisah
+dari aplikasinya**: aplikasinya kecil lagi, dan otaknya dipasang sekali dari beberapa berkas, jadi boleh besar dan utuh.
+
 **Versi 3.1.0** membaca kabar yang mengubah keadaan unit: "otw workshop" (belum BD), "sudah tiba di workshop" (BD mulai), dan "Ready DT 901" dari operatornya, yang dulu sering dianggap
 info biasa. Untuk yang menyambungkannya ke Base Control, laporan yang masih perlu dicek dan yang sudah disalin sekarang ikut terkirim, dan Beranda menulis
 apakah HP-nya tersambung ke website atau belum.
 
-**Versi 3.0.0** membawa **otak bawaan**: model bahasa yang sudah ada di dalam satu berkas aplikasinya, jadi asistennya bisa diajak mengobrol bebas, menjawab pertanyaan umum, dan menulis
-tanpa internet dan tanpa unduhan kedua. Pertanyaan harian Base Control seperti "BD 2x hari ini" dan "BD di atas 2 jam" dihitung dari laporannya. Berkasnya sekitar 1,65 GB; sediakan ruang kosong sekitar 5 GB saat memasang. Versi 2.4.0 yang kecil (8 MB) tetap ada di halaman Releases.
+**Versi 3.0.0** memberi asistennya model bahasa, jadi bisa diajak mengobrol bebas, menjawab pertanyaan umum, dan menulis tanpa internet. Pertanyaan harian Base Control seperti "BD 2x hari ini" dan
+"BD di atas 2 jam" dihitung dari laporannya.
 
 **Versi 2.4.0** langsung belajar dari laporan yang Anda edit: unit yang dibetulkan, jenisnya, dan isiannya berlaku untuk pesan berikutnya saat itu juga. Asistennya membalas
 sesuai pesan yang ditulis, bisa membetulkan laporan lewat obrolan, menyusunkan balasan untuk WhatsApp, dan diajari cara menjawab.
@@ -34,14 +38,15 @@ dengan ejaan ketentuan.
 laporan, dan **Asisten** yang membaca isi laporan, menjawab pertanyaan, dan belajar dari jawaban Anda. Bila laporan tidak masuk,
 aplikasi menulis penyebabnya beserta tombol perbaikannya. Membaca dan memilahnya berjalan di HP, tanpa layanan AI di internet.
 
-> **Status jujur (versi 3.1.0)**
-> - **Tes otomatis lolos di GitHub Actions**: 358 unit test (termasuk 26 contoh uji dari dokumen Base Control dan 428 soal ujian AI) dan 58 uji
+> **Status jujur (versi 3.2.0)**
+> - **Tes otomatis lolos di GitHub Actions**: 392 unit test (termasuk 26 contoh uji dari dokumen Base Control dan 428 soal ujian AI) dan 69 uji
 >   di **emulator Android 14** (Room + Keystore asli, migrasi database, semua layar baru, dan notifikasi grup sungguhan dari aplikasi
 >   pengirim tiruan).
-> - **Pembaruan dari 1.3.0 lewat 3.0.0 ke 3.1.0 diuji di emulator Android 14, 15, dan 16**: data dan pengaturan lama tetap ada, dan laporan grup masuk sendiri
+> - **Pembaruan dari 1.3.0 lewat 3.1.0 ke 3.2.0 diuji di emulator Android 14, 15, dan 16**: data dan pengaturan lama tetap ada, dan laporan grup masuk sendiri
 >   saat layar mati tanpa membuka aplikasi apa pun.
-> - **Otak bawaan sudah dijalankan dari dalam APK-nya** di emulator (3 sampai 4 kata per detik) dan di server berprosesor ARMv9 dengan lingkungan Android (14 kata per detik).
->   **Kecepatannya di HP sungguhan belum diukur**, dan untuk pengetahuan umum model sekecil ini tetap bisa keliru ([docs/OTAK_BAWAAN.md](docs/OTAK_BAWAAN.md)).
+> - **Otak asisten sudah dipasang dari berkas-berkasnya** di emulator (Otak penuh: 2 sampai 3 kata per detik) dan di Android berprosesor ARM di server (Otak penuh: 5 kata per detik).
+>   **Kecepatannya di HP sungguhan belum diukur**, dan untuk pengetahuan umum model sebesar ini tetap bisa keliru ([docs/OTAK_ASISTEN.md](docs/OTAK_ASISTEN.md)).
+> - **Cek sheet diuji dengan server tiruan dan sheet karangan**, belum dengan sheet yang sungguhan dari HP: yang membacanya website Laporan BD, dan jembatannya dipasang di sana ([docs/CEK_SHEET.md](docs/CEK_SHEET.md)).
 > - APK release ditandatangani dengan kunci yang sama seperti versi-versi sebelumnya, sehingga bisa dipasang sebagai update.
 >   Sejak 2.3.0 ada izin INTERNET, dipakai hanya oleh *Kirim ke Base Control*; workflow rilis menolak APK yang izinnya tidak persis seperti daftar di bawah.
 > - **Kirim ke Base Control diuji dengan server tiruan**, belum dengan server yang sungguhan: kotak masuknya dipasang terpisah di sana ([docs/KIRIM_BASE_CONTROL.md](docs/KIRIM_BASE_CONTROL.md)).
@@ -70,9 +75,10 @@ aplikasi menulis penyebabnya beserta tombol perbaikannya. Membaca dan memilahnya
 | **Pembaca** (2.0.0) | Keadaan pembaca dalam satu kartu: bekerja, atau penyebab laporan tidak masuk dan satu tombol perbaikannya (izin, grup, terputus, dibisukan, disetel *Sorotan*, baterai, isi yang **disembunyikan Android 15+**). *Tes baca* mengirim tiga contoh laporan lewat notifikasi dan memeriksa apakah isinya sampai. |
 | **Baca langsung** (2.1.0) | Tiap pesan grup dibaca saat itu juga dari notifikasinya, tanpa membuka WhatsApp atau grupnya dan tanpa Ekspor chat. **Kabar laporan baru** muncul di HP dengan tombol *Salin*; obrolan tidak dikabarkan. Grup bisa dipilih lewat namanya sebelum ada notifikasinya. |
 | **Asisten** (2.0.0, obrolan 2.2.0, balasan 2.4.0) | Membaca problem, tindakan, lokasi, dan mekanik dari kalimat bebas; belajar dari jawaban dan pembetulan Anda saat itu juga, dengan ujian sebelum dipakai; diajak mengobrol biasa dengan pertanyaan lanjutan ("DT 901 kenapa?", "siapa mekaniknya?"), membetulkan laporan lewat obrolan, menyusunkan pesan WhatsApp, diajari menjawab, dan ditempeli pesan grup. Detail: [docs/ASISTEN.md](docs/ASISTEN.md). |
-| **Otak bawaan** (3.0.0) | Model bahasa (Gemma 4 E2B lewat llama.cpp) yang ditanam di APK dan berjalan di proses terkurung tanpa internet: obrolan bebas, pertanyaan umum, merapikan kalimat, terjemahan, dan pesan. Angka dan keadaan unit tetap dihitung dari laporan; kalimat model yang menyebut unit atau jam yang tidak ada dibuang. Perlu RAM 6 GB. Detail: [docs/OTAK_BAWAAN.md](docs/OTAK_BAWAAN.md). |
+| **Cek sheet** (3.2.0) | Laporan dicocokkan dengan Google Sheet Base Control lewat website: belum diinput, belum ready, salah ready, HM atau lokasi kosong, isian yang berbeda. Barisnya siap tempel tanpa menyentuh kolom rumus; sheetnya tidak pernah ditulis. Link dan nama tab diatur di HP atau di website, dan bisa mengikuti nama bulan. Detail: [docs/CEK_SHEET.md](docs/CEK_SHEET.md). |
+| **Otak asisten** (3.0.0, terpisah sejak 3.2.0) | Model bahasa (Gemma 4 lewat llama.cpp) yang dipasang dari beberapa berkas dan berjalan di proses terkurung tanpa internet: obrolan bebas, pertanyaan umum, merapikan kalimat, terjemahan, dan pesan. Pilihannya Otak penuh (4,2 GB, RAM 8 GB) atau Otak ringan (1,6 GB, RAM 6 GB). Angka dan keadaan unit tetap dihitung dari laporan; kalimat model yang menyebut unit atau jam yang tidak ada dibuang. Detail: [docs/OTAK_ASISTEN.md](docs/OTAK_ASISTEN.md). |
 | **Posisi dan HM unit** (2.2.0) | Tempat dan HM terakhir tiap unit dari semua pesan grup yang dipilih, laporan atau bukan, dengan jam dan pengirimnya. HM yang turun, melonjak, atau kehilangan titiknya ditandai. Tidak masuk ke Laporan. Detail: [docs/ASISTEN.md](docs/ASISTEN.md#posisi-dan-hm-unit-sejak-220). |
-| **Bagikan aplikasi** (2.2.0) | Satu berkas APK berisi aplikasi dan semua yang sudah diajarkan; penerima cukup memasangnya. Bisa dikunci kata sandi. Laporan, arsip pesan, dan PIN tidak ikut. Detail: [docs/BAGIKAN_APLIKASI.md](docs/BAGIKAN_APLIKASI.md). |
+| **Bagikan aplikasi** (2.2.0) | Satu berkas APK berisi aplikasi dan semua yang sudah diajarkan; penerima cukup memasangnya. Bisa dikunci kata sandi. Otaknya dibagikan terpisah, dalam beberapa berkas. Laporan, arsip pesan, dan PIN tidak ikut. Detail: [docs/BAGIKAN_APLIKASI.md](docs/BAGIKAN_APLIKASI.md). |
 | **Kirim ke Base Control** (2.3.0) | Laporan dari grup yang dipilih langsung muncul di alat Base Control di komputer. Mati sampai disambungkan dan disetujui; obrolan, chat pribadi, dan arsip tidak pernah dikirim. Yang gagal menunggu dan dicoba lagi. Detail: [docs/KIRIM_BASE_CONTROL.md](docs/KIRIM_BASE_CONTROL.md). |
 | **Balasan ready** (2.2.1) | "Ready per jam sekarang" tanpa nomor unit disambungkan dengan laporan BD yang dibalas, dari pengirim, nama, dan isinya; laporannya tampil seperti kutipan. Yang belum pasti ditanyakan, juga lewat notifikasi. Detail: [docs/PENYARING_BD.md](docs/PENYARING_BD.md#balasan-ready-per-jam-sekarang-sejak-221). |
 | **Unit salah ketik** (2.1.1) | "Exa 950", "dumtruk 901", "DT.901", atau hanya "904" dibaca menjadi kode bakunya dari ejaannya, HM terakhir, tempat, dan isi laporannya. Yang belum pasti ditanyakan (juga lewat notifikasi), lalu jawabannya diingat untuk nomor lain. Sejak 2.4.0 unit yang Anda ganti di laporannya juga langsung diingat, kecuali unit yang tertulis memang ada. Tulisan aslinya selalu terlihat. Detail: [docs/PENYARING_BD.md](docs/PENYARING_BD.md). |
@@ -118,7 +124,7 @@ aplikasi menulis penyebabnya beserta tombol perbaikannya. Membaca dan memilahnya
 | Notification Access (`BIND_NOTIFICATION_LISTENER_SERVICE`) | Membaca notifikasi WhatsApp untuk diarsipkan | **Manual** oleh pemilik HP di Pengaturan Android, setelah penjelasan di aplikasi |
 | `USE_BIOMETRIC` (+ `USE_FINGERPRINT` dari library biometric untuk Android lama) | Membuka kunci aplikasi dengan sidik jari | Otomatis (normal) |
 | `POST_NOTIFICATIONS` | Kabar laporan baru, pengingat, *Tes baca*, dan *Uji mandiri* | Dialog Android, diminta saat fitur itu dipakai |
-| `INTERNET` (sejak 2.3.0) | Hanya *Kirim ke Base Control*, ke alamat yang Anda isi sendiri. Selama belum disambungkan, tidak ada sambungan apa pun | Otomatis (normal), tetapi tidak dipakai sebelum Anda menyetujuinya di aplikasi |
+| `INTERNET` (sejak 2.3.0) | Hanya *Kirim ke Base Control* dan *Cek sheet*, ke alamat yang Anda isi sendiri. Selama belum disambungkan, tidak ada sambungan apa pun | Otomatis (normal), tetapi tidak dipakai sebelum Anda menyetujuinya di aplikasi |
 | `WAKE_LOCK`, `RECEIVE_BOOT_COMPLETED`, `ACCESS_NETWORK_STATE` | Library WorkManager: pemeliharaan 6 jam, dan mengirim laporan yang tertunda begitu ada jaringan. `WAKE_LOCK` juga menjaga satu kiriman selesai saat layar mati | Otomatis (normal) |
 | Aksesibilitas (`BIND_ACCESSIBILITY_SERVICE`) — opsional | Story Analytics: membaca layar "Dilihat oleh" di WhatsApp | **Manual** di Pengaturan → Aksesibilitas, setelah penjelasan di aplikasi |
 | Folder via Storage Access Framework — opsional | Media Manager: membaca folder media WhatsApp & menulis cadangan ke folder pilihan | Pemilih folder Android, per folder, bisa dicabut kapan saja |
@@ -152,7 +158,7 @@ MessageVault/
 │       │   │   │   ├── NotificationSnapshotFactory.kt, ListenerControl.kt
 │       │   │   │   ├── SelfTestRunner.kt, Workers.kt (pemeliharaan, pindai & cadangan media), BdReminder.kt
 │       │   │   │   └── StatusAccessibilityService.kt, StatusReaderState.kt, ReplyRegistry.kt
-│       │   │   ├── otak/                       # Model bahasa bawaan: proses terkurung, pintunya, dan jembatan ke cpp/otak.cpp
+│       │   │   ├── otak/                       # Model bahasa: rak berkasnya, proses terkurung, pintunya, dan jembatan ke cpp/otak.cpp
 │       │   │   ├── security/                   # CryptoManager (Keystore + AES-GCM), PIN, kunci app
 │       │   │   ├── data/db/                    # Room: Entities, Daos, AppDatabase, migrasi
 │       │   │   ├── data/repo/                  # Arsip, impor, backup, avatar, Status, media, aktivitas, Penyaring BD
@@ -165,7 +171,7 @@ MessageVault/
 │       └── androidTest/   # Instrumented test (Room + Keystore asli, migrasi, uji UI)
 ├── docs/                  # Instalasi, izin, pengujian, arsitektur
 ├── .github/workflows/     # Build APK → Releases (keystore otomatis); Periksa kode (emulator) untuk branch
-├── tools/                 # bd-ai & obrolan (melatih AI kecil), otak (menyiapkan dan menanam model bahasa)
+├── tools/                 # bd-ai & obrolan (melatih AI kecil), otak (menyiapkan dan memotong model bahasa)
 ├── gradle/libs.versions.toml
 └── gradlew, gradlew.bat, settings.gradle.kts, build.gradle.kts
 ```
@@ -187,7 +193,8 @@ Alasan memakai target 36, bukan Android 17 (API 37), ada di [docs/ARSITEKTUR.md]
 - [docs/PENYARING_BD.md](docs/PENYARING_BD.md): halaman Laporan — cara memakai, penyebab laporan tidak masuk, aturan saring, format salinan, kasus khusus, Ambil pesan lama, batasan
 - [docs/KIRIM_BASE_CONTROL.md](docs/KIRIM_BASE_CONTROL.md): mengirim laporan ke alat Base Control — cara menyambungkan, yang dikirim, keamanan, dan kontraknya
 - [docs/PENGETAHUAN.md](docs/PENGETAHUAN.md): berkas pengetahuan Base Control, saran komponen, cara dan hasil ujinya
-- [docs/OTAK_BAWAAN.md](docs/OTAK_BAWAAN.md): model bahasa di dalam aplikasi — kapan dipakai, batasnya, keamanannya, dan cara dibuatnya
+- [docs/CEK_SHEET.md](docs/CEK_SHEET.md): mencocokkan laporan dengan Google Sheet Base Control — yang diperiksa, baris siap tempel, dan yang dipelajari
+- [docs/OTAK_ASISTEN.md](docs/OTAK_ASISTEN.md): model bahasa asistennya — cara memasang dan membagikan, kapan dipakai, batasnya, keamanannya, dan cara dibuatnya
 - [docs/ASISTEN.md](docs/ASISTEN.md): cara asisten membaca isian, belajar dari pembetulan, menghitung ketepatannya, dan mengobrol
 
 ## Penggunaan yang bertanggung jawab

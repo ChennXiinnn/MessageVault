@@ -10,8 +10,8 @@ import java.util.concurrent.CopyOnWriteArrayList
 import kotlin.concurrent.thread
 
 /**
- * Server Base Control tiruan di dalam proses pengujian, sesuai kontrak di docs/KIRIM_BASE_CONTROL.md: masuk, kotak masuk, dan keluar. Hanya untuk tes;
- * semua akunnya fiktif.
+ * Server Base Control tiruan di dalam proses pengujian, sesuai kontrak di docs/KIRIM_BASE_CONTROL.md: masuk, kotak masuk, Cek sheet, dan keluar. Hanya
+ * untuk tes; semua akunnya fiktif. Isi Cek sheet-nya jawaban server yang sebenarnya atas sheet karangan (resources/sheet).
  */
 class KotakTiruan : AutoCloseable {
     class Permintaan(val jalur: String, val metode: String, val kepala: Map<String, String>, val isi: String) {
@@ -35,6 +35,21 @@ class KotakTiruan : AutoCloseable {
     /** False = rute kotak masuknya belum dipasang (404), seperti server lama. */
     @Volatile var terpasang = true
 
+    /** False = server lama yang belum punya Cek sheet. */
+    @Volatile var adaSheet = true
+
+    /** Token yang boleh membuka Cek sheet. */
+    val tokenSheet = CopyOnWriteArrayList<String>()
+
+    /** Temuan yang sedang ada: id → isinya. */
+    val temuan = LinkedHashMap<String, Map<*, *>>()
+    private val dibiarkan = LinkedHashMap<String, Map<*, *>>()
+    private val cek: Map<*, *> by lazy { Json.parse(berkas("cek")) as Map<*, *> }
+    private var atur: Map<*, *> = emptyMap<String, Any?>()
+
+    /** Naik tiap isi sheet berubah. */
+    @Volatile var versiSheet = 1_000L
+
     /** Diisi untuk memaksa jawaban lain, misalnya 500. */
     @Volatile var paksa: ((Permintaan) -> Pair<Int, String>?)? = null
     @Volatile var peran = "basecontrol"
@@ -44,6 +59,7 @@ class KotakTiruan : AutoCloseable {
     val alamat = "http://127.0.0.1:${soket.localPort}"
 
     init {
+        isiSheet()
         thread(isDaemon = true, name = "kotak-tiruan") {
             while (!soket.isClosed) {
                 val s = try {
@@ -53,6 +69,57 @@ class KotakTiruan : AutoCloseable {
                 }
                 thread(isDaemon = true) { runCatching { s.use(::layani) } }
             }
+        }
+    }
+
+    /** Mengembalikan isi Cek sheet ke contoh awalnya. */
+    fun isiSheet() = synchronized(this) {
+        temuan.clear()
+        dibiarkan.clear()
+        ((cek["hasil"] as Map<*, *>)["temuan"] as List<*>).forEach { t -> (t as Map<*, *>).let { temuan[it["id"] as String] = it } }
+        atur = cek["atur"] as Map<*, *>
+    }
+
+    /** Seperti barisnya sudah dibetulkan di sheet: temuannya hilang. */
+    fun bereskan(id: String) = synchronized(this) {
+        temuan.remove(id)
+        versiSheet++
+    }
+
+    private fun berkas(nama: String) = KotakTiruan::class.java.getResourceAsStream("/sheet/$nama.json")!!.use { it.readBytes().toString(Charsets.UTF_8) }
+
+    private fun jumlah() = temuan.values.groupingBy { it["k"] as String }.eachCount()
+
+    private fun sheet(p: Permintaan): Pair<Int, String> {
+        if (p.token !in token || p.token !in tokenSheet) return galat(401, "Sesi habis. Masuk lagi")
+        return when (p.jalur.substringBefore('?').removePrefix("/api/bc/sheet/")) {
+            "cek" -> 200 to Json.write(mapOf("atur" to atur, "hasil" to (cek["hasil"] as Map<*, *>) + mapOf("temuan" to temuan.values.toList(), "diabaikan" to dibiarkan.size)))
+            "atur" -> {
+                val o = p.json
+                val link = o["link"] as? String
+                if (link != null && "/spreadsheets/d/" !in link) return galat(400, "Link Google Sheet tidak dikenal")
+                atur = atur + mapOf("link" to (link ?: atur["link"]), "mode" to o["mode"], "tab" to (o["tab"] ?: ""), "dibaca" to listOf(if (o["mode"] == "tetap") o["tab"] else "DESEMBER"))
+                200 to Json.write(atur)
+            }
+            "jawab" -> {
+                val o = p.json
+                val id = o["id"] as String
+                if (o["jawab"] == "urung") {
+                    val balik = if (id == "*") dibiarkan.keys.toList() else listOf(id.removePrefix("sama|").let { x -> dibiarkan.keys.firstOrNull { it == id || it.contains(x.substringBefore('|')) } ?: id })
+                    balik.forEach { k -> dibiarkan.remove(k)?.let { temuan[k] = it } }
+                    return 200 to "{\"ok\":true}"
+                }
+                val t = temuan.remove(id) ?: return galat(409, "Barisnya di sheet sudah berubah. Muat ulang halamannya")
+                if (o["jawab"] == "abai" || o["jawab"] == "sama" && o["ikut"] != true) dibiarkan[id] = t
+                200 to Json.write(buildMap<String, Any> {
+                    put("ok", true)
+                    if (o["jawab"] != "abai") put("ubah", if (o["jawab"] == "ikut") listOf("RFU jam 10.15") else emptyList<String>())
+                })
+            }
+            "pilih" -> 200 to "{\"ok\":true}"
+            "ulang" -> 200 to "{\"ok\":true}"
+            "pelajaran" -> 200 to if ("sesudah=" in p.jalur) "{\"sampai\":\"${p.jalur.substringAfter("sesudah=")}\",\"lagi\":false,\"baris\":[],\"akhir\":{\"DESEMBER\":13},\"unit\":[]}" else berkas("pelajaran")
+            else -> galat(404, TIDAK_ADA)
         }
     }
 
@@ -113,6 +180,17 @@ class KotakTiruan : AutoCloseable {
                     )
                 )
             }
+            // Token yang lama digantikan, juga di server yang belum punya Cek sheet.
+            p.jalur == "/api/kirim-token" -> {
+                val lama = p.token?.removePrefix("sesi-") ?: return galat(401, "Sesi habis. Masuk lagi")
+                if (!token.remove("kirim-$lama")) return galat(401, "Sesi habis. Masuk lagi")
+                val baru = "kirim-$lama-b"
+                token += baru
+                val boleh = adaSheet && p.json["sheet"] == true
+                if (boleh) tokenSheet += baru
+                200 to Json.write(buildMap { put("token", baru); put("habis", System.currentTimeMillis() + 7 * 86_400_000L); if (boleh) put("sheet", true) })
+            }
+            p.jalur.startsWith("/api/bc/sheet/") && adaSheet -> sheet(p)
             p.jalur == "/api/logout" -> {
                 token.remove(p.token)
                 200 to "{}"
@@ -134,9 +212,18 @@ class KotakTiruan : AutoCloseable {
                         diambil.remove(id)
                     }
                 }
-                200 to Json.write(mapOf("diterima" to diterima, "sudah_ada" to ada, "diperbarui" to berubah, "dibatalkan" to dibatalkan, "ditolak" to emptyList<Any>(), "diambil" to diambil.toList(), "sekarang" to System.currentTimeMillis()))
+                val ringkas = if (p.token in tokenSheet) mapOf(
+                    "waktu" to 1, "baca" to System.currentTimeMillis() - 60_000, "galat" to "", "jumlah" to jumlah(), "masih" to 3, "tab" to "DESEMBER",
+                    "salah" to temuan.values.filter { it["k"] == "salah" }.map { it["id"] }, "v" to versiSheet
+                ) else null
+                200 to Json.write(
+                    mapOf(
+                        "diterima" to diterima, "sudah_ada" to ada, "diperbarui" to berubah, "dibatalkan" to dibatalkan, "ditolak" to emptyList<Any>(), "diambil" to diambil.toList(),
+                        "sekarang" to System.currentTimeMillis()
+                    ) + if (ringkas != null) mapOf("sheet" to ringkas) else emptyMap()
+                )
             }
-            else -> galat(404, "Tidak ada")
+            else -> galat(404, TIDAK_ADA)
         }
     }
 
@@ -144,5 +231,6 @@ class KotakTiruan : AutoCloseable {
 
     companion object {
         const val SANDI = "kata sandi uji"
+        private const val TIDAK_ADA = "Alamat tidak dikenal"
     }
 }

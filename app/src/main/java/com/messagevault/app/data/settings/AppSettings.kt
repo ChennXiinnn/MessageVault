@@ -61,7 +61,7 @@ data class AppSettings(
     val bdEngineVersion: Int = 0,
     /** Asisten belajar sendiri tiap malam dari jawaban pengguna. */
     val assistantLearning: Boolean = true,
-    /** Obrolan bebas dijawab model bahasa bawaan ([com.messagevault.app.otak.OtakClient]). */
+    /** Obrolan bebas dijawab otak asisten ([com.messagevault.app.otak.OtakClient]). */
     val otakEnabled: Boolean = true,
     /** Pesan lama yang sebenarnya disembunyikan Android sudah ditandai (sekali, sesudah pembaruan ke 2.0). */
     val hiddenRepairDone: Boolean = false,

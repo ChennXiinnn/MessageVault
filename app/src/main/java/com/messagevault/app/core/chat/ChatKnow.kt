@@ -129,6 +129,7 @@ internal object ChatCauses {
         c("(gardan|differential|diff).*", "Gardan bunyi atau bocor", "oli gardan kurang, bearing, gigi ring dan pinion aus, baut kendor, serta seal pinion"),
         c("(propeller|kopel|shaft).*", "Propeller getar atau bunyi", "cross joint aus, baut flange kendor, center bearing, dan poros yang bengkok", stop = true),
         c("(per |per$|spring|suspensi|shock).*|per patah", "Per atau suspensi rusak", "per patah karena muatan berlebih atau jalan rusak, U-bolt kendor, bushing aus, dan pada suspensi angin atau nitrogen: tekanan dan seal-nya"),
+        c("(tekanan|pressure|lampu|alarm|indikator).*(oli|oil)(?!.*(hidrolik|rem))|(oli|oil) (pressure|indikator)", "Tekanan oli mesin rendah", "jumlah oli, kebocoran, filter oli, sensornya, lalu pompa oli", stop = true),
         c("(kompresor|tekanan|angin).*(lemah|kurang|tidak.?naik|habis|bocor|turun)|angin", "Tekanan angin tidak naik", "kebocoran selang dan sambungan, kompresor, air dryer, dan governor atau unloader valve", stop = true),
         c("(selang|hose).*|hose", "Hose bocor atau pecah", "umur hose, bagian yang bergesekan, sambungan dan O-ring, klem yang lepas, dan tekanan yang terlalu tinggi"),
         c("(hidrolik|pompa|silinder|lift|hoist|boom|arm|bucket|blade).*(lemah|lambat|turun|bocor|tidak|berat|drop)|hidrolik", "Hidrolik lemah atau lambat", "oli hidrolik kurang, filter dan strainer buntu, udara di dalam sistem, setelan relief valve, pompa aus, dan silinder bocor dalam"),

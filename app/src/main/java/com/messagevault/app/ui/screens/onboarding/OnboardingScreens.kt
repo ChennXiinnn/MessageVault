@@ -268,7 +268,7 @@ fun AboutScreen(navigator: Navigator) {
                         Text("Privasi", style = MaterialTheme.typography.titleMedium)
                     }
                     Spacer(Modifier.height(6.dp))
-                    Bullet("Internet hanya untuk Kirim ke Base Control, dan hanya sesudah Anda menyambungkannya. Selain laporan BD ke server itu, tidak ada data yang dikirim keluar HP.")
+                    Bullet("Internet hanya untuk server Base Control (kirim laporan dan Cek sheet), dan hanya sesudah Anda menyambungkannya. Selain laporan BD ke server itu, tidak ada data yang dikirim keluar HP.")
                     Bullet("Isi pesan, nama pengirim, judul percakapan, dan nama file dienkripsi AES-256-GCM; kunci induknya di Android Keystore.")
                     Bullet("Pencarian dilakukan di memori setelah dekripsi; tidak ada indeks teks polos di disk.")
                     Bullet("Auto Backup Android dimatikan agar arsip tidak tersalin ke cloud tanpa sepengetahuan Anda.")

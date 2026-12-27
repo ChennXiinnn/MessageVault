@@ -141,14 +141,15 @@ Yang terjadi di balik layar:
 4. Buka **MessageVault** → **Siapkan, empat langkah** (izin, grup, setelan Semua, tes baca) → lanjutkan ke
    [IZIN_NOTIFICATION_ACCESS.md](IZIN_NOTIFICATION_ACCESS.md).
 
-### Berkas 1,65 GB (sejak 3.0.0)
+### Memasang otak asisten (sejak 3.2.0)
 
-Model bahasanya sudah di dalam APK, jadi tidak ada unduhan lain. Yang perlu disiapkan:
+Aplikasinya sekitar 27 MB. Otaknya, yang membuat asisten bisa diajak mengobrol bebas dan menulis, dipasang terpisah dari beberapa berkas: *Lainnya → Otak asisten*. Langkahnya di
+[OTAK_ASISTEN.md](OTAK_ASISTEN.md#memasangnya). Yang perlu disiapkan:
 
-- **Ruang kosong sekitar 5 GB** saat memasang: berkas unduhannya, salinan sementara Android, dan aplikasinya. Sesudah terpasang, berkas unduhannya boleh dihapus.
-- **Wi-Fi**, dan jangan menutup unduhannya di tengah jalan. Bila muncul *"There was a problem parsing the package"*, unduhannya terpotong: hapus, lalu unduh lagi.
-- Memasangnya lebih lama daripada versi kecil, karena Android memeriksa seluruh isinya.
-- HP dengan RAM di bawah 6 GB, atau yang ruangnya sempit: pakai versi 2.4.0 (8 MB). Isinya seperti 3.0.0 tanpa otak bawaan; yang baru di 3.1.0 (kabar unit, dan yang perlu dicek ikut terkirim dari awal) tidak ada di sana.
+- **Wi-Fi** dan ruang kosong **dua kali ukuran otaknya** selama memasang (Otak penuh 4,2 GB, Otak ringan 1,6 GB). Sesudah terpasang, berkas unduhannya boleh dihapus.
+- Unduhan yang terputus cukup diulang untuk bagian itu saja; aplikasinya menyebut nomor bagian yang rusak atau kurang.
+- **Memperbarui dari 3.0 atau 3.1:** otak yang ditanam di versi itu ikut terhapus saat diperbarui, karena tempatnya di dalam aplikasinya. Bila berkas APK 3.0 atau 3.1 masih tersimpan, pilih berkas itu di *Pasang dari
+  berkas*: Otak ringan diambil dari sana tanpa mengunduh lagi. Laporan, pelajaran, dan pengaturan tidak berubah.
 
 ### Memperbarui ke versi baru
 

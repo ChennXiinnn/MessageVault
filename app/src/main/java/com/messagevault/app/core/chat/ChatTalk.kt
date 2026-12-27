@@ -87,7 +87,7 @@ internal class ChatTalk(private val f: ChatFacts, private val m: ChatMemory) {
     fun howAreYou(): ChatReply = r(pick("Baik, siap bekerja. ${state()} Anda sendiri bagaimana?", "Sehat. ${state()}", "Lagi menunggu laporan masuk. ${state()}"), starters)
 
     fun who(): ChatReply = r(
-        if (f.brain) "Saya asisten di MessageVault. Tugas saya membaca pesan grup yang Anda pilih, memilah mana yang laporan, dan menjawab pertanyaan dari isinya. Untuk obrolan bebas dan menulis, saya memakai otak bawaan: model bahasa yang ditanam di aplikasi ini. " +
+        if (f.brain) "Saya asisten di MessageVault. Tugas saya membaca pesan grup yang Anda pilih, memilah mana yang laporan, dan menjawab pertanyaan dari isinya. Untuk obrolan bebas dan menulis, saya memakai otak asisten: model bahasa yang dipasang di HP ini. " +
             "Semuanya berjalan di HP ini tanpa internet, jadi obrolan kita tidak keluar dari HP. Saya tidak sepintar Claude atau ChatGPT dan tetap bisa keliru untuk pengetahuan umum, tetapi soal laporan Anda saya hafal."
         else "Saya asisten di MessageVault. Tugas saya membaca pesan grup yang Anda pilih, memilah mana yang laporan, dan menjawab pertanyaan dari isinya. Saya berjalan di HP ini sendiri, tanpa layanan AI di internet, jadi obrolan kita dan arsip pesannya tidak keluar dari HP. " +
             "Karena itu saya juga bukan AI besar seperti Claude atau ChatGPT: soal laporan saya hafal, soal lain pengetahuan saya terbatas.",
@@ -161,7 +161,7 @@ internal class ChatTalk(private val f: ChatFacts, private val m: ChatMemory) {
     fun sharing(): ChatReply = r(
         "Buka Lainnya, lalu Bagikan aplikasi. Jadinya satu berkas berisi aplikasi beserta semua yang sudah Anda ajarkan. Kirim lewat WhatsApp sebagai dokumen; penerimanya cukup memasang, tidak perlu mengajari dari awal. " +
             "Laporan, arsip pesan, dan PIN Anda tidak ikut, dan bekalnya bisa dikunci dengan kata sandi." +
-            (if (f.brain) " Berkasnya sekitar 1,6 GB karena otak bawaannya ikut, jadi pakai Wi-Fi." else ""),
+            (if (f.brain) " Otak asistennya dikirim terpisah dari halaman yang sama, dalam beberapa berkas." else ""),
         listOf("Bagikan aplikasi")
     )
 

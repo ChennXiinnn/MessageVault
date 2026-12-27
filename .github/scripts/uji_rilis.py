@@ -12,7 +12,8 @@ Uji pembaruan APK RILIS lewat layar emulator, seperti yang dilakukan pemilik HP:
     selain laporan yang dikirim;
  7. di Android 15 dengan asisten notifikasi menyala: isi yang disembunyikan Android harus dilaporkan, bukan didiamkan;
  8. jalankan uji mandiri di Diagnostik (notifikasi simulasi -> listener -> database -> penyaring);
- 9. muat model bahasa bawaannya, ajak mengobrol, minta menulis, hentikan di tengah jalan, dan pastikan memorinya dilepas lagi;
+ 9. tanpa otak, asistennya tetap menjawab soal laporan dan memberi tahu cara memasangnya. Dengan --otak: otaknya dipasang dari berkas-berkasnya (juga dari
+    aplikasi versi 3.1), diajak mengobrol, diminta menulis, dihentikan di tengah jalan, dibagikan lagi, dan memorinya dilepas;
  10. bagikan aplikasinya, periksa tanda tangan berkasnya, lalu pasang di "HP lain": yang sudah diajarkan harus ikut;
  11. hapus aplikasinya, lalu pasang versi baru dari awal lewat empat langkah dan "Ambil pesan lama".
 
@@ -77,7 +78,7 @@ def catat(teks=""):
 
 def adb(*args, ok=True, timeout=180):
     if args[0] in ("install", "push", "pull"):
-        timeout = max(timeout, 1500)  # dengan otak bawaan, APK-nya 1,6 GB
+        timeout = max(timeout, 1500)  # berkas otaknya beberapa gigabita
     r = subprocess.run(["adb", *args], capture_output=True, timeout=timeout)
     out = (r.stdout + r.stderr).decode("utf-8", "replace")
     if ok and r.returncode != 0:
@@ -1014,7 +1015,8 @@ def sambungkan(kotak):
     isi_kolom(0, f"127.0.0.1:{kotak.port}", 3)
     isi_kolom(1, "BC01", 3)
     isi_kolom(2, SANDI, 3)
-    tekan("Saya setuju laporan dari grup yang saya pilih dikirim ke server ini.")
+    n = gulir_ke("Saya setuju laporan dari grup yang saya pilih dikirim ke server ini", sama=False)
+    sh(f"input tap {n.cx} {n.cy}")
     tekan("Sambungkan")
     tunggu("Tersambung", 40)
 
@@ -1028,6 +1030,65 @@ def kabar_unit(kotak, chat, judul, nomor):
             catat(f'"{isi}" tidak sampai; yang ada {kotak.teks()[-3:]}')
         time.sleep(6)
     return [m["status"] for m in kotak.isi.values() if str(nomor) in m["teks"]]
+
+
+def periksa_sheet(kotak):
+    """
+    Permintaan pengguna: aplikasinya membaca Google Sheet Base Control yang resmi lewat website, lalu menunjukkan yang belum diinput atau salah direadykan.
+    Sambungan dari versi lama hanya boleh mengirim, jadi masuk sekali lagi. Dimulai dan diakhiri di halaman yang punya menu bawah.
+    """
+    catat("== Cek sheet ==")
+    menu("Beranda")
+    n = gulir_ke("Cek sheet sudah bisa di HP")
+    foto("4-beranda-cek-sheet")
+    sh(f"input tap {n.cx} {n.cy}")
+    cek("Sambungan dari versi lama diminta masuk sekali lagi, dan sebabnya tertulis", tunggu("Masuk sekali lagi", 20) and cari("hanya boleh mengirim", False), ringkas(500))
+    cek("Sebelum itu sheetnya belum pernah dibaca", kotak.jumlah("/api/bc/sheet/cek") == 0)
+    ketuk("Masuk lagi")
+    tunggu("Buka Cek sheet di HP ini", 20)
+    foto("4b-izin-cek-sheet")
+    isi_kolom(1, SANDI, 2)
+    tekan("Masuk")
+    cek("Masuk sekali lagi cukup dengan password, lalu halamannya langsung terbuka", tunggu("Sheet terbaca", 40, sama=False) and len(kotak.token_sheet) == 1, str(kotak.token))
+    foto("4c-cek-sheet")
+    cek("Yang salah direadykan dan yang belum diinput tampil", gulir_ke("Salah Ready (1)") and gulir_ke("Belum diinput (3)"), ringkas(600))
+    # Baris DT-910: ditempel mulai kolom UNIT, dan sel yang berumus kosong.
+    gulir_ke("DT-910")
+    for _ in range(6):
+        pelat = next((k for k in layar() if k.text == "DT-910"), None)
+        tombol = [k for k in cari("Salin baris") if pelat and k.cy > pelat.cy]
+        if tombol and tombol[0].cy < TINGGI * 0.9:
+            break
+        usap(True, 0.2)
+    foto("4d-belum-diinput")
+    sh(f"input tap {tombol[0].cx} {tombol[0].cy}")
+    cek("Sel tempat menempelnya disebut", tunggu("DT-910 disalin. Tempel di sel D14.", 15))
+    kembali()
+    if not cari("Beranda"):
+        kembali()
+    tunggu_papan_klip()
+    sel = tempel_di_coba_baca().split("\t")
+    rumus = [sel[i] for i in (6, 7, 9, 10, 15, 16, 17, 18, 19)] if len(sel) == 21 else None
+    cek("Baris salinannya 21 sel, dan kolom rumusnya kosong", rumus is not None and not any(rumus) and (sel[0], sel[11]) == ("DT-910", "KM 24"), str(sel))
+    tutup_keyboard()
+    kembali()
+    cek("Bisa ditanyakan ke asisten", tanya_asisten("DT 910 sudah diinput belum?", "DT-910 di sheet: belum diinput"), ringkas(400))
+    tutup_keyboard()
+    # Link dan tabnya diatur dari HP, dan berlaku di websitenya.
+    menu("Lainnya")
+    tekan("Cek sheet", turun=False)
+    tunggu("Sheet terbaca", 30, sama=False)
+    ketuk("Pengaturan sheet")
+    ketuk("Selalu tab ini")
+    if not cari("DESEMBER"):
+        ketuk("Pilih tab")
+        ketuk("DESEMBER", bawah=True)
+    tekan("Simpan")
+    cek("Nama tabnya tersimpan di websitenya", tunggu("Tersimpan. Berlaku juga di website.", 15) and (kotak.sheet["atur"]["mode"], kotak.sheet["atur"]["tab"]) == ("tetap", "DESEMBER"), str(kotak.sheet["atur"])[:300])
+    foto("4e-pengaturan-sheet")
+    cek("Baris sheetnya dipelajari", kotak.jumlah("/api/bc/sheet/pelajaran") > 0 and gulir_ke("10 baris", sama=False), ringkas(500))
+    kembali()
+    kembali()
 
 
 def periksa_sambungan_lama(antara, baru):
@@ -1044,6 +1105,7 @@ def periksa_sambungan_lama(antara, baru):
     nyalakan("Lindungi layar", False)
     kembali()
     kotak = Kotak()
+    kotak.ada_sheet = True  # websitenya sudah versi baru; versi lama aplikasinya belum mengenal Cek sheet
     sambungkan(kotak)
     time.sleep(4)
     foto("1-tersambung-versi-lama")
@@ -1074,6 +1136,7 @@ def periksa_sambungan_lama(antara, baru):
     tunggu("unit belum RFU", 90)
     cek("Beranda menulis bahwa HP-nya tersambung", tunggu("Tersambung ke website", 30))
     foto("2-beranda-tersambung")
+    periksa_sheet(kotak)
     menu("Lainnya")
     tekan("Kirim ke Base Control", turun=False)
     tekan("Putuskan")
@@ -1108,7 +1171,8 @@ def periksa_kirim():
     tekan("Sambungkan")
     time.sleep(2)
     cek("Tanpa centang persetujuan tidak ada yang tersambung", not kotak.permintaan)
-    tekan("Saya setuju laporan dari grup yang saya pilih dikirim ke server ini.")
+    n = gulir_ke("Saya setuju laporan dari grup yang saya pilih dikirim ke server ini", sama=False)
+    sh(f"input tap {n.cx} {n.cy}")
     tekan("Sambungkan")
     time.sleep(3)
     cek("Password yang salah dijelaskan", gulir_ke("password salah", sama=False))
@@ -1352,8 +1416,8 @@ def sertifikat(apk):
 
 def simpan_di_pemilih():
     """
-    Tombol Save di pemilih tempat Android; foldernya Download. Berkasnya bisa 1,6 GB: selama ditulis, angka persennya terus berubah sehingga
-    layarnya kadang tidak terbaca. Kabar hasilnya tetap tertulis di halaman itu.
+    Tombol Save di pemilih tempat Android; foldernya Download. Selama berkasnya ditulis, angka persennya terus berubah sehingga layarnya kadang
+    tidak terbaca. Kabar hasilnya tetap tertulis di halaman itu.
     """
     for _ in range(2):
         batas = time.time() + 40
@@ -1405,31 +1469,230 @@ def proses_otak():
     return None
 
 
-def periksa_otak():
-    """
-    Permintaan pengguna: mengobrol bebas dengan asisten, dengan model bahasa yang sudah ada di dalam satu berkas aplikasinya. Tidak ada yang diunduh;
-    modelnya berjalan di proses terkurung, dan pertanyaan tentang laporan tetap dijawab dari laporannya.
-    """
-    catat("== Otak bawaan ==")
-    catat(f"Prosesor: {info_prosesor()}")
-    adb("logcat", "-c", ok=False)
+def pilih_beberapa(awalan):
+    """Di pemilih berkas Android: folder Download, tekan lama berkas pertama yang namanya berawalan itu, ketuk yang lain, lalu Select."""
+    ketuk("Show roots")
+    ketuk("Downloads", bawah=True)
+    tunggu(awalan, 30, sama=False)
+    time.sleep(2)
+    if cari("List view"):  # kotak-kotak besar: yang paling bawah tertutup tombol navigasi
+        ketuk("List view")
+    pilih = {}
+    for _ in range(12):
+        for n in layar():
+            if n.text.startswith(awalan) and n.text not in pilih and n.cy < TINGGI * 0.92:
+                if pilih:
+                    sh(f"input tap {n.cx} {n.cy}")
+                else:
+                    sh(f"input swipe {n.cx} {n.cy} {n.cx} {n.cy} 900")
+                pilih[n.text] = True
+                time.sleep(0.7)
+        ada = [b for b in sh("ls /sdcard/Download/").split("\n") if b.strip().startswith(awalan)]
+        if len(pilih) >= len(ada):
+            break
+        usap(True, 0.25)
+        time.sleep(1)
+    foto("20f-memilih-berkas")
+    selesai = [n for n in layar() if n.text.strip().lower() in ("select", "open")]
+    if not selesai:
+        raise Gagal(f"tombol Select tidak ada. Layar: {ringkas()}")
+    sh(f"input tap {selesai[0].cx} {selesai[0].cy}")
+    return len(pilih)
+
+
+def tunggu_pasang(nama, detik):
+    """Menunggu kabar terpasang; selama menyalin, angkanya terus berubah sehingga layarnya kadang tidak terbaca."""
+    batas, difoto = time.time() + detik, False
+    while time.time() < batas:
+        try:
+            simpul = layar()
+        except Gagal:
+            continue
+        if not difoto and cari("Memasang", False, simpul):
+            foto("20g-memasang")
+            difoto = True
+        if cari(f"{nama} terpasang", False, simpul):
+            return True
+        if cari("rusak", False, simpul) or cari("bukan berkas otak", False, simpul) or cari("Ruang HP kurang", False, simpul):
+            raise Gagal(f"tidak terpasang. Layar: {ringkas()}")
+        time.sleep(1)
+    raise Gagal(f"{nama} belum terpasang sesudah {detik} detik. Layar: {ringkas()}")
+
+
+def halaman_otak():
+    """Membuka halaman Otak asisten. Halaman ini tidak punya menu bawah, jadi bila sudah terbuka cukup digulir ke atas."""
     buka()
-    menu("Asisten")
-    ketuk("Menu asisten")
-    ketuk("Otak bawaan")
-    tunggu("Menjawab obrolan bebas")
-    mulai, siap = time.time(), False
-    while time.time() - mulai < 300 and not siap:
-        simpul = layar()
-        siap = bool(cari("Siap dipakai", True, simpul))
-        if cari("Coba lagi", True, simpul) or cari("Versi ini tidak membawanya", True, simpul):
+    if cari("Pilihan otak") or cari("Pasang dari berkas"):
+        gulir_ke("Pasang dari berkas", turun=False)
+        return
+    if not cari("Lainnya"):
+        kembali()
+    menu("Lainnya")
+    gulir_ke("Otak asisten")
+    ketuk("Otak asisten")
+    tunggu("Pasang dari berkas")
+
+
+def tunggu_siap(detik):
+    """Otaknya dimuat dan disiapkan; hasilnya lamanya dalam detik, atau None."""
+    mulai, difoto = time.time(), False
+    while time.time() - mulai < detik:
+        try:
+            simpul = layar()
+        except Gagal:
+            continue
+        if cari("Siap dipakai", True, simpul):
+            return time.time() - mulai
+        if not difoto and cari("sekali saja", False, simpul):
+            foto("20h-menyiapkan")
+            difoto = True
+        if cari("Coba lagi", True, simpul):
             break
         time.sleep(1)
-    cek("Model bahasanya termuat dari dalam berkas aplikasinya", siap, f"{time.time() - mulai:.0f} detik. {ringkas(400)}")
-    foto("20-otak")
+    return None
+
+
+def pasang_otak(bagian, apk_lama=None):
+    """
+    Permintaan pengguna: otaknya terpisah dari aplikasi, dalam beberapa berkas yang mudah diunduh dan dibagikan. Berkasnya ditaruh di folder Download
+    seperti hasil unduhan peramban, lalu dipasang lewat pemilih berkas Android.
+    """
+    catat("== Memasang otak ==")
+    halaman_otak()
+    cek("Belum ada otak: caranya memasang tertulis", cari("Belum dipasang", False) and cari("Pilihan otak"), ringkas(900))
+    foto("20-otak-belum-ada")
+    if apk_lama:
+        # Yang masih punya berkas MessageVault 3.0 atau 3.1: otaknya diambil dari sana, tanpa mengunduh lagi.
+        nama = "MessageVault-lama.apk"
+        adb("push", apk_lama, f"/sdcard/Download/{nama}")
+        ketuk("Pasang dari berkas")
+        pilih_berkas(nama)
+        mulai = time.time()
+        cek("Otaknya diambil dari berkas aplikasi versi 3.1", tunggu_pasang("Otak ringan", 600), f"{time.time() - mulai:.0f} detik")
+        # Baris kemajuannya hilang begitu otaknya siap, dan tombolnya ikut naik: ketukan yang meleset karena itu diulang.
+        for _ in range(4):
+            if cari("Hapus berkas unduhannya", False):
+                ketuk("Hapus berkas unduhannya", sama=False)
+            time.sleep(6)
+            if cari("sudah dihapus", False):
+                break
+        cek("Berkas unduhannya bisa langsung dihapus", cari("sudah dihapus", False) and nama not in sh("ls /sdcard/Download/"), sh("ls /sdcard/Download/"))
+        lama = tunggu_siap(400)
+        cek("Otak dari aplikasi lama siap dipakai", lama is not None, f"{lama} detik. {ringkas(300)}")
+    for b in bagian:
+        adb("push", b, f"/sdcard/Download/{os.path.basename(b)}")
+    # Satu bagian yang belum selesai diunduh ikut terpilih: ditolak dengan alasannya, yang lain tetap masuk.
+    kurang = os.path.basename(bagian[-1])
+    sh(f"head -c 5000000 /sdcard/Download/{kurang} > /sdcard/Download/x && mv /sdcard/Download/x /sdcard/Download/{kurang}")
+    halaman_otak()
+    ketuk("Pasang dari berkas")
+    n = pilih_beberapa("MessageVault-otak-")
+    cek("Semua bagiannya bisa dipilih sekaligus", n == len(bagian), f"{n} dari {len(bagian)}")
+    batas = time.time() + 900
+    while time.time() < batas:
+        try:
+            simpul = layar()
+        except Gagal:
+            continue
+        if cari("Masih kurang bagian", False, simpul):
+            break
+        time.sleep(1)
+    cek("Bagian yang belum selesai diunduh disebut nomornya", cari("belum selesai diunduh", False) and cari(f"Masih kurang bagian {len(bagian)}", False), ringkas(900))
+    foto("20i-otak-kurang-satu")
+    sh(f"rm -f /sdcard/Download/{kurang}")
+    adb("push", bagian[-1], f"/sdcard/Download/{kurang}")
+    halaman_otak()
+    ketuk("Pasang dari berkas")
+    pilih_berkas(kurang)
+    judul = "Otak " + re.search(r"otak-([a-z]+)-", kurang).group(1)
+    cek("Bagian yang kurang menyusul, lalu terpasang", tunggu_pasang(judul, 300))
+    sidik = {os.path.basename(b): subprocess.run(["sha256sum", b], capture_output=True, text=True).stdout.split()[0] for b in bagian}
+    sh("rm -f /sdcard/Download/MessageVault-otak-*")
+    mulai = tunggu_siap(900)
+    cek("Otaknya disiapkan di HP ini lalu siap dipakai", mulai is not None, f"{mulai} detik. {ringkas(400)}")
+    foto("20j-otak-siap")
+    # Dibagikan lagi: berkas yang disimpan dari HP harus sama persis dengan yang diterbitkan.
+    gulir_ke("Simpan ke folder")
+    ketuk("Simpan ke folder")
+    sh("mkdir -p /sdcard/Documents/otak", ok=False)
+    pilih_folder("Documents")
+    batas = time.time() + 900
+    while time.time() < batas:
+        try:
+            if cari("tersimpan di folder itu", False):
+                break
+        except Gagal:
+            continue
+        time.sleep(1)
+    hasilnya = dict(reversed(l.split()) for l in sh("cd /sdcard/Documents && sha256sum MessageVault-otak-*", ok=False, timeout=600).splitlines() if len(l.split()) == 2)
+    cek("Berkas yang dibagikan dari HP sama persis dengan yang diterbitkan", hasilnya == sidik, str(hasilnya)[:600])
+    foto("20k-otak-tersimpan-di-folder")
+    sh("rm -f /sdcard/Documents/MessageVault-otak-*", ok=False)
+    gulir_ke("Bagikan", turun=False)
+    ketuk("Bagikan")
+    # Bila hanya MessageVault yang bisa menerimanya (Android di prosesor ARM tidak punya aplikasi lain), Android langsung membukanya di sana.
+    diterima, batas = [], time.time() + 40
+    while time.time() < batas and not diterima:
+        time.sleep(3)
+        diterima = cari(f"{len(bagian)} files", False) or cari("Sharing", False) or cari("Semua bagian itu sudah ada di sini", False)
+    foto("20l-menu-bagikan")
+    cek("Semua bagiannya sampai di menu Bagikan atau di penerimanya", diterima, ringkas(600))
+    if not cari("Pilihan otak"):
+        kembali()
+
+
+def pilih_folder(nama):
+    """Pemilih folder Android: buka folder itu di penyimpanan HP, lalu Use this folder dan Allow."""
+    time.sleep(3)
+    for _ in range(3):
+        n = [k for k in layar() if k.text.strip().lower() == "use this folder" and k.enabled]
+        if n and cari(f"Files in {nama}", False):
+            break
+        if cari(nama):
+            ketuk(nama)
+        else:
+            ketuk("Show roots")
+            time.sleep(1)
+            akar = [k for k in layar() if re.search(r"sdk|emulator|pixel|internal", k.text, re.I)]
+            if not akar:
+                raise Gagal(f"penyimpanan HP tidak terlihat. Layar: {ringkas()}")
+            sh(f"input tap {akar[-1].cx} {akar[-1].cy}")
+        time.sleep(2)
+    n = next(k for k in layar() if k.text.strip().lower() == "use this folder")
+    sh(f"input tap {n.cx} {n.cy}")
+    time.sleep(2)
+    n = [k for k in layar() if k.text.strip().lower() == "allow"]
+    if n:
+        sh(f"input tap {n[0].cx} {n[0].cy}")
+
+
+def periksa_tanpa_otak():
+    """Sesudah pembaruan dari versi yang membawa otaknya: aplikasinya tetap menjawab, dan pengguna diberi tahu cara memasangnya."""
+    catat("== Tanpa otak ==")
+    buka()
+    menu("Asisten")
+    cek("Diberi tahu bahwa otaknya belum dipasang", tunggu("Otak asisten belum dipasang", 40), ringkas(500))
+    foto("20-asisten-tanpa-otak")
+    cek("Laporan tetap dijawab tanpa otak", tanya_asisten("DT 901 kenapa?", "Problemnya rem blong", 60))
+    cek("Asistennya tahu cara memasangnya", tanya_asisten("menu otak bawaan di mana ya", "Pasang dari berkas", 40), ringkas(500))
+    tutup_keyboard()
+
+
+def periksa_otak():
+    """
+    Permintaan pengguna: mengobrol bebas dengan asisten lewat otak yang dipasang terpisah. Modelnya berjalan di proses terkurung, dan pertanyaan tentang
+    laporan tetap dijawab dari laporannya.
+    """
+    catat("== Otak asisten ==")
+    catat(f"Prosesor: {info_prosesor()}")
+    adb("logcat", "-c", ok=False)
+    halaman_otak()
+    mulai = tunggu_siap(400)
+    cek("Otaknya termuat", mulai is not None, f"{mulai} detik. {ringkas(400)}")
     p = proses_otak()
     cek("Berjalan di proses terkurung", p and p[0].startswith("u0_i"), str(p))
     kembali()
+    menu("Asisten")
 
     mulai = time.time()
     cek("Pertanyaan umum dijawab", tanya_asisten("apa ibukota australia", "Canberra", 300), f"{time.time() - mulai:.0f} detik")
@@ -1465,21 +1728,28 @@ def periksa_otak():
     cek("Sesudah dihentikan tetap bisa ditanya", tanya_asisten("terjemahkan ke bahasa inggris: selamat pagi", "ood morning", 300))
     tutup_keyboard()
     foto("20c-otak-sesudah-berhenti")
-    ketuk("Menu asisten")
-    ketuk("Otak bawaan")
-    laju = [k.text for k in layar() if "kata per detik" in k.text]
+    halaman_otak()
+    laju = [k.text for k in layar() if "per detik" in k.text]
     catat(f"Kecepatan di emulator: {laju}. Prosesnya: {proses_otak()}")
     foto("20d-otak-laju")
-    kembali()
     for baris in adb("logcat", "-d", "-s", "MV-Otak", ok=False).splitlines()[-12:]:
         catat(f"  {baris[-220:]}")
     # Ditinggalkan: memorinya kembali ke HP.
     sh("input keyevent 3")
-    batas = time.time() + 100
+    batas = time.time() + 180
     while time.time() < batas and proses_otak():
         time.sleep(3)
     cek("Memorinya dilepas sesudah aplikasinya ditinggalkan", not proses_otak(), str(proses_otak()))
+    # Dibuka lagi: petunjuknya tidak dibaca ulang, jadi jauh lebih cepat daripada yang pertama.
     buka()
+    if not cari("Beranda"):
+        kembali()
+    menu("Asisten")
+    mulai = time.time()
+    halaman_otak()
+    siap = tunggu_siap(120) is not None
+    cek("Pemuatan berikutnya tidak menyiapkan ulang", siap and time.time() - mulai < 60, f"{time.time() - mulai:.0f} detik")
+    kembali()
 
 
 def periksa_bagikan(apk):
@@ -1607,7 +1877,7 @@ def main():
     global KELUARAN, LEBAR, TINGGI, API
     p = argparse.ArgumentParser()
     p.add_argument("--lama")
-    p.add_argument("--otak", action="store_true", help="hanya memasang versi baru dan memeriksa otak bawaannya")
+    p.add_argument("--otak", nargs="+", metavar="BAGIAN", help="hanya memasang versi baru, lalu memasang otak dari berkas-berkas ini dan memeriksanya")
     p.add_argument("--antara")
     p.add_argument("--sambungan", action="store_true", help="hanya memeriksa HP yang sudah tersambung ke server di versi --antara lalu diperbarui")
     p.add_argument("--baru", required=True)
@@ -1636,7 +1906,14 @@ def main():
         gulir_ke("Lindungi layar")
         nyalakan("Lindungi layar", False)
         kembali()
-        periksa_otak()
+        for jalankan in (lambda: pasang_otak(sorted(a.otak, key=lambda b: int(re.search(r"-(\d+)-dari-", b).group(1))), a.antara), periksa_otak):
+            try:
+                jalankan()
+            except Exception as e:
+                cek("Bagian otak", False, f"{type(e).__name__}: {e}"[:900])
+                foto("gagal-otak")
+        c = crash()
+        cek("Tidak ada crash sampai akhir", not c, c[:1500])
         return
     if a.sambungan:
         periksa_sambungan_lama(a.antara, a.baru)
@@ -1662,7 +1939,7 @@ def main():
         "disembunyikan": periksa_disembunyikan,
         "uji mandiri": periksa_uji_mandiri,
         "pengetahuan": periksa_pengetahuan,
-        "otak": periksa_otak,
+        "tanpa otak": periksa_tanpa_otak,
         "bagikan": lambda: periksa_bagikan(a.baru),
         "pasang baru": lambda: periksa_pemasangan_baru(a.baru),
     }

@@ -17,6 +17,7 @@ import com.messagevault.app.core.bd.BdTokens
 import com.messagevault.app.core.bd.BdUnitBook
 import com.messagevault.app.core.bd.BdVerdict
 import com.messagevault.app.core.bd.BkPlace
+import com.messagevault.app.core.sheet.SheetCheck
 import java.time.ZoneId
 import java.util.Locale
 
@@ -51,7 +52,9 @@ class ChatFacts(
     /** Balasan yang diajarkan pengguna. */
     val taught: ChatTaught = ChatTaught(),
     /** Model bahasa bawaan bisa dipakai di HP ini: obrolan bebas dan permintaan menulis dikerjakan olehnya. */
-    val brain: Boolean = false
+    val brain: Boolean = false,
+    /** Hasil Cek sheet terakhir; null = HP ini belum boleh membukanya. */
+    val sheet: SheetCheck? = null
 ) {
     /** Tempat yang dikenal: dari Base Control, dan yang pernah disebut di grup. */
     val places: BdPlaces by lazy { known ?: BdPlaces(knowledge?.places.orEmpty() + book.units.flatMap { it.places }.map { it.text }.distinct().map { BkPlace(it, 2, BdKnowledge.placeKey(it)) }) }
@@ -71,7 +74,7 @@ class ChatFacts(
 
     /** Fakta yang sama, hanya untuk jenis unit itu: "exa yang masih BD". */
     fun only(types: Set<String>): ChatFacts = ChatFacts(
-        all.filter { isType(it.unit, types) }, now, zone, filtered, knowledge, components, self, reader, prefixes, bodies, book, places, me, taught, brain
+        all.filter { isType(it.unit, types) }, now, zone, filtered, knowledge, components, self, reader, prefixes, bodies, book, places, me, taught, brain, sheet
     )
 
     /** Nama yang pernah tertulis sebagai mekanik atau pengirim, per kata. */
@@ -239,7 +242,7 @@ sealed interface ChatAction {
     data object Undo : ChatAction
     data object Clear : ChatAction
     data object Practice : ChatAction
-    enum class Page { REPORTS, READER, HIDDEN, LEARNED, PROGRESS, KNOWLEDGE, SHARE, REPORT_SETTINGS, UNITS }
+    enum class Page { REPORTS, READER, HIDDEN, LEARNED, PROGRESS, KNOWLEDGE, SHARE, REPORT_SETTINGS, UNITS, SHEET }
 }
 
 /** Jawaban asisten. [chips] = kalimat lanjutan yang tinggal diketuk; [action] dikerjakan sesudah teksnya tampil. */

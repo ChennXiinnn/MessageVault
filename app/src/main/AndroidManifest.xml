@@ -87,8 +87,8 @@
         </service>
 
         <!--
-            Model bahasa bawaan asisten. isolatedProcess: prosesnya tidak punya izin apa pun (termasuk INTERNET) dan tidak bisa membaca berkas
-            aplikasi; yang diterimanya hanya berkas APK ini dan soal dari halaman Asisten.
+            Otak asisten. isolatedProcess: prosesnya tidak punya izin apa pun (termasuk INTERNET) dan tidak bisa membaca berkas aplikasi; yang
+            diterimanya hanya berkas otaknya dan soal dari halaman Asisten.
         -->
         <service
             android:name=".otak.OtakService"
@@ -120,6 +120,13 @@
                 android:name="android.support.FILE_PROVIDER_PATHS"
                 android:resource="@xml/berkas_dibagikan" />
         </provider>
+
+        <!-- Bagikan otak: bagian-bagiannya disusun saat dibaca, hanya untuk aplikasi yang dipilih di menu Bagikan. -->
+        <provider
+            android:name=".otak.OtakPartProvider"
+            android:authorities="${applicationId}.otak"
+            android:exported="false"
+            android:grantUriPermissions="true" />
 
         <!-- Story Analytics: membaca daftar penonton Status milik pengguna (lihat res/xml/status_reader_config.xml). -->
         <service

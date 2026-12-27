@@ -108,7 +108,7 @@ fun PermissionsHubScreen(navigator: Navigator) {
                     CheckLine("Folder cadangan media", backupLabel != null, backupLabel ?: "Belum dipilih", warningInsteadOfError = true)
                     CheckLine("Notifikasi aplikasi", snap.appNotifications, if (snap.appNotifications) "Diizinkan (hanya untuk Uji mandiri)" else "Tidak diizinkan (hanya dipakai Uji mandiri)", warningInsteadOfError = true)
                     CheckLine("Bebas optimasi baterai", snap.batteryUnrestricted, if (snap.batteryUnrestricted) "Layanan tidak dibatasi sistem" else "Sistem bisa menghentikan layanan di latar", warningInsteadOfError = true)
-                    CheckLine("Internet", true, link?.let { if (it.paused) "Dijeda · hanya ke ${it.host}" else "Hanya mengirim laporan ke ${it.host}" } ?: "Tidak dipakai · hanya untuk Kirim ke Base Control, bila Anda menyambungkannya")
+                    CheckLine("Internet", true, link?.let { if (it.paused) "Dijeda · hanya ke ${it.host}" else "Hanya ke ${it.host}: mengirim laporan${if (it.sheet) " dan Cek sheet" else ""}" } ?: "Tidak dipakai · hanya untuk Kirim ke Base Control dan Cek sheet, bila Anda menyambungkannya")
                     CheckLine("Kunci aplikasi", settings.appLockEnabled, if (settings.appLockEnabled) "PIN${if (settings.biometricEnabled) " + sidik jari" else ""}" else "Tidak aktif", warningInsteadOfError = true)
                 }
             }

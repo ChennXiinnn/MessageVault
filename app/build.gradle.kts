@@ -117,6 +117,8 @@ android {
         // Server Base Control tiruan, dipakai unit test dan tes di emulator.
         getByName("test").java.srcDir("src/sharedTest/java")
         getByName("androidTest").java.srcDir("src/sharedTest/java")
+        getByName("test").resources.srcDir("src/sharedTest/resources")
+        getByName("androidTest").resources.srcDir("src/sharedTest/resources")
     }
 }
 

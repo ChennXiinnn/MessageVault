@@ -123,7 +123,7 @@ fun KnowledgeScreen(navigator: Navigator) {
                     item { Contents(s) }
                     item {
                         Row(Modifier.padding(top = 14.dp), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-                            PanelButton("Ganti berkas", pick, kind = ButtonKind.OUTLINE, enabled = !busy, modifier = Modifier.weight(1f).testTag("pilih_berkas"))
+                            PanelButton(if (s.importedAt > 0) "Ganti berkas" else "Tambah berkas", pick, kind = ButtonKind.OUTLINE, enabled = !busy, modifier = Modifier.weight(1f).testTag("pilih_berkas"))
                             PanelButton("Hapus", { confirm = true }, kind = ButtonKind.OUTLINE, enabled = !busy, modifier = Modifier.weight(1f).testTag("hapus_pengetahuan"))
                         }
                     }
@@ -165,7 +165,7 @@ fun KnowledgeScreen(navigator: Navigator) {
     }
     if (confirm) ConfirmDialog(
         title = "Hapus pengetahuan?",
-        message = "Asisten tidak lagi mengenali unit dan nama, dan saran komponennya hilang. Laporan Anda tidak berubah. Berkasnya bisa dimasukkan lagi kapan saja.",
+        message = "Asisten tidak lagi mengenali unit dan nama, dan saran komponennya hilang. Laporan Anda tidak berubah. Berkasnya bisa dimasukkan lagi kapan saja, dan yang dari Google Sheet diambil lagi selama HP ini tersambung ke website.",
         confirmLabel = "Hapus",
         destructive = true,
         onConfirm = {
@@ -196,7 +196,11 @@ private fun Contents(s: KnowledgeStore.State.Ready) {
         }
     }
     Text(
-        "Dimasukkan ${Format.dateTime(s.importedAt)}." + if (s.components == null && k.hasRules) " Saran komponennya sedang disiapkan." else "",
+        listOfNotNull(
+            if (s.importedAt > 0) "Berkasnya dimasukkan ${Format.dateTime(s.importedAt)}." else "Belum ada berkas pengetahuan, jadi saran komponennya belum lengkap.",
+            s.sheet?.let { "Ditambah ${Format.number(it.rows)} baris Google Sheet, terakhir ${Format.clockDay(it.at)}." },
+            if (s.components == null && k.hasRules) "Saran komponennya sedang disiapkan." else null
+        ).joinToString(" "),
         style = MaterialTheme.typography.bodySmall, color = panel.ink3, modifier = Modifier.padding(start = 2.dp, top = 8.dp)
     )
     Spacer(Modifier.height(2.dp))

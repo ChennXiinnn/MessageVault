@@ -8,11 +8,11 @@ import com.messagevault.app.data.settings.SettingsRepository
 import com.messagevault.app.otak.OtakClient
 import kotlinx.coroutines.flow.first
 
-/** Menulis jawaban dengan model bahasa bawaan. Tiap kalimat diperiksa [OtakGuard] sebelum terlihat; yang tidak layak tidak pernah ditampilkan. */
+/** Menulis jawaban dengan otak asisten. Tiap kalimat diperiksa [OtakGuard] sebelum terlihat; yang tidak layak tidak pernah ditampilkan. */
 class OtakWriter(val client: OtakClient, private val settings: SettingsRepository) {
     /** Ada, kuat, dan tidak dimatikan pengguna. Tidak memuat apa pun. */
     suspend fun available(): Boolean = settings.settings.first().otakEnabled && when (client.check()) {
-        is OtakClient.State.Resting, is OtakClient.State.Waking, is OtakClient.State.Ready -> true
+        is OtakClient.State.Resting, is OtakClient.State.Waking, is OtakClient.State.Preparing, is OtakClient.State.Ready -> true
         else -> false
     }
 

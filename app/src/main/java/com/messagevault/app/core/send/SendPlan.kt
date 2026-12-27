@@ -11,7 +11,7 @@ import java.time.ZoneId
 /** Sambungan ke server Base Control yang disetujui pengguna. Password tidak pernah disimpan. */
 data class SendLink(
     val address: String,
-    /** Token khusus kirim: tidak bisa membaca apa pun di server. */
+    /** Token khusus kirim. Yang bisa dibacanya di server hanya Cek sheet, dan hanya bila [sheet]. */
     val token: String,
     val expiresAt: Long,
     /** ID yang dipakai masuk, supaya tidak perlu ditulis lagi saat sambungannya habis. */
@@ -31,7 +31,11 @@ data class SendLink(
     /** Terakhir kali server menjawab dengan baik; 0 = belum pernah. */
     val lastOkAt: Long = 0,
     /** Mulai pesan ini, laporan yang sudah disalin sendiri tetap dikirim; 0 = sambungan dari versi sebelum 3.1.0 yang belum disesuaikan. */
-    val allSince: Long = 0
+    val allSince: Long = 0,
+    /** Boleh membuka Cek sheet dan belajar dari sheet: disetujui saat masuk, sejak 3.2.0. */
+    val sheet: Boolean = false,
+    /** Sudah masuk dengan versi yang meminta izin Cek sheet; bila [sheet] tetap false, servernya yang belum punya. */
+    val sheetAsked: Boolean = false
 ) {
     val host: String get() = address.substringAfter("://")
 
@@ -49,7 +53,7 @@ data class SendLink(
 
     fun encode(): String = Json.write(
         mapOf("address" to address, "token" to token, "expiresAt" to expiresAt, "user" to user, "name" to name, "connectedAt" to connectedAt, "since" to since, "paused" to paused, "includeCheck" to includeCheck,
-            "trouble" to trouble?.name, "detail" to detail, "lastOkAt" to lastOkAt, "allSince" to allSince)
+            "trouble" to trouble?.name, "detail" to detail, "lastOkAt" to lastOkAt, "allSince" to allSince, "sheet" to sheet, "sheetAsked" to sheetAsked)
     )
 
     companion object {
@@ -58,7 +62,8 @@ data class SendLink(
             fun s(k: String) = o[k] as String
             fun n(k: String) = (o[k] as Double).toLong()
             SendLink(s("address"), s("token"), n("expiresAt"), s("user"), s("name"), n("connectedAt"), n("since"), o["paused"] == true, o["includeCheck"] == true,
-                SendTrouble.entries.firstOrNull { it.name == o["trouble"] }, o["detail"] as? String, (o["lastOkAt"] as? Double)?.toLong() ?: 0L, (o["allSince"] as? Double)?.toLong() ?: 0L)
+                SendTrouble.entries.firstOrNull { it.name == o["trouble"] }, o["detail"] as? String, (o["lastOkAt"] as? Double)?.toLong() ?: 0L, (o["allSince"] as? Double)?.toLong() ?: 0L,
+                o["sheet"] == true, o["sheetAsked"] == true)
         }.getOrNull()
     }
 }

@@ -25,9 +25,11 @@ import androidx.compose.material.icons.outlined.MonitorHeart
 import androidx.compose.material.icons.outlined.PhotoLibrary
 import androidx.compose.material.icons.outlined.PinDrop
 import androidx.compose.material.icons.outlined.PrivacyTip
+import androidx.compose.material.icons.outlined.Psychology
 import androidx.compose.material.icons.outlined.RestoreFromTrash
 import androidx.compose.material.icons.outlined.Sensors
 import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material.icons.outlined.TableChart
 import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material.icons.outlined.VerifiedUser
 import androidx.compose.material.icons.outlined.Visibility
@@ -50,6 +52,7 @@ import com.messagevault.app.AppContainer
 import com.messagevault.app.data.db.ArchiveStats
 import com.messagevault.app.data.repo.StatusSummary
 import com.messagevault.app.data.send.SendState
+import com.messagevault.app.data.sheet.SheetState
 import com.messagevault.app.service.ReaderState
 import com.messagevault.app.ui.common.Format
 import com.messagevault.app.ui.common.PanelCard
@@ -58,23 +61,32 @@ import com.messagevault.app.ui.common.VaultScaffold
 import com.messagevault.app.ui.common.vaultViewModel
 import com.messagevault.app.ui.navigation.Navigator
 import com.messagevault.app.ui.navigation.Routes
+import com.messagevault.app.ui.screens.assistant.note
 import com.messagevault.app.ui.screens.send.summary
+import com.messagevault.app.ui.screens.sheet.summary
 import com.messagevault.app.ui.theme.LocalPanel
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
 
 data class MoreState(
-    val stats: ArchiveStats = ArchiveStats.EMPTY, val status: StatusSummary = StatusSummary(0, 0), val media: Int = 0, val reader: ReaderState? = null, val send: SendState = SendState(), val lock: Boolean = false, val loaded: Boolean = false
+    val stats: ArchiveStats = ArchiveStats.EMPTY, val status: StatusSummary = StatusSummary(0, 0), val media: Int = 0, val reader: ReaderState? = null, val send: SendState = SendState(), val sheet: SheetState = SheetState(), val brain: String? = null, val lock: Boolean = false,
+    val loaded: Boolean = false
 )
 
 class MoreViewModel(private val container: AppContainer) : ViewModel() {
     val state: StateFlow<MoreState> = combine(
-        container.archive.observeStats(), container.status.observeSummary(), container.media.observeFileCount(), combine(container.reader.state, container.sender.state, ::Pair), container.settings.settings.map { it.appLockEnabled }
-    ) { stats, status, media, (reader, send), lock -> MoreState(stats, status, media, reader, send, lock, loaded = true) }
+        container.archive.observeStats(), container.status.observeSummary(), container.media.observeFileCount(), combine(container.reader.state, container.sender.state, container.sheet.state, ::Triple),
+        combine(container.settings.settings.map { it.appLockEnabled to it.otakEnabled }, container.otak.state, container.shelf.items) { (lock, on), state, items -> lock to (items?.firstOrNull { it.used }?.let { "${it.model.title}. " }.orEmpty() + state.note(on)) }
+    ) { stats, status, media, (reader, send, sheet), (lock, brain) -> MoreState(stats, status, media, reader, send, sheet, brain, lock, loaded = true) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), MoreState())
+
+    init {
+        viewModelScope.launch { container.otak.check() }
+    }
 
     fun lockNow() = container.appLock.lockNow()
 }
@@ -96,11 +108,15 @@ fun MoreScreen(navigator: Navigator) {
                     Line()
                     Entry(Icons.Outlined.CloudUpload, "Kirim ke Base Control", s.send.summary(), "buka_kirim") { navigator.open(Routes.SEND) }
                     Line()
+                    Entry(Icons.Outlined.TableChart, "Cek sheet", s.sheet.summary(), "buka_sheet") { navigator.open(Routes.SHEET) }
+                    Line()
                     Entry(Icons.Outlined.PinDrop, "Posisi dan HM unit", "Dari semua pesan grup, laporan atau bukan", "buka_unit") { navigator.open(Routes.UNITS) }
                     Line()
                     Entry(Icons.Outlined.Tune, "Pengaturan laporan", "Pengingat, istilah lapangan, aturan") { navigator.open(Routes.BD_SETTINGS) }
                     Line()
-                    Entry(Icons.Outlined.IosShare, "Bagikan aplikasi", "Beserta yang sudah dipelajari asisten", "buka_bagikan") { navigator.open(Routes.SHARE_APP) }
+                    Entry(Icons.Outlined.Psychology, "Otak asisten", s.brain, "buka_otak") { navigator.open(Routes.OTAK) }
+                    Line()
+                    Entry(Icons.Outlined.IosShare, "Bagikan aplikasi", "Aplikasi, pelajaran, dan otaknya", "buka_bagikan") { navigator.open(Routes.SHARE_APP) }
                     Line()
                     Entry(Icons.Outlined.Settings, "Pengaturan", "Kunci aplikasi, tampilan, penyimpanan", "open_settings") { navigator.open(Routes.SETTINGS) }
                 }

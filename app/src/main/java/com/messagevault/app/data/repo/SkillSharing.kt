@@ -88,7 +88,7 @@ class SkillSharing(
     private val file = AtomicFile(File(File(context.filesDir, "assistant").apply { mkdirs() }, "bekal.bin"))
     private val resolver = context.contentResolver
 
-    /** Kemajuan membuat berkasnya, 0 sampai 1; null = tidak sedang membuat. Dengan otak bawaan, aplikasinya lebih dari 1,5 GB. */
+    /** Kemajuan membuat berkasnya, 0 sampai 1; null = tidak sedang membuat. */
     private val _progress = MutableStateFlow<Float?>(null)
     val progress: StateFlow<Float?> = _progress.asStateFlow()
     private val split = !context.applicationInfo.splitSourceDirs.isNullOrEmpty()

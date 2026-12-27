@@ -1,0 +1,32 @@
+package com.messagevault.app.core.sheet
+
+/** Keadaan Cek sheet dalam satu baris, untuk Beranda dan menu Lainnya. */
+data class SheetLine(val title: String, val text: String, val tone: Tone) {
+    enum class Tone { GOOD, WAIT, BAD, OFF }
+
+    companion object {
+        /** Sesudah selama ini tidak terbaca, isinya mungkin sudah tidak sesuai. */
+        const val STALE_MS = 30 * 60_000L
+
+        private val SHORT = listOf(
+            FindingKind.WRONG_READY to "salah Ready", FindingKind.MAYBE_READY to "perlu dipastikan", FindingKind.NOT_READY to "belum di-Ready-kan", FindingKind.NOT_ENTERED to "belum diinput",
+            FindingKind.NOT_CARRIED to "belum dibawa ke hari ini", FindingKind.EMPTY to "isian kosong"
+        )
+
+        /** [clock] menulis jam: "14.35" atau "kemarin 14.35". Null = belum pernah terbaca, jadi belum ada yang bisa dikatakan. */
+        fun of(counts: Map<FindingKind, Int>?, tab: String, readAt: Long, error: String, now: Long, clock: (Long) -> String): SheetLine? {
+            if (error.isNotEmpty()) return SheetLine("Sheet tidak terbaca", "$error." + if (readAt > 0) " Terakhir ${clock(readAt)}." else "", Tone.WAIT)
+            if (readAt <= 0) return null
+            val read = (if (tab.isEmpty()) "Terbaca " else "Tab $tab terbaca ") + clock(readAt)
+            if (now - readAt > STALE_MS) return SheetLine("Sheet belum terbaca lagi", "$read. Cek jembatannya di website.", Tone.WAIT)
+            if (counts == null) return null
+            val said = SHORT.mapNotNull { (k, name) -> counts[k]?.takeIf { it > 0 }?.let { "$it $name" } }
+            val other = counts.filterKeys { k -> SHORT.none { it.first == k } }.values.sum()
+            val all = said + listOfNotNull(if (other > 0) "$other lainnya" else null)
+            if (all.isEmpty()) return SheetLine("Sheet sudah cocok", "$read.", Tone.GOOD)
+            return SheetLine("Cek sheet: " + all.take(2).joinToString(", ") + if (all.size > 2) ", dan ${counts.values.sum() - counted(all.take(2))} lagi" else "", "$read.", if ((counts[FindingKind.WRONG_READY] ?: 0) > 0) Tone.BAD else Tone.WAIT)
+        }
+
+        private fun counted(parts: List<String>): Int = parts.sumOf { it.substringBefore(' ').toInt() }
+    }
+}

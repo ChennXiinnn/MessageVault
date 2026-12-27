@@ -15,8 +15,13 @@ seperti biasa, dan asistennya langsung memakai yang sudah Anda ajarkan. Tidak ad
 Contohnya potongan pesan grup, dan pengetahuannya berisi nama karyawan. Tanpa kata sandi, siapa pun yang memegang berkasnya bisa membuka bekalnya, jadi kirim hanya ke yang
 berhak. Dengan *Kunci dengan kata sandi* (AES-256-GCM, PBKDF2), bekalnya baru terbuka sesudah penerima menulis kata sandinya.
 
-Sejak 3.0.0 berkasnya sekitar 1,65 GB karena otak bawaannya ikut. WhatsApp menerima berkas sampai 2 GB; kirim sebagai **dokumen** lewat Wi-Fi. *Simpan ke HP dulu* menulisnya langsung ke
-folder yang dipilih, jadi hanya perlu ruang satu berkas.
+Berkas aplikasinya sekitar 27 MB. Kirim sebagai **dokumen** di WhatsApp, atau *Simpan ke HP dulu*.
+
+## Otaknya dibagikan terpisah (sejak 3.2.0)
+
+Bila [otak asisten](OTAK_ASISTEN.md) terpasang, halaman yang sama punya bagian *Otak asisten*: semua berkasnya sekaligus, satu per satu, atau disimpan ke folder (misalnya kartu memori). Tiap berkas paling besar
+512 MB, jadi bisa dikirim lewat WhatsApp sebagai dokumen atau Quick Share, dan bila satu gagal cukup satu itu yang diulang. Penerima yang punya internet cepat bisa mengunduhnya sendiri dari halaman
+unduhannya; isinya sama persis.
 
 ## Di HP penerima
 

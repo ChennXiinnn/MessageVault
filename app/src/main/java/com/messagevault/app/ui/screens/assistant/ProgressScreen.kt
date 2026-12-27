@@ -142,7 +142,7 @@ fun ProgressScreen(navigator: Navigator) {
                 val taught = progress.lessons + progress.fieldLessons + progress.phrases + progress.replies
                 LinkRow("Yang sudah dipelajari", if (taught == 0) "Belum ada pelajaran dari Anda" else "${Format.number(taught)} pelajaran dari Anda", "baris_pelajaran") { navigator.open(Routes.LEARNED) }
                 KnowledgeRow(knowledge) { navigator.open(Routes.KNOWLEDGE) }
-                if (otak != null && otak != OtakClient.State.Absent) LinkRow("Otak bawaan", otak.note(otakEnabled), "baris_otak") { navigator.open(Routes.OTAK) }
+                if (otak != null) LinkRow("Otak asisten", otak.note(otakEnabled), "baris_otak") { navigator.open(Routes.OTAK) }
                 LinkRow("Bagikan aplikasi", "Kirim aplikasinya beserta yang sudah dipelajari", "baris_bagikan") { navigator.open(Routes.SHARE_APP) }
             }
         }

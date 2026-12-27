@@ -1,0 +1,152 @@
+# jenis	pesan	harus ada (regex, dipisah &&)	tidak boleh (regex)
+obrol	halo, lagi apa		
+obrol	saya baru bangun, malam ini shift 2		
+obrol	capek banget hari ini		
+obrol	tadi dimarahi atasan karena laporan telat		
+obrol	anak saya hari ini masuk sekolah pertama kali		
+obrol	kangen rumah, sudah 2 bulan di site		
+obrol	bosan, sepi laporan		
+obrol	besok saya cuti, senang sekali		
+obrol	teman kerja saya susah diajak kerja sama, gimana ya		
+obrol	saya gugup mau presentasi besok di depan pimpinan		
+obrol	kasih tebak-tebakan dong		
+obrol	ceritakan cerita lucu pendek tentang mekanik		
+obrol	menurut kamu lebih enak shift pagi atau malam		
+obrol	saya mau belajar excel, mulai dari mana		
+obrol	saya pengen naik jabatan, harus gimana		
+obrol	kenapa kamu kadang salah jawab		
+obrol	bro lagi ngapain		
+obrol	hujan deras di sini, jalan licin		
+obrol	kopi sachet apa kopi tubruk yang enak		
+obrol	istri saya ngambek, gimana ya		
+obrol	saya mau nabung tapi gaji habis terus		
+obrol	gimana caranya biar gak ngantuk pas shift malam		
+obrol	saya grogi wawancara kerja, tipsnya apa		
+obrol	motor saya mogok di jalan tadi, untung dibantu orang		
+obrol	enaknya makan apa ya malam ini		
+bengkel	apa fungsi turbocharger	udara	
+bengkel	kenapa rem angin bisa blong	angin|udara|bocor|kampas	
+bengkel	apa bedanya oli mesin dan oli hidrolik	lumas|gesek && tekanan|tenaga|hidrolik	
+bengkel	fungsi radiator apa	dingin|panas	
+bengkel	alternator itu apa	listrik && aki|baterai	
+bengkel	kenapa mesin diesel keluar asap hitam	solar|bahan bakar|udara|filter	
+bengkel	asap putih dari knalpot tandanya apa	air|coolant|solar|bahan bakar	
+bengkel	asap biru dari knalpot artinya apa	[Oo]li	
+bengkel	apa itu retarder	rem|lambat	
+bengkel	fungsi final drive di excavator	torsi|putaran|tenaga|roda|track	
+bengkel	apa itu undercarriage	track|roller|rantai|bawah	
+bengkel	kenapa ban dump truck cepat habis	tekanan|angin|muatan|jalan	
+bengkel	fungsi differential apa	roda|belok	
+bengkel	bedanya dozer sama grader	rata && dorong	
+bengkel	service 250 itu apa	250	
+bengkel	cara cek aki lemah	volt|tegangan|multimeter|lampu|starter	
+bengkel	kenapa hose hidrolik sering pecah	tekanan|gesek|umur|usia|aus|tua	
+bengkel	fungsi kopling apa	mesin && transmisi|gigi|roda	
+bengkel	grease itu untuk apa	lumas|gesek|aus	
+bengkel	apa itu swing motor	putar	
+bengkel	apa fungsi air dryer di truk	air|uap|lembap|lembab|kering	
+bengkel	kenapa engine low power	filter|udara|solar|turbo	
+bengkel	kepanjangan APD apa	[Aa]lat [Pp]elindung [Dd]iri	
+bengkel	apa itu P2H	[Pp]emeriksaan|[Pp]engecekan|sebelum	
+bengkel	kepanjangan LOTO apa	[Ll]ock.?[Oo]ut	
+bengkel	apa bedanya breakdown terjadwal dan tidak terjadwal	rencana|jadwal && mendadak|tiba-tiba|tanpa rencana|tidak direncanakan|tidak terduga	
+bengkel	rumus physical availability	jam|waktu|tersedia	
+bengkel	MTBF itu apa	rata-rata && rusak|kerusakan|kegagalan	
+bengkel	MTTR itu apa	rata-rata && perbaik|memperbaiki	
+bengkel	gejala injektor kotor apa saja	asap|pincang|tenaga|boros|getar|brebet	
+bengkel	kenapa tekanan oli mesin turun	oli && pompa|bocor|kurang|encer|filter|bearing|aus	
+bengkel	apa akibatnya kalau filter udara kotor	udara && tenaga|asap|boros	
+bengkel	kenapa bearing roda panas	pelumas|grease|gemuk|aus|kencang	
+bengkel	apa itu telematik di alat berat	data|pantau|lokasi|jarak jauh	
+bengkel	bedanya excavator dan backhoe loader	loader|bucket|depan	
+umum	ibu kota australia apa	Canberra	
+umum	gunung tertinggi di indonesia apa	Puncak Jaya|Carstensz|Jayawijaya	
+umum	danau terbesar di indonesia	Toba	
+umum	siapa presiden pertama indonesia	S[ou]e?karno	
+umum	hari pahlawan tanggal berapa	10 November	
+umum	sungai terpanjang di indonesia	Kapuas	
+umum	planet terbesar di tata surya	Jupiter|Yupiter	
+umum	kenapa langit warnanya biru	hambur|sebar|terpencar|gelombang	
+umum	air mendidih di suhu berapa	100	
+umum	berapa jumlah provinsi di indonesia	38	
+umum	kota terbesar di sulawesi	Makassar	
+umum	mata uang jepang apa	[Yy]en	
+umum	benua terkecil	Australia	
+umum	siapa penemu lampu pijar	Edison	
+umum	berapa lama cahaya matahari sampai ke bumi	8|delapan	
+umum	hewan darat paling cepat apa	[Cc]heetah|[Cc]itah	
+umum	makanan khas gorontalo apa	[Bb]inte|[Mm]ilu|[Ii]labulo|[Bb]ilenthango|[Ss]agela	
+umum	pahlawan nasional dari gorontalo siapa	Nani Wartabone|Wartabone	
+umum	batubara terbentuk dari apa	tumbuh|tanaman|gambut	
+umum	nikel banyak di daerah mana di indonesia	Sulawesi|Maluku|Halmahera|Morowali	
+umum	emas ditambang dengan cara apa saja	terbuka|bawah tanah|open pit|underground|sianida|dulang	
+umum	apa itu stripping ratio	penutup|overburden|waste|tanah	
+umum	siapa pengarang laskar pelangi	Andrea Hirata	
+umum	lagu indonesia raya ciptaan siapa	Supratman	
+umum	jarak bumi ke bulan berapa	384	
+umum	berapa hari dalam tahun kabisat	366	
+umum	gempa bumi itu terjadi karena apa	lempeng	
+umum	kenapa besi bisa berkarat	oksigen|air|oksidasi	
+umum	apa bedanya virus dan bakteri	sel	
+umum	satu galon berapa liter	3[.,]7|3[.,]8|19	
+umum	apa itu inflasi	harga && naik	
+umum	perang dunia kedua selesai tahun berapa	1945	
+umum	siapa yang menemukan gravitasi	Newton	
+umum	kenapa bulan kadang sabit kadang purnama	matahari|sinar|cahaya	
+hitung	25 x 14 berapa	350	
+hitung	1250 dibagi 8 berapa	156[.,]25	
+hitung	15 persen dari 2 juta berapa	300	
+hitung	kalau rusak jam 22.40 selesai jam 02.15, berapa lama	3 jam 35|3,5\d* jam|215 menit	
+hitung	8 truk masing-masing berhenti 45 menit, totalnya berapa jam	6 jam|enam jam	
+hitung	kerja mulai jam 7 malam selama 12 jam, selesai jam berapa	0?7[.:]?0?0? pagi|jam 7|07[.:]00|tujuh pagi	
+hitung	hm kemarin 14023 hari ini 14035, jalan berapa jam	12	
+hitung	solar 180 liter habis dalam 12 jam, per jam berapa liter	15	
+hitung	10 ton berapa kilogram	10[.,]?000	
+hitung	3 hari berapa jam	72	
+hitung	gaji 4,5 juta kerja 26 hari, per hari berapa	173	
+hitung	jarak 36 km ditempuh 45 menit, kecepatannya berapa	48	
+hitung	luas tanah 12 x 15 meter berapa	180	
+hitung	punya 24 truk yang siap 21, berapa persen	87[.,]5	
+hitung	umur ayah 3 kali umur anak, jumlahnya 48, umur anak berapa	12	
+hitung	kalau 5 mekanik selesai 6 jam, 3 mekanik berapa jam	10	
+tulis	rapikan: truk sdh di cek mknik, nunggu part hose dr jkt plg cpt 3 hr	[Hh]ose && 3|tiga && [Jj]akarta|JKT	
+tulis	rapikan: tadi ban bocor di km 14 sudah diganti jam 10.20 operatornya pak rudi	14 && 10[.:]20 && Rudi && [Bb]an	
+tulis	terjemahkan ke bahasa inggris: truk sedang menunggu kampas rem	waiting && brake	
+tulis	terjemahkan ke bahasa indonesia: the engine overheated because of a coolant leak	mesin|Mesin && bocor|kebocoran	
+tulis	terjemahkan ke bahasa inggris: tolong isi hour meter dan nama mekanik di laporan	hour meter && mechanic && report	
+tulis	buatkan pesan izin tidak masuk besok karena demam	demam|sakit && izin|Izin	
+tulis	buatkan pesan ke mekanik supaya menulis hm dan man power di laporan	HM|hm|[Hh]our && [Mm]an ?[Pp]ower	
+tulis	buatkan ucapan selamat ulang tahun untuk pengawas saya	[Uu]lang [Tt]ahun	
+tulis	buatkan pantun lucu untuk grup mekanik		
+tulis	buatkan caption foto dump truck saat matahari terbit		
+tulis	tulis pengumuman rapat safety jumat jam 8 pagi di ruang meeting	[Jj]umat && 0?8 && [Rr]uang	
+tulis	buatkan surat permohonan cuti 5 hari mulai 10 januari	5|lima && 10 Januari && [Cc]uti	
+tulis	buat kalimat ini lebih sopan: kirim laporan sekarang, jangan lama	[Mm]ohon|[Tt]olong && laporan	
+tulis	ringkas jadi satu kalimat: Truk berhenti di jalan hauling karena hose radiator pecah. Operator sudah lapor. Mekanik sedang menuju lokasi membawa hose baru.	[Hh]ose && [Mm]ekanik	
+tulis	buatkan doa pendek sebelum kerja		
+tulis	buatkan daftar 5 hal yang harus dicek sebelum shift mulai		
+tulis	buatkan email ke admin HRD menanyakan slip gaji bulan desember	[Ss]lip [Gg]aji && [Dd]esember	
+tulis	buatkan balasan untuk pesan ini: "pak kapan selesai?" jawabannya masih menunggu part, kira-kira besok sore	part|suku cadang && besok	
+tulis	ubah jadi bahasa formal: gue telat soalnya ban motor bocor	ban && bocor|kebocoran|kempis	gue
+tulis	buat 3 pertanyaan untuk rapat mekanik besok	\?.*\?.*\?	
+tulis	tulis kata semangat untuk tim shift malam, dua kalimat saja		
+tulis	buatkan pesan minta maaf ke atasan karena salah input laporan	[Mm]aaf && salah|kesalahan|keliru	
+tulis	perbaiki ejaan: saya sdh krim lapran nya td pgi ke bpk	sudah && laporan && pagi	
+tulis	buatkan status whatsapp tentang rindu keluarga		
+turut	jawab satu kata saja: ibu kota jepang	^\W*Tokyo\W*$	
+turut	sebutkan 3 saja jenis alat berat, pisahkan dengan koma	^[^\n]*,[^\n]*,?[^\n]*$	
+turut	jawab ya atau tidak saja: apakah es lebih ringan dari air	^\W*[Yy]a\W*$	
+turut	jelaskan mesin diesel dalam satu kalimat	diesel|solar	
+turut	buat daftar belanja untuk masak soto ayam 5 orang	[Aa]yam	
+turut	urutkan dari kecil ke besar: 14, 3, 27, 9	3\D+9\D+14\D+27	
+turut	kebalikan dari kata panas apa	dingin|Dingin	
+turut	sebutkan nama hari dalam seminggu	Senin && Selasa && Rabu && Kamis && Jumat && Sabtu && Minggu	
+turut	huruf ke 5 dalam abjad apa	\bE\b	
+turut	beri saya 2 nama untuk anak kucing jantan		
+lapor	menurut kamu unit mana yang paling perlu didahulukan	90[37]|910	
+lapor	atasan tanya kondisi unit sekarang, saya jawab apa ya	90[37]|910	
+lapor	dt 903 kira-kira kapan selesai		
+lapor	ringkas kondisi unit sekarang pakai bahasa santai	90[37]|910	
+lapor	kenapa dt 907 bisa overheat ya	radiator|coolant|kipas|air|oli|thermostat	
+lapor	dt 910 aman dijalankan tidak	jangan|Jangan|belum|Belum|tidak|Tidak	
+lapor	tolong jelaskan ke operator kenapa dt 910 belum boleh jalan	910|rem	

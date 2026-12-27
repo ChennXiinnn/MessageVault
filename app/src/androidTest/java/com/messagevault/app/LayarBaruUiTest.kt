@@ -251,6 +251,9 @@ class LayarBaruUiTest {
         tungguTag("tanya")
         compose.onNodeWithTag("tanya").performTextInput(text)
         compose.onNodeWithTag("tanya_kirim").performClick()
+        // Papan ketik yang baru naik bisa menggeser tombolnya tepat saat diketuk; kalimatnya lalu masih di kotak tulis, dan tombolnya diketuk sekali lagi.
+        runCatching { compose.waitUntil(4_000) { compose.onAllNodes(hasTestTag("tanya") and hasText(text)).fetchSemanticsNodes().isEmpty() } }
+            .onFailure { compose.onNodeWithTag("tanya_kirim").performClick() }
         tunggu(jawaban, sebagian = true)
     }
 
@@ -922,6 +925,161 @@ class LayarBaruUiTest {
             server.close()
         }
         app.container.alerts.cancel()
+    }
+
+    @Test
+    fun ch_cekSheet() {
+        izinkanPembaca()
+        val server = KotakTiruan()
+        fun ketik(tag: String, teks: String) = compose.onNodeWithTag(tag).performTextInput(teks)
+        fun ketuk(tag: String) = compose.onNodeWithTag(tag).performSemanticsAction(SemanticsActions.OnClick)
+        fun papan(): String {
+            var isi = ""
+            InstrumentationRegistry.getInstrumentation().runOnMainSync {
+                isi = app.getSystemService(android.content.ClipboardManager::class.java).primaryClip?.getItemAt(0)?.text?.toString().orEmpty()
+            }
+            return isi
+        }
+        try {
+            ActivityScenario.launch(MainActivity::class.java).use {
+                tungguTag("nav_lainnya")
+                menu("lainnya")
+                gulirTag("lainnya", "buka_sheet")
+                compose.onNodeWithTag("buka_sheet").performClick()
+                tungguTag("sheet_belum")
+                tunggu("Sambungkan dulu ke website")
+                foto("46-sheet-belum-tersambung")
+
+                // Sambungan dari versi lama: cukup masuk sekali lagi, dan izinnya dijelaskan dulu.
+                server.adaSheet = false
+                assertEquals(null, runBlocking { app.container.sender.connect(server.alamat, "BC01", KotakTiruan.SANDI) })
+                runBlocking { app.container.send.link.value!!.let { l -> app.container.send.update(l) { it.copy(sheetAsked = false) } } }
+                server.adaSheet = true
+                tunggu("Masuk sekali lagi")
+                ketuk("sheet_masuk")
+                gulirTag("kirim", "kirim_untuk_sheet")
+                foto("46b-sheet-izin")
+                ketik("kirim_password", KotakTiruan.SANDI)
+                ketuk("kirim_sambung")
+                compose.waitUntil(15_000) { app.container.send.link.value?.sheet == true }
+                // Sesudah boleh, halaman Cek sheet langsung terbuka dengan hasilnya.
+                tungguTag("temuan_salah_DT-903")
+                tunggu("Sheet terbaca", sebagian = true)
+                foto("46c-sheet-hasil")
+                // Baris disalin: 21 sel mulai kolom UNIT, sel rumus kosong, dan sel tujuannya tertulis.
+                gulirTag("cek_sheet", "salin_DT-910")
+                foto("46d-sheet-belum-diinput")
+                ketuk("salin_DT-910")
+                tunggu("DT-910 disalin. Tempel di sel D14.")
+                val sel = papan().split('\t')
+                assertEquals(21, sel.size)
+                assertEquals("DT-910" to "KM 24", sel[0] to sel[11])
+                for (i in listOf(6, 7, 9, 10, 15, 16, 17, 18, 19)) assertEquals("kolom rumus ke-$i", "", sel[i])
+                foto("46e-sheet-disalin")
+
+                // Dijawab lalu diurungkan.
+                gulirTag("cek_sheet", "saring_ALL")
+                compose.onNodeWithTag("saring_WRONG").performScrollTo().performClick()
+                gulirTag("cek_sheet", "jawab_DT-903_FOLLOW")
+                ketuk("jawab_DT-903_FOLLOW")
+                tunggu("DT-903 mengikuti sheet", sebagian = true)
+                compose.waitUntil(15_000) { server.temuan.values.none { it["k"] == "salah" } }
+                gulirTag("cek_sheet", "saring_ALL")
+                compose.onNodeWithTag("saring_ALL").performScrollTo().performClick()
+                gulirTag("cek_sheet", "jawab_DT-904_DISMISS")
+                ketuk("jawab_DT-904_DISMISS")
+                tunggu("DT-904 tidak ditampilkan lagi.")
+                compose.onNodeWithText("Urungkan").performClick()
+                gulirTag("cek_sheet", "jawab_DT-904_DISMISS")
+
+                // Komponen lain dipilih dari daftar resmi.
+                gulirTag("cek_sheet", "komponen_DT-911_lain")
+                ketuk("komponen_DT-911_lain")
+                tungguTag("daftar_komponen")
+                foto("46f-sheet-komponen")
+                compose.onAllNodes(hasText("ENGINE") and hasClickAction()).onFirst().performClick()
+                compose.waitUntil(15_000) { server.permintaan.any { it.jalur.endsWith("/pilih") && "ENGINE" in it.isi } }
+
+                // Pengaturan link dan tab.
+                ketuk("sheet_atur")
+                tungguTag("atur_link")
+                foto("46g-sheet-pengaturan")
+                ketuk("atur_tetap")
+                tungguTag("atur_pilih_tab")
+                ketuk("atur_pilih_tab")
+                tungguTag("tab_DESEMBER")
+                ketuk("tab_DESEMBER")
+                gulirTag("atur_sheet", "atur_simpan")
+                ketuk("atur_simpan")
+                tunggu("Tersimpan. Berlaku juga di website.")
+                compose.waitUntil(15_000) { server.permintaan.any { it.jalur.endsWith("/atur") && "tetap" in it.isi } }
+                gulirTag("atur_sheet", "atur_pelajari")
+                compose.waitUntil(20_000) { runBlocking { app.container.knowledge.sheetLog() }.rows.size == 10 }
+                tunggu("10 baris", sebagian = true)
+                foto("46h-sheet-belajar")
+                kembali()
+                kembali()
+
+                menu("beranda")
+                gulirTag("beranda", "beranda_sheet")
+                foto("46i-beranda-sheet")
+                menu("asisten")
+                tanya("DT 910 sudah diinput belum?", "DT-910 di sheet: belum diinput")
+                foto("46j-asisten-sheet")
+            }
+        } finally {
+            runBlocking {
+                app.container.sheet.clear()
+                app.container.sender.clear()
+                app.container.knowledge.remove()
+            }
+            server.close()
+        }
+    }
+
+    /** Otaknya terpisah dari aplikasi: tanpa otak semuanya tetap jalan, dan caranya memasang mudah ditemukan. */
+    @Test
+    fun ci_otakAsisten() {
+        izinkanPembaca()
+        val otak = com.messagevault.app.core.otak.OtakModels.all.first { it.page != null }
+        val asing = File(app.cacheDir, "foto-uji.jpg").apply { writeBytes(ByteArray(9000) { 7 }) }
+        try {
+            ActivityScenario.launch(MainActivity::class.java).use {
+                tungguTag("nav_asisten")
+                menu("asisten")
+                tungguTag("ajakan_otak")
+                foto("47-asisten-tanpa-otak")
+                compose.onNodeWithTag("ajakan_otak").performClick()
+                tungguTag("otak")
+                tunggu("Belum dipasang")
+                foto("47b-otak-belum-dipasang")
+                gulirTag("otak", "otak_${otak.id}_bagian_1")
+                assertTrue(compose.onAllNodesWithTag("otak_${otak.id}_bagian_${otak.parts.size}").fetchSemanticsNodes().isNotEmpty())
+                foto("47c-otak-bagian")
+                // Berkas yang bukan otak ditolak dengan alasannya.
+                app.container.otakJobs.install(listOf(android.net.Uri.fromFile(asing)))
+                gulirTag("otak", "otak_hasil")
+                tunggu("bukan berkas otak", sebagian = true)
+                foto("47d-otak-bukan-berkasnya")
+                kembali()
+                compose.onNodeWithContentDescription("Tutup ajakan").performClick()
+                compose.waitUntil(5_000) { compose.onAllNodesWithTag("ajakan_otak").fetchSemanticsNodes().isEmpty() }
+                // Obrolan tentang laporan tetap jalan tanpa otak.
+                tanya("cara memasang otak asisten", "Pasang dari berkas")
+
+                shell("input keyevent KEYCODE_BACK")
+                menu("lainnya")
+                gulirTag("lainnya", "buka_otak")
+                foto("47e-lainnya-otak")
+                compose.onNodeWithTag("buka_bagikan").performClick()
+                gulirTag("bagikan", "bagikan_otak")
+                tunggu("Belum ada otak yang terpasang", sebagian = true)
+                foto("47f-bagikan-tanpa-otak")
+            }
+        } finally {
+            asing.delete()
+            app.getSharedPreferences("otak", 0).edit().clear().commit()
+        }
     }
 
     @Test
