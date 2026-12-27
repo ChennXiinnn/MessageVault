@@ -13,6 +13,7 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasAnyDescendant
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasTestTag
@@ -976,6 +977,15 @@ class LayarBaruUiTest {
                 ketuk("lembar_Tabel")
                 tungguBaris(14, 15, 16, 17, 18, 20, 21)
                 foto("52-laporan-tabel")
+                // Digeser sampai kolom terakhir: UNIT tetap menempel di kiri, dan kolom yang sudah lewat tidak lagi disusun.
+                compose.onNode(hasScrollAction() and hasAnyDescendant(hasTestTag("lembar_kolom_shift"))).performSemanticsAction(SemanticsActions.ScrollBy) { it(20_000f, 0f) }
+                tungguTag("lembar_kolom_man_power")
+                tunggu("Andi Uji, Budi Uji")
+                compose.onNodeWithTag("lembar_kolom_unit").assertExists()
+                compose.onAllNodesWithTag("lembar_kolom_shift").assertCountEquals(0)
+                foto("52a-laporan-tabel-kanan")
+                compose.onNode(hasScrollAction() and hasAnyDescendant(hasTestTag("lembar_kolom_man_power"))).performSemanticsAction(SemanticsActions.ScrollBy) { it(-20_000f, 0f) }
+                tungguTag("lembar_kolom_shift")
 
                 // Tab status, lalu kembali ke semua.
                 ketuk("lembar_tab_BD")

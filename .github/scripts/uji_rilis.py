@@ -1929,7 +1929,8 @@ def periksa_pemasangan_baru(apk):
     selesai = tunggu(f"laporan baru dari {GRUP}", 60)
     cek("Ambil dari chat: jumlah laporannya benar", selesai and cari(str(len(harap))), ringkas(400))
     foto("14-ambil-selesai")
-    ketuk("Buka Cek laporan")
+    # Dipakai juga untuk rilis sebelum 3.3.0, yang halamannya masih bernama Laporan.
+    ketuk("Buka Cek laporan" if cari("Buka Cek laporan") else "Buka Laporan")
     tunggu("Cari laporan")
     ada = pelat_tampil()
     cek("Pasang baru: laporan dari chat langsung terpilah", all(p in ada for p in PELAT.values()), str(ada))

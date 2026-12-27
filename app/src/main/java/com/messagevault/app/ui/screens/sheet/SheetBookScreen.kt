@@ -55,6 +55,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -74,6 +75,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
@@ -637,8 +639,10 @@ private fun SheetTable(ui: SheetBookUi, lit: Map<Int, Set<SheetField>?>, state: 
     val panel = LocalPanel.current
     val view = ui.book.view
     val columns = remember(view.hidden) { SheetField.columns.filter { view.shows(it) } }
+    val density = LocalDensity.current
+    val grid = remember(columns, density, across) { TableGrid(columns, columns.runningFold(0) { x, f -> x + with(density) { f.width.dp.roundToPx() } }, across, with(density) { 420.dp.roundToPx() }) }
     Column(Modifier.fillMaxSize()) {
-        TableLine(40.dp, panel.raised, across, columns, { Text("Baris", style = headStyle(), color = panel.ink2, modifier = Modifier.align(Alignment.CenterEnd).padding(end = 7.dp)) }) { f ->
+        TableLine(40.dp, panel.raised, grid, { Text("Baris", style = headStyle(), color = panel.ink2, modifier = Modifier.align(Alignment.CenterEnd).padding(end = 7.dp)) }) { f ->
             val on = f in view.picks || f == SheetField.UNIT && SheetField.KIND in view.picks
             Row(Modifier.fillMaxSize().clickable(onClickLabel = "Saring ${f.title}") { onField(f) }.testTag("lembar_kolom_${f.key}").padding(start = 8.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(f.title, style = headStyle(), color = if (on) panel.accentText else panel.ink2, maxLines = 2, modifier = Modifier.weight(1f))
@@ -651,7 +655,7 @@ private fun SheetTable(ui: SheetBookUi, lit: Map<Int, Set<SheetField>?>, state: 
                 val changed = lit[e.row]
                 val back = if (fresh && changed == null) panel.accent.copy(alpha = 0.22f).compositeOver(panel.card) else panel.card
                 val tone = panel.ofStatus(e.status)
-                TableLine(LINE_HEIGHT, back, across, columns, {
+                TableLine(LINE_HEIGHT, back, grid, {
                     Column(Modifier.align(Alignment.CenterEnd).padding(end = 7.dp), horizontalAlignment = Alignment.End) {
                         Text("${e.row}", style = cellStyle(), color = panel.ink2, maxLines = 1)
                         if (e.mark.isNotEmpty()) Text(e.mark, style = headStyle(), color = panel.ink3, maxLines = 1)
@@ -682,23 +686,37 @@ private fun headStyle() = MaterialTheme.typography.labelSmall.copy(fontSize = 10
 @Composable
 private fun cellStyle() = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp, lineHeight = 16.sp, fontFeatureSettings = "tnum")
 
+/** Susunan kolom tabel. [lefts] = tepi kiri tiap kolom dalam piksel, ditutup lebar seluruhnya. */
+private class TableGrid(val columns: List<SheetField>, val lefts: List<Int>, val across: ScrollState, usualWidth: Int) {
+    /** Yang disusun hanya kolom yang terlihat dan satu di kiri kanannya: 23 kolom di setiap baris membuat gulirannya tersendat di HP sederhana. */
+    val seen: IntRange by derivedStateOf {
+        val from = across.value
+        val to = from + if (across.viewportSize > 0) across.viewportSize else usualWidth
+        val first = lefts.indexOfLast { it <= from } - 1
+        val last = lefts.indexOfFirst { it >= to }.let { if (it < 0) columns.size else it }
+        maxOf(0, first)..minOf(columns.size - 1, last)
+    }
+}
+
 /** Satu baris tabel. Kolom UNIT digambar di atas yang lain supaya bisa berhenti di sebelah nomor baris. */
 @Composable
-private fun TableLine(
-    height: Dp, background: Color, across: ScrollState, columns: List<SheetField>, number: @Composable BoxScope.() -> Unit, modifier: Modifier = Modifier, lamp: Color? = null, cell: @Composable (SheetField) -> Unit
-) {
+private fun TableLine(height: Dp, background: Color, grid: TableGrid, number: @Composable BoxScope.() -> Unit, modifier: Modifier = Modifier, lamp: Color? = null, cell: @Composable (SheetField) -> Unit) {
     val panel = LocalPanel.current
-    val unitAt = columns.takeWhile { it != SheetField.UNIT }.sumOf { it.width }
+    val density = LocalDensity.current
+    val unitAt = grid.columns.indexOf(SheetField.UNIT)
     fun Modifier.ruled() = drawBehind {
         val w = 1.dp.toPx()
         drawRect(panel.line, topLeft = Offset(size.width - w, 0f), size = Size(w, size.height))
         drawRect(panel.line, topLeft = Offset(0f, size.height - w), size = Size(size.width, w))
     }
     Box(modifier.fillMaxWidth().height(height).background(background)) {
-        Row(Modifier.padding(start = NUMBER_WIDTH).fillMaxHeight().horizontalScroll(across)) {
-            for (f in columns) Box(Modifier.width(f.width.dp).fillMaxHeight().ruled()) { if (f != SheetField.UNIT) cell(f) }
+        Row(Modifier.padding(start = NUMBER_WIDTH).fillMaxHeight().horizontalScroll(grid.across)) {
+            val seen = grid.seen
+            Spacer(Modifier.width(with(density) { grid.lefts[seen.first].toDp() }))
+            for (i in seen) key(grid.columns[i]) { Box(Modifier.width(grid.columns[i].width.dp).fillMaxHeight().ruled()) { if (i != unitAt) cell(grid.columns[i]) } }
+            Spacer(Modifier.width(with(density) { (grid.lefts.last() - grid.lefts[seen.last + 1]).toDp() }))
         }
         Box(Modifier.width(NUMBER_WIDTH).fillMaxHeight().background(panel.raised).ruled().drawBehind { if (lamp != null) drawRect(lamp, size = size.copy(width = 3.dp.toPx())) }) { number() }
-        if (SheetField.UNIT in columns) Box(Modifier.offset { IntOffset(NUMBER_WIDTH.roundToPx() + maxOf(0, unitAt.dp.roundToPx() - across.value), 0) }.width(SheetField.UNIT.width.dp).fillMaxHeight().background(background).ruled()) { cell(SheetField.UNIT) }
+        if (unitAt >= 0) Box(Modifier.offset { IntOffset(NUMBER_WIDTH.roundToPx() + maxOf(0, grid.lefts[unitAt] - grid.across.value), 0) }.width(SheetField.UNIT.width.dp).fillMaxHeight().background(background).ruled()) { cell(SheetField.UNIT) }
     }
 }
