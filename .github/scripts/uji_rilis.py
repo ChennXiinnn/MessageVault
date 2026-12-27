@@ -1568,8 +1568,14 @@ def pasang_otak(bagian, apk_lama=None):
         pilih_berkas(nama)
         mulai = time.time()
         cek("Otaknya diambil dari berkas aplikasi versi 3.1", tunggu_pasang("Otak ringan", 600), f"{time.time() - mulai:.0f} detik")
-        ketuk("Hapus berkas unduhannya", sama=False)
-        cek("Berkas unduhannya bisa langsung dihapus", tunggu("sudah dihapus", 40, sama=False) and nama not in sh("ls /sdcard/Download/"), sh("ls /sdcard/Download/"))
+        # Baris kemajuannya hilang begitu otaknya siap, dan tombolnya ikut naik: ketukan yang meleset karena itu diulang.
+        for _ in range(4):
+            if cari("Hapus berkas unduhannya", False):
+                ketuk("Hapus berkas unduhannya", sama=False)
+            time.sleep(6)
+            if cari("sudah dihapus", False):
+                break
+        cek("Berkas unduhannya bisa langsung dihapus", cari("sudah dihapus", False) and nama not in sh("ls /sdcard/Download/"), sh("ls /sdcard/Download/"))
         lama = tunggu_siap(400)
         cek("Otak dari aplikasi lama siap dipakai", lama is not None, f"{lama} detik. {ringkas(300)}")
     for b in bagian:
