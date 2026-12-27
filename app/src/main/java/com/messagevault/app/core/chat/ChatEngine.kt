@@ -403,11 +403,11 @@ class ChatEngine(private val phrases: ChatPhrases = ChatPhrases(), private val j
             val inside = f.all.filter { r -> !r.copied && words.all { it in f.body(r) } }
             val outside = f.filtered.count { d -> words.all { w -> has(d.text, w) } }
             if (inside.isNotEmpty()) return ChatReply(
-                "Ada ${inside.size} pesan berisi \"$label\" yang masuk Laporan. Keluarkan dan ingat sebagai bukan laporan?", inside.take(ChatAnswers.PAGE).map { r -> ChatLine(r.unit ?: "Unit ?", r.text.replace('\n', ' ').take(100), r.status, r.itemId) },
+                "Ada ${inside.size} pesan berisi \"$label\" yang masuk Cek laporan. Keluarkan dan ingat sebagai bukan laporan?", inside.take(ChatAnswers.PAGE).map { r -> ChatLine(r.unit ?: "Unit ?", r.text.replace('\n', ' ').take(100), r.status, r.itemId) },
                 listOf("Ya, keluarkan", "Tidak"), memory = m.copy(pending = ChatPending.Remove(inside.map { it.itemId }.distinct(), label))
             )
             return ChatReply(
-                if (outside > 0) "Pesan berisi \"$label\" sudah saya saring, $outside pesan dalam tiga hari terakhir. Tidak ada yang masuk Laporan." else "Belum ada pesan berisi \"$label\" yang tersimpan. Tempel satu contoh pesannya di sini, nanti saya pelajari.",
+                if (outside > 0) "Pesan berisi \"$label\" sudah saya saring, $outside pesan dalam tiga hari terakhir. Tidak ada yang masuk Cek laporan." else "Belum ada pesan berisi \"$label\" yang tersimpan. Tempel satu contoh pesannya di sini, nanti saya pelajari.",
                 memory = m.copy(pending = if (outside > 0) null else ChatPending.Example(false))
             )
         }
@@ -473,9 +473,9 @@ class ChatEngine(private val phrases: ChatPhrases = ChatPhrases(), private val j
         val why = j.reasons.firstOrNull { it.isNotBlank() }?.let { " Dasarnya: ${it.trimEnd('.')}." }.orEmpty()
         // "DT 907 itu sudah ready": disebut kerusakan yang sedang tercatat, supaya jelas RFU-nya untuk yang mana.
         val open = j.units.singleOrNull()?.takeIf { j.label == BdCategory.RFU.label }?.let { u -> f.open.firstOrNull { it.unit == u } }
-        val about = open?.let { "${it.unit} tercatat BD sejak ${BdStory.clock(it.startedAt, f.zone)} (${it.why.replace('\n', ' ')}). Masukkan RFU ini ke Laporan?" }
+        val about = open?.let { "${it.unit} tercatat BD sejak ${BdStory.clock(it.startedAt, f.zone)} (${it.why.replace('\n', ' ')}). Masukkan RFU ini ke Cek laporan?" }
         return when (j.verdict) {
-            BdVerdict.LAPORAN -> ChatReply("Ini laporan. Saya membacanya begini:", listOf(line(j)), listOf("Ya, masukkan", "Bukan laporan"), after = about ?: "Masukkan ke Laporan?", memory = m.about(j.text).copy(pending = ChatPending.Insert(raw)))
+            BdVerdict.LAPORAN -> ChatReply("Ini laporan. Saya membacanya begini:", listOf(line(j)), listOf("Ya, masukkan", "Bukan laporan"), after = about ?: "Masukkan ke Cek laporan?", memory = m.about(j.text).copy(pending = ChatPending.Insert(raw)))
             BdVerdict.CEK -> ChatReply("Saya belum pasti ini laporan.$why", listOf(line(j)), listOf("Ya, masukkan", "Bukan laporan"), after = "Menurut Anda?", memory = m.about(j.text).copy(pending = ChatPending.Insert(raw)))
             BdVerdict.OBROLAN -> ChatReply("Menurut saya ini bukan laporan.$why", chips = listOf("Yang tadi itu laporan"), memory = m.about(j.text))
         }
@@ -720,10 +720,11 @@ class ChatEngine(private val phrases: ChatPhrases = ChatPhrases(), private val j
             "kegunaan", "definisi", "iya", "sih", "dong", "pak", "tolong", "coba", "mau", "tanya", "kah", "untuk", "adalah", "ini"
         )
         private val PAGES = mapOf(
-            "buka pembaca" to ChatAction.Page.READER, "buka laporan" to ChatAction.Page.REPORTS, "buka pengetahuan" to ChatAction.Page.KNOWLEDGE, "lihat yang dipelajari" to ChatAction.Page.LEARNED, "yang sudah dipelajari" to ChatAction.Page.LEARNED,
+            "buka pembaca" to ChatAction.Page.READER, "buka cek laporan" to ChatAction.Page.REPORTS, "buka laporan" to ChatAction.Page.SHEET_BOOK, "buka pengetahuan" to ChatAction.Page.KNOWLEDGE, "lihat yang dipelajari" to ChatAction.Page.LEARNED, "yang sudah dipelajari" to ChatAction.Page.LEARNED,
             "cara membukanya" to ChatAction.Page.HIDDEN, "bagikan aplikasi" to ChatAction.Page.SHARE, "buka pengaturan laporan" to ChatAction.Page.REPORT_SETTINGS, "buka perkembangan" to ChatAction.Page.PROGRESS,
             "buka posisi unit" to ChatAction.Page.UNITS, "buka posisi dan hm" to ChatAction.Page.UNITS, "buka daftar posisi" to ChatAction.Page.UNITS,
-            "buka cek sheet" to ChatAction.Page.SHEET, "buka sheet" to ChatAction.Page.SHEET
+            "buka cek sheet" to ChatAction.Page.SHEET, "buka sheet" to ChatAction.Page.SHEET_BOOK, "buka isi sheet" to ChatAction.Page.SHEET_BOOK, "buka laporan sheet" to ChatAction.Page.SHEET_BOOK,
+            "buka pesan" to ChatAction.Page.MESSAGES
         )
 
         // ---------------------------------------------------------------- kalimat sesudah pekerjaannya selesai
@@ -740,22 +741,22 @@ class ChatEngine(private val phrases: ChatPhrases = ChatPhrases(), private val j
             // Satu contoh laporan yang belum ada di HP: sekalian ditawarkan untuk dimasukkan.
             val offer = texts.singleOrNull()?.takeIf { report && similar == 0 }
             return ChatReply(
-                "Saya ingat, $what ${if (report) "laporan" else "bukan laporan"}." + (if (similar > 0) " $similar pesan yang tersimpan ikut ${if (report) "masuk ke Laporan" else "pindah ke Disaring"}." else "") +
+                "Saya ingat, $what ${if (report) "laporan" else "bukan laporan"}." + (if (similar > 0) " $similar pesan yang tersimpan ikut ${if (report) "masuk ke Cek laporan" else "pindah ke Disaring"}." else "") +
                     (if (!report && clearReport) " Pesan yang jelas tertulis BD atau RFU tetap saya masukkan, supaya tidak ada laporan yang hilang." else " Berlaku mulai pesan berikutnya."),
                 chips = (if (offer != null) listOf("Ya, masukkan", "Tidak") else emptyList()) + listOf("Batalkan yang tadi") + (if (report) emptyList() else listOf("Ayo latihan")),
-                after = offer?.let { "Mau sekalian saya masukkan ke Laporan?" }, memory = m.copy(pending = offer?.let { ChatPending.Insert(it) })
+                after = offer?.let { "Mau sekalian saya masukkan ke Cek laporan?" }, memory = m.copy(pending = offer?.let { ChatPending.Insert(it) })
             )
         }
 
         fun inserted(read: Int, reports: Int, group: String): ChatReply = ChatReply(
             when {
-                reports > 0 -> "$reports laporan masuk ke Laporan, dari grup $group." + (if (read > reports) " ${read - reports} pesan lain bukan laporan atau sudah pernah masuk." else "")
+                reports > 0 -> "$reports laporan masuk ke Cek laporan, dari grup $group." + (if (read > reports) " ${read - reports} pesan lain bukan laporan atau sudah pernah masuk." else "")
                 else -> "Tidak ada yang baru. Laporannya sudah pernah masuk dari grup $group."
-            }, chips = listOf("Buka Laporan")
+            }, chips = listOf("Buka Cek laporan")
         )
 
         fun copied(count: Int): ChatReply = ChatReply("$count laporan disalin. Tinggal ditempel di alat Base Control.", chips = listOf("Batalkan yang tadi"))
-        fun removed(count: Int): ChatReply = ChatReply("$count pesan dikeluarkan dari Laporan, dan saya ingat untuk pesan yang mirip.", chips = listOf("Batalkan yang tadi"))
+        fun removed(count: Int): ChatReply = ChatReply("$count pesan dikeluarkan dari Cek laporan, dan saya ingat untuk pesan yang mirip.", chips = listOf("Batalkan yang tadi"))
         fun deleted(count: Int): ChatReply = ChatReply(if (count == 1) "Laporannya dihapus." else "$count laporan dihapus.", chips = listOf("Batalkan yang tadi"))
         fun undone(what: String?): ChatReply = ChatReply(if (what == null) "Tidak ada yang bisa dibatalkan." else "$what dibatalkan.")
         fun practice(itemId: Long, text: String, sender: String, left: Int, m: ChatMemory, first: Boolean): ChatReply = ChatReply(

@@ -61,7 +61,8 @@ class CryptoManager(context: Context) {
         SEND_LINK("mv:send-link"),
         SEND_MARKS("mv:send-marks"),
         SHEET_LOG("mv:sheet-log"),
-        SHEET_CHECK("mv:sheet-check");
+        SHEET_CHECK("mv:sheet-check"),
+        SHEET_DAY("mv:sheet-day");
 
         val aad: ByteArray = aadText.toByteArray(Charsets.UTF_8)
     }

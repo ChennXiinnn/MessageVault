@@ -975,7 +975,7 @@ class BdRepository(
     // Posisi dan HM unit
     // =====================================================================
 
-    /** Posisi dan HM yang disebut di pesan ini dicatat, laporan atau bukan. Yang bukan laporan tetap tidak masuk ke Laporan. */
+    /** Posisi dan HM yang disebut di pesan ini dicatat, laporan atau bukan. Yang bukan laporan tetap tidak masuk ke Cek laporan. */
     private suspend fun noteUnits(src: Source, judged: Judged, group: String, at: Long, rootId: Long, prefs: Prefs) {
         val store = unitBook ?: return
         val conversation = conversations.getById(src.entity.conversationId) ?: return

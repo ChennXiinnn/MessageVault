@@ -511,7 +511,7 @@ lambat
 salah-jenis
 ? kenapa laporan greasing masuk ke bd | kenapa laporan service masuk bd | jenis laporannya salah | laporannya masuk ke jenis yang salah | kenapa rfu masuk ke bd | laporan masuk tab yang salah
 = Berarti jenisnya salah saya baca. Ketuk label berwarna di samping kode unitnya lalu pilih yang benar, atau tulis di sini, misalnya "ubah ST 90 jadi greasing". Langsung saya pelajari, jadi laporan serupa berikutnya ikut benar.
-+ Buka Laporan
++ Buka Cek laporan
 
 salah-baca
 ? kenapa kamu salah baca unit | kenapa unitnya salah | kok unitnya salah baca | kenapa salah baca laporan | kenapa laporannya salah | kenapa kamu sering salah | kok salah terus bacanya
@@ -694,7 +694,7 @@ format-continue
 input-benar
 ! cara | bagaimana
 ? cara input laporan yang benar | bagaimana cara input laporan | cara memasukkan laporan ke sheet | cara input ke spreadsheet | cara isi sheet base control | cara mengisi laporan | cara input data di sheet base control yang benar | bagaimana mengisi spreadsheet base control
-= Di halaman Laporan ketuk Salin, lalu tempel di alat Base Control di komputer; alatnya yang menyusun kolomnya, dan Anda memeriksa sebelum disalin ke sheet. Isian yang belum tertulis ditandai, jadi tanyakan dulu ke pelapornya.
+= Di halaman Cek laporan ketuk Salin, lalu tempel di alat Base Control di komputer; alatnya yang menyusun kolomnya, dan Anda memeriksa sebelum disalin ke sheet. Isian yang belum tertulis ditandai, jadi tanyakan dulu ke pelapornya.
 + Laporan yang belum lengkap | Laporan yang belum disalin
 
 laporan-lengkap
@@ -724,16 +724,16 @@ mttr
 cara-edit
 ? cara edit laporan | bagaimana cara mengedit laporan | cara ganti unit di laporan | cara membetulkan laporan | cara ubah unit | laporan salah cara betulkannya | cara mengubah status laporan | cara ganti jenis laporan
 = Ketuk laporannya, lalu ketuk isian yang salah: unit, jam, problem, atau yang lain. Jenisnya (BD, RFU, dan lainnya) diganti lewat label berwarna di samping kode unitnya. Lewat obrolan juga bisa, misalnya "DT 901 seharusnya DT 910" atau "ubah DT 907 jadi RFU".
-+ Buka Laporan
++ Buka Cek laporan
 
 cara-hapus
 ? cara hapus laporan | bagaimana menghapus laporan | cara membuang laporan | cara menghapus yang bukan laporan | laporan yang salah cara hapusnya
 = Ketuk tempat sampah di kartunya, lalu pilih "Bukan laporan" supaya saya ingat untuk pesan serupa, atau "Laporannya salah" kalau cukup dihapus. Lewat obrolan: "hapus laporan DT 901".
-+ Buka Laporan
++ Buka Cek laporan
 
 cara-salin
 ? cara menyalin laporan | tombol salin di mana | dimana tombol salin | cara copy laporan | cara salin semua laporan | bagaimana cara menyalin ke sheet | cara copas laporan
-= Di halaman Laporan ketuk tombol Salin di bawah untuk semuanya, atau Salin di satu kartu. Lalu tempel di alat Base Control. Lewat obrolan: "salin semua laporan".
+= Di halaman Cek laporan ketuk tombol Salin di bawah untuk semuanya, atau Salin di satu kartu. Lalu tempel di alat Base Control. Lewat obrolan: "salin semua laporan".
 + Salin semua laporan
 
 cara-grup
@@ -866,7 +866,7 @@ salin-kenapa
 excel
 ? bisa export ke excel tidak | bisa ekspor ke excel | cara export laporan ke excel | cara pindahkan laporan ke excel | bisa jadi file excel | download laporan jadi excel | cetak laporan ke pdf | bisa print laporan | cara cetak laporan
 ! excel | exel | xls | xlsx | spreadsheet | pdf | csv | print | cetak | mencetak
-= Ekspor ke Excel atau PDF dan cetak langsung belum ada. Salin laporannya di halaman Laporan, tempel di alat Base Control, lalu barisnya bisa disalin ke Sheet atau Excel dari sana.
+= Ekspor ke Excel atau PDF dan cetak langsung belum ada. Salin laporannya di halaman Cek laporan, tempel di alat Base Control, lalu barisnya bisa disalin ke Sheet atau Excel dari sana.
 + Salin semua laporan
 
 dua-hp
@@ -900,7 +900,7 @@ notif-wa
 fitur-aplikasi
 ? fitur aplikasi ini apa saja | aplikasi ini bisa apa saja | apa saja fitur aplikasi ini | apa saja isi aplikasi ini | aplikasi ini untuk apa | fungsi aplikasi ini apa | menunya apa saja | halaman beranda isinya apa | halaman laporan isinya apa | halaman lainnya isinya apa
 ! aplikasi | aplikasinya | fitur | fiturnya | menunya | messagevault | halaman
-= Ada lima halaman. Beranda: keadaan shift sekarang. Laporan: BD, continue, RFU, service, dan greasing dari grup, siap disalin. Asisten: tempat bertanya ini. Pesan: arsip pesan WhatsApp. Lainnya: pembaca grup, kirim ke Base Control, posisi dan HM unit, media, penonton Status, cadangan, dan pengaturan.
+= Ada lima halaman. Beranda: keadaan shift sekarang. Laporan: isi Google Sheet untuk tanggal terbaru, bisa disaring seperti di sheet. Asisten: tempat bertanya ini. Cek laporan: BD, continue, RFU, service, dan greasing dari grup, siap disalin. Lainnya: pesan WhatsApp, cek sheet, pembaca grup, kirim ke Base Control, posisi dan HM unit, media, penonton Status, cadangan, dan pengaturan.
 + Kamu bisa apa saja?
 
 untung-aplikasi
@@ -911,24 +911,36 @@ untung-aplikasi
 cara-pakai
 ? gimana cara pakai aplikasi ini | cara menggunakan aplikasi ini | bagaimana cara memakai aplikasi ini | cara mulai pakai aplikasi | saya baru pakai aplikasi ini
 ! aplikasi | aplikasinya | messagevault
-= Siapkan sekali saja di Lainnya, Pembaca: izin membaca notifikasi, grup laporannya, dan setelan Semua di WhatsApp. Sesudah itu laporan masuk sendiri ke halaman Laporan. Periksa, salin, lalu tempel di alat Base Control. Yang ingin Anda tahu tentang unitnya, tanya saja di sini.
+= Siapkan sekali saja di Lainnya, Pembaca: izin membaca notifikasi, grup laporannya, dan setelan Semua di WhatsApp. Sesudah itu laporan masuk sendiri ke halaman Cek laporan. Periksa, salin, lalu tempel di alat Base Control. Yang ingin Anda tahu tentang unitnya, tanya saja di sini.
 + Buka Pembaca | Kamu bisa apa saja?
 
 beda-halaman
 ? apa bedanya halaman laporan sama halaman pesan | beda laporan dan pesan | kenapa di pesan ada tapi di laporan tidak ada
 ! halaman | pesan
-= Laporan hanya berisi BD, continue, RFU, service, dan greasing yang sudah saya pilah dari grup. Pesan berisi semua pesan WhatsApp yang tersimpan, termasuk obrolan biasa. Pesan yang saya anggap bukan laporan ada di menu titik tiga halaman Laporan, Pesan yang disaring.
+= Laporan berisi baris Google Sheet untuk tanggal terbaru. Cek laporan berisi BD, continue, RFU, service, dan greasing yang saya pilah dari grup. Pesan, di menu Lainnya, berisi semua pesan WhatsApp yang tersimpan, termasuk obrolan biasa. Yang saya anggap bukan laporan ada di menu titik tiga halaman Cek laporan, Pesan yang disaring.
+
+beda-cek-laporan
+? apa bedanya laporan dan cek laporan | beda laporan sama cek laporan | bedanya menu laporan dengan cek laporan | cek laporan itu apa | menu cek laporan untuk apa | menu laporan isinya apa | menu laporan itu apa
+! menu | cek
+= Laporan berisi baris Google Sheet untuk tanggal terbaru yang dibuat di sana: urutannya sama, bisa disaring per kolom, dan hanya dilihat. Cek laporan berisi BD, continue, RFU, service, dan greasing yang saya pilah dari grup WhatsApp, untuk diperiksa dan disalin.
++ Buka laporan | Buka Cek laporan
+
+letak-pesan
+? menu pesan di mana | menu pesan kok hilang | menu pesan pindah ke mana | dimana menu pesan | kenapa menu pesan tidak ada | menu cek sheet di mana | dimana menu cek sheet | cek sheet pindah ke mana | menu cek sheet kok hilang
+! menu | pindah
+= Pesan dan Cek sheet ada di Lainnya, paling atas. Pesan juga bisa dibuka dari Beranda lewat gambar balon di kanan atas, dan Cek sheet dari menu titik tiga di halaman Laporan.
++ Buka Pesan | Buka Cek sheet
 
 cari-laporan
 ? cara cari laporan lama | bisa cari pesan lama tidak | cara mencari laporan | cari laporan dimana | cara menemukan laporan lama | dimana mencari pesan lama | cara cari pesan lama
 ! cari | carinya | temukan | menemukan
-= Di halaman Laporan ketuk gambar kaca pembesar, lalu tulis unit, masalah, atau namanya. Pesan WhatsApp biasa dicari di halaman Pesan. Lewat obrolan juga bisa, misalnya "laporan DT 901 minggu ini".
+= Di halaman Cek laporan ketuk gambar kaca pembesar, lalu tulis unit, masalah, atau namanya. Yang sudah di sheet dicari dengan cara yang sama di halaman Laporan, dan pesan WhatsApp biasa di Lainnya, Pesan. Lewat obrolan juga bisa, misalnya "laporan DT 901 minggu ini".
 
 kembalikan
 ? cara balikin laporan yang terhapus | cara mengembalikan laporan yang dihapus | laporan terhapus bisa dikembalikan tidak | tidak sengaja hapus laporan | salah hapus laporan
 ! laporan | laporannya
-= Bisa. Kalau baru saja, ketuk Urungkan. Kalau sudah lama, buka Laporan, menu titik tiga, Pesan yang disaring, lalu pilih "Anda hapus". Di sana ada tombol Kembalikan.
-+ Buka Laporan
+= Bisa. Kalau baru saja, ketuk Urungkan. Kalau sudah lama, buka Cek laporan, menu titik tiga, Pesan yang disaring, lalu pilih "Anda hapus". Di sana ada tombol Kembalikan.
++ Buka Cek laporan
 
 hapus-arsip
 ? cara hapus semua data aplikasi | cara menghapus semua arsip | hapus semua data | cara mengosongkan aplikasi | cara reset aplikasi | hapus seluruh arsip

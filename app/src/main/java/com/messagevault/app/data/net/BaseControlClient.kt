@@ -7,6 +7,8 @@ import com.messagevault.app.core.send.SendTrouble
 import com.messagevault.app.core.send.ServerAddress
 import com.messagevault.app.core.send.SignInReply
 import com.messagevault.app.core.sheet.SheetCheck
+import com.messagevault.app.core.sheet.SheetDay
+import com.messagevault.app.core.sheet.SheetDayAnswer
 import com.messagevault.app.core.sheet.SheetLessons
 import com.messagevault.app.core.sheet.SheetProtocol
 import com.messagevault.app.core.sheet.SheetReply
@@ -79,12 +81,12 @@ class BaseControlClient(private val app: String) {
 
     // ------------------------------------------------------------------ Cek sheet
 
-    suspend fun check(base: String, token: String): SheetReply<SheetSnapshot> = sheet(base, SheetProtocol.CHECK, null, token, SheetSnapshot::parse)
+    suspend fun check(base: String, token: String): SheetReply<SheetSnapshot> = sheet(base, SheetProtocol.CHECK, null, token, read = SheetSnapshot::parse)
 
     /** Jawaban satu temuan; hasilnya yang disamakan di laporannya. */
-    suspend fun answer(base: String, token: String, body: String): SheetReply<List<String>> = sheet(base, SheetProtocol.ANSWER, body, token, SheetProtocol::changed)
+    suspend fun answer(base: String, token: String, body: String): SheetReply<List<String>> = sheet(base, SheetProtocol.ANSWER, body, token, read = SheetProtocol::changed)
 
-    suspend fun setup(base: String, token: String, body: String): SheetReply<SheetSetup> = sheet(base, SheetProtocol.SETUP, body, token, SheetCheck::parseSetup)
+    suspend fun setup(base: String, token: String, body: String): SheetReply<SheetSetup> = sheet(base, SheetProtocol.SETUP, body, token, read = SheetCheck::parseSetup)
 
     /** Meminta jembatannya membaca sheet lagi. */
     suspend fun readAgain(base: String, token: String): SheetReply<Unit> = sheet(base, SheetProtocol.AGAIN, "{}", token) { }
@@ -93,17 +95,24 @@ class BaseControlClient(private val app: String) {
     suspend fun pick(base: String, token: String, body: String): SheetReply<Unit> = sheet(base, SheetProtocol.PICK, body, token) { }
 
     /** Baris sheet yang berubah sejak [after], untuk dipelajari asisten. */
-    suspend fun lessons(base: String, token: String, after: String?, peopleAt: Long): SheetReply<SheetLessons> = sheet(base, SheetProtocol.lessons(after, peopleAt), null, token, SheetLessons::parse)
+    suspend fun lessons(base: String, token: String, after: String?, peopleAt: Long): SheetReply<SheetLessons> = sheet(base, SheetProtocol.lessons(after, peopleAt), null, token, read = SheetLessons::parse)
 
-    private suspend fun <T : Any> sheet(base: String, path: String, body: String?, token: String, read: (String) -> T?): SheetReply<T> = try {
-        val a = post(base, path, body, token)
+    // ------------------------------------------------------------------ menu Laporan: isi sheet
+
+    /** [version] = penanda isi yang sudah ada di HP. [date] null = tanggal terbaru di sheet. Ditanyakan terus selama layarnya terbuka, jadi sambungannya dipakai ulang. */
+    suspend fun day(base: String, token: String, version: String?, date: String?): SheetReply<SheetDayAnswer> = sheet(base, SheetProtocol.day(version, date), null, token, keep = true, read = SheetDayAnswer::parse)
+
+    suspend fun days(base: String, token: String): SheetReply<List<Pair<String, Int>>> = sheet(base, SheetProtocol.DAYS, null, token, read = SheetDay::days)
+
+    private suspend fun <T : Any> sheet(base: String, path: String, body: String?, token: String, keep: Boolean = false, read: (String) -> T?): SheetReply<T> = try {
+        val a = post(base, path, body, token, keep)
         withContext(Dispatchers.Default) { SheetProtocol.read(a.status, a.body, read) }
     } catch (e: Unreachable) {
         SheetReply.Failed(e.trouble)
     }
 
     /** [body] null = hanya membaca (GET). */
-    private suspend fun post(base: String, path: String, body: String?, token: String?): Answer = runInterruptible(Dispatchers.IO) {
+    private suspend fun post(base: String, path: String, body: String?, token: String?, keep: Boolean = false): Answer = runInterruptible(Dispatchers.IO) {
         val url = URL(base + path)
         if (url.protocol != "https" && !ServerAddress.isLocal(base)) throw Unreachable(SendTrouble.INSECURE)
         val c = url.openConnection() as HttpURLConnection
@@ -121,7 +130,7 @@ class BaseControlClient(private val app: String) {
             c.setRequestProperty("Accept", "application/json")
             c.setRequestProperty("User-Agent", app.replace(' ', '/'))
             // Kiriman jarang, jadi sambungan lama yang mungkin sudah ditutup server tidak dipakai ulang.
-            c.setRequestProperty("Connection", "close")
+            if (!keep) c.setRequestProperty("Connection", "close")
             if (token != null) c.setRequestProperty("Authorization", "Bearer $token")
             if (body != null) c.outputStream.use { it.write(body.toByteArray(Charsets.UTF_8)) }
             val status = c.responseCode

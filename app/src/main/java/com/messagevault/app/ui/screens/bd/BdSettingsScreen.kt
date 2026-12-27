@@ -154,7 +154,7 @@ fun BdSettingsScreen(navigator: Navigator) {
                 PanelCard {
                     Column(Modifier.padding(horizontal = 15.dp, vertical = 6.dp)) {
                         if (rules.isEmpty()) Text(
-                            "Belum ada. Setelah tiga koreksi serupa dari pengirim yang sama, aplikasi menawarkan aturannya di Laporan. Aturan tidak pernah dibuat diam-diam.",
+                            "Belum ada. Setelah tiga koreksi serupa dari pengirim yang sama, aplikasi menawarkan aturannya di Cek laporan. Aturan tidak pernah dibuat diam-diam.",
                             style = MaterialTheme.typography.bodyMedium, color = panel.ink2, modifier = Modifier.padding(vertical = 9.dp)
                         )
                         rules.forEachIndexed { i, rule ->

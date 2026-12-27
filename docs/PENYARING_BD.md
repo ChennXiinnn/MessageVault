@@ -1,4 +1,4 @@
-# Penyaring laporan BD (halaman Laporan)
+# Penyaring laporan BD (halaman Cek laporan)
 
 Laporan breakdown, continue, RFU, service, dan greasing dari grup WhatsApp yang Anda pilih dikumpulkan dan **dipisah
 otomatis menurut jenisnya**, lalu disalin sekaligus ke alat Base Control. Info ritase, hauling, keselamatan,
@@ -18,13 +18,13 @@ belajar saat itu juga dari yang Anda betulkan: lihat [ASISTEN.md](ASISTEN.md).
 1. **Beranda → Siapkan pembaca, empat langkah**: izin membaca notifikasi, pilih grup laporannya (atau **Baca semua grup**), setel notifikasi grupnya di
    WhatsApp ke **Semua**, lalu **Tes baca**. Pesan 24 jam terakhir dari grup itu langsung ikut dipilah; bila riwayat chatnya sudah pernah diimpor, 48 jam terakhir.
 2. Laporan masuk sendiri **saat itu juga**, tanpa Ekspor chat. **WhatsApp, grupnya, maupun MessageVault tidak perlu dibuka**, dan layar HP boleh mati. HP mengabari
-   tiap laporan baru (lihat di bawah). Beranda menunjukkan jam shift, jumlah tiap jenis, dan unit yang belum RFU; halaman **Laporan** menyaringnya: Semua · BD · Continue · RFU · Service · Greasing · Running · Perlu cek · Disaring.
+   tiap laporan baru (lihat di bawah). Beranda menunjukkan jam shift, jumlah tiap jenis, dan unit yang belum RFU; halaman **Cek laporan** menyaringnya: Semua · BD · Continue · RFU · Service · Greasing · Running · Perlu cek · Disaring.
 3. Ketuk satu laporan untuk membuka **lembarnya**: tanggal, shift, unit, HM, mulai, selesai, lokasi, problem, tindakan, status, mekanik, pesan aslinya, dan cerita
    unitnya. Isian yang salah diketuk untuk dibetulkan.
 4. Di akhir shift: **Salin … laporan** → tempel di alat Base Control. Sesudahnya laporan pindah ke *Sudah disalin*. **Urungkan** membatalkannya.
 5. Ada yang salah masuk? Ketuk ikon hapus di kartunya (lihat di bawah).
 
-Yang benar-benar meragukan ditanyakan sebagai kartu **Ini laporan?** atau **Unitnya yang mana?**, di atas daftar Laporan dan di halaman Asisten.
+Yang benar-benar meragukan ditanyakan sebagai kartu **Ini laporan?** atau **Unitnya yang mana?**, di atas daftar Cek laporan dan di halaman Asisten.
 
 ### Baca langsung dan kabar laporan baru (sejak 2.1.0)
 
@@ -36,7 +36,7 @@ Yang benar-benar meragukan ditanyakan sebagai kartu **Ini laporan?** atau **Unit
   dianggap satu grup, jadi pesan barunya langsung dibaca.
 - **Kabar laporan baru.** Begitu ada laporan, HP berbunyi sekali dan menulis unit, status, dan problemnya, dengan tombol **Salin** (menyalin semua yang belum
   disalin) dan **Batalkan**. Obrolan dan info operasional tidak dikabarkan. Bila kunci aplikasi menyala, yang ditulis hanya jumlahnya, tanpa tombol Salin. Bunyi dan
-  getarnya diatur di Laporan → ⋮ → *Pengaturan laporan*; di sana juga bisa dimatikan.
+  getarnya diatur di Cek laporan → ⋮ → *Pengaturan laporan*; di sana juga bisa dimatikan.
 - **Tiap grup diperiksa**: halaman Pembaca menulis berapa pesan dari berapa orang yang sampai dalam 24 jam, dan berapa yang disembunyikan Android. Bila grup yang ramai hanya
   menunjukkan satu dua orang, setelannya mungkin masih Sorotan.
 - **Salin ringkasan** (paling bawah di halaman Pembaca) menyalin keadaan pembaca berupa angka saja, tanpa isi pesan, nama orang, nama grup, atau unit, untuk dikirim ke orang yang
@@ -164,7 +164,7 @@ Pelajaran ("Bukan laporan" dan "Ini laporan") tersimpan terenkripsi, dan bisa di
 satu di **Asisten → Yang sudah dipelajari**. Batas pengamannya: laporan yang jelas tertulis BD/RFU atau berformat **tidak pernah hilang** karena
 pelajaran, dan pesan kerusakan yang jelas ("ban bocor") baru disaring setelah dua koreksi yang sama.
 
-Bila Anda tiga kali menghapus pesan berbentuk sama dari pengirim yang sama padahal tertulis BD/RFU, halaman Laporan **menawarkan** aturan
+Bila Anda tiga kali menghapus pesan berbentuk sama dari pengirim yang sama padahal tertulis BD/RFU, halaman Cek laporan **menawarkan** aturan
 per pengirim (bagian 9.9). Aturan baru berlaku setelah Anda setujui dan bisa dihapus kapan saja.
 
 ## Yang disaring
@@ -226,7 +226,7 @@ Mengimpor seluruh riwayat chat ke arsip tetap bisa lewat **Lainnya → Impor sel
 ## Pengingat
 
 Opsional (bawaan mati): pukul 06.30 dan 18.30, mis. *"5 laporan belum disalin, 2 unit BD belum ada RFU"*.
-Notifikasi hanya berisi jumlah — tanpa isi pesan, nama, atau unit — dan membuka halaman Laporan di balik kunci aplikasi.
+Notifikasi hanya berisi jumlah — tanpa isi pesan, nama, atau unit — dan membuka halaman Cek laporan di balik kunci aplikasi.
 Dijadwalkan dengan WorkManager, jadi bisa terlambat beberapa menit saat HP hemat daya.
 
 ## Penyimpanan & keamanan
@@ -234,7 +234,7 @@ Dijadwalkan dengan WorkManager, jadi bisa terlambat beberapa menit saat HP hemat
 - Tabel: `bd_groups` (grup terpilih/dilepas), `bd_items` (hasil saring), `bd_rules` (aturan per pengirim), dan sejak 1.3.0 `bd_lessons`
   (pelajaran AI). Migrasi resmi Room 3 → 4 hanya menambah satu tabel dan satu kolom. Teks, nama, unit, alasan, penilaian AI, dan
   pelajaran terenkripsi AES-256-GCM (kunci Android Keystore); kolom polos hanya waktu, kategori, dan sidik jari HMAC.
-- Halaman Laporan ikut terkunci oleh kunci aplikasi, dan ikut terlindungi *Blokir screenshot* bila setelan itu aktif (bawaan aktif).
+- Halaman Cek laporan ikut terkunci oleh kunci aplikasi, dan ikut terlindungi *Blokir screenshot* bila setelan itu aktif (bawaan aktif).
 - Yang disaring disimpan 3 hari, laporan yang sudah disalin 14 hari (bisa 7/14/30), laporan yang belum pernah disalin 30 hari.
 - Mematikan grup menghapus laporan dari grup itu (arsip pesannya tetap ada). *Hapus seluruh arsip* juga menghapus pelajaran AI.
 - Sejak 2.1.0 pilihan grup, pelajaran asisten, dan ketepatan hariannya ikut file cadangan `.mvbak`. Laporan yang sudah disaring dan berkas pengetahuan

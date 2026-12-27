@@ -43,9 +43,11 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -239,6 +241,11 @@ fun Dock(items: List<DockItem>, current: String?, onSelect: (String) -> Unit) {
     ) {
         BoxWithConstraints(Modifier.fillMaxWidth().height(68.dp)) {
             val slot = maxWidth / items.size
+            // Di layar sempit atau dengan huruf besar, kelima nama menu mengecil bersama supaya "Cek laporan" tetap terbaca utuh.
+            val label = MaterialTheme.typography.labelSmall
+            val measurer = rememberTextMeasurer()
+            val widest = items.maxOf { measurer.measure(it.label, label.copy(fontWeight = FontWeight.SemiBold), softWrap = false, maxLines = 1).size.width }
+            val fit = with(LocalDensity.current) { ((slot - 4.dp).toPx() / widest).coerceAtMost(1f) }
             val x by animateDpAsState(slot * index.coerceAtLeast(0), spring(dampingRatio = 0.78f, stiffness = Spring.StiffnessMediumLow), label = "sorot")
             if (index >= 0) {
                 Box(
@@ -293,8 +300,9 @@ fun Dock(items: List<DockItem>, current: String?, onSelect: (String) -> Unit) {
                         Text(
                             item.label,
                             color = if (on) panel.ink else panel.ink2,
-                            style = MaterialTheme.typography.labelSmall.copy(fontWeight = if (on) FontWeight.SemiBold else FontWeight.Medium),
-                            maxLines = 1
+                            style = label.copy(fontWeight = if (on) FontWeight.SemiBold else FontWeight.Medium, fontSize = label.fontSize * fit),
+                            maxLines = 1,
+                            softWrap = false
                         )
                     }
                 }

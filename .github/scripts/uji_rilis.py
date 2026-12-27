@@ -4,7 +4,7 @@ Uji pembaruan APK RILIS lewat layar emulator, seperti yang dilakukan pemilik HP:
 
  1. pasang versi lama (1.3.0), lewati layar awal, impor contoh chat, pilih grup laporan;
  2. pasang versi baru di atasnya (tanda tangan harus sama, arsip dan laporan harus tetap ada);
- 3. periksa Beranda, saringan di Laporan, lembar laporan, Disaring, Hapus + Urungkan, Salin semua, dan Asisten;
+ 3. periksa Beranda, saringan di Cek laporan, lembar laporan, Disaring, Hapus + Urungkan, Salin semua, dan Asisten;
  4. betulkan unit satu laporan: pesan berikutnya dengan tulisan yang sama harus langsung benar; balasan asisten harus sesuai pesannya;
  5. kirim notifikasi grup dari aplikasi pengirim uji saat MessageVault tidak dibuka dan layar mati: laporannya harus masuk, HP mengabari
     (waktunya diukur), dan tombol Salin di notifikasinya menyalin tanpa membuka aplikasi;
@@ -394,14 +394,14 @@ def lewat_versi_antara(apk):
 
 
 def ke_laporan():
-    """Halaman Laporan lewat rute yang sama dengan notifikasi pengingat; harus tiba di daftarnya, bukan di sub-halaman."""
+    """Halaman Cek laporan lewat rute yang sama dengan notifikasi pengingat; harus tiba di daftarnya, bukan di sub-halaman."""
     buka("bd")
     tunggu("Cari laporan", 40)
     time.sleep(1)
 
 
 def saring(label):
-    """Mengetuk satu saringan di Laporan; deretannya digeser bila belum terlihat."""
+    """Mengetuk satu saringan di Cek laporan; deretannya digeser bila belum terlihat."""
     # Letaknya dibaca dari layarnya: di sebagian emulator bilah statusnya lebih pendek, jadi seluruh isinya lebih tinggi.
     deret = [k.cy for k in layar() if k.text in ("Semua", "BD", "Continue", "RFU", "Service", "Greasing", "Running", "Perlu cek", "Disaring") and TINGGI * 0.08 < k.cy < TINGGI * 0.24]
     y = sorted(deret)[0] if deret else int(TINGGI * 0.155)
@@ -424,7 +424,7 @@ def pelat_tampil(maks=8):
 
 
 def periksa_saringan():
-    catat("== Laporan ==")
+    catat("== Cek laporan ==")
     ke_laporan()
     time.sleep(2)
     foto("3-laporan")
@@ -539,7 +539,7 @@ def periksa_salin():
     cek("Tiap baris salinan berformat [HH.mm, dd/MM/yyyy] Nama: isi",
         len(isi_baris) == len(harap) and all(POLA_SALIN.match(b) for b in isi_baris), f"{len(isi_baris)} baris")
     # Coba baca: hasilnya langsung mengikuti teksnya.
-    for teks, harapan in [("DT 912 perdana RNI", "Disaring, bukan laporan"), ("DT 912 ngadat di tanjakan", "Masuk ke Laporan")]:
+    for teks, harapan in [("DT 912 perdana RNI", "Disaring, bukan laporan"), ("DT 912 ngadat di tanjakan", "Masuk ke Cek laporan")]:
         for _ in range(3):  # emulator yang sibuk kadang melewatkan Ctrl+A, jadi diulang sampai kolomnya berisi teks ini saja
             sh("input keycombination 113 29")  # Ctrl+A
             sh("input keyevent 67")
@@ -791,7 +791,7 @@ def periksa_unit_salah_ketik():
     ke_laporan()
     # Daftarnya masih tergulir dari pemeriksaan sebelumnya; pertanyaannya di paling atas.
     gulir_ke("Unitnya yang mana?", turun=False)
-    cek("Pertanyaannya juga ada di Laporan", cari("Unitnya yang mana?"))
+    cek("Pertanyaannya juga ada di Cek laporan", cari("Unitnya yang mana?"))
     foto("10e-tanya-unit")
     gulir_ke("Tulis unitnya")
     ketuk("Tulis unitnya")
@@ -866,7 +866,7 @@ def periksa_balasan():
 
 
 def periksa_posisi():
-    """Permintaan pengguna: posisi dan HM unit dibaca dari pesan grup yang bukan laporan, tanpa masuk ke Laporan."""
+    """Permintaan pengguna: posisi dan HM unit dibaca dari pesan grup yang bukan laporan, tanpa masuk ke Cek laporan."""
     catat("== Posisi dan HM unit ==")
     layar_mati()
     kirim("nyata", "Grup Nyata Uji", "Sari Uji", "DT 935 di parkiran timur")
@@ -884,7 +884,7 @@ def periksa_posisi():
     ke_laporan()
     saring("Semua")
     ada = pelat_tampil(4)
-    cek("Posisi dan HM tidak ikut masuk ke Laporan", "DT-935" not in ada and "DT-936" not in ada, str(ada))
+    cek("Posisi dan HM tidak ikut masuk ke Cek laporan", "DT-935" not in ada and "DT-936" not in ada, str(ada))
     menu("Lainnya")
     ketuk("Posisi dan HM unit")
     tunggu("Cari unit atau tempat")
@@ -1035,21 +1035,26 @@ def kabar_unit(kotak, chat, judul, nomor):
 def periksa_sheet(kotak):
     """
     Permintaan pengguna: aplikasinya membaca Google Sheet Base Control yang resmi lewat website, lalu menunjukkan yang belum diinput atau salah direadykan.
-    Sambungan dari versi lama hanya boleh mengirim, jadi masuk sekali lagi. Dimulai dan diakhiri di halaman yang punya menu bawah.
+    Sambungan yang dibuat sebelum 3.2.0 hanya boleh mengirim, jadi masuk sekali lagi. Dimulai dan diakhiri di halaman yang punya menu bawah.
     """
     catat("== Cek sheet ==")
-    menu("Beranda")
-    n = gulir_ke("Cek sheet sudah bisa di HP")
-    foto("4-beranda-cek-sheet")
-    sh(f"input tap {n.cx} {n.cy}")
-    cek("Sambungan dari versi lama diminta masuk sekali lagi, dan sebabnya tertulis", tunggu("Masuk sekali lagi", 20) and cari("hanya boleh mengirim", False), ringkas(500))
-    cek("Sebelum itu sheetnya belum pernah dibaca", kotak.jumlah("/api/bc/sheet/cek") == 0)
-    ketuk("Masuk lagi")
-    tunggu("Buka Cek sheet di HP ini", 20)
-    foto("4b-izin-cek-sheet")
-    isi_kolom(1, SANDI, 2)
-    tekan("Masuk")
-    cek("Masuk sekali lagi cukup dengan password, lalu halamannya langsung terbuka", tunggu("Sheet terbaca", 40, sama=False) and len(kotak.token_sheet) == 1, str(kotak.token))
+    if kotak.token_sheet:
+        # Lewat rute yang sama dengan pemberitahuan "Salah Ready di sheet".
+        buka("cek_sheet")
+        cek("Pemberitahuan sheet membuka Cek sheet", tunggu("Sheet terbaca", 40, sama=False), ringkas(400))
+    else:
+        menu("Beranda")
+        n = gulir_ke("Cek sheet sudah bisa di HP")
+        foto("4-beranda-cek-sheet")
+        sh(f"input tap {n.cx} {n.cy}")
+        cek("Sambungan dari versi lama diminta masuk sekali lagi, dan sebabnya tertulis", tunggu("Masuk sekali lagi", 20) and cari("hanya boleh mengirim", False), ringkas(500))
+        cek("Sebelum itu sheetnya belum pernah dibaca", kotak.jumlah("/api/bc/sheet/cek") == 0)
+        ketuk("Masuk lagi")
+        tunggu("Buka isi sheet di HP ini", 20)
+        foto("4b-izin-cek-sheet")
+        isi_kolom(1, SANDI, 2)
+        tekan("Masuk")
+        cek("Masuk sekali lagi cukup dengan password, lalu halamannya langsung terbuka", tunggu("Sheet terbaca", 40, sama=False) and len(kotak.token_sheet) == 1, str(kotak.token))
     foto("4c-cek-sheet")
     cek("Yang salah direadykan dan yang belum diinput tampil", gulir_ke("Salah Ready (1)") and gulir_ke("Belum diinput (3)"), ringkas(600))
     # Baris DT-910: ditempel mulai kolom UNIT, dan sel yang berumus kosong.
@@ -1091,6 +1096,63 @@ def periksa_sheet(kotak):
     kembali()
 
 
+def baris_tabel():
+    """Nomor baris sheet yang tampil di tabel menu Laporan, dari atas ke bawah."""
+    return [int(k.text) for k in sorted((k for k in layar() if re.fullmatch(r"\d{1,4}", k.text or "") and k.x2 < LEBAR * 0.14 and k.cy > TINGGI * 0.25), key=lambda k: k.cy)]
+
+
+def tunggu_baris(harap, detik=25):
+    mulai, ada = time.time(), None
+    while time.time() - mulai < detik:
+        ada = baris_tabel()
+        if ada == harap:
+            return f"{time.time() - mulai:.0f} detik"
+    raise Gagal(f"baris yang tampil {ada}, seharusnya {harap}")
+
+
+def periksa_laporan_sheet(kotak):
+    """
+    Permintaan pengguna: menu Laporan menampilkan isi sheet untuk tanggal terbaru yang dibuat di kolom TANGGAL, urut seperti di sheet, bisa disaring per
+    kolom, dan berubah sendiri. Menu Laporan yang lama menjadi Cek laporan; Pesan dan Cek sheet tetap ada.
+    """
+    catat("== Menu Laporan ==")
+    masuk = kotak.jumlah("/api/login")
+    nama = ("Beranda", "Laporan", "Asisten", "Cek laporan", "Lainnya", "Pesan")
+    deret = [k.text for k in sorted((k for k in layar() if k.text in nama and k.cy > TINGGI * 0.86), key=lambda k: k.cx)]
+    cek("Menu bawah: Beranda, Laporan, Asisten, Cek laporan, Lainnya", deret == list(nama[:5]), str(deret))
+    menu("Laporan")
+    cek("Isi sheet tampil tanpa masuk lagi", tunggu("Minggu, 27/12/2026", 40) and kotak.jumlah("/api/login") == masuk, ringkas(500))
+    time.sleep(2)
+    foto("5-laporan-sheet")
+    cek("BD lama yang barisnya bertanggal baru tetap tampil", cari("BD sejak 25/12/2026", False), ringkas(600))
+    ketuk("Tabel")
+    cek("Urutannya sama dengan di sheet", tunggu_baris([14, 15, 16, 17, 18, 20, 21]))
+    foto("5b-laporan-tabel")
+    ketuk("Saring dan kolom")
+    gulir_ke("POSITION BD")
+    ketuk("POSITION BD")
+    ketuk("Workshop")
+    foto("5c-saring-lokasi")
+    ketuk("Selesai")
+    cek("Lokasi yang dimatikan tidak tampil, yang lain tetap urut", tunggu_baris([15, 16, 17, 20]))
+    kotak.tulis(22, unit="DT-915", bd_start="10:00", posisi="CE 5", status="CONTINUE", problem="Lampu mati")
+    cek("Baris yang baru ditulis di sheet muncul sendiri", True, tunggu_baris([15, 16, 17, 20, 22]))
+    foto("5d-baris-baru")
+    ketuk("Hapus saringan")
+    tunggu_baris([14, 15, 16, 17, 18, 20, 21, 22])
+    kotak.tulis(23, tanggal="28/12/2026", bd_date="25/12/2026", unit="DT-902", bd_start="7:00", bd_stop="7:00", total="24,0", status="BD", problem="Oli bocor")
+    cek("Begitu ada tanggal baru di kolom TANGGAL, hanya baris tanggal itu yang tampil", tunggu("Senin, 28/12/2026", 25) and tunggu_baris([23]))
+    foto("5e-tanggal-baru")
+    ketuk("Kartu")
+    menu("Cek laporan")
+    cek("Menu Cek laporan berisi laporan dari grup", tunggu("Cari laporan", 20), ringkas(300))
+    menu("Lainnya")
+    ketuk("Pesan")
+    cek("Pesan tetap ada, di Lainnya", tunggu(GRUP, 20), ringkas(300))
+    foto("5f-pesan")
+    kembali()
+
+
 def periksa_sambungan_lama(antara, baru):
     """
     Keadaan HP pengguna: rilis sebelumnya sudah tersambung ke server, lalu versi baru dipasang di atasnya dan aplikasinya TIDAK dibuka. Laporan harus
@@ -1105,7 +1167,7 @@ def periksa_sambungan_lama(antara, baru):
     nyalakan("Lindungi layar", False)
     kembali()
     kotak = Kotak()
-    kotak.ada_sheet = True  # websitenya sudah versi baru; versi lama aplikasinya belum mengenal Cek sheet
+    kotak.ada_sheet = True  # websitenya sudah versi baru; versi aplikasi sebelum 3.2.0 belum mengenal Cek sheet
     sambungkan(kotak)
     time.sleep(4)
     foto("1-tersambung-versi-lama")
@@ -1136,7 +1198,10 @@ def periksa_sambungan_lama(antara, baru):
     tunggu("unit belum RFU", 90)
     cek("Beranda menulis bahwa HP-nya tersambung", tunggu("Tersambung ke website", 30))
     foto("2-beranda-tersambung")
-    periksa_sheet(kotak)
+    # Sambungan dari versi sebelum 3.2.0 belum boleh membaca sheet: masuk sekali lagi lewat Cek sheet dulu.
+    urutan = [periksa_laporan_sheet, periksa_sheet] if kotak.token_sheet else [periksa_sheet, periksa_laporan_sheet]
+    for jalankan in urutan:
+        jalankan(kotak)
     menu("Lainnya")
     tekan("Kirim ke Base Control", turun=False)
     tekan("Putuskan")
@@ -1864,7 +1929,8 @@ def periksa_pemasangan_baru(apk):
     selesai = tunggu(f"laporan baru dari {GRUP}", 60)
     cek("Ambil dari chat: jumlah laporannya benar", selesai and cari(str(len(harap))), ringkas(400))
     foto("14-ambil-selesai")
-    ketuk("Buka Laporan")
+    # Dipakai juga untuk rilis sebelum 3.3.0, yang halamannya masih bernama Laporan.
+    ketuk("Buka Cek laporan" if cari("Buka Cek laporan") else "Buka Laporan")
     tunggu("Cari laporan")
     ada = pelat_tampil()
     cek("Pasang baru: laporan dari chat langsung terpilah", all(p in ada for p in PELAT.values()), str(ada))

@@ -356,7 +356,7 @@ fun TryReadScreen(navigator: Navigator) {
                         )
                         Text(
                             when (r.verdict) {
-                                BdVerdict.LAPORAN -> "Masuk ke Laporan"
+                                BdVerdict.LAPORAN -> "Masuk ke Cek laporan"
                                 BdVerdict.CEK -> "Ditanyakan dulu di Perlu cek"
                                 BdVerdict.OBROLAN -> "Disaring, bukan laporan"
                             },

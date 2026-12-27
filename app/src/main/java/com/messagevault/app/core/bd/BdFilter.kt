@@ -1141,10 +1141,10 @@ object BdFilter {
         return out
     }
 
-    /** Jam di isian START/FINISH: selain "19.20" juga "19,20" dan "1920", yang di kalimat bebas bisa berarti hal lain. */
+    /** Jam di isian START/FINISH: selain "19.20" juga "19,20", "19 20", dan "1920", yang di kalimat bebas bisa berarti hal lain. */
     internal fun labelTime(value: String): LocalTime? = (TIME.find(value) ?: LABEL_TIME.matchEntire(value.trim()))?.let(::toTime)
 
-    private val LABEL_TIME = Regex("(?:(?:jam|pukul)\\s+)?([01]?\\d|2[0-3])[.,:;]?([0-5]\\d)(?:\\s*wi(?:ta|t|b))?\\s*[.,/-]*")
+    private val LABEL_TIME = Regex("(?:(?:jam|pukul|pkl)\\s+)?([01]?\\d|2[0-3])\\s*[.,:;]{0,2}\\s*([0-5]\\d)(?:\\s*wi(?:ta|t|b))?\\s*[.,/-]*")
 
     private fun clockText(t: LocalTime): String = "%02d.%02d".format(t.hour, t.minute)
 

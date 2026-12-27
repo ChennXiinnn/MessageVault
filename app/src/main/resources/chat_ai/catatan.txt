@@ -471,7 +471,7 @@ jam-tidak-ditulis
 
 laporan-telat
 ? supaya laporan tidak telat terus gimana | cara biar input laporan cepat | atasan minta laporan lebih cepat | laporan saya sering telat gimana | biar laporan tidak numpuk gimana
-= Cicil sepanjang shift, jangan dikumpulkan di akhir: salin laporan begitu masuk, lalu tempel di alat Base Control. Yang jamnya belum ditulis langsung tanyakan di grup. Setengah jam sebelum ganti shift, buka halaman Laporan: yang belum disalin dan yang belum lengkap terlihat semua di sana.
+= Cicil sepanjang shift, jangan dikumpulkan di akhir: salin laporan begitu masuk, lalu tempel di alat Base Control. Yang jamnya belum ditulis langsung tanyakan di grup. Setengah jam sebelum ganti shift, buka halaman Cek laporan: yang belum disalin dan yang belum lengkap terlihat semua di sana.
 
 # ================================================================== komputer dan kantor
 
@@ -697,6 +697,6 @@ gorontalo-provinsi
 
 peta-aplikasi
 = MessageVault adalah aplikasi Android buatan pengguna sendiri, gratis, dan hanya berbahasa Indonesia. Tidak ada versi iPhone atau komputer.
-= Halaman bawahnya: Beranda (keadaan shift), Laporan (BD, continue, RFU, service, greasing; ada pencarian, salin, dan hapus), Asisten (obrolan ini), Pesan (arsip pesan WhatsApp), Lainnya.
-= Isi Lainnya: Pembaca (izin, grup yang dibaca, tes baca), Kirim ke Base Control, Posisi dan HM unit, Pengaturan laporan (pengingat, istilah), Bagikan aplikasi, Pesan ditarik dan dihapus, Penonton Status, Media, Cadangan arsip, Impor seluruh chat, Izin aplikasi, Pengaturan (kunci PIN dan sidik jari, tampilan gelap atau terang, hapus arsip).
+= Halaman bawahnya: Beranda (keadaan shift), Laporan (isi Google Sheet untuk tanggal terbaru; ada tab BD, CONTINUE, RFU, saringan per kolom, dan pencarian), Asisten (obrolan ini), Cek laporan (BD, continue, RFU, service, greasing dari grup; ada pencarian, salin, dan hapus), Lainnya.
+= Isi Lainnya: Pesan (arsip pesan WhatsApp), Cek sheet (laporan dibandingkan dengan Google Sheet), Pembaca (izin, grup yang dibaca, tes baca), Kirim ke Base Control, Posisi dan HM unit, Pengaturan laporan (pengingat, istilah), Bagikan aplikasi, Pesan ditarik dan dihapus, Penonton Status, Media, Cadangan arsip, Impor seluruh chat, Izin aplikasi, Pengaturan (kunci PIN dan sidik jari, tampilan gelap atau terang, hapus arsip).
 = Yang tidak ada: mengirim atau membalas pesan WhatsApp, menjadwalkan pesan, ekspor Excel atau PDF, membaca isi foto atau suara, kalender, alarm, kalkulator, dan menyimpan Status orang lain.

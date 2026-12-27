@@ -12,7 +12,9 @@ import com.messagevault.app.core.RevocationDetector
 import com.messagevault.app.core.SnapshotMessage
 import com.messagevault.app.core.send.SendTrouble
 import com.messagevault.app.core.sheet.SheetAnswer
+import com.messagevault.app.core.sheet.SheetField
 import com.messagevault.app.core.sheet.SheetLogRow
+import com.messagevault.app.core.sheet.SheetPick
 import com.messagevault.app.data.db.AppDatabase
 import com.messagevault.app.data.net.BaseControlClient
 import com.messagevault.app.data.repo.ArchiveRepository
@@ -23,6 +25,7 @@ import com.messagevault.app.data.send.ReportSender
 import com.messagevault.app.data.send.SendStore
 import com.messagevault.app.data.settings.DiagnosticsRepository
 import com.messagevault.app.data.settings.SettingsRepository
+import com.messagevault.app.data.sheet.SheetBook
 import com.messagevault.app.data.sheet.SheetChecker
 import com.messagevault.app.data.sheet.SheetState
 import com.messagevault.app.data.sheet.SheetTeacher
@@ -34,6 +37,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import org.junit.After
@@ -448,6 +452,59 @@ class KirimBaseControlInstrumentedTest {
         } finally {
             knowledge.remove()
         }
+    }
+
+    private fun sheetBook(store: SendStore = this.store) = SheetBook(context, store, BaseControlClient("MessageVault uji"), crypto, folder = FOLDER)
+
+    /** Menu Laporan: isi sheet untuk tanggal terbaru, berganti sendiri, dan tetap terbaca tanpa sinyal. */
+    @Test
+    fun isiSheetMengikutiTanggalTerbaru() = runBlocking {
+        val book = sheetBook()
+        assertFalse(book.refresh())
+        assertEquals(SheetState.Access.NOT_LINKED, book.state.first { it.access != SheetState.Access.LOADING }.access)
+        assertTrue("belum tersambung: tidak ada permintaan apa pun", server.permintaan.isEmpty())
+
+        assertNull(sender.connect(server.alamat, "BC01", KotakTiruan.SANDI))
+        val menonton = scope.launch { book.watch() }
+        val awal = withTimeout(15_000) { book.state.first { it.day != null } }.day!!
+        assertEquals("27/12/2026" to listOf(14, 15, 16, 17, 18, 20, 21), awal.date to awal.entries.map { it.row })
+
+        // Diketik di sheet: berubah sendiri di HP, dan yang berubah ditandai.
+        server.tulis(16, "bd_stop" to "11:20", "status" to "RFU")
+        server.tulis(22, "unit" to "DT-915", "bd_start" to "10:00", "status" to "CONTINUE", "problem" to "Lampu mati")
+        val berubah = withTimeout(15_000) { book.state.first { it.day!!.entries.size == 8 } }
+        assertEquals("RFU", berubah.day!!.entries.first { it.row == 16 }.status)
+        assertEquals(setOf(SheetField.STOP, SheetField.STATUS), berubah.fresh.rows[16])
+        assertTrue("baris baru", 22 in berubah.fresh.rows && berubah.fresh.rows[22] == null)
+
+        // Tanggal baru dibuat di sheet: hanya baris bertanggal itu yang tampil, BD DATE-nya boleh lama.
+        server.tulis(23, "tanggal" to "28/12/2026", "bd_date" to "25/12/2026", "unit" to "DT-902", "bd_start" to "7:00", "bd_stop" to "7:00", "status" to "BD")
+        val baru = withTimeout(15_000) { book.state.first { it.day!!.date == "28/12/2026" } }
+        assertEquals(listOf("DT-902" to "25/12/2026"), baru.day!!.entries.map { it.unit to it[SheetField.BD_DATE] })
+        assertTrue(baru.turnedAt > 0)
+
+        // Tanggal lain dilihat, lalu kembali ke yang terbaru.
+        assertEquals(listOf("28/12/2026" to 1, "27/12/2026" to 8), book.days())
+        book.ask("27/12/2026")
+        assertEquals(8, book.state.first { it.day?.date == "27/12/2026" }.day!!.entries.size)
+        book.ask(null)
+        assertEquals("28/12/2026", book.state.first { it.asked == null && it.day != null }.day!!.date)
+        book.setView { it.pick(SheetField.PLACE, SheetPick(false, setOf("Workshop"))).copy(table = true) }
+        menonton.cancel()
+
+        // Tanpa sinyal, dan sesudah aplikasinya dibuka ulang: isi terakhir dan saringannya masih ada.
+        server.close()
+        val lain = sheetBook(SendStore(context, crypto, FOLDER))
+        assertFalse(lain.refresh())
+        val tersimpan = lain.state.first { it.day != null }
+        assertEquals(SendTrouble.OFFLINE, tersimpan.trouble)
+        assertEquals("28/12/2026" to listOf(23), tersimpan.day!!.date to tersimpan.day!!.entries.map { it.row })
+        assertTrue(tersimpan.checkedAt > 0 && tersimpan.view.table && tersimpan.view.picks[SheetField.PLACE] == SheetPick(false, setOf("Workshop")))
+        val berkas = File(File(context.filesDir, FOLDER), "isi_sheet.bin")
+        assertFalse("berkasnya terenkripsi", berkas.readBytes().toString(Charsets.ISO_8859_1).let { "DT-902" in it || "docs.google" in it })
+        lain.clear()
+        assertFalse(berkas.exists())
+        assertNull(lain.state.first().day)
     }
 
     @Test

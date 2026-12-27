@@ -67,4 +67,19 @@ class ChatSheetTest {
         for (q in listOf("unit apa yang masih BD?", "DT 903 sudah ready belum?", "salin laporan ke sheet", "siapa mekaniknya DT 903")) assertFalse(q, "Cek sheet" in ask(q).chips.joinToString() && "Sheet terakhir" in ask(q).text)
         assertEquals(ChatAction.Open(ChatAction.Page.SHEET), ask("Buka Cek sheet").action)
     }
+
+    /** Menu Laporan berisi Google Sheet, Cek laporan berisi laporan dari grup: asistennya tidak boleh menukar keduanya. */
+    @Test
+    fun membukaMenuYangBenar() {
+        for ((q, page) in listOf(
+            "buka laporan" to ChatAction.Page.SHEET_BOOK, "tolong buka laporan" to ChatAction.Page.SHEET_BOOK, "Buka sheet" to ChatAction.Page.SHEET_BOOK, "Buka Cek laporan" to ChatAction.Page.REPORTS,
+            "buka cek sheet" to ChatAction.Page.SHEET, "buka pesan" to ChatAction.Page.MESSAGES
+        )) assertEquals(q, ChatAction.Open(page), ask(q).action)
+        val beda = ask("apa bedanya laporan dan cek laporan").text
+        assertTrue(beda, beda.startsWith("Laporan berisi baris Google Sheet") && "Cek laporan berisi BD" in beda)
+        for (q in listOf("menu pesan di mana?", "kenapa menu pesan hilang", "menu cek sheet dimana")) assertTrue(q, ask(q).text.startsWith("Pesan dan Cek sheet ada di Lainnya"))
+        val menu = ask("menunya apa saja").text
+        for (x in listOf("Beranda", "Laporan: isi Google Sheet", "Asisten", "Cek laporan: BD", "Lainnya: pesan WhatsApp, cek sheet")) assertTrue(x, x in menu)
+        assertTrue(ask("cara edit laporan").chips.contains("Buka Cek laporan"))
+    }
 }

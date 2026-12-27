@@ -6,10 +6,14 @@ import android.app.NotificationManager
 import android.graphics.Bitmap
 import android.os.Build
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.ComposeTimeoutException
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasAnyDescendant
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasTestTag
@@ -63,7 +67,7 @@ import org.junit.runners.MethodSorters
 import java.io.File
 
 /**
- * Uji asap tampilan 2.0 di emulator dengan data contoh (semuanya fiktif): menu bawah, Beranda, Laporan, lembar laporan, Asisten,
+ * Uji asap tampilan 2.0 di emulator dengan data contoh (semuanya fiktif): menu bawah, Beranda, Laporan (isi sheet), Cek laporan, lembar laporan, Asisten,
  * Pembaca dengan tes baca sungguhan lewat notifikasi, ambil dari chat, dan semua fitur lama yang kini ada di Lainnya.
  */
 @RunWith(AndroidJUnit4::class)
@@ -272,7 +276,13 @@ class LayarBaruUiTest {
     }
 
     private fun kembali() = compose.onNodeWithContentDescription("Kembali").performClick()
-    private fun menu(route: String) = compose.onNodeWithTag("nav_$route").performClick()
+
+    /** Menu bawahnya sembunyi selama papan ketik masih tampil, jadi ditunggu dulu. */
+    private fun menu(route: String) {
+        tungguTag("nav_$route")
+        compose.waitForIdle()
+        compose.onNodeWithTag("nav_$route").performClick()
+    }
 
     private fun laporan(awal: String) = runBlocking { app.container.bd.loadBox() }.firstOrNull { it.text.startsWith(awal) }
 
@@ -356,7 +366,7 @@ class LayarBaruUiTest {
             compose.onAllNodesWithTag("belum_rfu_DT-905").assertCountEquals(0)
             foto("05-beranda-bawah")
 
-            // Angka di Beranda membuka Laporan dengan saringannya.
+            // Angka di Beranda membuka Cek laporan dengan saringannya.
             gulirTag("beranda", "jumlah_RFU")
             compose.onNodeWithTag("jumlah_RFU").performClick()
             tungguTag("daftar_laporan")
@@ -400,7 +410,7 @@ class LayarBaruUiTest {
             val sebelum = jumlahLaporan()
             compose.waitUntil(15_000) { coba { compose.onNodeWithTag("daftar_laporan").performScrollToNode(hasText("Ini laporan?")) } }
             compose.onNodeWithText("Ya, laporan").performClick()
-            tunggu("Masuk ke Laporan.", sebagian = true)
+            tunggu("Masuk ke Cek laporan.", sebagian = true)
             compose.waitUntil(15_000) { jumlahLaporan() == sebelum + 1 }
             gulir("daftar_laporan", "Rem blong")
             val hapus = runBlocking { app.container.bd.observeBox().first { it.loaded } }.groups.flatMap { it.pending }.first { it.text.startsWith("DT 901") }.id
@@ -461,10 +471,10 @@ class LayarBaruUiTest {
             tanya("kamu siapa?", "Saya asisten di MessageVault")
 
             // Pesan yang ditempel dinilai dulu, masuk sesudah disetujui, dan bisa dihapus lagi dari sini.
-            tanya("DT 978 BD kampas rem habis di km 5", "Masukkan ke Laporan?")
+            tanya("DT 978 BD kampas rem habis di km 5", "Masukkan ke Cek laporan?")
             foto("16c-tempel-pesan")
             ketukTeks("Ya, masukkan")
-            tunggu("1 laporan masuk ke Laporan", sebagian = true)
+            tunggu("1 laporan masuk ke Cek laporan", sebagian = true)
             compose.waitUntil(15_000) { laporan("DT 978") != null }
             tanya("hapus laporan DT 978", "Hapus laporan ini?")
             ketukTeks("Ya, hapus")
@@ -510,7 +520,7 @@ class LayarBaruUiTest {
             pilihMenuAsisten("Coba baca pesan")
             tungguTag("coba_teks")
             compose.onNodeWithTag("coba_teks").performTextInput("EX 977 BD hose bucket pecah di pit utara, menunggu part")
-            tunggu("Masuk ke Laporan")
+            tunggu("Masuk ke Cek laporan")
             tunggu("pit utara", sebagian = true)
             shell("input keyevent KEYCODE_BACK")
             foto("19-coba-baca")
@@ -521,7 +531,7 @@ class LayarBaruUiTest {
             compose.onNodeWithTag("coba_teks").performTextClearance()
             compose.onNodeWithTag("coba_teks").performTextInput("[10.15, 24/12/2026] Tono Uji: DT 921 BD rem blong\n[10.20, 24/12/2026] Budi Uji: siap pak")
             tunggu("Tono Uji, 10.15: DT 921 BD rem blong")
-            tunggu("Masuk ke Laporan")
+            tunggu("Masuk ke Cek laporan")
             assertTrue("jam dan nama bukan isi laporan", !ada("24/12/2026] (perlu cek)", sebagian = true))
             kembali()
 
@@ -593,7 +603,7 @@ class LayarBaruUiTest {
             tunggu("laporan baru dari Grup BD Uji UI")
             tunggu("2")
             foto("24-ambil-selesai")
-            compose.onNodeWithText("Buka Laporan").performClick()
+            compose.onNodeWithText("Buka Cek laporan").performClick()
             tungguTag("daftar_laporan")
             gulir("daftar_laporan", "Ban pecah")
             gulir("daftar_laporan", "Oli transmisi rembes")
@@ -678,7 +688,7 @@ class LayarBaruUiTest {
             gulir("daftar_laporan", "Ditulis \"Exa 971\"")
             foto("39-unit-salah-ketik")
 
-            // Belum dikenal: ditanyakan di notifikasi dan di Laporan, dan tidak ikut disalin dulu.
+            // Belum dikenal: ditanyakan di notifikasi dan di Cek laporan, dan tidak ikut disalin dulu.
             kirimNotifikasi("lain", "Grup Lain Uji", "Seno Uji", form("Merah 972", "tidak bisa start"))
             compose.waitUntil(30_000) { berisi("Merah 972")?.asksUnit == true }
             tungguKabar("Unit \"Merah 972\" yang mana?")
@@ -927,6 +937,167 @@ class LayarBaruUiTest {
         app.container.alerts.cancel()
     }
 
+    /** Menu Laporan: isi sheet untuk tanggal terbaru, dengan tab, saringan per kolom, dan pembaruan sendiri. */
+    @Test
+    fun cg_laporanSheet() {
+        izinkanPembaca()
+        val server = KotakTiruan()
+        fun ketik(tag: String, teks: String) = compose.onNodeWithTag(tag).performTextInput(teks)
+        fun ketuk(tag: String) {
+            tungguTag(tag)
+            compose.onNodeWithTag(tag).performSemanticsAction(SemanticsActions.OnClick)
+        }
+        val barisSheet = SemanticsMatcher("baris sheet") { it.config.getOrNull(SemanticsProperties.TestTag)?.startsWith("lembar_baris_") == true }
+        /** Nomor baris yang tampil, urut dari atas. */
+        fun baris() = compose.onAllNodes(barisSheet).fetchSemanticsNodes().sortedBy { it.boundsInRoot.top }.map { it.config[SemanticsProperties.TestTag].substringAfterLast('_').toInt() }
+        fun tungguBaris(vararg nomor: Int) = try {
+            compose.waitUntil(20_000) { baris() == nomor.toList() }
+        } catch (e: Throwable) {
+            foto("gagal-baris-${nomor.joinToString("-")}")
+            throw AssertionError("Yang tampil baris ${baris()}, seharusnya ${nomor.toList()}", e)
+        }
+        try {
+            ActivityScenario.launch(MainActivity::class.java).use {
+                tungguTag("nav_laporan_sheet")
+                menu("laporan_sheet")
+                tungguTag("lembar_belum")
+                tunggu("Sambungkan dulu ke website")
+                foto("50-laporan-belum-tersambung")
+                ketuk("lembar_masuk")
+                gulirTag("kirim", "kirim_masuk")
+                foto("50b-laporan-izin")
+                ketik("kirim_alamat", server.alamat.removePrefix("http://"))
+                ketik("kirim_id", "BC01")
+                ketik("kirim_password", KotakTiruan.SANDI)
+                compose.onNodeWithTag("kirim_setuju").performSemanticsAction(SemanticsActions.OnClick)
+                ketuk("kirim_sambung")
+
+                // Sesudah tersambung kembali ke Laporan, dan isinya langsung ada: urut seperti di sheet.
+                tungguTag("lembar_kartu")
+                tunggu("Minggu, 27/12/2026")
+                compose.waitUntil(15_000) { baris().take(2) == listOf(14, 15) }
+                tunggu("BD sejak 25/12/2026 20.00", sebagian = true)
+                foto("51-laporan-kartu")
+                gulirTag("lembar_kartu", "lembar_baris_18")
+                foto("51b-laporan-kartu-bawah")
+                ketuk("lembar_Tabel")
+                tungguBaris(14, 15, 16, 17, 18, 20, 21)
+                foto("52-laporan-tabel")
+                // Digeser sampai kolom terakhir: UNIT tetap menempel di kiri, dan kolom yang sudah lewat tidak lagi disusun.
+                compose.onNode(hasScrollAction() and hasAnyDescendant(hasTestTag("lembar_kolom_shift"))).performSemanticsAction(SemanticsActions.ScrollBy) { it(20_000f, 0f) }
+                tungguTag("lembar_kolom_man_power")
+                tunggu("Andi Uji, Budi Uji")
+                compose.onNodeWithTag("lembar_kolom_unit").assertExists()
+                compose.onAllNodesWithTag("lembar_kolom_shift").assertCountEquals(0)
+                foto("52a-laporan-tabel-kanan")
+                compose.onNode(hasScrollAction() and hasAnyDescendant(hasTestTag("lembar_kolom_man_power"))).performSemanticsAction(SemanticsActions.ScrollBy) { it(-20_000f, 0f) }
+                tungguTag("lembar_kolom_shift")
+
+                // Tab status, lalu kembali ke semua.
+                ketuk("lembar_tab_BD")
+                tungguBaris(14, 15)
+                ketuk("lembar_tab_CONTINUE")
+                tungguBaris(16, 20)
+                ketuk("lembar_tab_RFU")
+                tungguBaris(17, 18, 21)
+                foto("52b-laporan-rfu")
+                ketuk("lembar_tab_SEMUA")
+                tungguBaris(14, 15, 16, 17, 18, 20, 21)
+
+                // Saringan per kolom seperti filter di sheet: Workshop tidak ditampilkan.
+                ketuk("lembar_saring")
+                foto("53-saring-kolom")
+                gulirTag("saring_kolom", "saring_kolom_posisi")
+                ketuk("saring_kolom_posisi")
+                tungguTag("saring_isi")
+                foto("53b-saring-isi")
+                ketuk("saring_nilai_Workshop")
+                ketuk("saring_selesai")
+                tungguBaris(15, 16, 17, 20)
+                tunggu("4 dari 7 baris")
+                foto("53c-laporan-tersaring")
+                // Saringannya tetap ada sesudah pindah menu, dan jumlah di tabnya mengikuti.
+                menu("beranda")
+                tungguTag("jam_shift")
+                menu("laporan_sheet")
+                tungguBaris(15, 16, 17, 20)
+                ketuk("lembar_hapus_saringan")
+                tungguBaris(14, 15, 16, 17, 18, 20, 21)
+
+                // Pencarian.
+                ketuk("lembar_cari")
+                tungguTag("lembar_kata")
+                ketik("lembar_kata", "budi rem")
+                tungguBaris(18)
+                compose.onNodeWithContentDescription("Tutup pencarian").performClick()
+                tungguBaris(14, 15, 16, 17, 18, 20, 21)
+
+                // Isi lengkap satu baris.
+                ketuk("lembar_baris_18")
+                tungguTag("lembar_lengkap")
+                tunggu("Replace \"brake lining\" Bleeding rem")
+                foto("54-baris-lengkap")
+                shell("input keyevent KEYCODE_BACK")
+                compose.waitUntil(10_000) { compose.onAllNodesWithTag("lembar_lengkap").fetchSemanticsNodes().isEmpty() }
+
+                // Diketik di sheet: barisnya berubah dan bertambah sendiri.
+                server.tulis(16, "bd_stop" to "11:20", "status" to "RFU")
+                server.tulis(22, "unit" to "DT-915", "bd_start" to "10:00", "status" to "CONTINUE", "posisi" to "CE 5", "problem" to "Lampu mati")
+                tungguBaris(14, 15, 16, 17, 18, 20, 21, 22)
+                foto("55-laporan-baris-baru")
+                ketuk("lembar_tab_RFU")
+                tungguBaris(16, 17, 18, 21)
+                ketuk("lembar_tab_SEMUA")
+
+                // Tanggal baru dibuat di sheet: yang tampil hanya baris bertanggal itu, walaupun BD DATE-nya lama.
+                server.tulis(23, "tanggal" to "28/12/2026", "bd_date" to "25/12/2026", "hours" to "20:00", "unit" to "DT-902", "bd_start" to "7:00", "bd_stop" to "7:00", "total" to "24,0", "status" to "BD", "problem" to "Oli bocor")
+                tunggu("Tanggal baru di sheet: 28/12/2026")
+                tunggu("Senin, 28/12/2026")
+                tungguBaris(23)
+                foto("56-tanggal-baru")
+
+                // Tanggal sebelumnya tetap bisa dilihat.
+                ketuk("lembar_tanggal")
+                ketuk("lembar_tanggal_27/12/2026")
+                tungguBaris(14, 15, 16, 17, 18, 20, 21, 22)
+                foto("57-tanggal-lama")
+                ketuk("lembar_terbaru")
+                tungguBaris(23)
+
+                // Sinyal putus: isi terakhirnya tetap tampil dan ditulis jamnya.
+                server.paksa = { 500 to "{}" }
+                tungguTag("lembar_kabar")
+                tungguBaris(23)
+                foto("58-laporan-tanpa-sinyal")
+                server.paksa = null
+                compose.waitUntil(20_000) { compose.onAllNodesWithTag("lembar_kabar").fetchSemanticsNodes().isEmpty() }
+
+                // Pesan dan Cek sheet tidak hilang: keduanya paling atas di Lainnya, dan Pesan satu ketukan dari Beranda.
+                menu("lainnya")
+                ketuk("buka_sheet")
+                tungguTag("cek_sheet")
+                kembali()
+                ketuk("buka_pesan")
+                tunggu("Andi Uji")
+                foto("59-pesan")
+                kembali()
+                menu("beranda")
+                ketuk("beranda_pesan")
+                tunggu("Andi Uji")
+                kembali()
+                tungguTag("jam_shift")
+            }
+        } finally {
+            runBlocking {
+                app.container.book.clear()
+                app.container.sheet.clear()
+                app.container.sender.clear()
+                app.container.knowledge.remove()
+            }
+            server.close()
+        }
+    }
+
     @Test
     fun ch_cekSheet() {
         izinkanPembaca()
@@ -1030,6 +1201,7 @@ class LayarBaruUiTest {
         } finally {
             runBlocking {
                 app.container.sheet.clear()
+                app.container.book.clear()
                 app.container.sender.clear()
                 app.container.knowledge.remove()
             }
@@ -1164,7 +1336,8 @@ class LayarBaruUiTest {
             foto("29-pengaturan")
             gulirKe("Keamanan")
             kembali()
-            menu("messages")
+            gulirTag("lainnya", "buka_pesan")
+            compose.onNodeWithTag("buka_pesan").performClick()
             tungguDeskripsi("Recovery: pesan ditarik & dihapus")
             foto("30-pesan")
             compose.onNodeWithText("Grup BD Uji UI").performClick()

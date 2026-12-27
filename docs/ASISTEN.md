@@ -112,7 +112,7 @@ Dengan [pengetahuan Base Control](PENGETAHUAN.md) dimasukkan, ia juga menjawab "
 Dari **semua pesan di grup yang dipilih**, laporan atau bukan, asisten mencatat tempat dan HM unit yang disebut: "DT 901 di parkiran timur", "Quarry: DT 901, 904",
 daftar HM satu shift, atau isian di laporan. Tiap catatan membawa jam dan pengirimnya.
 
-- Pesan yang bukan laporan **tetap tidak masuk ke Laporan**. Catatannya ada di *Lainnya → Posisi dan HM unit* dan bisa ditanyakan di obrolan.
+- Pesan yang bukan laporan **tetap tidak masuk ke Cek laporan**. Catatannya ada di *Lainnya → Posisi dan HM unit* dan bisa ditanyakan di obrolan.
 - Yang diminta ("tolong DT 901 geser ke quarry") atau ditanyakan bukan posisi. "Menuju CE 3" ditulis sebagai menuju, bukan sudah di sana.
 - HM terbaru dipakai untuk mengenali unit yang hanya ditulis nomornya, dan untuk menandai HM yang **turun**, **naik lebih cepat daripada waktunya**, atau **kehilangan titiknya**
   ("615001" padahal terakhir 6.097).

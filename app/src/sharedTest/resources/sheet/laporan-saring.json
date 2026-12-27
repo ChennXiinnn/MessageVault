@@ -1,0 +1,759 @@
+{
+ "kini": 1798338660000,
+ "total": [
+  "24,0",
+  "24,0",
+  "3,5",
+  "0,4",
+  "2,8",
+  "2,4",
+  "0,2"
+ ],
+ "nilai": {
+  "jenis": [
+   [
+    "DT",
+    6
+   ],
+   [
+    "EX",
+    1
+   ]
+  ],
+  "shift": [
+   [
+    "DAY",
+    7
+   ]
+  ],
+  "tanggal": [
+   [
+    "27/12/2026",
+    7
+   ]
+  ],
+  "unit": [
+   [
+    "DT-902",
+    1
+   ],
+   [
+    "DT-904",
+    1
+   ],
+   [
+    "DT-906",
+    1
+   ],
+   [
+    "DT-910",
+    1
+   ],
+   [
+    "DT-911",
+    1
+   ],
+   [
+    "DT-912",
+    1
+   ],
+   [
+    "EX-914",
+    1
+   ]
+  ],
+  "hm": [
+   [
+    "",
+    1
+   ],
+   [
+    "964",
+    1
+   ],
+   [
+    "1.234",
+    4
+   ],
+   [
+    "21.706",
+    1
+   ]
+  ],
+  "bd_date": [
+   [
+    "25/12/2026",
+    1
+   ],
+   [
+    "26/12/2026",
+    2
+   ],
+   [
+    "27/12/2026",
+    4
+   ]
+  ],
+  "hours": [
+   [
+    "",
+    4
+   ],
+   [
+    "8:00",
+    1
+   ],
+   [
+    "8:10",
+    1
+   ],
+   [
+    "20:00",
+    1
+   ]
+  ],
+  "bd_start": [
+   [
+    "7:00",
+    3
+   ],
+   [
+    "7:15",
+    1
+   ],
+   [
+    "7:20",
+    1
+   ],
+   [
+    "8:05",
+    1
+   ],
+   [
+    "8:20",
+    1
+   ]
+  ],
+  "bd_stop": [
+   [
+    "",
+    2
+   ],
+   [
+    "7:00",
+    2
+   ],
+   [
+    "7:40",
+    1
+   ],
+   [
+    "8:30",
+    1
+   ],
+   [
+    "10:05",
+    1
+   ]
+  ],
+  "total": [
+   [
+    "Di bawah 1 jam",
+    2
+   ],
+   [
+    "2 sampai 6 jam",
+    3
+   ],
+   [
+    "24 jam",
+    2
+   ]
+  ],
+  "status": [
+   [
+    "BD",
+    2
+   ],
+   [
+    "CONTINUE",
+    2
+   ],
+   [
+    "RFU",
+    3
+   ]
+  ],
+  "code": [
+   [
+    "B0",
+    5
+   ],
+   [
+    "B13",
+    1
+   ],
+   [
+    "BT",
+    1
+   ]
+  ],
+  "desc": [
+   [
+    "",
+    7
+   ]
+  ],
+  "type": [
+   [
+    "",
+    7
+   ]
+  ],
+  "posisi": [
+   [
+    "",
+    1
+   ],
+   [
+    "CE 3",
+    1
+   ],
+   [
+    "KM 9",
+    1
+   ],
+   [
+    "KM 19",
+    1
+   ],
+   [
+    "Workshop",
+    3
+   ]
+  ],
+  "problem": [
+   [
+    "Add oil",
+    1
+   ],
+   [
+    "General Greasing",
+    1
+   ],
+   [
+    "Lampu \"depan\" mati",
+    1
+   ],
+   [
+    "Oli bocor",
+    2
+   ],
+   [
+    "Rem blong",
+    1
+   ],
+   [
+    "Tyre pos 8 leak",
+    1
+   ]
+  ],
+  "komponen": [
+   [
+    "BRAKE",
+    1
+   ],
+   [
+    "ENGINE",
+    4
+   ],
+   [
+    "PREVENTIVE MAINTENANCE",
+    1
+   ],
+   [
+    "TYRE",
+    1
+   ]
+  ],
+  "tindakan": [
+   [
+    "Add oil",
+    1
+   ],
+   [
+    "General Greasing",
+    1
+   ],
+   [
+    "Lampu \"depan\" mati",
+    1
+   ],
+   [
+    "Oli bocor",
+    2
+   ],
+   [
+    "Replace \"brake lining\" Bleeding rem",
+    1
+   ],
+   [
+    "Tyre pos 8 leak",
+    1
+   ]
+  ],
+  "g": [
+   [
+    "",
+    7
+   ]
+  ],
+  "s": [
+   [
+    "",
+    7
+   ]
+  ],
+  "i": [
+   [
+    "",
+    7
+   ]
+  ],
+  "t": [
+   [
+    "",
+    7
+   ]
+  ],
+  "f": [
+   [
+    "",
+    7
+   ]
+  ],
+  "man_power": [
+   [
+    "",
+    4
+   ],
+   [
+    "Andi Uji",
+    1
+   ],
+   [
+    "Budi Uji",
+    2
+   ],
+   [
+    "Citra Uji",
+    1
+   ]
+  ]
+ },
+ "uji": [
+  {
+   "saring": {},
+   "nomor": [
+    14,
+    15,
+    16,
+    17,
+    18,
+    20,
+    21
+   ],
+   "ringkas": [],
+   "lokasi": [
+    [
+     "",
+     1,
+     true
+    ],
+    [
+     "CE 3",
+     1,
+     true
+    ],
+    [
+     "KM 9",
+     1,
+     true
+    ],
+    [
+     "KM 19",
+     1,
+     true
+    ],
+    [
+     "Workshop",
+     3,
+     true
+    ]
+   ]
+  },
+  {
+   "saring": {
+    "posisi": {
+     "m": "tanpa",
+     "v": [
+      "Workshop"
+     ]
+    }
+   },
+   "nomor": [
+    15,
+    16,
+    17,
+    20
+   ],
+   "ringkas": [
+    "tanpa Workshop"
+   ],
+   "lokasi": [
+    [
+     "",
+     1,
+     true
+    ],
+    [
+     "CE 3",
+     1,
+     true
+    ],
+    [
+     "KM 9",
+     1,
+     true
+    ],
+    [
+     "KM 19",
+     1,
+     true
+    ],
+    [
+     "Workshop",
+     3,
+     false
+    ]
+   ]
+  },
+  {
+   "saring": {
+    "posisi": {
+     "m": "hanya",
+     "v": [
+      "",
+      "KM 9"
+     ]
+    }
+   },
+   "nomor": [
+    16,
+    20
+   ],
+   "ringkas": [
+    "(kosong), KM 9"
+   ],
+   "lokasi": [
+    [
+     "",
+     1,
+     true
+    ],
+    [
+     "CE 3",
+     1,
+     false
+    ],
+    [
+     "KM 9",
+     1,
+     true
+    ],
+    [
+     "KM 19",
+     1,
+     false
+    ],
+    [
+     "Workshop",
+     3,
+     false
+    ]
+   ]
+  },
+  {
+   "saring": {
+    "man_power": {
+     "m": "hanya",
+     "v": [
+      "Budi Uji"
+     ]
+    }
+   },
+   "nomor": [
+    17,
+    18
+   ],
+   "ringkas": [
+    "Budi Uji"
+   ],
+   "lokasi": [
+    [
+     "KM 19",
+     1,
+     true
+    ],
+    [
+     "Workshop",
+     1,
+     true
+    ]
+   ]
+  },
+  {
+   "saring": {
+    "man_power": {
+     "m": "tanpa",
+     "v": [
+      "Budi Uji"
+     ]
+    }
+   },
+   "nomor": [
+    14,
+    15,
+    16,
+    17,
+    20,
+    21
+   ],
+   "ringkas": [
+    "tanpa Budi Uji"
+   ],
+   "lokasi": [
+    [
+     "",
+     1,
+     true
+    ],
+    [
+     "CE 3",
+     1,
+     true
+    ],
+    [
+     "KM 9",
+     1,
+     true
+    ],
+    [
+     "KM 19",
+     1,
+     true
+    ],
+    [
+     "Workshop",
+     2,
+     true
+    ]
+   ]
+  },
+  {
+   "saring": {
+    "jenis": {
+     "m": "hanya",
+     "v": [
+      "EX"
+     ]
+    }
+   },
+   "nomor": [
+    21
+   ],
+   "ringkas": [
+    "EX"
+   ],
+   "lokasi": [
+    [
+     "Workshop",
+     1,
+     true
+    ]
+   ]
+  },
+  {
+   "saring": {
+    "total": {
+     "m": "tanpa",
+     "v": [
+      "Di bawah 1 jam"
+     ]
+    }
+   },
+   "nomor": [
+    14,
+    15,
+    16,
+    18,
+    20
+   ],
+   "ringkas": [
+    "tanpa Di bawah 1 jam"
+   ],
+   "lokasi": [
+    [
+     "",
+     1,
+     true
+    ],
+    [
+     "CE 3",
+     1,
+     true
+    ],
+    [
+     "KM 9",
+     1,
+     true
+    ],
+    [
+     "Workshop",
+     2,
+     true
+    ]
+   ]
+  },
+  {
+   "saring": {
+    "status": {
+     "m": "hanya",
+     "v": [
+      "BD",
+      "CONTINUE"
+     ]
+    },
+    "posisi": {
+     "m": "tanpa",
+     "v": [
+      "CE 3"
+     ]
+    }
+   },
+   "nomor": [
+    14,
+    16,
+    20
+   ],
+   "ringkas": [
+    "BD, CONTINUE",
+    "tanpa CE 3"
+   ],
+   "lokasi": [
+    [
+     "",
+     1,
+     true
+    ],
+    [
+     "CE 3",
+     1,
+     false
+    ],
+    [
+     "KM 9",
+     1,
+     true
+    ],
+    [
+     "Workshop",
+     1,
+     true
+    ]
+   ]
+  },
+  {
+   "saring": {
+    "unit": {
+     "m": "hanya",
+     "v": []
+    }
+   },
+   "nomor": [],
+   "ringkas": [
+    "tidak ada yang dipilih"
+   ],
+   "lokasi": []
+  },
+  {
+   "saring": {
+    "bd_date": {
+     "m": "hanya",
+     "v": [
+      "25/12/2026"
+     ]
+    },
+    "hours": {
+     "m": "hanya",
+     "v": [
+      "20:00"
+     ]
+    }
+   },
+   "nomor": [
+    14
+   ],
+   "ringkas": [
+    "25/12/2026",
+    "20:00"
+   ],
+   "lokasi": [
+    [
+     "Workshop",
+     1,
+     true
+    ]
+   ]
+  }
+ ],
+ "cari": [
+  [
+   "dt904",
+   [
+    16
+   ]
+  ],
+  [
+   "DT-91",
+   [
+    17,
+    18,
+    20
+   ]
+  ],
+  [
+   "budi rem",
+   [
+    18
+   ]
+  ],
+  [
+   "continue",
+   [
+    16,
+    20
+   ]
+  ],
+  [
+   "ex",
+   [
+    21
+   ]
+  ],
+  [
+   "tidak ada",
+   []
+  ]
+ ]
+}

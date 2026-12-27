@@ -242,7 +242,7 @@ sealed interface ChatAction {
     data object Undo : ChatAction
     data object Clear : ChatAction
     data object Practice : ChatAction
-    enum class Page { REPORTS, READER, HIDDEN, LEARNED, PROGRESS, KNOWLEDGE, SHARE, REPORT_SETTINGS, UNITS, SHEET }
+    enum class Page { REPORTS, READER, HIDDEN, LEARNED, PROGRESS, KNOWLEDGE, SHARE, REPORT_SETTINGS, UNITS, SHEET, SHEET_BOOK, MESSAGES }
 }
 
 /** Jawaban asisten. [chips] = kalimat lanjutan yang tinggal diketuk; [action] dikerjakan sesudah teksnya tampil. */

@@ -10,11 +10,11 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.ChatBubbleOutline
-import androidx.compose.material.icons.outlined.Description
+import androidx.compose.material.icons.automirrored.outlined.FactCheck
 import androidx.compose.material.icons.outlined.GridView
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.SmartToy
+import androidx.compose.material.icons.outlined.TableChart
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
@@ -75,6 +75,7 @@ import com.messagevault.app.ui.screens.recovery.RecoveryScreen
 import com.messagevault.app.ui.screens.send.SendScreen
 import com.messagevault.app.ui.screens.settings.SettingsScreen
 import com.messagevault.app.ui.screens.share.ShareAppScreen
+import com.messagevault.app.ui.screens.sheet.SheetBookScreen
 import com.messagevault.app.ui.screens.sheet.SheetScreen
 import com.messagevault.app.ui.screens.sheet.SheetSetupScreen
 import com.messagevault.app.ui.screens.status.StatusDetailScreen
@@ -106,7 +107,9 @@ object Routes {
     const val MEDIA_FOLDERS = "media_folders"
     const val ACTIVITY = "activity"
     const val PERMISSIONS = "permissions"
-    /** Halaman Laporan; "bd" juga dipakai notifikasi pengingat. */
+    /** Menu Laporan: isi Google Sheet untuk tanggal terbaru. */
+    const val SHEET_BOOK = "laporan_sheet"
+    /** Menu Cek laporan: laporan dari grup WhatsApp. "bd" juga dipakai notifikasi pengingat. */
     const val REPORTS = "bd"
     const val REPORT = "laporan/{id}"
     const val ASSISTANT = "asisten"
@@ -146,9 +149,9 @@ object Routes {
 
 private val dockItems = listOf(
     DockItem(Routes.HOME, "Beranda", Icons.Outlined.Home),
-    DockItem(Routes.REPORTS, "Laporan", Icons.Outlined.Description),
+    DockItem(Routes.SHEET_BOOK, "Laporan", Icons.Outlined.TableChart),
     DockItem(Routes.ASSISTANT, "Asisten", Icons.Outlined.SmartToy),
-    DockItem(Routes.MESSAGES, "Pesan", Icons.Outlined.ChatBubbleOutline),
+    DockItem(Routes.REPORTS, "Cek laporan", Icons.AutoMirrored.Outlined.FactCheck),
     DockItem(Routes.MORE, "Lainnya", Icons.Outlined.GridView)
 )
 
@@ -187,7 +190,13 @@ class Navigator(private val nav: NavHostController, private val container: AppCo
     /** Lembar satu laporan. Lembar lain (dari cerita unit) dibuka di atasnya, jadi Kembali tetap ke yang sebelumnya. */
     fun report(id: Long) = nav.navigate(Routes.report(id))
 
-    /** Halaman Laporan dengan saringan tertentu (nama BdTab). [leave]: halaman yang sekarang sudah selesai, jadi ditutup dulu. */
+    /** Halaman yang sedang tampil. */
+    val current: String? get() = nav.currentDestination?.route
+
+    /** Halaman yang tampil lagi begitu yang sekarang ditutup. */
+    val previous: String? get() = nav.previousBackStackEntry?.destination?.route
+
+    /** Halaman Cek laporan dengan saringan tertentu (nama BdTab). [leave]: halaman yang sekarang sudah selesai, jadi ditutup dulu. */
     fun reports(tab: String, leave: Boolean = false) {
         container.pendingReportTab.value = tab
         if (leave) nav.popBackStack()
@@ -290,6 +299,7 @@ fun AppNavHost(container: AppContainer, startWithWelcome: Boolean) {
             composable(Routes.MEDIA_FOLDERS) { MediaFoldersScreen(navigator) }
             composable(Routes.ACTIVITY) { ActivityScreen(navigator) }
             composable(Routes.PERMISSIONS) { PermissionsHubScreen(navigator) }
+            composable(Routes.SHEET_BOOK) { SheetBookScreen(navigator) }
             composable(Routes.REPORTS) { ReportsScreen(navigator) }
             composable(Routes.REPORT, arguments = listOf(navArgument("id") { type = NavType.LongType })) { backStack ->
                 ReportSheetScreen(itemId = backStack.arguments?.getLong("id") ?: 0L, navigator = navigator)

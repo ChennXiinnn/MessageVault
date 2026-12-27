@@ -60,7 +60,7 @@ internal object ChatTerms {
         t("dtc|kode error|fault code", "DTC atau fault code adalah kode kerusakan yang disimpan komputer unit. Kodenya menunjuk sistem yang bermasalah."),
         t("low power|kurang tenaga", "Low power berarti tenaga engine lemah, misalnya tidak kuat menanjak dengan muatan."),
         t("overheat|kepanasan", "Overheat berarti suhu engine atau oli melewati batas. Unitnya harus dihentikan supaya tidak rusak lebih parah."),
-        t("rni|ritase|rit", "Itu istilah angkutan di grup, bukan kerusakan, jadi saya saring dan tidak dimasukkan ke Laporan."),
+        t("rni|ritase|rit", "Itu istilah angkutan di grup, bukan kerusakan, jadi saya saring dan tidak dimasukkan ke Cek laporan."),
         t("washing|cuci unit", "Washing adalah pencucian unit, biasanya sebelum service atau inspeksi supaya kebocoran dan keretakan kelihatan."),
         t("troubleshooting", "Troubleshooting adalah mencari sumber kerusakan selangkah demi selangkah sebelum mengganti part.")
     )

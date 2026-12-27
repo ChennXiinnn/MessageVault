@@ -6,12 +6,13 @@ import java.io.InputStream
 import java.net.InetAddress
 import java.net.ServerSocket
 import java.net.Socket
+import java.util.TreeMap
 import java.util.concurrent.CopyOnWriteArrayList
 import kotlin.concurrent.thread
 
 /**
- * Server Base Control tiruan di dalam proses pengujian, sesuai kontrak di docs/KIRIM_BASE_CONTROL.md: masuk, kotak masuk, Cek sheet, dan keluar. Hanya
- * untuk tes; semua akunnya fiktif. Isi Cek sheet-nya jawaban server yang sebenarnya atas sheet karangan (resources/sheet).
+ * Server Base Control tiruan di dalam proses pengujian, sesuai kontrak di docs/KIRIM_BASE_CONTROL.md: masuk, kotak masuk, Cek sheet, isi sheet untuk menu
+ * Laporan, dan keluar. Hanya untuk tes; semua akunnya fiktif. Isi sheetnya jawaban server yang sebenarnya atas sheet karangan (resources/sheet).
  */
 class KotakTiruan : AutoCloseable {
     class Permintaan(val jalur: String, val metode: String, val kepala: Map<String, String>, val isi: String) {
@@ -50,6 +51,15 @@ class KotakTiruan : AutoCloseable {
     /** Naik tiap isi sheet berubah. */
     @Volatile var versiSheet = 1_000L
 
+    /** False = website yang sudah punya Cek sheet, tetapi belum menu Laporan. */
+    @Volatile var adaLaporan = true
+
+    /** Isi sheet untuk menu Laporan: nomor baris → ke-23 selnya. */
+    private val barisSheet = TreeMap<Int, List<String>>()
+    private val contohLaporan: Map<*, *> by lazy { Json.parse(berkas("laporan")) as Map<*, *> }
+    private val kolom: List<String> by lazy { (contohLaporan["kolom"] as List<*>).map { it as String } }
+    private var versiLaporan = 1
+
     /** Diisi untuk memaksa jawaban lain, misalnya 500. */
     @Volatile var paksa: ((Permintaan) -> Pair<Int, String>?)? = null
     @Volatile var peran = "basecontrol"
@@ -78,6 +88,38 @@ class KotakTiruan : AutoCloseable {
         dibiarkan.clear()
         ((cek["hasil"] as Map<*, *>)["temuan"] as List<*>).forEach { t -> (t as Map<*, *>).let { temuan[it["id"] as String] = it } }
         atur = cek["atur"] as Map<*, *>
+        barisSheet.clear()
+        (contohLaporan["baris"] as List<*>).forEach { b -> (b as List<*>).let { barisSheet[(it[0] as Double).toInt()] = (it[2] as List<*>).map { x -> x as String } } }
+        versiLaporan++
+    }
+
+    /** Seperti mengetik di sheet: sel yang tidak disebut tetap. Nomor yang belum ada = baris baru dengan tanggal baris terakhir. */
+    fun tulis(nomor: Int, vararg sel: Pair<String, String>) = synchronized(this) {
+        val lama = barisSheet[nomor] ?: kolom.map { if (it == "tanggal" || it == "bd_date") barisSheet.lastEntry()?.value?.get(1).orEmpty() else if (it == "shift") "DAY" else "" }
+        barisSheet[nomor] = lama.toMutableList().also { l -> sel.forEach { (k, v) -> l[kolom.indexOf(k)] = v } }
+        versiLaporan++
+    }
+
+    private fun hari(t: String) = t.split('/').reversed().joinToString("")
+
+    private fun isiLaporan(p: Permintaan): Pair<Int, String> {
+        val tanya = p.jalur.substringAfter('?', "").split('&').associate { it.substringBefore('=') to it.substringAfter('=', "") }
+        val perHari = barisSheet.values.groupingBy { it[1] }.eachCount().entries.sortedByDescending { hari(it.key) }
+        if (tanya["daftar"] == "1") return 200 to Json.write(mapOf("hari" to perHari.map { listOf(it.key, it.value) }))
+        val baru = perHari.firstOrNull()?.key.orEmpty()
+        val tanggal = tanya["tanggal"] ?: baru
+        val v = "$versiLaporan.${hari(baru)}.${tanya["tanggal"]?.let(::hari).orEmpty()}"
+        val kini = System.currentTimeMillis()
+        val jembatan = mapOf("ada" to true, "pernah" to kini - 20_000, "waktu" to kini - 20_000, "baca" to kini - 20_000, "versi" to 2, "terbaru" to 2, "cara" to "baca")
+        val setelan = (contohLaporan["atur"] as Map<*, *>) + mapOf("jembatan" to jembatan)
+        if (tanya["v"] == v) return 200 to Json.write(mapOf("v" to v, "t" to kini, "sama" to true, "atur" to setelan))
+        val tampil = barisSheet.filterValues { it[1] == tanggal }
+        return 200 to Json.write(
+            contohLaporan + mapOf(
+                "v" to v, "t" to kini, "tanggal" to tanggal, "baru" to baru, "baris" to tampil.map { (n, sel) -> listOf(n, "", sel) }, "atur" to setelan, "lain" to emptyList<Any>(),
+                "jalan" to if (tanggal != baru) emptyMap() else tampil.filterValues { it[kolom.indexOf("status")] != "RFU" }.entries.associate { (n, sel) -> "$n" to listOf(kini - 3_600_000, if (sel[4] == sel[1]) kini - 3_600_000 else kini - 90_000_000) }
+            )
+        )
     }
 
     /** Seperti barisnya sudah dibetulkan di sheet: temuannya hilang. */
@@ -118,6 +160,7 @@ class KotakTiruan : AutoCloseable {
             }
             "pilih" -> 200 to "{\"ok\":true}"
             "ulang" -> 200 to "{\"ok\":true}"
+            "laporan" -> if (adaLaporan) isiLaporan(p) else galat(404, TIDAK_ADA)
             "pelajaran" -> 200 to if ("sesudah=" in p.jalur) "{\"sampai\":\"${p.jalur.substringAfter("sesudah=")}\",\"lagi\":false,\"baris\":[],\"akhir\":{\"DESEMBER\":13},\"unit\":[]}" else berkas("pelajaran")
             else -> galat(404, TIDAK_ADA)
         }
