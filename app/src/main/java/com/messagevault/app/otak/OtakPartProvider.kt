@@ -26,7 +26,7 @@ import java.io.FileOutputStream
 import java.io.IOException
 
 /**
- * Bagian-bagian otak untuk menu Bagikan. Tiap bagian disusun langsung dari otak yang terpasang saat dibaca penerimanya, jadi membagikan 2,6 GB tidak
+ * Bagian-bagian otak untuk menu Bagikan. Tiap bagian disusun langsung dari otak yang terpasang saat dibaca penerimanya, jadi membagikan beberapa GB tidak
  * memerlukan ruang tambahan. Hanya aplikasi yang dipilih di menu Bagikan yang diberi izin, dan hanya untuk membaca.
  */
 class OtakPartProvider : ContentProvider() {

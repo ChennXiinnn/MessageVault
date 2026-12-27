@@ -44,7 +44,7 @@ aplikasi menulis penyebabnya beserta tombol perbaikannya. Membaca dan memilahnya
 >   pengirim tiruan).
 > - **Pembaruan dari 1.3.0 lewat 3.1.0 ke 3.2.0 diuji di emulator Android 14, 15, dan 16**: data dan pengaturan lama tetap ada, dan laporan grup masuk sendiri
 >   saat layar mati tanpa membuka aplikasi apa pun.
-> - **Otak asisten sudah dipasang dari berkas-berkasnya** di emulator (Otak penuh: 3 kata per detik) dan di Android berprosesor ARM di server (@@ARM@@).
+> - **Otak asisten sudah dipasang dari berkas-berkasnya** di emulator (Otak penuh: 2 sampai 3 kata per detik) dan di Android berprosesor ARM di server (Otak penuh: 5 kata per detik).
 >   **Kecepatannya di HP sungguhan belum diukur**, dan untuk pengetahuan umum model sebesar ini tetap bisa keliru ([docs/OTAK_ASISTEN.md](docs/OTAK_ASISTEN.md)).
 > - **Cek sheet diuji dengan server tiruan dan sheet karangan**, belum dengan sheet yang sungguhan dari HP: yang membacanya website Laporan BD, dan jembatannya dipasang di sana ([docs/CEK_SHEET.md](docs/CEK_SHEET.md)).
 > - APK release ditandatangani dengan kunci yang sama seperti versi-versi sebelumnya, sehingga bisa dipasang sebagai update.
