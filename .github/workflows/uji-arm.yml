@@ -56,10 +56,19 @@ jobs:
           RUN="$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/build-apk.yml/runs?status=success&per_page=1" --jq '.workflow_runs[0].id')"
           gh run download "$RUN" --repo "$GITHUB_REPOSITORY" --name MessageVault-apk --dir baru && mv "$(ls baru/*.apk | head -1)" baru.apk
           gh release download v3.1.0 --repo "$GITHUB_REPOSITORY" --pattern '*.apk' --dir lama && mv "$(ls lama/*.apk | head -1)" lama.apk
-          gh release download otak-1 --repo "$GITHUB_REPOSITORY" --pattern 'MessageVault-otak-penuh-*.otak' --dir otak
-          python3 tools/otak/potong.py --periksa otak/*.otak
+          python3 tools/otak/terbit.py --ambil otak --otak penuh
       - name: Uji aplikasinya
-        run: python3 .github/scripts/uji_rilis.py --otak otak/*.otak --baru baru.apk --antara lama.apk --pengirim hasil/pengirim.apk --keluaran "$RUNNER_TEMP/rilis" > "$RUNNER_TEMP/uji-otak.log" 2>&1 || (tail -n 60 "$RUNNER_TEMP/uji-otak.log"; exit 1)
+        timeout-minutes: 35
+        run: |
+          # Putaran sebelumnya mesinnya sendiri membeku; keadaannya dikirim keluar tiap menit supaya terlihat apa yang terjadi sesaat sebelumnya.
+          ( n=0; while true; do n=$((n+1)); { date; free -m; cat /proc/pressure/memory /proc/pressure/io /proc/pressure/cpu; df -h / | tail -1; uptime; ps aux --sort=-rss | head -9 | cut -c1-170; echo; tail -n 4 "$RUNNER_TEMP/uji-otak.log" | cut -c1-300; sudo dmesg | tail -12; timeout 10 adb logcat -d -t 25 | cut -c1-200; } > "$RUNNER_TEMP/pantau-$(printf %02d $n).txt" 2>&1
+            timeout 50 bash .github/scripts/upload-ci-log.sh "armpantau-${GITHUB_SHA::7}" "$RUNNER_TEMP/pantau-$(printf %02d $n).txt" > /dev/null 2>&1; sleep 40; done ) &
+          PANTAU=$!
+          KODE=0
+          python3 -u .github/scripts/uji_rilis.py --otak otak/*.otak --baru baru.apk --antara lama.apk --pengirim hasil/pengirim.apk --keluaran "$RUNNER_TEMP/rilis" > "$RUNNER_TEMP/uji-otak.log" 2>&1 || KODE=1
+          kill $PANTAU
+          tail -n 60 "$RUNNER_TEMP/uji-otak.log"
+          exit $KODE
       - if: always()
         run: |
           shopt -s nullglob

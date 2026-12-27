@@ -20,7 +20,7 @@ menulis, menuruti perintah, dan laporan), masing-masing dua kali. Nilai Otak rin
 
 ## Memasangnya
 
-1. *Lainnya → Otak asisten*. Ketuk tiap nomor bagian; berkasnya diunduh oleh **peramban HP**, bukan oleh aplikasi ini. Pakai Wi-Fi. Boleh satu per satu dan boleh dicicil.
+1. *Lainnya → Otak asisten*. Ketuk tiap nomor bagian; berkasnya diunduh oleh **peramban HP** dari halaman Releases, bukan oleh aplikasi ini. Pakai Wi-Fi. Boleh satu per satu dan boleh dicicil.
 2. *Pasang dari berkas*, tekan lama satu berkas, ketuk yang lain, lalu *Pilih*. Tiap bagian diperiksa sidiknya; yang rusak atau belum selesai diunduh disebut nomornya, dan yang lain tetap masuk.
 3. *Hapus berkas unduhannya* mengosongkan ruang yang dipakai unduhan. Selama memasang, ruang yang diperlukan dua kali ukuran otaknya.
 
@@ -82,7 +82,7 @@ layak, jawaban cara lama yang dipakai.
 | Jembatan | `app/src/main/cpp/otak.cpp` dan `com.messagevault.app.otak` |
 
 Bentuk satu berkas `.otak`: kepala 4096 bita berupa tulisan biasa (nama otak, nomor bagian, sidik), lalu potongan modelnya apa adanya. Bagian dikenali dari kepalanya, bukan dari nama berkasnya. Alatnya
-`tools/otak/potong.py`, daftarnya `tools/otak/otak.json`, dan dikerjakan workflow *Siapkan otak*.
+`tools/otak/potong.py`, daftarnya `tools/otak/otak.json`, dan dikerjakan workflow *Siapkan otak*; *Build APK* menaruhnya di rilis aplikasi yang pertama kali memakainya.
 
 ## Yang sudah diukur
 

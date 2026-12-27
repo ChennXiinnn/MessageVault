@@ -7,7 +7,8 @@
     "memori": "7,0",
     "kerja": "2,6",
     "lancar": "3,7",
-    "halaman": "https://github.com/ChennXiinnn/MessageVault/releases/tag/otak-1",
+    "halaman": "https://github.com/ChennXiinnn/MessageVault/releases/tag/v3.2.0",
+    "draf": "otak-1",
     "sumber": "https://huggingface.co/unsloth/gemma-4-E4B-it-qat-GGUF/resolve/main/gemma-4-E4B-it-qat-UD-Q4_K_XL.gguf",
     "sidik": "df0fd4ee07072c607c29a0a1cb4f98918426cca12f45a2776bdd6ee6d09a4de3"
   },
@@ -19,7 +20,8 @@
     "memori": "5,2",
     "kerja": "1,3",
     "lancar": "2,2",
-    "halaman": "https://github.com/ChennXiinnn/MessageVault/releases/tag/otak-1",
+    "halaman": "https://github.com/ChennXiinnn/MessageVault/releases/tag/v3.2.0",
+    "draf": "otak-1",
     "sumber": "draft:otak-31f339cae329.gguf",
     "sidik": "31f339cae32973ec0a7268b80630ba3e683dcb7048ae21bbc27be28542399d0d"
   }
