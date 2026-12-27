@@ -143,7 +143,7 @@ Yang terjadi di balik layar:
 
 ### Memasang otak asisten (sejak 3.2.0)
 
-Aplikasinya sekitar 27 MB. Otaknya, yang membuat asisten bisa diajak mengobrol bebas dan menulis, dipasang terpisah dari beberapa berkas: *Lainnya → Otak asisten*. Langkahnya di
+Aplikasinya sekitar 24 MB. Otaknya, yang membuat asisten bisa diajak mengobrol bebas dan menulis, dipasang terpisah dari beberapa berkas: *Lainnya → Otak asisten*. Langkahnya di
 [OTAK_ASISTEN.md](OTAK_ASISTEN.md#memasangnya). Yang perlu disiapkan:
 
 - **Wi-Fi** dan ruang kosong **dua kali ukuran otaknya** selama memasang (Otak penuh 4,2 GB, Otak ringan 1,6 GB). Sesudah terpasang, berkas unduhannya boleh dihapus.

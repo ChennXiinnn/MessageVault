@@ -15,7 +15,7 @@ seperti biasa, dan asistennya langsung memakai yang sudah Anda ajarkan. Tidak ad
 Contohnya potongan pesan grup, dan pengetahuannya berisi nama karyawan. Tanpa kata sandi, siapa pun yang memegang berkasnya bisa membuka bekalnya, jadi kirim hanya ke yang
 berhak. Dengan *Kunci dengan kata sandi* (AES-256-GCM, PBKDF2), bekalnya baru terbuka sesudah penerima menulis kata sandinya.
 
-Berkas aplikasinya sekitar 27 MB. Kirim sebagai **dokumen** di WhatsApp, atau *Simpan ke HP dulu*.
+Berkas aplikasinya sekitar 24 MB. Kirim sebagai **dokumen** di WhatsApp, atau *Simpan ke HP dulu*.
 
 ## Otaknya dibagikan terpisah (sejak 3.2.0)
 
