@@ -87,8 +87,8 @@ class OtakPartProvider : ContentProvider() {
 
                 override fun onRelease() = input.close()
             }, handler)
-        } catch (_: IOException) {
-            // Tidak semua HP menyediakan berkas perantara seperti itu.
+        } catch (_: Exception) {
+            // Tidak semua HP menyediakan berkas perantara seperti itu. Sistem mengabarkannya sebagai IOException atau IllegalStateException ("Failed to mount").
             input.close()
             return stream(uri, head, file, model.offset(part), model.length(part))
         }
