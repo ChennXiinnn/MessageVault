@@ -276,7 +276,13 @@ class LayarBaruUiTest {
     }
 
     private fun kembali() = compose.onNodeWithContentDescription("Kembali").performClick()
-    private fun menu(route: String) = compose.onNodeWithTag("nav_$route").performClick()
+
+    /** Menu bawahnya sembunyi selama papan ketik masih tampil, jadi ditunggu dulu. */
+    private fun menu(route: String) {
+        tungguTag("nav_$route")
+        compose.waitForIdle()
+        compose.onNodeWithTag("nav_$route").performClick()
+    }
 
     private fun laporan(awal: String) = runBlocking { app.container.bd.loadBox() }.firstOrNull { it.text.startsWith(awal) }
 
