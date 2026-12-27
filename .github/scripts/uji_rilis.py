@@ -1630,10 +1630,15 @@ def pasang_otak(bagian, apk_lama=None):
     sh("rm -f /sdcard/Documents/MessageVault-otak-*", ok=False)
     gulir_ke("Bagikan", turun=False)
     ketuk("Bagikan")
-    time.sleep(4)
+    # Bila hanya MessageVault yang bisa menerimanya (Android di prosesor ARM tidak punya aplikasi lain), Android langsung membukanya di sana.
+    diterima, batas = [], time.time() + 40
+    while time.time() < batas and not diterima:
+        time.sleep(3)
+        diterima = cari(f"{len(bagian)} files", False) or cari("Sharing", False) or cari("Semua bagian itu sudah ada di sini", False)
     foto("20l-menu-bagikan")
-    cek("Menu Bagikan memuat semua bagiannya", cari(f"{len(bagian)} files", False) or cari("Sharing", False) or cari("MessageVault-otak", False), ringkas(600))
-    kembali()
+    cek("Semua bagiannya sampai di menu Bagikan atau di penerimanya", diterima, ringkas(600))
+    if not cari("Pilihan otak"):
+        kembali()
 
 
 def pilih_folder(nama):

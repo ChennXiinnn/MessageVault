@@ -1,5 +1,6 @@
-# Uji otak asisten di emulator: APK terbaru dari workflow "Build APK" dipasang, otaknya dipasang dari berkas-berkasnya lewat pemilih berkas Android
-# (di satu perangkat juga dari APK 3.1.0), diajak mengobrol, lalu dibagikan lagi. Uji aplikasinya sendiri ada di uji-rilis.yml.
+# Uji otak asisten: APK terbaru dari workflow "Build APK" dipasang, otaknya dipasang dari berkas-berkasnya lewat pemilih berkas Android (juga dari APK
+# 3.1.0), diajak mengobrol, lalu dibagikan lagi. Di dua emulator (x86), dan di Android berprosesor ARM seperti HP. Uji aplikasinya sendiri ada di
+# uji-rilis.yml.
 #
 # Pemicu: tombol "Run workflow" di tab Actions, atau push ke branch uji/obrol**.
 # Hasil dan tangkapan layar (data fiktif) disimpan di Release DRAFT "ci-log" (hanya terlihat oleh pemilik repo).
@@ -78,3 +79,53 @@ jobs:
           shopt -s nullglob
           cat "$RUNNER_TEMP/uji-otak.log" || true
           bash .github/scripts/upload-ci-log.sh "otak${{ matrix.api }}-${GITHUB_SHA::7}" "$RUNNER_TEMP/uji-otak.log" "$RUNNER_TEMP"/rilis/*.png
+
+  pengirim:
+    name: Aplikasi pengirim notifikasi
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - run: bash .github/uji-notif/bangun.sh "$RUNNER_TEMP/apk-uji" && cp "$RUNNER_TEMP/apk-uji/pengirim.apk" .
+      - uses: actions/upload-artifact@v4
+        with: { name: pengirim, path: pengirim.apk, retention-days: 1 }
+
+  arm:
+    name: Mengobrol di Android 14 berprosesor ARM
+    needs: pengirim
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 75
+    env:
+      ANDROID_SERIAL: localhost:5555 # tanpa ini adb melihat dua perangkat: alamat ini dan "emulator-5554"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: pengirim }
+      - name: Nyalakan Android (redroid)
+        run: |
+          set +e
+          sudo rm -rf /usr/share/dotnet /opt/hostedtoolcache
+          sudo apt-get update -q | tail -1; sudo apt-get install -y -q adb | tail -1
+          sudo modprobe binder_linux devices="binder,hwbinder,vndbinder" || { sudo dmesg | tail -3; exit 1; }
+          docker run -itd --privileged --name android -v "$RUNNER_TEMP/data:/data" -p 5555:5555 redroid/redroid:14.0.0-latest androidboot.redroid_width=1080 \
+            androidboot.redroid_height=2400 androidboot.redroid_dpi=420 androidboot.redroid_gpu_mode=guest androidboot.use_memfd=1
+          for i in $(seq 1 60); do adb connect "$ANDROID_SERIAL" > /dev/null 2>&1; [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ] && break; sleep 3; done
+          adb shell getprop ro.build.fingerprint; adb shell getprop ro.product.cpu.abilist; adb shell wm size; df -h / | tail -1; free -g | sed -n 2p; nproc
+          adb shell svc power stayon true; adb shell input keyevent 82; adb shell locksettings set-disabled true; true
+      - name: Ambil APK terbaru
+        run: |
+          set -euo pipefail
+          RUN="$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/build-apk.yml/runs?status=success&per_page=1" --jq '.workflow_runs[0].id')"
+          gh run download "$RUN" --repo "$GITHUB_REPOSITORY" --name MessageVault-apk --dir baru && mv "$(ls baru/*.apk | head -1)" baru.apk
+          gh release download v3.1.0 --repo "$GITHUB_REPOSITORY" --pattern '*.apk' --dir lama && mv "$(ls lama/*.apk | head -1)" lama.apk
+          python3 tools/otak/terbit.py --ambil otak --otak penuh
+      - name: Uji aplikasinya
+        timeout-minutes: 45
+        run: python3 -u .github/scripts/uji_rilis.py --otak otak/*.otak --baru baru.apk --antara lama.apk --pengirim pengirim.apk --keluaran "$RUNNER_TEMP/rilis" > "$RUNNER_TEMP/uji-otak.log" 2>&1 || (tail -n 60 "$RUNNER_TEMP/uji-otak.log"; exit 1)
+      - name: Simpan hasil ke draft release ci-log
+        if: always()
+        run: |
+          shopt -s nullglob
+          cat "$RUNNER_TEMP/uji-otak.log" || true
+          bash .github/scripts/upload-ci-log.sh "otakarm-${GITHUB_SHA::7}" "$RUNNER_TEMP/uji-otak.log" "$RUNNER_TEMP"/rilis/*.png
