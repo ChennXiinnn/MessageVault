@@ -19,7 +19,7 @@ Sesuai permintaan proyek, tidak ada fitur yang dinyatakan "berhasil di HP" sebel
 | Uji manual dengan WhatsApp sungguhan: arsip pesan | 12 skenario | ⏳ **Belum dijalankan.** Butuh HP + pengirim kedua. |
 | Uji manual laporan & asisten dengan grup WhatsApp sungguhan | 22 skenario (bagian 6, B1–B22) | ⏳ **Belum dijalankan.** Butuh HP + grup laporan. |
 | Uji manual dengan WhatsApp sungguhan: Story Analytics & Media Manager | 14 skenario | ⏳ **Belum dijalankan.** Butuh HP + penonton Status + pengirim media. |
-| Build APK release (`assembleRelease`, R8, tanda tangan) | 1 build per rilis | ✅ Lihat halaman Releases (v1.0.0 sampai v3.2.0). |
+| Build APK release (`assembleRelease`, R8, tanda tangan) | 1 build per rilis | ✅ Lihat halaman Releases (v1.0.0 sampai v3.2.0). Berkas 3.2.0 yang terbit (versionCode 61) diunduh lagi: tanda tangan, tujuh izin, dan sidik 12 berkas otaknya benar. Diuji ulang dengan berkas otak dari halaman rilisnya: sambungan dan Cek sheet 24 dari 24 di Android 14 dan 16, otak 26 dari 26 di Android 14 dan 23 dari 23 di Android 16. |
 
 Emulator membuktikan bahwa database, enkripsi, migrasi dari 1.0.0, dan semua layar berjalan di Android
 sungguhan. Emulator **tidak** membuktikan bahwa pembaca layar mengenali tampilan WhatsApp yang asli, karena

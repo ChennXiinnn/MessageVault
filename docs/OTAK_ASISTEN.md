@@ -3,7 +3,7 @@
 Dengan **otak**, asistennya bisa mengobrol bebas, menjawab pertanyaan umum, dan menulis, sepenuhnya di HP: tanpa internet, dan obrolan Anda tidak dikirim ke mana pun. Di versi 3.0 dan
 3.1 otaknya ditanam di dalam aplikasi. Sejak 3.2.0 **otaknya terpisah**:
 
-- Aplikasinya kecil lagi (sekitar 27 MB), jadi tiap pembaruan juga kecil.
+- Aplikasinya kecil lagi (sekitar 24 MB), jadi tiap pembaruan juga kecil.
 - Otaknya **dipasang sekali** dari beberapa berkas. Pembaruan aplikasi tidak menghapusnya.
 - Otaknya boleh besar dan utuh, karena tidak lagi dibatasi 2 GB untuk satu berkas aplikasi.
 - Tanpa otak, aplikasinya tetap lengkap untuk laporan; yang belum bisa hanya obrolan bebas dan menulis.
