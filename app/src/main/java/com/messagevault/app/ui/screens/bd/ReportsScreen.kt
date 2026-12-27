@@ -44,6 +44,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -145,7 +146,11 @@ fun ReportsScreen(navigator: Navigator) {
     LaunchedEffect(lifecycle) {
         lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
             try {
-                if (seen > 0 && withTimeoutOrNull(2_000) { snapshotFlow { state.newest }.first { it > seen } } != null) listState.scrollToItem(0)
+                if (seen > 0 && withTimeoutOrNull(2_000) { snapshotFlow { state.newest }.first { it > seen } } != null) {
+                    // Ditunggu sampai daftarnya tersusun ulang: digulir lebih dulu, LazyColumn bertahan di kartu yang tadi teratas dan yang baru tersembunyi.
+                    withFrameNanos { }
+                    listState.scrollToItem(0)
+                }
                 awaitCancellation()
             } finally {
                 seen = maxOf(seen, state.newest)
