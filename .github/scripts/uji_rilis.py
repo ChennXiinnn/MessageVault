@@ -1475,11 +1475,12 @@ def pilih_beberapa(awalan):
     ketuk("Downloads", bawah=True)
     tunggu(awalan, 30, sama=False)
     time.sleep(2)
+    if cari("List view"):  # kotak-kotak besar: yang paling bawah tertutup tombol navigasi
+        ketuk("List view")
     pilih = {}
     for _ in range(12):
         for n in layar():
-            # Yang paling bawah bisa tertutup tombol navigasi Android; ditunggu sampai tergulir ke atas.
-            if n.text.startswith(awalan) and n.text not in pilih and n.cy < TINGGI * 0.88:
+            if n.text.startswith(awalan) and n.text not in pilih and n.cy < TINGGI * 0.92:
                 if pilih:
                     sh(f"input tap {n.cx} {n.cy}")
                 else:
