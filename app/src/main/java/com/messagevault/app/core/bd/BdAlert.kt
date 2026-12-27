@@ -20,7 +20,7 @@ data class BdAlertText(val title: String, val text: String, val lines: List<Stri
 object BdAlert {
     private const val MAX_LINES = 6
 
-    /** Laporan yang lebih lama dari ini tidak ikut dikabarkan: itu tunggakan shift lain, dan tetap ada di halaman Laporan. */
+    /** Laporan yang lebih lama dari ini tidak ikut dikabarkan: itu tunggakan shift lain, dan tetap ada di halaman Cek laporan. */
     const val WINDOW_MS = 12 * 3_600_000L
 
     /** [locked] = kunci aplikasi menyala, jadi isinya tidak ditampilkan di luar aplikasi. */

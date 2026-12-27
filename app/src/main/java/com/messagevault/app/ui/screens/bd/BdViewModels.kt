@@ -47,7 +47,7 @@ import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
-/** Saringan di halaman Laporan. Laporan masuk ke jenisnya sendiri; yang belum pasti hanya ada di "Perlu cek" (dan "Semua"). */
+/** Saringan di halaman Cek laporan. Laporan masuk ke jenisnya sendiri; yang belum pasti hanya ada di "Perlu cek" (dan "Semua"). */
 enum class BdTab(val label: String, val category: BdCategory?) {
     SEMUA("Semua", null),
     BD("BD", BdCategory.BD),
@@ -205,7 +205,7 @@ class ReportActions(private val container: AppContainer) {
     }
 }
 
-/** Keadaan halaman Laporan. */
+/** Keadaan halaman Cek laporan. */
 data class ReportsState(
     val box: BdBox = BdBox(),
     /** Saringan dan kata cari yang menghasilkan [sections]; keduanya bisa sudah berganti sementara daftarnya masih disusun. */
@@ -233,7 +233,7 @@ fun minutes(): Flow<Long> = flow {
     }
 }
 
-/** [followsHome] = halaman Laporan sendiri, yang menuruti saringan yang diketuk di Beranda. */
+/** [followsHome] = halaman Cek laporan sendiri, yang menuruti saringan yang diketuk di Beranda. */
 class ReportsViewModel(private val container: AppContainer, followsHome: Boolean = false) : ViewModel() {
     private val bd = container.bd
     val actions = ReportActions(container)
@@ -334,14 +334,14 @@ class BdFilteredViewModel(private val container: AppContainer) : ViewModel() {
     fun markReport(item: BdItem) {
         container.saveScope.launch {
             val similar = bd.setUserVerdict(item.id, BdItem.USER_LAPORAN)
-            _events.emit("Masuk ke Laporan." + if (similar > 0) " $similar pesan serupa ikut dinilai ulang." else "")
+            _events.emit("Masuk ke Cek laporan." + if (similar > 0) " $similar pesan serupa ikut dinilai ulang." else "")
         }
     }
 
     fun restore(item: BdItem) {
         container.saveScope.launch {
             bd.setUserVerdict(item.id, null)
-            _events.emit("Dikembalikan ke Laporan.")
+            _events.emit("Dikembalikan ke Cek laporan.")
         }
     }
 }

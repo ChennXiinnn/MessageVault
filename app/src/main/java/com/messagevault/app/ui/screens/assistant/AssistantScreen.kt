@@ -211,6 +211,8 @@ private fun routeOf(page: ChatAction.Page): String = when (page) {
     ChatAction.Page.REPORT_SETTINGS -> Routes.BD_SETTINGS
     ChatAction.Page.UNITS -> Routes.UNITS
     ChatAction.Page.SHEET -> Routes.SHEET
+    ChatAction.Page.SHEET_BOOK -> Routes.SHEET_BOOK
+    ChatAction.Page.MESSAGES -> Routes.MESSAGES
 }
 
 /**

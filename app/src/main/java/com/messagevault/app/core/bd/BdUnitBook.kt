@@ -28,7 +28,7 @@ data class BookPage(val unit: String, val places: List<BookEntry> = emptyList(),
 }
 
 /**
- * Posisi dan HM terakhir tiap unit menurut pesan grup, termasuk pesan yang bukan laporan. Isinya tidak pernah masuk ke Laporan; dipakai untuk
+ * Posisi dan HM terakhir tiap unit menurut pesan grup, termasuk pesan yang bukan laporan. Isinya tidak pernah masuk ke Cek laporan; dipakai untuk
  * menjawab "DT 901 di mana?", mengenali unit yang hanya ditulis nomornya, dan memeriksa HM yang tidak masuk akal.
  */
 class BdUnitBook private constructor(private val pages: Map<String, BookPage>, val until: Long) {

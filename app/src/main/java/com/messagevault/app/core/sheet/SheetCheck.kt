@@ -202,7 +202,7 @@ data class SheetCheck(
         /** Null bila bukan jawaban Cek sheet. */
         fun parse(text: String): SheetCheck? {
             val root = runCatching { Json.parse(text) as? Map<*, *> }.getOrNull() ?: return null
-            val setup = setup(root["atur"] as? Map<*, *> ?: return null)
+            val setup = setupOf(root["atur"] as? Map<*, *> ?: return null)
             val r = root["hasil"] as? Map<*, *> ?: return null
             val s = r["sumber"] as? Map<*, *> ?: return null
             val choices = r["pilihan"] as? Map<*, *>
@@ -220,9 +220,9 @@ data class SheetCheck(
             )
         }
 
-        fun parseSetup(text: String): SheetSetup? = (runCatching { Json.parse(text) as? Map<*, *> }.getOrNull())?.takeIf { it.containsKey("mode") }?.let(::setup)
+        fun parseSetup(text: String): SheetSetup? = (runCatching { Json.parse(text) as? Map<*, *> }.getOrNull())?.takeIf { it.containsKey("mode") }?.let(::setupOf)
 
-        private fun setup(a: Map<*, *>): SheetSetup {
+        internal fun setupOf(a: Map<*, *>): SheetSetup {
             val bridge = a["jembatan"] as? Map<*, *>
             return SheetSetup(
                 a.text("link"), a.text("id"), a.text("mode") != "tetap", a.text("tab"), a.text("bulan"), a.list("daftar").filterIsInstance<String>(), a.list("dibaca").filterIsInstance<String>(),

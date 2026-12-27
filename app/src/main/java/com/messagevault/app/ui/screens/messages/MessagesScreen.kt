@@ -131,7 +131,7 @@ fun MessagesScreen(navigator: Navigator) {
     VaultScaffold(
         title = "Pesan",
         subtitle = conversations?.let { "${Format.number(it.size)} percakapan diarsipkan" },
-        topLevel = true,
+        onBack = navigator::back,
         actions = {
             IconButton(onClick = { navigator.open(Routes.RECOVERY) }) {
                 Icon(Icons.Rounded.Restore, contentDescription = "Recovery: pesan ditarik & dihapus")

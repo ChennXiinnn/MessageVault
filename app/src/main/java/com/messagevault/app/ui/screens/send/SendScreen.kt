@@ -124,7 +124,7 @@ class SendViewModel(private val container: AppContainer) : ViewModel() {
         }
     }
 
-    /** [forSheet] = masuk sekali lagi supaya HP ini juga boleh membaca Cek sheet; sesudah boleh, halaman itu langsung dibuka. */
+    /** [forSheet] = yang ditunggu pengguna isi sheetnya; sesudah HP ini boleh membacanya, halamannya langsung dibuka. */
     fun connect(address: String, id: String, password: String, forSheet: Boolean = false) = run {
         error.value = null
         error.value = sender.connect(address, id, password)
@@ -133,10 +133,11 @@ class SendViewModel(private val container: AppContainer) : ViewModel() {
             val allowed = container.send.link.value?.sheet == true
             if (allowed) container.saveScope.launch {
                 container.sheet.refresh()
+                container.book.refresh()
                 container.sheet.learn(force = true)
             }
             if (forSheet && allowed) _sheetOpened.emit(Unit)
-            else if (forSheet) _events.emit("Websitenya belum versi yang punya Cek sheet.")
+            else if (forSheet) _events.emit("Websitenya belum versi yang bisa membacakan sheet.")
         }
     }
 
@@ -163,6 +164,7 @@ class SendViewModel(private val container: AppContainer) : ViewModel() {
     fun disconnect() = run {
         sender.disconnect()
         container.sheet.clear()
+        container.book.clear()
         SendNotice.cancel(container.app)
         _events.emit("Diputuskan. Laporan kembali disalin sendiri.")
     }
@@ -202,11 +204,13 @@ fun SendScreen(navigator: Navigator) {
     MessageEvents(vm.events, snackbar)
     LaunchedEffect(vm) {
         vm.sheetOpened.collect {
-            // Biasanya datang dari Cek sheet; dari mana pun, yang ditunggu pengguna halaman itu.
+            // Biasanya datang dari menu Laporan atau Cek sheet: kembali ke sana. Dari tempat lain, yang ditunggu pengguna isi sheetnya.
             navigator.back()
-            navigator.open(Routes.SHEET)
+            if (navigator.current != Routes.SHEET_BOOK && navigator.current != Routes.SHEET) navigator.go(Routes.SHEET_BOOK)
         }
     }
+    // Dibuka dari menu Laporan atau Cek sheet: sesudah tersambung kembali ke sana.
+    val fromSheet = remember { navigator.previous == Routes.SHEET_BOOK || navigator.previous == Routes.SHEET }
     val link = page.send.link
     val listState = rememberLazyListState()
     // Sesudah tersambung, terputus, atau perlu masuk lagi, yang perlu dibaca ada di paling atas.
@@ -225,14 +229,14 @@ fun SendScreen(navigator: Navigator) {
                 item(key = "isi") { WhatIsSent() }
                 item(key = "masuk") {
                     Spacer(Modifier.height(12.dp))
-                    SignInCard(null, busy, error, { address, id, password -> vm.connect(address, id, password) })
+                    SignInCard(null, busy, error, { address, id, password -> vm.connect(address, id, password, forSheet = fromSheet) })
                 }
                 if (page.groups == 0) item(key = "grup") { NoGroups(navigator) }
             } else {
                 item(key = "keadaan") { StatusCard(page, link, busy, vm::sendNow) }
                 if (link.trouble?.retry == SendRetry.SIGN_IN) item(key = "masuk-lagi") {
                     Spacer(Modifier.height(12.dp))
-                    SignInCard(link, busy, error, { address, id, password -> vm.connect(address, id, password) })
+                    SignInCard(link, busy, error, { address, id, password -> vm.connect(address, id, password, forSheet = fromSheet) })
                 } else if (!link.sheet) item(key = "masuk-sheet") {
                     Spacer(Modifier.height(12.dp))
                     SignInCard(link, busy, error, { address, id, password -> vm.connect(address, id, password, forSheet = true) }, forSheet = true)
@@ -341,10 +345,10 @@ private fun SignInCard(again: SendLink?, busy: Boolean, error: String?, onConnec
     val focus = LocalFocusManager.current
     PanelCard(Modifier.testTag("kirim_masuk")) {
         Column(Modifier.padding(15.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text(if (again == null) "Masuk dengan akun Base Control" else if (forSheet) "Buka Cek sheet di HP ini" else "Masuk lagi", style = MaterialTheme.typography.titleMedium, color = panel.ink)
+            Text(if (again == null) "Masuk dengan akun Base Control" else if (forSheet) "Buka isi sheet di HP ini" else "Masuk lagi", style = MaterialTheme.typography.titleMedium, color = panel.ink)
             if (forSheet) Text(
                 (if (again?.sheetAsked == true) "Websitenya belum versi yang punya Cek sheet. Sesudah versi barunya dipasang, masuk sekali lagi di sini. " else "") +
-                    "Dengan masuk sekali lagi, HP ini juga boleh membaca hasil Cek sheet, baris sheet, daftar unit, dan daftar karyawan dari websitenya, serta mengganti link sheet yang dibaca. Google Sheet-nya sendiri tidak dibuka dan tidak pernah ditulis dari HP.",
+                    "Dengan masuk sekali lagi, HP ini juga boleh membaca isi sheet untuk menu Laporan, hasil Cek sheet, daftar unit, dan daftar karyawan dari websitenya, serta mengganti link sheet yang dibaca. Google Sheet-nya sendiri tidak dibuka dan tidak pernah ditulis dari HP.",
                 style = MaterialTheme.typography.bodyMedium, color = panel.ink2, modifier = Modifier.testTag("kirim_untuk_sheet")
             )
             if (again == null) OutlinedTextField(
@@ -364,7 +368,7 @@ private fun SignInCard(again: SendLink?, busy: Boolean, error: String?, onConnec
                 Modifier.fillMaxWidth().toggleable(agreed, role = Role.Checkbox, onValueChange = { agreed = it }).testTag("kirim_setuju"), verticalAlignment = Alignment.CenterVertically
             ) {
                 Checkbox(checked = agreed, onCheckedChange = null, modifier = Modifier.padding(end = 11.dp, top = 6.dp, bottom = 6.dp))
-                Text("Saya setuju laporan dari grup yang saya pilih dikirim ke server ini, dan HP ini membaca hasil Cek sheet dari sana.", style = MaterialTheme.typography.bodyMedium, color = panel.ink)
+                Text("Saya setuju laporan dari grup yang saya pilih dikirim ke server ini, dan HP ini membaca isi sheet serta hasil Cek sheet dari sana.", style = MaterialTheme.typography.bodyMedium, color = panel.ink)
             }
             if (error != null) Text(error, style = MaterialTheme.typography.bodyMedium, color = panel.bd.text, modifier = Modifier.testTag("kirim_galat"))
             PanelButton(
@@ -393,7 +397,7 @@ private fun WhatIsSent() {
             Bullet(false, "Obrolan, chat pribadi, dan grup lain tidak pernah dikirim.")
             Bullet(false, "Foto, arsip pesan, dan yang diajarkan ke asisten tetap di HP ini.")
             HorizontalDivider(color = panel.line)
-            Text("Yang dibaca dari server itu: hasil Cek sheet, serta baris sheet, daftar unit, dan daftar karyawan untuk bahan belajar asisten. Semuanya disimpan terenkripsi di HP ini.", style = MaterialTheme.typography.bodyMedium, color = panel.ink2)
+            Text("Yang dibaca dari server itu: isi sheet untuk menu Laporan, hasil Cek sheet, serta baris sheet, daftar unit, dan daftar karyawan untuk bahan belajar asisten. Semuanya disimpan terenkripsi di HP ini.", style = MaterialTheme.typography.bodyMedium, color = panel.ink2)
         }
     }
 }

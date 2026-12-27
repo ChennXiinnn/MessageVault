@@ -290,7 +290,7 @@ fun ReadTestCard(vm: ReaderViewModel, test: TestState, navigator: Navigator, ena
         Column(Modifier.padding(15.dp)) {
             when (test) {
                 is TestState.Idle -> Text(
-                    "Aplikasi mengirim tiga contoh laporan ke dirinya sendiri lewat notifikasi, lalu membacanya. Contohnya tidak masuk ke Laporan.",
+                    "Aplikasi mengirim tiga contoh laporan ke dirinya sendiri lewat notifikasi, lalu membacanya. Contohnya tidak masuk ke Cek laporan.",
                     style = MaterialTheme.typography.bodyMedium, color = panel.ink2
                 )
                 is TestState.Running -> ReadingProbe.Sample.entries.forEachIndexed { i, s ->
@@ -460,7 +460,7 @@ fun GroupsCard(vm: ReaderViewModel, groups: List<ReaderGroup>?, settings: AppSet
     release?.let { g ->
         ConfirmDialog(
             title = "Berhenti membaca \"${g.title}\"?",
-            message = "Laporan dari grup ini dihapus dari halaman Laporan. Arsip pesannya tetap ada.",
+            message = "Laporan dari grup ini dihapus dari halaman Cek laporan. Arsip pesannya tetap ada.",
             confirmLabel = "Berhenti",
             onConfirm = {
                 release = null

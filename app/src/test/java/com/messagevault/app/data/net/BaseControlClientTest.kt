@@ -7,6 +7,8 @@ import com.messagevault.app.core.send.SendTrouble
 import com.messagevault.app.core.send.SignInReply
 import com.messagevault.app.core.sheet.FindingKind
 import com.messagevault.app.core.sheet.SheetAnswer
+import com.messagevault.app.core.sheet.SheetDayAnswer
+import com.messagevault.app.core.sheet.SheetField
 import com.messagevault.app.core.sheet.SheetProtocol
 import com.messagevault.app.core.sheet.SheetReply
 import com.messagevault.app.send.KotakTiruan
@@ -114,6 +116,37 @@ class BaseControlClientTest {
         assertEquals(10, page.rows.size)
         assertEquals(0, (client.lessons(base, ok.token, page.next, page.peopleAt) as SheetReply.Ok).value.rows.size)
         assertEquals("/api/bc/sheet/pelajaran?orang=${page.peopleAt}&sesudah=${page.next}", server.permintaan.last().jalur)
+    }
+
+    /** Menu Laporan: isi sheet untuk tanggal terbaru, dan jawaban pendek selama tidak ada yang berubah. */
+    @Test
+    fun isiSheetUntukTanggalTerbaru() = runBlocking {
+        val ok = masuk()
+        val first = ((client.day(base, ok.token, null, null) as SheetReply.Ok).value as SheetDayAnswer.Full).day
+        assertEquals("GET" to "/api/bc/sheet/laporan?v=", server.permintaan.last().let { it.metode to it.jalur })
+        assertEquals("27/12/2026" to listOf(14, 15, 16, 17, 18, 20, 21), first.date to first.entries.map { it.row })
+        assertTrue((client.day(base, ok.token, first.version, null) as SheetReply.Ok).value is SheetDayAnswer.Same)
+
+        // Mengetik di sheet: isinya datang di permintaan berikutnya.
+        server.tulis(16, "bd_stop" to "11:20", "status" to "RFU")
+        val second = ((client.day(base, ok.token, first.version, null) as SheetReply.Ok).value as SheetDayAnswer.Full).day
+        assertEquals("RFU", second.entries.first { it.row == 16 }.status)
+
+        // Tanggal baru dibuat: yang tampil hanya baris bertanggal itu, termasuk yang BD DATE-nya lama.
+        server.tulis(22, "tanggal" to "28/12/2026", "bd_date" to "25/12/2026", "unit" to "DT-902", "status" to "BD", "bd_start" to "7:00", "bd_stop" to "7:00")
+        val third = ((client.day(base, ok.token, second.version, null) as SheetReply.Ok).value as SheetDayAnswer.Full).day
+        assertEquals("28/12/2026" to listOf(22), third.date to third.entries.map { it.row })
+        assertEquals("25/12/2026", third.entries.single()[SheetField.BD_DATE])
+        assertTrue(third.entries.single().carried)
+        assertEquals(listOf("28/12/2026" to 1, "27/12/2026" to 7), (client.days(base, ok.token) as SheetReply.Ok).value)
+        val old = ((client.day(base, ok.token, null, "27/12/2026") as SheetReply.Ok).value as SheetDayAnswer.Full).day
+        assertEquals("/api/bc/sheet/laporan?v=&tanggal=27/12/2026", server.permintaan.last().jalur)
+        assertEquals(false to 7, old.isNewest to old.entries.size)
+
+        server.adaLaporan = false
+        assertEquals(SheetReply.Failed(SendTrouble.NOT_READY), client.day(base, ok.token, null, null))
+        server.token.clear()
+        assertEquals(SendTrouble.EXPIRED, (client.day(base, ok.token, null, null) as SheetReply.Failed).trouble)
     }
 
     @Test

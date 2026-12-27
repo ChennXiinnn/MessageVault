@@ -50,10 +50,10 @@ class ReportAlerts(private val context: Context, private val settings: SettingsR
     suspend fun onNewReports(ids: List<Long>, now: Long = System.currentTimeMillis()) {
         if (!settings.current().bdAlertsEnabled || !BdReminder.canPost(context)) return
         mutex.withLock {
-            // Yang datang bersamaan dikabarkan bersama; kabar yang lebih lama cukup ada di halaman Laporan.
+            // Yang datang bersamaan dikabarkan bersama; kabar yang lebih lama cukup ada di halaman Cek laporan.
             announced = if (now - lastSoundAt < QUIET_MS) announced + ids else ids.toSet()
             val items = waiting(now)
-            // Pesan lama yang baru terbaca (mis. HP baru dinyalakan) tetap tercatat di Laporan, tetapi tidak dikabarkan.
+            // Pesan lama yang baru terbaca (mis. HP baru dinyalakan) tetap tercatat di Cek laporan, tetapi tidak dikabarkan.
             if (items.none { it.id in ids }) return
             // Beberapa pesan yang datang bersamaan cukup berbunyi sekali.
             val quiet = now - lastSoundAt < QUIET_MS

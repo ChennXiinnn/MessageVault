@@ -15,6 +15,8 @@ class ChatSheet internal constructor(private val f: ChatFacts, typed: String, pr
 
     fun answer(): ChatReply? {
         val sheet = SHEET.containsMatchIn(lower)
+        // "menu cek sheet di mana?": yang dicari letaknya, bukan hasil ceknya.
+        if (sheet && MENU.containsMatchIn(lower)) return null
         val kinds = when {
             WRONG.containsMatchIn(lower) -> setOf(FindingKind.WRONG_READY, FindingKind.MAYBE_READY)
             NOT_ENTERED.containsMatchIn(lower) -> setOf(FindingKind.NOT_ENTERED)
@@ -75,6 +77,7 @@ class ChatSheet internal constructor(private val f: ChatFacts, typed: String, pr
 
         /** Termasuk tulisan yang sering keliru: "speedsheet", "spredsheet", "sprehed". */
         private val SHEET = Regex("\\b(g?sheets?|spr?e+a?d ?she+ts?|sprehe?a?d|spreadshet|speed ?sheets?|excel|exel)\\b")
+        private val MENU = Regex("\\b(menu|halaman)\\b.*\\b((di ?|ke ?)?mana|hilang|pindah)\\b|\\b(di ?|ke ?)?mana\\b.*\\b(menu|halaman)\\b")
         private const val NOT = "(belum|blm|blum|belom|tidak|tdk|gak|ga|nggak|enggak|kurang)"
         private val NOT_ENTERED = Regex("\\b$NOT (di ?|ter ?|ke ?)?(input|inputkan|entri|entry)\\b")
         private val NOT_READY = Regex("\\b$NOT (di ?|me ?)?ready ?(kan|in)?\\b|\\b$NOT (di ?)?rfu( ?kan)?\\b")

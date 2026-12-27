@@ -1,6 +1,6 @@
 """
 Server Base Control tiruan untuk uji APK rilis: berjalan di komputer CI, dan emulator mencapainya di 127.0.0.1 lewat `adb reverse`.
-Kontraknya di docs/KIRIM_BASE_CONTROL.md dan docs/CEK_SHEET.md. Semua akun dan laporannya fiktif; isi Cek sheet-nya jawaban server yang sebenarnya atas
+Kontraknya di docs/KIRIM_BASE_CONTROL.md, docs/CEK_SHEET.md, dan docs/LAPORAN_SHEET.md. Semua akun dan laporannya fiktif; isi Cek sheet-nya jawaban server yang sebenarnya atas
 sheet karangan (app/src/sharedTest/resources/sheet), sama dengan yang dipakai tes instrumentasinya.
 """
 import json
@@ -24,6 +24,9 @@ class Kotak:
         self.ada_sheet = False  # True = server yang sudah punya Cek sheet
         self.token_sheet = set()
         self.sheet = json.loads((CONTOH_SHEET / "cek.json").read_text(encoding="utf-8"))
+        self.laporan = json.loads((CONTOH_SHEET / "laporan.json").read_text(encoding="utf-8"))  # isi sheet untuk menu Laporan
+        self.baris_sheet = {b[0]: b[2] for b in self.laporan["baris"]}
+        self.versi_laporan = 1
         self.terpasang = True
         self.tiba = {}  # id -> jam pertama kali diterima
         self._n = 0
@@ -108,6 +111,8 @@ class Kotak:
             self.sheet["hasil"]["t"] = kini
             self.sheet["atur"]["jembatan"].update(pernah=kini - 60000, waktu=kini - 60000, baca=kini - 60000)
             return 200, self.sheet
+        if rute == "laporan":
+            return 200, self.isi_laporan(dict(x.partition("=")[::2] for x in tanya.split("&")))
         if rute == "atur":
             if o:
                 self.sheet["atur"].update({k: o[k] for k in ("link", "mode", "tab") if k in o})
@@ -121,6 +126,36 @@ class Kotak:
         if rute == "pelajaran":
             return 200, json.loads((CONTOH_SHEET / "pelajaran.json").read_text(encoding="utf-8"))
         return 200, {"ok": True}
+
+    def tulis(self, nomor, **sel):
+        """Seperti mengetik di sheet: sel yang tidak disebut tetap, nomor yang belum ada = baris baru dengan tanggal baris terakhir."""
+        kolom = self.laporan["kolom"]
+        with self._kunci:
+            akhir = self.baris_sheet[max(self.baris_sheet)][1]
+            isi = list(self.baris_sheet.get(nomor) or [{"shift": "DAY", "tanggal": akhir, "bd_date": akhir}.get(k, "") for k in kolom])
+            for k, v in sel.items():
+                isi[kolom.index(k)] = v
+            self.baris_sheet[nomor] = isi
+            self.versi_laporan += 1
+
+    def isi_laporan(self, tanya):
+        def hari(t):
+            return "".join(reversed(t.split("/")))
+
+        status = self.laporan["kolom"].index("status")
+        semua = sorted({b[1] for b in self.baris_sheet.values()}, key=hari, reverse=True)
+        if tanya.get("daftar") == "1":
+            return {"hari": [[t, sum(b[1] == t for b in self.baris_sheet.values())] for t in semua]}
+        baru, kini = semua[0], int(time.time() * 1000)
+        tanggal = tanya.get("tanggal") or baru
+        v = f"{self.versi_laporan}.{hari(baru)}.{hari(tanya.get('tanggal', ''))}"
+        atur = {**self.laporan["atur"], "jembatan": {**self.laporan["atur"]["jembatan"], "pernah": kini - 20000, "waktu": kini - 20000, "baca": kini - 20000}}
+        if tanya.get("v") == v:
+            return {"v": v, "t": kini, "sama": True, "atur": atur}
+        baris = [[n, "", b] for n, b in sorted(self.baris_sheet.items()) if b[1] == tanggal]
+        jam = 3600000
+        jalan = {str(n): [kini - jam, kini - jam if b[4] == b[1] else kini - 25 * jam] for n, _, b in baris if b[status] != "RFU"} if tanggal == baru else {}
+        return {**self.laporan, "v": v, "t": kini, "tanggal": tanggal, "baru": baru, "baris": baris, "jalan": jalan, "lain": [], "atur": atur}
 
     def teks(self):
         """Laporan yang tampil di alatnya sekarang."""

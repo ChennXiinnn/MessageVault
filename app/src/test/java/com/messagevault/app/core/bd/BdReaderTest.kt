@@ -139,13 +139,16 @@ class BdReaderTest {
     /** Contoh sungguhan 24/12: START dan FINISH di satu baris; jam 19.20 itu jam selesainya, bukan jam mulainya. */
     @Test fun mulaiDanSelesaiSatuBaris() {
         fun form(jam: String, problem: String = "Schedule greasing") = sheet("Code  Unit.: ST 90\nHM/KM : 12314\n$jam\nProblem : $problem\nStatus : RFU", at(24, 19, 30))
-        for (jam in listOf("START : FINISH : 19.20", "*START :*   *FINISH :* 19,20", "START : 00.00\nFINISH : 1920", "START: FINISH: 19:20 wita")) {
+        for (jam in listOf("START : FINISH : 19.20", "*START :*   *FINISH :* 19,20", "START : 00.00\nFINISH : 1920", "START: FINISH: 19:20 wita", "START : FINISH : 19 20", "START : 00 00\nFINISH : 19. 20")) {
             val s = form(jam)
             assertEquals(jam, "19.20", s.value(BdPart.SELESAI))
             assertEquals(jam, "19.15", s.value(BdPart.MULAI))
             assertEquals(jam, BdOrigin.HITUNG, s[BdPart.MULAI]!!.origin)
             assertEquals(jam, "Kamis, 24 Desember 2026", s.value(BdPart.TANGGAL))
         }
+        // Contoh sungguhan 27/12: "FINISH : 23 54" ditampilkan mentah, dan jam selesainya tidak ikut terhitung.
+        val spasi = BdFilter.classify(BdInput("Code Unit. : DT.947\nSTART : 08 10\nFINISH : 09 20\nProblem : ganti lampu\nStatus : RFU", at(24, 19, 30))).units.single()
+        assertEquals("08.10" to "09.20", spasi.start to spasi.finish)
         val dua = form("START : 08.10 FINISH : 09.20", "ganti lampu")
         assertEquals("08.10", dua.value(BdPart.MULAI))
         assertEquals("09.20", dua.value(BdPart.SELESAI))

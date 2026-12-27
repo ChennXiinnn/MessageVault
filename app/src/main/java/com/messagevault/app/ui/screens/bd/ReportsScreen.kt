@@ -103,7 +103,7 @@ fun ReportEvents(actions: ReportActions, snackbar: SnackbarHostState, onDeleted:
                 }
                 is BdEvent.Answered -> {
                     val similar = if (event.similar > 0) " ${event.similar} pesan serupa ikut dinilai ulang." else ""
-                    if (undoable((if (event.report) "Masuk ke Laporan." else "Disaring sebagai bukan laporan.") + similar)) actions.undoAnswer(event.itemId)
+                    if (undoable((if (event.report) "Masuk ke Cek laporan." else "Disaring sebagai bukan laporan.") + similar)) actions.undoAnswer(event.itemId)
                 }
                 is BdEvent.UnitChosen -> if (undoable(event.choice.message)) actions.undoUnit(event.choice)
             }
@@ -161,7 +161,7 @@ fun ReportsScreen(navigator: Navigator) {
 
     val box = state.box
     VaultScaffold(
-        title = "Laporan",
+        title = "Cek laporan",
         subtitle = when {
             !box.loaded -> null
             box.pendingCount > 0 -> "${box.pendingCount} belum disalin"

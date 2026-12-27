@@ -24,6 +24,10 @@ object SheetProtocol {
     const val AGAIN = "/api/bc/sheet/ulang"
     const val PICK = "/api/bc/sheet/pilih"
     private const val LESSONS = "/api/bc/sheet/pelajaran"
+    private const val DAY = "/api/bc/sheet/laporan"
+
+    /** Tanggal-tanggal yang ada di sheet. */
+    const val DAYS = "$DAY?daftar=1"
     private const val NO_ROUTE = "Alamat tidak dikenal"
 
     fun token(): String = Json.write(mapOf("sheet" to true))
@@ -63,6 +67,9 @@ object SheetProtocol {
     fun pick(report: String, column: String, value: String): String = Json.write(mapOf("no" to report, column to value))
 
     fun lessons(after: String?, peopleAt: Long): String = LESSONS + "?orang=$peopleAt" + (after?.let { "&sesudah=$it" } ?: "")
+
+    /** Isi sheet satu tanggal; [date] null = tanggal terbaru. [version] = penanda isi yang sudah ada di HP. */
+    fun day(version: String?, date: String?): String = DAY + "?v=" + version.orEmpty() + (date?.let { "&tanggal=$it" } ?: "")
 
     // ------------------------------------------------------------------ jawaban
 

@@ -81,7 +81,7 @@ class MainActivity : FragmentActivity() {
     private fun handleRouteIntent(intent: Intent?) {
         if (intent == null) return
         val route = intent.getStringExtra(BdReminder.EXTRA_OPEN_ROUTE) ?: return
-        if (route == Routes.REPORTS || route == Routes.SEND) container.pendingRoute.value = route
+        if (route == Routes.REPORTS || route == Routes.SEND || route == Routes.SHEET) container.pendingRoute.value = route
         intent.removeExtra(BdReminder.EXTRA_OPEN_ROUTE)
     }
 

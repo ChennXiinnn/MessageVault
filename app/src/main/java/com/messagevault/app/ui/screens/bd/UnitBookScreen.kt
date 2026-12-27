@@ -100,7 +100,7 @@ class UnitBookViewModel(container: AppContainer) : ViewModel() {
     }
 }
 
-/** Posisi dan HM terakhir tiap unit menurut semua pesan grup, laporan atau bukan. Isinya tidak pernah masuk ke Laporan. */
+/** Posisi dan HM terakhir tiap unit menurut semua pesan grup, laporan atau bukan. Isinya tidak pernah masuk ke Cek laporan. */
 @Composable
 fun UnitBookScreen(navigator: Navigator) {
     val vm = vaultViewModel { UnitBookViewModel(it) }

@@ -32,6 +32,7 @@ import com.messagevault.app.data.send.SendStore
 import com.messagevault.app.data.settings.DiagnosticsRepository
 import com.messagevault.app.data.settings.PortableSettings
 import com.messagevault.app.data.settings.SettingsRepository
+import com.messagevault.app.data.sheet.SheetBook
 import com.messagevault.app.data.sheet.SheetChecker
 import com.messagevault.app.data.sheet.SheetTeacher
 import com.messagevault.app.otak.OtakClient
@@ -196,6 +197,9 @@ class AppContainer(val app: MessageVaultApp) {
         }
     }
 
+    /** Menu Laporan: isi Google Sheet untuk tanggal terbaru, hanya dilihat. */
+    val book: SheetBook by lazy { SheetBook(app, send, server, crypto).apply { onExpired = { runCatching { sender.send(check = true) } } } }
+
     /** Membagikan aplikasi beserta yang sudah diajarkan, dan menerima bekal dari HP lain. */
     val sharing: SkillSharing by lazy {
         SkillSharing(app, database, crypto, settings, bd, assistant, knowledge) {
@@ -256,7 +260,7 @@ class AppContainer(val app: MessageVaultApp) {
     /** Halaman yang diminta dibuka dari notifikasi (mis. pengingat Kotak Laporan BD). */
     val pendingRoute = MutableStateFlow<String?>(null)
 
-    /** Saringan halaman Laporan yang dipilih dari Beranda (nama BdTab). */
+    /** Saringan halaman Cek laporan yang dipilih dari Beranda (nama BdTab). */
     val pendingReportTab = MutableStateFlow<String?>(null)
 
     /** Hapus seluruh arsip secara permanen + ganti kunci enkripsi. */
@@ -264,6 +268,7 @@ class AppContainer(val app: MessageVaultApp) {
         // Lebih dulu, selagi kunci lamanya masih ada: tokennya juga dihapus di server Base Control.
         sender.clear()
         sheet.clear()
+        book.clear()
         archive.wipeDatabase()
         avatars.deleteAll()
         media.releaseAllPermissions()

@@ -789,7 +789,7 @@ internal class ChatAnswers(private val f: ChatFacts, private val q: ChatQuery, p
                 ).let { it.copy(memory = it.memory.about(d.text)) }
             }
             val r = f.all.firstOrNull { it.unit == unit } ?: return say("Tidak ada pesan tentang $unit dalam tiga hari terakhir, baik yang masuk maupun yang disaring.", chips = listOf("Kenapa laporan tidak masuk?"))
-            return say("$unit ada di Laporan, dari pesan ${r.sender} ${clock(r.sentAt)} ${day(r.sentAt)}: \"${r.text.replace('\n', ' ').take(120)}\". Ketuk untuk melihat alasannya.", listOf(line(r)), units = listOf(unit))
+            return say("$unit ada di Cek laporan, dari pesan ${r.sender} ${clock(r.sentAt)} ${day(r.sentAt)}: \"${r.text.replace('\n', ' ').take(120)}\". Ketuk untuk melihat alasannya.", listOf(line(r)), units = listOf(unit))
         }
         val list = f.filtered.filter { d -> q.range == null || q.range!!.all || BdFilter.currentShift(d.sentAt, zone).let { (date, shift) -> (q.range!!.from == null || date >= q.range!!.from) && (q.range!!.to == null || date <= q.range!!.to) && (q.range!!.shift == null || shift == q.range!!.shift) } }
         val how = "Saya melihat maksud kalimatnya, bukan kode unitnya: ada kerusakan, pekerjaan mekanik, atau status seperti BD, continue, dan RFU. Info muatan, ritase, coaching, permintaan, dan obrolan saya saring. Yang meragukan saya tanyakan."

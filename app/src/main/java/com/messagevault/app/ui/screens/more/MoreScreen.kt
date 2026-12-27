@@ -6,13 +6,16 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.FactCheck
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.Backup
+import androidx.compose.material.icons.outlined.ChatBubbleOutline
 import androidx.compose.material.icons.outlined.CloudUpload
 import androidx.compose.material.icons.outlined.EditNote
 import androidx.compose.material.icons.outlined.FileOpen
@@ -29,7 +32,6 @@ import androidx.compose.material.icons.outlined.Psychology
 import androidx.compose.material.icons.outlined.RestoreFromTrash
 import androidx.compose.material.icons.outlined.Sensors
 import androidx.compose.material.icons.outlined.Settings
-import androidx.compose.material.icons.outlined.TableChart
 import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material.icons.outlined.VerifiedUser
 import androidx.compose.material.icons.outlined.Visibility
@@ -104,11 +106,17 @@ fun MoreScreen(navigator: Navigator) {
         LazyColumn(Modifier.padding(padding).testTag("lainnya"), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 28.dp)) {
             item {
                 Group {
+                    Entry(Icons.Outlined.ChatBubbleOutline, "Pesan", s.stats.totalMessages.let { n -> if (n > 0) "${Format.number(n)} pesan WhatsApp tersimpan" else "Pesan WhatsApp yang tersimpan" }, "buka_pesan") { navigator.open(Routes.MESSAGES) }
+                    Line()
+                    Entry(Icons.AutoMirrored.Outlined.FactCheck, "Cek sheet", s.sheet.summary(), "buka_sheet") { navigator.open(Routes.SHEET) }
+                }
+                Spacer(Modifier.height(12.dp))
+            }
+            item {
+                Group {
                     Entry(Icons.Outlined.Sensors, "Pembaca", s.reader?.report?.let { if (it.ok) it.message else it.title }) { navigator.open(Routes.READER) }
                     Line()
                     Entry(Icons.Outlined.CloudUpload, "Kirim ke Base Control", s.send.summary(), "buka_kirim") { navigator.open(Routes.SEND) }
-                    Line()
-                    Entry(Icons.Outlined.TableChart, "Cek sheet", s.sheet.summary(), "buka_sheet") { navigator.open(Routes.SHEET) }
                     Line()
                     Entry(Icons.Outlined.PinDrop, "Posisi dan HM unit", "Dari semua pesan grup, laporan atau bukan", "buka_unit") { navigator.open(Routes.UNITS) }
                     Line()

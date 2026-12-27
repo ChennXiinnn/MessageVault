@@ -17,6 +17,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.material.icons.outlined.ChatBubbleOutline
 import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material3.Icon
@@ -177,6 +178,7 @@ fun HomeScreen(navigator: Navigator) {
                         Text(dayFormat.format(state.clock.date), style = MaterialTheme.typography.bodyMedium, color = panel.ink2)
                     }
                     Text("sisa ${state.clock.left}", style = PlateNumber, color = panel.accentText)
+                    IconButton(onClick = { navigator.open(Routes.MESSAGES) }, modifier = Modifier.testTag("beranda_pesan")) { Icon(Icons.Outlined.ChatBubbleOutline, contentDescription = "Pesan", tint = panel.ink2) }
                     if (settings?.appLockEnabled == true) IconButton(onClick = vm::lockNow) { Icon(Icons.Outlined.Lock, contentDescription = "Kunci sekarang", tint = panel.ink2) }
                 }
             }

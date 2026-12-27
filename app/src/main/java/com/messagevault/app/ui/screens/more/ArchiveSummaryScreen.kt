@@ -62,7 +62,7 @@ fun ArchiveSummaryScreen(navigator: Navigator) {
         LazyColumn(Modifier.padding(padding), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 6.dp, bottom = 32.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             val st = s.stats
             val tiles = listOf(
-                Triple("Pesan", st.totalMessages, Icons.Outlined.Inventory2) to { navigator.openTopLevel(Routes.MESSAGES) },
+                Triple("Pesan", st.totalMessages, Icons.Outlined.Inventory2) to { navigator.go(Routes.MESSAGES) },
                 Triple("Pengirim", st.totalSenders, Icons.Outlined.Person) to null,
                 Triple("Grup", st.totalGroups, Icons.Outlined.Groups) to null,
                 Triple("Ditarik atau dihapus", st.deletedAfterArchive, Icons.Outlined.DeleteSweep) to { navigator.open(Routes.RECOVERY) },

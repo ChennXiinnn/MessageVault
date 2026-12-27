@@ -68,7 +68,16 @@ data class SheetState(
 
         /** Sudah masuk lagi, tetapi websitenya belum versi yang punya Cek sheet. */
         NOT_SUPPORTED,
-        READY
+        READY;
+
+        companion object {
+            fun of(loaded: Boolean, link: SendLink?): Access = when {
+                !loaded -> LOADING
+                link == null -> NOT_LINKED
+                !link.sheet -> if (link.sheetAsked) NOT_SUPPORTED else NOT_ALLOWED
+                else -> READY
+            }
+        }
     }
 
     /** Jumlah temuan yang terbaru diketahui; null = belum pernah dicek. */
@@ -121,12 +130,7 @@ class SheetChecker(
     private val watchers = AtomicInteger()
 
     val state: Flow<SheetState> = combine(send.loaded, send.link, kept, live) { loaded, link, k, l ->
-        val access = when {
-            !loaded -> SheetState.Access.LOADING
-            link == null -> SheetState.Access.NOT_LINKED
-            !link.sheet -> if (link.sheetAsked) SheetState.Access.NOT_SUPPORTED else SheetState.Access.NOT_ALLOWED
-            else -> SheetState.Access.READY
-        }
+        val access = SheetState.Access.of(loaded, link)
         if (access != SheetState.Access.READY) SheetState(access)
         else SheetState(access, l.check, if (l.check == null) 0 else k.at, l.loading, l.trouble ?: link?.trouble?.takeIf { it.retry == SendRetry.SIGN_IN }, l.detail, k.copies, l.pulse, k.learnedAt)
     }.distinctUntilChanged()
