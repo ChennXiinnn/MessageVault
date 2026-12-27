@@ -40,7 +40,7 @@ object SheetProof {
 
     fun find(rows: List<SheetLogRow>, messages: List<Message>, synonyms: Map<String, String>, zone: ZoneId): List<Match> {
         if (rows.isEmpty() || messages.isEmpty()) return emptyList()
-        val byUnit = rows.mapNotNull { timed(it, synonyms, zone) }.groupBy { it.row.unit }
+        val byUnit = rows.flatMap { timed(it, synonyms, zone) }.groupBy { it.row.unit }
         return messages.mapNotNull { m ->
             val written = m.units.distinct()
             // Pesan berisi beberapa unit, pertanyaan, atau permintaan: bukan urusan di sini.
@@ -75,18 +75,24 @@ object SheetProof {
         }?.let { it to false }
     }
 
-    private fun timed(r: SheetLogRow, synonyms: Map<String, String>, zone: ZoneId): Timed? {
-        val day = Regex("^(\\d{2})/(\\d{2})/(\\d{4})$").find(r.date) ?: return null
+    /** Biasanya satu; dua bila tidak pasti pagi yang mana. */
+    private fun timed(r: SheetLogRow, synonyms: Map<String, String>, zone: ZoneId): List<Timed> {
+        val day = Regex("^(\\d{2})/(\\d{2})/(\\d{4})$").find(r.date) ?: return emptyList()
         val (d, mo, y) = day.destructured
-        val first = runCatching { LocalDate.of(y.toInt(), mo.toInt(), d.toInt()) }.getOrNull()?.atTime(7, 0)?.atZone(zone)?.toInstant()?.toEpochMilli() ?: return null
+        val first = runCatching { LocalDate.of(y.toInt(), mo.toInt(), d.toInt()) }.getOrNull()?.atTime(7, 0)?.atZone(zone)?.toInstant()?.toEpochMilli() ?: return emptyList()
         // Tanggal di sheet dimulai jam 7 pagi: jam 2.30 sudah lewat tengah malam.
         fun at(minute: Int) = first + ((minute - DAWN + DAY) % DAY) * MINUTE
         val start = minuteOf(r.start)
         val stop = minuteOf(r.stop)
         // Mulai 7:00 hampir selalu lanjutan BD kemarin, dan selesai 7:00 berarti masih BD sampai pagi.
         val from = start?.takeIf { it != DAWN }?.let(::at)
-        val until = stop?.takeIf { it != DAWN }?.let(::at)?.takeIf { from == null || it >= from }
-        return Timed(r, from, until, content(r.problem + " " + r.action, synonyms))
+        val until = stop?.takeIf { it != DAWN }?.let(::at)
+        val words = content(r.problem + " " + r.action, synonyms)
+        val usual = Timed(r, from, until?.takeIf { from == null || it >= from }, words)
+        // Menjelang ganti shift: di baris shift DAY, 6.34 itu pagi tanggal itu juga, bukan pagi berikutnya. Shiftnya tidak ikut di sini, jadi dua-duanya dicoba.
+        if (start == null || start !in EARLY until DAWN) return listOf(usual)
+        val same = from!! - DAY * MINUTE
+        return listOf(usual, Timed(r, same, stop?.takeIf { it != DAWN }?.let { same + ((it - start + DAY) % DAY) * MINUTE }, words))
     }
 
     private fun content(text: String, synonyms: Map<String, String>): Set<String> =
@@ -104,6 +110,7 @@ object SheetProof {
     private const val MINUTE = 60_000L
     private const val DAY = 1_440
     private const val DAWN = 420
+    private const val EARLY = 300
     private val READY = Regex("\\b(ready|redy|rfu|selesai|done|normal kembali|sudah normal|bisa jalan|lanjut produksi|lanjut operasi|beres|siap operasi)\\b", RegexOption.IGNORE_CASE)
     private val ASKING = Regex("\\?|\\b(tolong|mohon|minta|kapan|berapa|gimana|bagaimana|apakah|siapa)\\b", RegexOption.IGNORE_CASE)
 

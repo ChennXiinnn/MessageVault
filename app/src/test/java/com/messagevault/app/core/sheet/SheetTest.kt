@@ -344,6 +344,12 @@ class SheetTest {
         assertEquals(BdIntent.GREAS, proof(message("DT 901 greasing", at(9, 36), "DT-901"), row("DT-901", "9:35", "9:55", "Greasing", code = "B13"))!!.kind)
         // Lewat tengah malam tanggalnya tetap tanggal shift.
         assertNotNull(proof(message("DT 901 lampu depan mati", at(1, 10, 27), "DT-901"), row("DT-901", "1:05", "", "Lampu depan mati")))
+        // Menjelang ganti shift: baris shift DAY jam 6.34 terjadi pagi tanggal itu, baris shift NIGHT pagi berikutnya. Shiftnya tidak ikut, jadi dua-duanya diterima.
+        val early = row("EX-901", "6:34", "6:44", "General Greasing", code = "B13")
+        assertEquals(BdIntent.GREAS, proof(message("EX 901 greasing", at(6, 36), "EX-901"), early)!!.kind)
+        assertEquals(BdIntent.RFU, proof(message("EX 901 sudah bisa jalan", at(6, 46), "EX-901", asked = false), early)!!.kind)
+        assertEquals(BdIntent.GREAS, proof(message("EX 901 greasing", at(6, 36, 27), "EX-901"), early)!!.kind)
+        assertNull(proof(message("EX 901 greasing", at(12, 0), "EX-901"), early))
     }
 
     @Test
