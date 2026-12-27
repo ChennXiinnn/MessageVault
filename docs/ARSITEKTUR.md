@@ -4,7 +4,7 @@
 
 ```
 ┌──────────────────────────────── UI (Jetpack Compose + Material 3) ────────────────────────────────┐
-│  Beranda · Laporan · Asisten · Pesan · Lainnya (menu bawah) · Lembar laporan · Pembaca · Empat      │
+│  Beranda · Laporan · Asisten · Cek laporan · Lainnya (menu bawah) · Lembar laporan · Pembaca · Empat│
 │  langkah · Ambil pesan lama · Percakapan · Recovery · Impor · Arsip manual · Cadangan · Diagnostik · │
 │  Penonton Status · Media · Riwayat aktivitas · Izin aplikasi                                        │
 └───────────────▲──────────────────────────────────────────────────────────────▲────────────────────┘

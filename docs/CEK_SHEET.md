@@ -19,7 +19,7 @@ Tiap temuan menyebut alasannya, dan baris yang sudah ada menyebut nomor barisnya
 
 ## Memakainya
 
-1. **Lainnya → Cek sheet**, atau ketuk barisnya di Beranda.
+1. **Lainnya → Cek sheet** (paling atas), ⋮ di halaman Laporan, atau ketuk barisnya di Beranda. Isi sheetnya sendiri ada di menu [Laporan](LAPORAN_SHEET.md).
 2. **Salin baris**, lalu tempel di sel yang disebut (kolom UNIT). Sel berformula sengaja dikosongkan supaya rumusnya tidak tertimpa. Untuk Salah Ready dan isian kosong, bagian yang perlu saja yang disalin.
 3. Kalau temuannya keliru: **Abaikan**, **Memang sudah Ready**, atau **Baris ini laporannya**. Jawabannya diingat, dan bisa diurungkan.
 

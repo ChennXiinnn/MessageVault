@@ -1035,9 +1035,9 @@ class LayarBaruUiTest {
 
                 // Tanggal baru dibuat di sheet: yang tampil hanya baris bertanggal itu, walaupun BD DATE-nya lama.
                 server.tulis(23, "tanggal" to "28/12/2026", "bd_date" to "25/12/2026", "hours" to "20:00", "unit" to "DT-902", "bd_start" to "7:00", "bd_stop" to "7:00", "total" to "24,0", "status" to "BD", "problem" to "Oli bocor")
+                tunggu("Tanggal baru di sheet: 28/12/2026")
                 tunggu("Senin, 28/12/2026")
                 tungguBaris(23)
-                tunggu("Tanggal baru di sheet: 28/12/2026")
                 foto("56-tanggal-baru")
 
                 // Tanggal sebelumnya tetap bisa dilihat.
@@ -1320,7 +1320,8 @@ class LayarBaruUiTest {
             foto("29-pengaturan")
             gulirKe("Keamanan")
             kembali()
-            menu("messages")
+            gulirTag("lainnya", "buka_pesan")
+            compose.onNodeWithTag("buka_pesan").performClick()
             tungguDeskripsi("Recovery: pesan ditarik & dihapus")
             foto("30-pesan")
             compose.onNodeWithText("Grup BD Uji UI").performClick()

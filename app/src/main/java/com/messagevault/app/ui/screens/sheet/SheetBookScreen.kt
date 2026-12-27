@@ -270,9 +270,10 @@ fun SheetBookScreen(navigator: Navigator) {
         if (book.turnedAt <= turned) return@LaunchedEffect
         turned = book.turnedAt
         unseen = 0
-        cards.scrollToItem(0)
-        table.scrollToItem(0)
-        snackbar.showSnackbar("Tanggal baru di sheet: ${day?.date}")
+        // Cukup diminta, tidak ditunggu: daftar yang sedang tidak tampil bisa belum pernah tersusun, dan menunggunya tidak pernah selesai.
+        cards.requestScrollToItem(0)
+        table.requestScrollToItem(0)
+        if (System.currentTimeMillis() - book.turnedAt < 60_000) snackbar.showSnackbar("Tanggal baru di sheet: ${day?.date}")
     }
     LaunchedEffect(ui.tab) { unseen = 0 }
 
