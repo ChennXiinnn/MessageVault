@@ -268,6 +268,11 @@ class OtakShelf(private val context: Context, val models: List<OtakModel> = Otak
     }
 
     private fun InputStream.skipFully(n: Long) {
+        // Kepala satu bagian dibaca saja: kiriman lewat pipa dari aplikasi lain tidak bisa dilompati.
+        if (n <= OtakPart.HEAD) {
+            if (readUpTo(n.toInt()).size < n) throw EOFException("berkasnya terpotong.")
+            return
+        }
         var left = n
         while (left > 0) {
             val s = skip(left)

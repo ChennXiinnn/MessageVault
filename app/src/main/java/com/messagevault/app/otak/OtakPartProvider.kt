@@ -19,8 +19,10 @@ import androidx.annotation.VisibleForTesting
 import com.messagevault.app.MessageVaultApp
 import com.messagevault.app.core.otak.OtakModel
 import com.messagevault.app.core.otak.OtakPart
+import java.io.File
 import java.io.FileInputStream
 import java.io.FileNotFoundException
+import java.io.FileOutputStream
 import java.io.IOException
 
 /**
@@ -34,7 +36,7 @@ class OtakPartProvider : ContentProvider() {
 
     private fun shelf(): OtakShelf? = source ?: (context?.applicationContext as? MessageVaultApp)?.container?.shelf
 
-    private fun find(uri: Uri): Triple<OtakModel, Int, java.io.File>? {
+    private fun find(uri: Uri): Triple<OtakModel, Int, File>? {
         val path = uri.pathSegments
         val (model, file) = shelf()?.file(path.getOrNull(0) ?: return null) ?: return null
         val part = path.getOrNull(1)?.toIntOrNull()?.takeIf { it in 1..model.parts.size } ?: return null
@@ -55,6 +57,7 @@ class OtakPartProvider : ContentProvider() {
         val head = OtakPart.head(model, part)
         val size = head.size + model.length(part)
         val from = model.offset(part) - head.size
+        if (!seekable) return stream(uri, head, file, model.offset(part), model.length(part))
         val input = FileInputStream(file)
         try {
             return context!!.getSystemService(StorageManager::class.java).openProxyFileDescriptor(ParcelFileDescriptor.MODE_READ_ONLY, object : ProxyFileDescriptorCallback() {
@@ -84,9 +87,32 @@ class OtakPartProvider : ContentProvider() {
 
                 override fun onRelease() = input.close()
             }, handler)
-        } catch (e: IOException) {
+        } catch (_: IOException) {
+            // Tidak semua HP menyediakan berkas perantara seperti itu.
             input.close()
-            throw FileNotFoundException(e.message)
+            return stream(uri, head, file, model.offset(part), model.length(part))
+        }
+    }
+
+    /** Isinya dialirkan berurutan lewat pipa: tidak bisa dilompati, tetapi cukup untuk aplikasi yang menyalinnya dari awal sampai akhir. */
+    private fun stream(uri: Uri, head: ByteArray, file: File, from: Long, length: Long): ParcelFileDescriptor = openPipeHelper<Unit>(uri, OtakPart.MIME, null, null) { output, _, _, _, _ ->
+        try {
+            FileOutputStream(output.fileDescriptor).use { out ->
+                out.write(head)
+                FileInputStream(file).use { input ->
+                    input.channel.position(from)
+                    val buffer = ByteArray(1 shl 18)
+                    var left = length
+                    while (left > 0) {
+                        val n = input.read(buffer, 0, minOf(buffer.size.toLong(), left).toInt())
+                        if (n < 0) break
+                        out.write(buffer, 0, n)
+                        left -= n
+                    }
+                }
+            }
+        } catch (_: IOException) {
+            // Penerimanya berhenti membaca di tengah jalan.
         }
     }
 
@@ -98,6 +124,10 @@ class OtakPartProvider : ContentProvider() {
         /** Diganti hanya untuk pengujian. */
         @VisibleForTesting
         var source: OtakShelf? = null
+
+        /** False = seperti HP yang tidak menyediakan berkas perantara; diganti hanya untuk pengujian. */
+        @VisibleForTesting
+        var seekable = true
 
         /** Alamat satu bagian; nama berkasnya ikut di belakang untuk aplikasi yang tidak menanyakannya. */
         fun uri(context: Context, m: OtakModel, part: Int): Uri =

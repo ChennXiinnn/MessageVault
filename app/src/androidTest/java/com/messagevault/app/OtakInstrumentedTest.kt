@@ -64,6 +64,7 @@ class OtakInstrumentedTest {
     @After
     fun bersihkan() {
         OtakPartProvider.source = null
+        OtakPartProvider.seekable = true
         clear()
     }
 
@@ -175,6 +176,12 @@ class OtakInstrumentedTest {
         assertTrue(runCatching { resolver.openInputStream(OtakPartProvider.uri(context, model, 4)) }.isFailure)
         // HP lain memasangnya langsung dari kiriman itu.
         val penerima = OtakShelf(context, listOf(model), File(folder, "penerima"))
+        assertEquals(listOf(model), penerima.install((1..3).map { OtakPartProvider.uri(context, model, it) }).completed)
+        assertArrayEquals(body, penerima.current()!!.second.readBytes())
+        // Di HP yang tidak menyediakan berkas perantara isinya dialirkan, dan tetap sama persis.
+        OtakPartProvider.seekable = false
+        for (p in 1..3) assertArrayEquals("dialirkan, bagian $p", part(p), resolver.openInputStream(OtakPartProvider.uri(context, model, p))!!.use { it.readBytes() })
+        penerima.remove(model)
         assertEquals(listOf(model), penerima.install((1..3).map { OtakPartProvider.uri(context, model, it) }).completed)
         assertArrayEquals(body, penerima.current()!!.second.readBytes())
     }
