@@ -604,9 +604,10 @@ private fun FindingCard(
                 if (f.waiting) Text("menunggu sheet dibaca", style = MaterialTheme.typography.labelMedium, color = panel.ink3, modifier = Modifier.padding(start = 9.dp))
             }
             Text(f.problem.ifEmpty { "Masalahnya belum ditulis" }, style = MaterialTheme.typography.titleSmall, color = panel.ink, modifier = Modifier.padding(top = 9.dp))
-            Text(whenAndWhere(f, check.source), style = MaterialTheme.typography.bodySmall, color = panel.ink2)
             val report = f.report
             val latest = report?.latest
+            // Dengan kabar terakhirnya, jam dan tempatnya sudah tertulis di garis waktunya.
+            if (latest == null) Text(whenAndWhere(f, check.source), style = MaterialTheme.typography.bodySmall, color = panel.ink2)
             if (report != null && latest != null) Timeline("${report.date.take(5)} ${dots(report.start)}", listOf(report.place, report.problem).filter { it.isNotEmpty() }.joinToString(" · "), latest, Modifier.padding(top = 5.dp))
             if (latest == null || !f.joined) f.notes.forEach { Text("• $it", style = MaterialTheme.typography.bodyMedium, color = panel.ink2, modifier = Modifier.padding(top = 5.dp)) }
             f.quotes.firstOrNull()?.let { q -> Quote(q, f.unit, f.messages, onOpenGroup, onChat, Modifier.padding(top = 9.dp)) }

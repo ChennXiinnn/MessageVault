@@ -113,6 +113,10 @@ class WatchTest {
         assertEquals("Di sheet baris 8", clean.about("mv-bda1046b7270fb6f665ecb1165bae628").single().text)
         assertEquals(ReportState.Tone.GOOD, clean.about("mv-bda1046b7270fb6f665ecb1165bae628").single().tone)
         assertTrue(clean.about("mv-09aab4009ac0e374a5268ed0dc6a4566").isEmpty())
+        assertEquals(8, clean.about("mv-bda1046b7270fb6f665ecb1165bae628").single().row)
+        // Di Pantauan hanya ada yang perlu dilihat: temuan dan Temuan awal.
+        assertEquals(listOf(true, true, false), listOf("DT-908", "DT-913", "DT-906").map(check::concerns))
+        assertFalse(clean.concerns("DT-908"))
     }
 
     /** Satu pesan yang menyebut beberapa unit punya beberapa laporan. */

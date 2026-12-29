@@ -118,7 +118,7 @@ data class Decision(val id: Long, val kind: String, val unit: String, val answer
 data class ReportMark(val no: String, val unit: String, val status: String, val row: Int, val early: EarlyWait?)
 
 /** Kata Pantauan tentang satu laporan, untuk ditulis di Cek laporan: "Di sheet baris 2138", "Belum ada di sheet", "Temuan awal, tunggu info GL". */
-data class ReportState(val unit: String, val text: String, val tone: Tone) {
+data class ReportState(val unit: String, val text: String, val tone: Tone, val row: Int = 0) {
     enum class Tone { GOOD, WAIT, BAD }
 
     companion object {
@@ -138,7 +138,7 @@ data class ReportState(val unit: String, val text: String, val tone: Tone) {
                     else -> "${found.kind.title.trimEnd('?')}$at" to Tone.WAIT
                 }
             }
-            return ReportState(mark.unit, text, tone)
+            return ReportState(mark.unit, text, tone, row)
         }
     }
 }

@@ -239,6 +239,9 @@ data class SheetCheck(
     /** Temuan awal yang masih menunggu, yang paling lama dulu. */
     val early: List<EarlyFinding> get() = watch?.early.orEmpty().filter { it.open }.sortedBy { it.since }
 
+    /** Ada temuan atau Temuan awal untuk [unit], jadi ada yang bisa dilihat di Pantauan. */
+    fun concerns(unit: String): Boolean = findings.any { it.unit == unit } || early.any { it.unit == unit }
+
     /** Keadaan laporan di balik kiriman [sendId], satu tiap unit yang disebutnya. Kosong = tidak ada yang bisa dikatakan. */
     fun about(sendId: String): List<ReportState> = watch?.marks?.get(sendId).orEmpty().mapNotNull { m ->
         ReportState.of(m, findings.filter { it.report?.no == m.no }.minByOrNull { it.kind.ordinal })

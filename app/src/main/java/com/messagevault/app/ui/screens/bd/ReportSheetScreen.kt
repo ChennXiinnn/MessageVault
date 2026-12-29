@@ -83,6 +83,7 @@ import com.messagevault.app.ui.common.ButtonKind
 import com.messagevault.app.ui.common.FilterPill
 import com.messagevault.app.ui.common.Format
 import com.messagevault.app.ui.common.Lamp
+import com.messagevault.app.ui.common.LocalAppContainer
 import com.messagevault.app.ui.common.PanelButton
 import com.messagevault.app.ui.common.PanelCard
 import com.messagevault.app.ui.common.SectionHeader
@@ -93,6 +94,7 @@ import com.messagevault.app.ui.common.tone
 import com.messagevault.app.ui.common.vaultViewModel
 import com.messagevault.app.ui.navigation.Navigator
 import com.messagevault.app.ui.navigation.Routes
+import com.messagevault.app.ui.screens.sheet.openLink
 import com.messagevault.app.ui.theme.LocalPanel
 import com.messagevault.app.ui.theme.PanelColors
 import com.messagevault.app.ui.theme.PlateNumber
@@ -107,6 +109,7 @@ fun ReportSheetScreen(itemId: Long, navigator: Navigator) {
     val state by vm.state.collectAsStateWithLifecycle()
     val check by vm.sheet.collectAsStateWithLifecycle()
     val context = LocalContext.current
+    val container = LocalAppContainer.current
     val snackbar = remember { SnackbarHostState() }
     val panel = LocalPanel.current
     var editing by remember { mutableStateOf<Editing?>(null) }
@@ -169,7 +172,10 @@ fun ReportSheetScreen(itemId: Long, navigator: Navigator) {
                                 val tone = panel.of(s.tone)
                                 Lamp(tone.lamp, size = 9.dp)
                                 Text((if (states.size > 1) "${s.unit}: " else "") + s.text, style = MaterialTheme.typography.bodyMedium, color = tone.text, modifier = Modifier.weight(1f).padding(start = 9.dp))
-                                PanelButton("Buka Pantauan", { navigator.open(Routes.sheet(s.unit)) }, kind = ButtonKind.QUIET, compact = true, modifier = Modifier.testTag("pantau_${s.unit}"))
+                                // Yang sudah beres tidak punya apa-apa di Pantauan: dibuka barisnya di Google Sheet.
+                                val row = check?.source?.takeUnless { it.pasted || s.row == 0 }?.let { it.link(it.letter + s.row) }
+                                if (check?.concerns(s.unit) == true) PanelButton("Buka Pantauan", { navigator.open(Routes.sheet(s.unit)) }, kind = ButtonKind.QUIET, compact = true, modifier = Modifier.testTag("pantau_${s.unit}"))
+                                else if (row != null) PanelButton("Buka baris ${s.row}", { openLink(context, container, row) }, kind = ButtonKind.QUIET, compact = true, modifier = Modifier.testTag("baris_${s.unit}"))
                             }
                         }
                     }

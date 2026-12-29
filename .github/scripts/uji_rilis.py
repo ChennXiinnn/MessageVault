@@ -1085,6 +1085,10 @@ def periksa_sheet(kotak):
     cek("Asisten tahu mana yang pendingan semalam", tanya_asisten("DT 901 ini pendingan tadi malam atau bukan?", "masih pendingan"), ringkas(600))
     foto("4e-asisten-pendingan")
     tutup_keyboard()
+    ketuk("Buka Pantauan DT-901", bawah=True)
+    cek("Asisten membuka Pantauan untuk unit itu saja", tunggu("Hanya DT-901", 20, sama=False) and not cari("DT-903"), ringkas(500))
+    foto("4e2-pantauan-satu-unit")
+    kembali()
 
     menu("Lainnya")
     tekan("Pantauan", turun=False)
