@@ -7,6 +7,9 @@ Sejak versi 1.1.0 ada juga **Story Analytics** (siapa saja yang melihat Status A
 (galeri, riwayat, dan cadangan media WhatsApp dari folder yang Anda izinkan), serta sejak 1.2.0 penyaring laporan
 breakdown dari grup WhatsApp pilihan Anda, siap disalin ke alat Base Control.
 
+**Versi 3.4.1** membetulkan pembacaan pesan satu kalimat: "ready menuju front" dan "siap jalan" untuk unit yang sedang BD dulu tidak terkirim, "stop jam 10.40 rem blong" dulu dibaca selesai, dan
+"mohon tindak lanjut" dulu dibaca CONTINUE. Semua cara menulis jam ("jm 10.40", "jam 10,40", "perjam 10.40") terbaca, dan kabar seperti "unit aman di pinggir jalan, driver Beni" tidak lagi ikut masuk problem.
+
 **Versi 3.4.0** mengganti Cek sheet menjadi **Pantauan**: chat grup, laporan, dan Google Sheet dicocokkan per kejadian. Tiap temuan membawa chat aslinya (grup, pengirim, jam) dengan tombol
 **Buka grup** yang langsung ke grupnya di WhatsApp, pendingan semalam dikenali, dan yang belum bisa diinput menunggu di **Temuan awal** dengan pengingat. Cek laporan menulis laporannya sudah ada di baris berapa.
 
@@ -44,11 +47,11 @@ dengan ejaan ketentuan.
 laporan, dan **Asisten** yang membaca isi laporan, menjawab pertanyaan, dan belajar dari jawaban Anda. Bila laporan tidak masuk,
 aplikasi menulis penyebabnya beserta tombol perbaikannya. Membaca dan memilahnya berjalan di HP, tanpa layanan AI di internet.
 
-> **Status jujur (versi 3.4.0)**
-> - **Tes otomatis lolos di GitHub Actions**: 429 unit test (termasuk 26 contoh uji dari dokumen Base Control dan 428 soal ujian AI) dan 72 uji
+> **Status jujur (versi 3.4.1)**
+> - **Tes otomatis lolos di GitHub Actions**: 438 unit test (termasuk 26 contoh uji dari dokumen Base Control dan 428 soal ujian AI) dan 72 uji
 >   di **emulator Android 14** (Room + Keystore asli, migrasi database, semua layar baru, dan notifikasi grup sungguhan dari aplikasi
 >   pengirim tiruan).
-> - **Pembaruan dari 1.3.0 lewat 3.3.0 ke 3.4.0 diuji di emulator Android 14, 15, dan 16**: data dan pengaturan lama tetap ada, dan laporan grup masuk sendiri
+> - **Pembaruan dari 1.3.0 lewat 3.4.0 ke 3.4.1 diuji di emulator Android 14, 15, dan 16**: data dan pengaturan lama tetap ada, dan laporan grup masuk sendiri
 >   saat layar mati tanpa membuka aplikasi apa pun.
 > - **Otak asisten sudah dipasang dari berkas-berkasnya** di emulator (Otak penuh: 2 sampai 3 kata per detik) dan di Android berprosesor ARM di server (Otak penuh: 5 kata per detik).
 >   **Kecepatannya di HP sungguhan belum diukur**, dan untuk pengetahuan umum model sebesar ini tetap bisa keliru ([docs/OTAK_ASISTEN.md](docs/OTAK_ASISTEN.md)).

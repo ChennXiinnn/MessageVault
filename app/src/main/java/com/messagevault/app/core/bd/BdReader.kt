@@ -301,8 +301,24 @@ object BdReader {
             BdTokens.meterValue(t)?.let { out += BdEntry(BdPart.HM, it, BdOrigin.POLA, range = bd.range(t.start, t.end)) }
         }
         val tagged = BdTagger.tag(tokens, skill) ?: return out
-        out += entriesOf(bd, tagged)
+        // "rem blong, unit aman di pinggir jalan": kabarnya tidak ikut ditulis sebagai problem atau tindakan.
+        out += entriesOf(bd, tagged).mapNotNull { e ->
+            when (e.part) {
+                BdPart.PROBLEM, BdPart.TINDAKAN -> BdWriting.content(e.value, action = e.part == BdPart.TINDAKAN)?.let { v -> if (v == e.value) e else e.copy(value = v) }?.let { withPosition(bd, it) }
+                BdPart.LOKASI -> e.takeIf { BdWriting.isPlace(it.value) }
+                else -> e
+            }
+        }
         return out
+    }
+
+    /** "per patah pos 3, mohon dibantu": posisinya ikut masalahnya walaupun kata sesudahnya kabar biasa. */
+    private fun withPosition(bd: BdText, e: BdEntry): BdEntry {
+        if (e.part != BdPart.PROBLEM) return e
+        val key = e.value.lowercase(Locale.ROOT)
+        val at = bd.norm.indexOf(key).takeIf { it >= 0 && bd.norm.indexOf(key, it + 1) < 0 } ?: return e
+        val more = BdWriting.positionAfter(bd.norm.subSequence(at + key.length, bd.norm.length))
+        return if (more == 0) e else e.copy(value = bd.slice(at, at + key.length + more), range = bd.range(at, at + key.length + more))
     }
 
     private val PEOPLE_BOSS = setOf("pengawas", "gl", "foreman", "spv", "supervisor")

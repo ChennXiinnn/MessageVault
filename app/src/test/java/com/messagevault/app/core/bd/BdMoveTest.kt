@@ -52,6 +52,7 @@ class BdMoveTest {
             BdVerdict.LAPORAN, BdStatus.RFU, "Ready DT 901", "DT 901 ready di parkiran", "DT 901\nReady\nHM 12345", "Ready DT 901 & DT 905", "Unit ready:\n- DT 901\n- DT 905", "*Unit Ready*\nDT 901\n09.30", "DT 901 RFU menunggu operator",
             "DT 901 sudah ready sekitar jam 10"
         )
+        check(BdVerdict.LAPORAN, BdStatus.RFU, "DT 901 sudah bisa dipakai", "DT 901 sudah bisa dibawa", "DT 901 redy perjam sekarang", "DT 901 r.f.u jm 10.05")
         check(BdVerdict.LAPORAN, BdStatus.CONTINUE, "DT 901 estimasi ready jam 15.00", "DT 901 ready besok", "DT 901 nanti sore ready", "DT 901 target rfu jam 17.00", "DT 901 batal ready")
     }
 
@@ -80,7 +81,10 @@ class BdMoveTest {
     @Test
     fun kabarPendekBerartiHanyaBilaUnitnyaSedangBd() {
         val bd = report(1, "DT-901", at(8, 20), BdStatus.BD, sender = "Budi Uji", here = false)
-        for (t in listOf("DT 901 lanjut produksi", "DT 901 aman lanjut jalan", "DT 901 aman", "DT 901 balik dari workshop", "DT 901 ok")) {
+        for (t in listOf(
+            "DT 901 lanjut produksi", "DT 901 aman lanjut jalan", "DT 901 aman", "DT 901 balik dari workshop", "DT 901 ok", "DT 901 siap jalan", "DT 901 siap jalan per jam sekarang", "DT 901 ready menuju front", "DT 901 ready otw hauling",
+            "DT 901 ready muat", "DT 901 lanjut hauling ke crusher"
+        )) {
             val r = after(t, bd)
             assertEquals(t, BdVerdict.LAPORAN to BdStatus.RFU, r?.verdict to r?.status)
             assertEquals(t, BdStatus.RFU, r!!.units.single().status)
@@ -90,6 +94,10 @@ class BdMoveTest {
             assertNull("unit lain: $t", after(t, report(1, "DT-905", at(8, 20), BdStatus.BD)))
             assertNull("sudah terlalu lama: $t", after(t, report(1, "DT-901", at(8, 20, day = 22), BdStatus.BD)))
         }
+        // Jam yang ditulis di kabarnya adalah jam siapnya.
+        assertEquals("10.05", after("DT 901 lanjut produksi jam 10.05", bd)?.units?.single()?.finish)
+        assertEquals("10.05", after("DT 901 lanjut hauling per jam 10.05", bd)?.units?.single()?.finish)
+        for (t in listOf("DT 901 siap jalan jm 10,05", "DT 901 siap jalan per jam 10.05")) assertEquals(t, BdStatus.RFU to "10.05", read(t).units.single().let { it.status to it.finish })
         // "sudah tiba" saja: hanya bila unitnya tadi menuju workshop.
         assertEquals(BdStatus.BD, after("DT 901 sudah tiba", report(1, "DT-901", at(9, 40), BdStatus.RUNNING))?.status)
         assertNull(after("DT 901 sudah tiba", bd))

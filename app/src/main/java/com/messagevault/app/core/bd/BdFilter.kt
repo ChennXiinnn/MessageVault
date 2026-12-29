@@ -344,9 +344,11 @@ object BdFilter {
     private val STATUS_CONTINUE = Regex(
         "(\\b(continue|lanjut|dilanjutkan|masih\\s+proses|masih\\s+dikerjakan|menunggu\\s+part|tunggu\\s+part|waiting\\s+part)\\b|\\bw/p\\b)"
     )
+    private val FOLLOW_UP = Regex("\\b(?:di)?tindak\\s?lanjut(?:i|nya|kan)?\\b")
+
     /** "BD 21", "BD : 3 unit" = jumlah di rekap, bukan status satu unit ("BD 08.15" dan "BD 3 jam" tetap status). */
     private const val NOT_COUNT = "(?!\\s*[:=]?\\s*\\d{1,3}\\b(?![.:;]\\d|\\s*(?:jam|hari|menit|x)\\b))"
-    private val STATUS_BD = Regex("\\b(?:(bd|b/d|breakdown|break\\s+down)\\b$NOT_COUNT|rusak\\b)")
+    private val STATUS_BD = Regex("\\b(?:(bd|b/d|breakdown|break\\s+down)\\b$NOT_COUNT|rusak\\b|(?:stop|berhenti)\\s+(?:operasi|beroperasi|jalan)\\b)")
 
     /** "belum ready", "belum RFU", "belum selesai": masih dikerjakan (7.4). */
     private val STATUS_NOT_YET = Regex(
@@ -493,11 +495,14 @@ object BdFilter {
      * Yang tertulis jelas (format laporan, kata BD/RFU) tidak pernah dibuang hanya karena AI.
      */
     fun classify(input: BdInput): BdResult {
-        // "Ready per jam sekarang" dibaca sebagai "Ready jam 08.45": jam pesannya dikirim.
+        // "jm 10.40", "jam 10,40", dan "redy" dibaca seperti tulisan bakunya; "Ready per jam sekarang" sebagai "Ready jam 08.45", jam pesannya dikirim.
         val clock = BdNow.clock(input.sentAt, input.zone)
-        val (text, found) = BdNow.replace(input.text, clock) ?: return classify(input, null)
+        val tidy = BdWriting.tidy(input.text)
+        val now = BdNow.replace(tidy?.text ?: input.text, clock)
+        val text = now?.first ?: tidy?.text ?: return classify(input, null)
         val r = classify(input.copy(text = text), null, said = input.text)
-        return if (r.verdict == BdVerdict.OBROLAN) r else r.copy(reasons = r.reasons + "\"${found.first().written}\" dibaca $clock, jam pesannya dikirim")
+        if (r.verdict == BdVerdict.OBROLAN) return r
+        return r.copy(reasons = r.reasons + tidy?.notes.orEmpty() + listOfNotNull(now?.let { "\"${it.second.first().written}\" dibaca $clock, jam pesannya dikirim" }))
     }
 
     /** [accepted] = nomor tanpa jenis yang sudah dipastikan dari isi pesannya. [said] = kalimat aslinya bila "per jam sekarang" sudah ditulis sebagai jam. */
@@ -810,7 +815,8 @@ object BdFilter {
         val notReady = STATUS_NOT_READY.find(lower)
         val rest = if (notYet == null && notReady == null) lower else STATUS_NOT_READY.replace(STATUS_NOT_YET.replace(lower, " "), " ")
         STATUS_RFU.find(rest)?.let { return BdStatus.RFU to it.value }
-        (notYet ?: STATUS_CONTINUE.find(lower))?.let { return BdStatus.CONTINUE to it.value }
+        // "mohon tindak lanjut" dan "unit tidak bisa lanjut" bukan pekerjaan yang dilanjutkan.
+        (notYet ?: STATUS_CONTINUE.find(lower.replace(FOLLOW_UP, " ").replace(BdWriting.CANNOT_GO_ON, " ")))?.let { return BdStatus.CONTINUE to it.value }
         (STATUS_BD.find(lower) ?: notReady)?.let { return BdStatus.BD to it.value }
         return null
     }
@@ -930,7 +936,7 @@ object BdFilter {
             }
             if (m != null) unitEntries += BdUnit(unitPattern.code(m), m.value, status, start, finish, job)
         } else {
-            val free = unitsFromFreeText(lines, unitPattern, job, ai, prefixes, skill)
+            val free = unitsFromFreeText(lines, unitPattern, job, ai, prefixes, skill, Instant.ofEpochMilli(sentAt).atZone(zone).let { it.hour * 60 + it.minute })
             unitEntries += free.units
             flags += free.notes
             best = free.best
@@ -1022,7 +1028,7 @@ object BdFilter {
      * Bila ada beberapa bagian, AI menilai tiap bagian sendiri: di satu pesan bisa ada unit BD dan unit yang hanya info.
      */
     private fun unitsFromFreeText(
-        lines: List<String>, unitPattern: UnitPattern, job: BdJob, ai: BdOpinion?, prefixes: Collection<String>, skill: BdSkill?
+        lines: List<String>, unitPattern: UnitPattern, job: BdJob, ai: BdOpinion?, prefixes: Collection<String>, skill: BdSkill?, sentMinute: Int
     ): FreeUnits {
         /** [whole] = berisi baris utuh; potongan satu baris hanya dipakai untuk status tiap unit, bukan untuk menilai pesannya. */
         class Segment(val units: List<UnitHit>, val text: StringBuilder, val whole: Boolean) {
@@ -1081,7 +1087,7 @@ object BdFilter {
             val scheduledDone = ownJob.isScheduled && (SCHEDULED_DONE.containsMatchIn(text) || times.isNotEmpty())
             val sure = opinion?.status(0.7f)
             val codes = part.segment.codes
-            val status = when {
+            val read = when {
                 move == BdMove.READY_LATER -> BdStatus.CONTINUE
                 move == BdMove.READY -> BdStatus.RFU
                 // "tunggu part, sudah di workshop" tetap CONTINUE.
@@ -1097,14 +1103,18 @@ object BdFilter {
                 headStatus != null -> headStatus
                 scheduledDone -> BdStatus.RFU
                 else -> {
-                    val guess = opinion?.status()
+                    // "hose bocor. unit aman di pinggir jalan": yang aman tempatnya. Kerusakan tanpa kata siap dan tanpa pekerjaan tetap BD.
+                    val guess = opinion?.status()?.let { g -> if (g == BdStatus.RFU && BdTimes.damaged(text) && !BdTimes.worked(text)) BdStatus.BD else g }
                     // Alat Base Control membaca kalimat tanpa kata status sebagai BD, jadi perbedaannya selalu ditulis.
                     if (guess != null && guess != BdStatus.BD) notes += "status $codes dibaca ${guess.label} oleh AI; alat bisa membacanya BD karena kata statusnya tidak tertulis"
                     guess ?: BdStatus.BD
                 }
             }
-            var start = times.firstOrNull { !it.isFinish }?.text?.let { formatTime(it) }
-            var finish = times.firstOrNull { it.isFinish }?.text?.let { formatTime(it) }
+            val roles = BdTimes.of(text.split('\n').filter { it.isNotBlank() }.joinToString(", ").replace(BLANKS, " "), read == BdStatus.RFU, sentMinute)
+            // "bd jam 08.15 rem blong, selesai jam 10.40": pekerjaannya sudah selesai.
+            val status = if (roles.done && read == BdStatus.BD) BdStatus.RFU else read
+            var start = roles.start
+            var finish = roles.finish
             // Pekerjaan terjadwal yang sudah selesai dengan satu jam tanpa kata "mulai": jam itu adalah jam selesai.
             if (finish == null && start != null && status == BdStatus.RFU && ownJob.isScheduled && times.size == 1 &&
                 !Regex("\\b(mulai|start)\\b").containsMatchIn(text)
