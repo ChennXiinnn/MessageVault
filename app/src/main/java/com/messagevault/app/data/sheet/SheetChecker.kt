@@ -35,9 +35,11 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.channelFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onCompletion
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.update
@@ -257,6 +259,18 @@ class SheetChecker(
             delay(REFRESH_MS)
         }
     }.onStart { watchers.incrementAndGet() }.onCompletion { watchers.decrementAndGet() }
+
+    /**
+     * Hasil terakhir, diperbarui sendiri selama dikumpulkan: dipakai halaman Cek laporan dan lembar satu laporan. Tanpa ini "Di sheet baris 12" baru
+     * muncul sesudah Pantauan dibuka, karena jumlah temuannya bisa tetap sama walau satu barisnya baru diketik.
+     */
+    fun followed(): Flow<SheetCheck?> = channelFlow {
+        launch { state.map { it.check }.distinctUntilChanged().collect { send(it) } }
+        while (true) {
+            if (ready() != null && now() - kept.value.at > ASK_GAP_MS) refresh()
+            delay(FOLLOW_MS)
+        }
+    }
 
     /** Hasil terakhir untuk asisten; dengan [fresh] diambil dulu yang baru. Tanpa sinyal: yang tersimpan. */
     suspend fun latest(fresh: Boolean): SheetCheck? {
@@ -488,6 +502,7 @@ class SheetChecker(
         /** Awalan [SheetAnswered.undo] untuk keputusan yang diurungkan lewat riwayat keputusannya. */
         private const val DECISION = "keputusan:"
         private const val REFRESH_MS = 30_000L
+        private const val FOLLOW_MS = 60_000L
         private const val ASK_GAP_MS = 20_000L
         private const val ASK_WAIT_MS = 6_000L
         private const val LEARN_GAP_MS = 30 * 60_000L

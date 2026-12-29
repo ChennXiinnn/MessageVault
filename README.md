@@ -8,7 +8,7 @@ Sejak versi 1.1.0 ada juga **Story Analytics** (siapa saja yang melihat Status A
 breakdown dari grup WhatsApp pilihan Anda, siap disalin ke alat Base Control.
 
 **Versi 3.4.1** membetulkan pembacaan pesan satu kalimat: "ready menuju front" dan "siap jalan" untuk unit yang sedang BD dulu tidak terkirim, "stop jam 10.40 rem blong" dulu dibaca selesai, dan
-"mohon tindak lanjut" dulu dibaca CONTINUE. Semua cara menulis jam ("jm 10.40", "jam 10,40", "perjam 10.40") terbaca, dan kabar seperti "unit aman di pinggir jalan, driver Beni" tidak lagi ikut masuk problem.
+"mohon tindak lanjut" dulu dibaca CONTINUE. Semua cara menulis jam ("jm 10.40", "jam 10,40", "perjam 10.40") terbaca, dan kabar seperti "unit aman di pinggir jalan, driver Beni" tidak lagi ikut masuk problem. Tulisan "Di sheet baris ..." di Cek laporan juga diperbarui sendiri.
 
 **Versi 3.4.0** mengganti Cek sheet menjadi **Pantauan**: chat grup, laporan, dan Google Sheet dicocokkan per kejadian. Tiap temuan membawa chat aslinya (grup, pengirim, jam) dengan tombol
 **Buka grup** yang langsung ke grupnya di WhatsApp, pendingan semalam dikenali, dan yang belum bisa diinput menunggu di **Temuan awal** dengan pengingat. Cek laporan menulis laporannya sudah ada di baris berapa.
