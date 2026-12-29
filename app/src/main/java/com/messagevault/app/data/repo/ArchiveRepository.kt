@@ -515,6 +515,24 @@ class ArchiveRepository(
             }
             .flowOn(Dispatchers.Default)
 
+    /** Percakapan di arsip beserta kuncinya; null bila sudah dihapus. */
+    suspend fun conversation(id: Long): ConversationHeader? = withContext(Dispatchers.IO) {
+        crypto.ensureReady()
+        conversations.getById(id)?.let(::headerOf)
+    }
+
+    /** Grup WhatsApp yang namanya [title], dari notifikasi sungguhan dan bukan dari berkas ekspor; yang terakhir ramai bila ada beberapa. */
+    suspend fun liveGroup(title: String): ConversationHeader? = withContext(Dispatchers.IO) {
+        crypto.ensureReady()
+        val live = conversations.getAll().filter { it.isGroup && MonitoredApps.isLive(it.sourcePackage) }.map { it to (crypto.decryptOrNull(it.titleEncrypted, Field.CONVERSATION_TITLE) ?: "") }
+        TextTools.sameTitle(title, live) { it.second }.maxByOrNull { it.first.lastMessageAt }?.first?.let(::headerOf)
+    }
+
+    private fun headerOf(c: ConversationEntity) = ConversationHeader(
+        id = c.id, conversationKey = c.conversationKey, title = crypto.decryptOrNull(c.titleEncrypted, Field.CONVERSATION_TITLE) ?: UNREADABLE, isGroup = c.isGroup, sourcePackage = c.sourcePackage,
+        origin = SourceType.fromName(c.origin)
+    )
+
     fun observeMessages(conversationId: Long): Flow<List<MessageItem>> =
         messages.observeByConversation(conversationId)
             .map { list -> list.map { it.toItem(null, false) } }

@@ -127,6 +127,7 @@ fun ReportsScreen(navigator: Navigator) {
     val selecting by vm.selecting.collectAsStateWithLifecycle()
     val selected by vm.selected.collectAsStateWithLifecycle()
     val reader by vm.reader.collectAsStateWithLifecycle()
+    val sheet by vm.sheet.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
     val listState = rememberLazyListState()
     var searching by rememberSaveable { mutableStateOf(false) }
@@ -208,7 +209,7 @@ fun ReportsScreen(navigator: Navigator) {
                     items(section.open, key = { "l-${it.id}" }) { item ->
                         ReportCard(
                             item, state.links, now, onOpen = { navigator.report(item.id) }, onCopy = { vm.actions.copy(setOf(item.id)) }, onDelete = { deleteIds = setOf(item.id) },
-                            modifier = Modifier.padding(bottom = 11.dp), selecting = selecting, selected = item.id in selected, onToggle = { vm.toggle(item.id) }
+                            modifier = Modifier.padding(bottom = 11.dp), selecting = selecting, selected = item.id in selected, sheet = item.sent?.let { sheet?.about(it.sendId) }.orEmpty(), onToggle = { vm.toggle(item.id) }
                         )
                     }
                     if (section.copied.isNotEmpty()) item(key = "s-$key") {

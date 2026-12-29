@@ -83,7 +83,8 @@ Halaman *Asisten* adalah obrolan biasa. Kalimatnya bebas, boleh disingkat atau s
 | Pesan grup yang ditempel | Dinilai laporan atau bukan, lalu ditanyakan apakah dimasukkan |
 | "bukan laporan: DT 911 perdana RNI", "exka itu EX" | Diajari; langsung berlaku untuk pesan yang mirip |
 | "hapus laporan DT 901" | Ditunjukkan dulu yang mana, baru dihapus |
-| "DT 901 sudah diinput belum?", "yang belum diinput apa saja", "cek sheet" | Dari hasil [Cek sheet](CEK_SHEET.md), beserta tombol membukanya (sejak 3.2.0) |
+| "DT 901 sudah diinput belum?", "yang belum diinput apa saja", "cek sheet" | Dari hasil [Pantauan](PANTAUAN.md), beserta tombol membukanya (sejak 3.2.0). Sejak 3.4.0 satu jawaban menghubungkan chat grup, laporan, dan baris sheetnya |
+| "DT 901 ini pendingan tadi malam atau bukan?", "temuan awal apa saja?" | Dari Pantauan (sejak 3.4.0) |
 | "ayo latihan" | Ia menunjukkan pesan yang ia ragukan satu per satu |
 
 Yang terakhir dikerjakan (belajar, membetulkan, memasukkan, menghapus, menyalin) selalu bisa dibatalkan dengan *Batalkan yang tadi*.

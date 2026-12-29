@@ -6,6 +6,11 @@ import com.messagevault.app.core.Json
 import com.messagevault.app.core.send.SendLink
 import com.messagevault.app.core.send.SendRetry
 import com.messagevault.app.core.send.SendTrouble
+import com.messagevault.app.core.sheet.ChatQuote
+import com.messagevault.app.core.sheet.EarlyEnd
+import com.messagevault.app.core.sheet.EarlyFinding
+import com.messagevault.app.core.sheet.EarlyForm
+import com.messagevault.app.core.sheet.EarlyReply
 import com.messagevault.app.core.sheet.Finding
 import com.messagevault.app.core.sheet.FindingKind
 import com.messagevault.app.core.sheet.SheetAnswer
@@ -42,7 +47,7 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 
-/** Keadaan Cek sheet untuk ditampilkan. */
+/** Keadaan Pantauan untuk ditampilkan. */
 data class SheetState(
     val access: Access = Access.LOADING,
     val check: SheetCheck? = null,
@@ -82,14 +87,20 @@ data class SheetState(
 
     /** Jumlah temuan yang terbaru diketahui; null = belum pernah dicek. */
     val counts: Map<FindingKind, Int>? get() = check?.counts() ?: pulse?.counts
+
+    /** Temuan awal yang masih menunggu info. */
+    val early: Int get() = check?.early?.size ?: pulse?.early ?: 0
 }
 
-/** Hasil menjawab satu temuan: kalimat untuk ditampilkan, dan [undo] bila bisa diurungkan. */
-data class SheetAnswered(val ok: Boolean, val text: String, val undo: String? = null)
+/**
+ * Hasil menjawab satu temuan: kalimat untuk ditampilkan, dan [undo] bila bisa diurungkan. [same] = unitnya masih punya BD lain, jadi ditanyakan dulu
+ * apakah kejadian yang sama.
+ */
+data class SheetAnswered(val ok: Boolean, val text: String, val undo: String? = null, val same: EarlyReply.Same? = null)
 
 /**
- * Cek sheet di HP: hasil perbandingan laporan dengan Google Sheet Base Control, diambil dari server yang disetujui pengguna. HP tidak membuka Google
- * Sheet sendiri dan tidak pernah menulis ke sana.
+ * Pantauan di HP: chat grup, laporan, dan Google Sheet Base Control yang saling dicocokkan server, diambil dari server yang disetujui pengguna. HP
+ * tidak membuka Google Sheet sendiri dan tidak pernah menulis ke sana.
  *
  * Juga mengambil baris sheet yang baru, supaya asisten belajar tiap hari dari yang benar-benar ditulis Base Control.
  */
@@ -111,6 +122,12 @@ class SheetChecker(
 
     /** Tokennya ditolak server: pengirim laporan yang menanganinya, seperti saat mengirim. */
     var onExpired: suspend () -> Unit = {}
+
+    /** Temuan awal yang masih menunggu, tiap kali hasilnya diambil: pengingatnya dijadwalkan ulang. */
+    var onEarly: (List<EarlyFinding>) -> Unit = {}
+
+    /** Halamannya sedang dibuka, jadi tidak perlu diberitahukan lagi. */
+    val watching: Boolean get() = watchers.get() > 0
 
     /** Yang diingat antarproses. */
     private data class Kept(
@@ -229,6 +246,7 @@ class SheetChecker(
         keep { k -> k.copy(at = now(), text = s.text, copies = k.copies.fresh(now()), told = (k.told.filter { id -> wrong.any { it.id == id } } + fresh.map { it.id }).distinct()) }
         // Sedang dibuka: sudah terlihat, tidak perlu diberitahukan lagi.
         if (fresh.isNotEmpty() && watchers.get() == 0) onWrongReady(fresh)
+        runCatching { onEarly(s.check.early) }
     }
 
     /** Selama dikumpulkan (layarnya terbuka), hasilnya diperbarui sendiri. */
@@ -254,7 +272,8 @@ class SheetChecker(
         if (old != null && old.version == pulse.version && old.counts == pulse.counts) return
         scope.launch {
             open()
-            if (watchers.get() > 0 || pulse.wrong.any { it !in kept.value.told } || old != null && pulse.counts != live.value.check?.counts()) refresh()
+            val check = live.value.check
+            if (watchers.get() > 0 || pulse.wrong.any { it !in kept.value.told } || old != null && pulse.counts != check?.counts() || pulse.early != (check?.early?.size ?: 0)) refresh()
             learn()
         }
     }
@@ -269,9 +288,9 @@ class SheetChecker(
 
     // ------------------------------------------------------------------ menjawab dan mengatur
 
-    suspend fun answer(finding: Finding, answer: SheetAnswer): SheetAnswered {
+    suspend fun answer(finding: Finding, answer: SheetAnswer, label: String = "", form: EarlyForm? = null): SheetAnswered {
         val link = ready() ?: return SheetAnswered(false, "Belum tersambung ke website.")
-        return when (val r = client.answer(link.address, link.token, SheetProtocol.answer(finding, answer))) {
+        return when (val r = client.answer(link.address, link.token, SheetProtocol.answer(finding, answer, label, form))) {
             is SheetReply.Failed -> {
                 failed(r)
                 SheetAnswered(false, r.detail?.let { "$it." } ?: "${r.trouble.title}.")
@@ -284,18 +303,83 @@ class SheetChecker(
                     when {
                         r.value.isNotEmpty() -> "${finding.unit} mengikuti sheet: ${r.value.joinToString(", ")}."
                         answer == SheetAnswer.SAME -> "${finding.unit} dianggap BD yang sama dengan baris ${finding.maybe?.row}."
+                        answer == SheetAnswer.YES -> "${finding.unit} dianggap kejadian yang sama."
+                        answer == SheetAnswer.SPLIT -> "${finding.unit} dijadikan BD baru."
+                        answer == SheetAnswer.EARLY -> "${finding.unit} disimpan di Temuan awal."
                         answer == SheetAnswer.DISMISS -> "${finding.unit} tidak ditampilkan lagi."
                         else -> "Laporannya mengikuti sheet."
                     },
-                    finding.undoId(answer)
+                    finding.undoId(answer) ?: if (answer == SheetAnswer.EARLY || answer == SheetAnswer.SPLIT) DECISION + finding.unit else null
                 )
             }
         }
     }
 
+    /** Mengubah yang ditunggu sebuah Temuan awal. */
+    suspend fun wait(e: EarlyFinding, form: EarlyForm): SheetAnswered = early(e.unit, SheetProtocol.wait(e.no, form))
+
+    /** Memutuskan sebuah Temuan awal. [start] "9:55" hanya bila mekanik menyebut jam lain. */
+    suspend fun end(e: EarlyFinding, end: EarlyEnd, start: String = "", into: String = "", force: Boolean = false): SheetAnswered = early(e.unit, SheetProtocol.end(e.no, end, start, into, force))
+
+    /** Laporan ini bukan BD: dikeluarkan dari BD aktif dan Rekap, dan bisa diurungkan. */
+    suspend fun notBd(f: Finding): SheetAnswered = f.report?.let { early(f.unit, SheetProtocol.end(it.no, EarlyEnd.NOT_BD, finding = f)) } ?: SheetAnswered(false, "Laporannya tidak ada.")
+
+    private suspend fun early(unit: String, body: String): SheetAnswered {
+        val link = ready() ?: return SheetAnswered(false, "Belum tersambung ke website.")
+        return when (val r = client.early(link.address, link.token, body)) {
+            is SheetReply.Failed -> {
+                failed(r)
+                SheetAnswered(false, r.detail?.let { "$it." } ?: "${r.trouble.title}.")
+            }
+            is SheetReply.Ok -> when (val v = r.value) {
+                is EarlyReply.Same -> SheetAnswered(false, v.question, same = v)
+                is EarlyReply.Done -> {
+                    refresh()
+                    SheetAnswered(true, "$unit: ${v.text}.", DECISION + unit)
+                }
+            }
+        }
+    }
+
+    /** Kabar lewat radio atau telepon. Null = tersimpan. */
+    suspend fun write(unit: String, problem: String, place: String, start: String, form: EarlyForm): String? {
+        val link = ready() ?: return "Belum tersambung ke website."
+        return when (val r = client.writeEarly(link.address, link.token, SheetProtocol.write(unit, problem, place, start, form))) {
+            is SheetReply.Ok -> {
+                refresh()
+                null
+            }
+            is SheetReply.Failed -> {
+                if (r.trouble == SendTrouble.EXPIRED) failed(r)
+                r.detail?.let { "$it." } ?: "${r.trouble.title}. ${r.trouble.help}"
+            }
+        }
+    }
+
+    /** Semua pesan grup untuk satu unit di sekitar laporan [no]. */
+    suspend fun chat(unit: String, no: String?): SheetReply<List<ChatQuote>> {
+        val link = ready() ?: return SheetReply.Failed(SendTrouble.OFFLINE, "Belum tersambung ke website")
+        return client.chat(link.address, link.token, unit, no)
+    }
+
     /** [id] dari [SheetAnswered.undo], atau "*" untuk memunculkan lagi semua yang pernah dinyatakan benar. */
     suspend fun undo(id: String): SheetAnswered {
         val link = ready() ?: return SheetAnswered(false, "Belum tersambung ke website.")
+        if (id.startsWith(DECISION)) {
+            // Nomor keputusannya ada di hasil terbaru.
+            refresh()
+            val d = live.value.check?.watch?.lastDecision(id.removePrefix(DECISION)) ?: return SheetAnswered(false, "Tidak ada lagi yang bisa diurungkan.")
+            return when (val r = client.undoDecision(link.address, link.token, d.id)) {
+                is SheetReply.Failed -> {
+                    failed(r)
+                    SheetAnswered(false, r.detail?.let { "$it." } ?: "${r.trouble.title}.")
+                }
+                is SheetReply.Ok -> {
+                    refresh()
+                    SheetAnswered(true, "Diurungkan.")
+                }
+            }
+        }
         return when (val r = client.answer(link.address, link.token, SheetProtocol.undo(id))) {
             is SheetReply.Failed -> {
                 failed(r)
@@ -400,14 +484,16 @@ class SheetChecker(
         opened = true
     }
 
-    private companion object {
-        const val REFRESH_MS = 30_000L
-        const val ASK_GAP_MS = 20_000L
-        const val ASK_WAIT_MS = 6_000L
-        const val LEARN_GAP_MS = 30 * 60_000L
-        const val AFRESH_MS = 7 * 86_400_000L
+    companion object {
+        /** Awalan [SheetAnswered.undo] untuk keputusan yang diurungkan lewat riwayat keputusannya. */
+        private const val DECISION = "keputusan:"
+        private const val REFRESH_MS = 30_000L
+        private const val ASK_GAP_MS = 20_000L
+        private const val ASK_WAIT_MS = 6_000L
+        private const val LEARN_GAP_MS = 30 * 60_000L
+        private const val AFRESH_MS = 7 * 86_400_000L
 
         /** 600 baris sehalaman: jauh lebih banyak daripada setahun isi sheet yang masih disimpan. */
-        const val MAX_PAGES = 60
+        private const val MAX_PAGES = 60
     }
 }

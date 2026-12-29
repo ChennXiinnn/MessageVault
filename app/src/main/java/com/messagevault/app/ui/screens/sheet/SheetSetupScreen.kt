@@ -20,6 +20,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -69,6 +70,7 @@ class SheetSetupViewModel(private val container: AppContainer) : ViewModel() {
     private val checker = container.sheet
     val state: StateFlow<SheetState> = checker.state.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SheetState())
     val learned: StateFlow<SheetLearned?> = container.knowledge.state.map { (it as? KnowledgeStore.State.Ready)?.sheet }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+    val shiftCheck: StateFlow<Boolean> = container.settings.settings.map { it.shiftCheckEnabled }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), true)
     val busy = MutableStateFlow(false)
     val error = MutableStateFlow<String?>(null)
     private val _events = MutableSharedFlow<String>(extraBufferCapacity = 4)
@@ -99,6 +101,10 @@ class SheetSetupViewModel(private val container: AppContainer) : ViewModel() {
         if (error.value == null) _events.emit("Tersimpan. Berlaku juga di website.")
     }
 
+    fun setShiftCheck(on: Boolean) {
+        container.saveScope.launch { container.settings.setShiftCheck(on) }
+    }
+
     fun learnNow() = run {
         val n = checker.learn(force = true)
         _events.emit(if (n == null) "Belum bisa mengambil barisnya. Coba lagi nanti." else if (n == 0) "Tidak ada baris yang baru." else "${Format.number(n)} baris dipelajari.")
@@ -113,6 +119,7 @@ fun SheetSetupScreen(navigator: Navigator) {
     val learned by vm.learned.collectAsStateWithLifecycle()
     val busy by vm.busy.collectAsStateWithLifecycle()
     val error by vm.error.collectAsStateWithLifecycle()
+    val shift by vm.shiftCheck.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
     MessageEvents(vm.events, snackbar)
     VaultScaffold(title = "Pengaturan sheet", subtitle = "Berlaku di HP dan di website", onBack = navigator::back, snackbarHostState = snackbar) { padding ->
@@ -125,6 +132,8 @@ fun SheetSetupScreen(navigator: Navigator) {
             item(key = "link") { LinkCard(setup, busy, error, vm::save) }
             item(key = "jembatan-judul") { SectionHeader("Jembatan ke Google Sheet") }
             item(key = "jembatan") { Bridge(setup) }
+            item(key = "shift-judul") { SectionHeader("Pemberitahuan") }
+            item(key = "shift") { ShiftCard(shift, vm::setShiftCheck) }
             item(key = "belajar-judul") { SectionHeader("Yang dipelajari asisten") }
             item(key = "belajar") { Learned(learned, busy, vm::learnNow) }
         }
@@ -200,6 +209,21 @@ private fun TabPicker(tabs: List<String>, tab: String, onPick: (String) -> Unit)
 }
 
 @Composable
+private fun ShiftCard(on: Boolean, onChange: (Boolean) -> Unit) {
+    val panel = LocalPanel.current
+    PanelCard {
+        Row(Modifier.padding(15.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text("Ringkasan sebelum ganti shift", style = MaterialTheme.typography.titleSmall, color = panel.ink)
+                Text("Pukul 06.30 dan 18.30: unit mana yang masih harus dibereskan dan kenapa. Tidak ada kabar bila semuanya sudah cocok.", style = MaterialTheme.typography.bodyMedium, color = panel.ink2)
+            }
+            Spacer(Modifier.width(10.dp))
+            Switch(checked = on, onCheckedChange = onChange, modifier = Modifier.testTag("atur_shift"))
+        }
+    }
+}
+
+@Composable
 private fun Bridge(setup: SheetSetup) {
     val panel = LocalPanel.current
     val on = setup.bridgeReadAt > 0 && setup.error.isEmpty()
@@ -211,7 +235,7 @@ private fun Bridge(setup: SheetSetup) {
                 Text(if (setup.error.isNotEmpty()) setup.error else if (on) "Tersambung" else if (setup.bridgeMade) "Menunggu jembatannya dijalankan" else "Belum dipasang", style = MaterialTheme.typography.titleSmall, color = panel.ink)
                 Text(
                     if (on) "Terakhir terbaca ${Format.clockDay(setup.bridgeReadAt)}. Perubahan di sheet sampai di sini dalam satu atau dua menit."
-                    else "Sheet ini tidak dibuka untuk umum, jadi yang membacanya skrip kecil di akun Google Anda. Dipasang sekali dari komputer: buka website, menu Cek sheet, lalu Pengaturan.",
+                    else "Sheet ini tidak dibuka untuk umum, jadi yang membacanya skrip kecil di akun Google Anda. Dipasang sekali dari komputer: buka website, menu Pantauan, lalu Pengaturan.",
                     style = MaterialTheme.typography.bodyMedium, color = panel.ink2, modifier = Modifier.padding(top = 3.dp)
                 )
                 Text("Jembatannya hanya bisa membaca. Google Sheet tidak pernah ditulis dari website maupun HP.", style = MaterialTheme.typography.bodySmall, color = panel.ink3, modifier = Modifier.padding(top = 8.dp))

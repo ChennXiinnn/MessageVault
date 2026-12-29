@@ -39,7 +39,7 @@ membagikan berkas-berkas itu ke MessageVault dari aplikasi pengelola berkasnya.
 
 | Pesan Anda | Yang menjawab |
 |---|---|
-| "unit apa yang masih BD?", "DT 901 kenapa?", rekap, hitungan, posisi, HM, Cek sheet | **Tetap dihitung dari laporan dan sheet.** Model tidak pernah menulis jawaban ini |
+| "unit apa yang masih BD?", "DT 901 kenapa?", rekap, hitungan, posisi, HM, Pantauan | **Tetap dihitung dari laporan dan sheet.** Model tidak pernah menulis jawaban ini |
 | "ubah DT 901 jadi RFU", "bukan laporan: ...", "salin semua laporan", "hapus laporan ..." | **Tetap perintah pasti**. Model tidak bisa mengubah, menghapus, atau mengirim apa pun |
 | Istilah, penyebab umum, dan sekitar 170 catatan bengkel, tambang, dan kantor yang sudah diperiksa | Dijawab dari catatannya; bila pertanyaannya agak lain, catatannya menjadi dasar jawaban model |
 | Keadaan darurat ("teman saya terjepit") dan pesan yang mengkhawatirkan | **Selalu** kalimat yang sudah disiapkan, tidak pernah model |

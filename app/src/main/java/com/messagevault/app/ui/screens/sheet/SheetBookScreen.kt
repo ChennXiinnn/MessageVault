@@ -466,7 +466,7 @@ private fun Menu(navigator: Navigator, link: String?, onReadAgain: () -> Unit, o
                 open = false
                 action()
             }
-            DropdownMenuItem(text = { Text("Cek sheet") }, leadingIcon = { Icon(Icons.AutoMirrored.Outlined.FactCheck, contentDescription = null) }, onClick = pick { navigator.open(Routes.SHEET) })
+            DropdownMenuItem(text = { Text("Pantauan") }, leadingIcon = { Icon(Icons.AutoMirrored.Outlined.FactCheck, contentDescription = null) }, onClick = pick { navigator.open(Routes.SHEET) })
             if (link != null) DropdownMenuItem(text = { Text("Buka Google Sheet") }, onClick = pick { onOpen(link) })
             DropdownMenuItem(text = { Text("Baca ulang sheet") }, onClick = pick(onReadAgain))
             DropdownMenuItem(text = { Text("Link dan nama tab") }, onClick = pick { navigator.open(Routes.SHEET_SETUP) })
@@ -485,14 +485,14 @@ private fun Waiting(book: SheetBookState, navigator: Navigator, onNewest: () -> 
         Column(Modifier.padding(15.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             val (title, text) = when {
                 book.access == SheetState.Access.NOT_LINKED -> "Sambungkan dulu ke website" to "Isi Google Sheet Base Control dibaca lewat website Laporan BD. Sambungkan HP ini ke sana, cukup sekali."
-                book.access == SheetState.Access.NOT_ALLOWED -> "Masuk sekali lagi" to "Sambungan HP ini dibuat sebelum ada Cek sheet, jadi hanya boleh mengirim. Tulis password sekali lagi supaya juga boleh membaca isi sheet."
+                book.access == SheetState.Access.NOT_ALLOWED -> "Masuk sekali lagi" to "Sambungan HP ini hanya boleh mengirim. Tulis password sekali lagi supaya juga boleh membaca isi sheet."
                 book.access == SheetState.Access.NOT_SUPPORTED -> "Websitenya belum versi baru" to "Pasang dulu versi website yang baru, lalu masuk sekali lagi di sini supaya HP ini juga boleh membaca isi sheet."
                 old -> "Websitenya belum punya menu Laporan" to "Pasang dulu versi website yang baru. Sesudah itu isi sheet tampil di sini dengan sendirinya."
                 book.trouble != null -> book.trouble.title to (book.detail?.let { "$it." } ?: if (book.trouble == SendTrouble.OFFLINE) "Isi sheet tampil begitu HP tersambung ke internet." else if (book.trouble.retry == SendRetry.SIGN_IN) "Tulis password sekali lagi untuk melihat isi sheet." else "Dicoba lagi sendiri beberapa detik lagi.")
                 setup == null -> "Mengambil isi sheet…" to "Sebentar, isinya diambil dari website."
                 setup.id.isEmpty() && setup.pastedAt == 0L -> "Link sheet belum diisi" to "Tempel link Google Sheet Base Control di pengaturan."
                 setup.error.isNotEmpty() -> setup.error to "Periksa link dan nama tabnya di pengaturan."
-                setup.readAt == 0L -> "Jembatannya belum dipasang" to "Sheet ini tidak dibuka untuk umum, jadi yang membacanya skrip kecil di akun Google Anda. Dipasang sekali dari komputer: buka website, menu Cek sheet, lalu Pengaturan."
+                setup.readAt == 0L -> "Jembatannya belum dipasang" to "Sheet ini tidak dibuka untuk umum, jadi yang membacanya skrip kecil di akun Google Anda. Dipasang sekali dari komputer: buka website, menu Pantauan, lalu Pengaturan."
                 else -> "Belum ada unit di sheet" to "Baris yang ada TANGGAL dan UNIT-nya langsung tampil di sini."
             }
             Text(title, style = MaterialTheme.typography.titleMedium, color = panel.ink)

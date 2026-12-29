@@ -34,6 +34,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -72,6 +73,12 @@ import androidx.lifecycle.viewModelScope
 import com.messagevault.app.AppContainer
 import com.messagevault.app.core.bd.BdJob
 import com.messagevault.app.core.bd.BdStatus
+import com.messagevault.app.core.send.SendTrouble
+import com.messagevault.app.core.sheet.ChatQuote
+import com.messagevault.app.core.sheet.EarlyEnd
+import com.messagevault.app.core.sheet.EarlyFinding
+import com.messagevault.app.core.sheet.EarlyForm
+import com.messagevault.app.core.sheet.EarlyReply
 import com.messagevault.app.core.sheet.Finding
 import com.messagevault.app.core.sheet.FindingKind
 import com.messagevault.app.core.sheet.SheetAnswer
@@ -79,11 +86,14 @@ import com.messagevault.app.core.sheet.SheetCheck
 import com.messagevault.app.core.sheet.SheetCopies
 import com.messagevault.app.core.sheet.SheetLine
 import com.messagevault.app.core.sheet.SheetPart
+import com.messagevault.app.core.sheet.SheetReply
 import com.messagevault.app.core.sheet.SheetSource
 import com.messagevault.app.core.sheet.SheetStill
 import com.messagevault.app.data.repo.KnowledgeStore
+import com.messagevault.app.data.sheet.ChatDoor
 import com.messagevault.app.data.sheet.SheetState
 import com.messagevault.app.service.SheetNotice
+import com.messagevault.app.service.WatchNotice
 import com.messagevault.app.ui.common.ButtonKind
 import com.messagevault.app.ui.common.FilterPill
 import com.messagevault.app.ui.common.Format
@@ -119,6 +129,9 @@ data class SheetEvent(val text: String, val undo: String? = null, val link: Stri
 /** Tempelan per bagian untuk baris yang berisi rumus. */
 data class SheetPieces(val finding: Finding, val row: Int, val parts: List<SheetPart>)
 
+/** Unitnya masih punya BD lain: dipastikan dulu apakah kejadian yang sama. */
+data class SameAsk(val finding: EarlyFinding, val start: String, val same: EarlyReply.Same)
+
 /** Satu pilihan komponen beserta alasannya; yang pertama paling utama. */
 data class MajorPick(val name: String, val why: String)
 
@@ -129,6 +142,13 @@ class SheetViewModel(private val container: AppContainer) : ViewModel() {
     /** Temuan yang sedang dijawab. */
     val busy = MutableStateFlow<Set<String>>(emptySet())
     val pieces = MutableStateFlow<SheetPieces?>(null)
+
+    /** Semua chat satu unit yang sedang dibuka. */
+    val chat = MutableStateFlow<ChatView?>(null)
+    val asking = MutableStateFlow<SameAsk?>(null)
+
+    /** Kenapa temuan awal yang ditulis sendiri belum tersimpan. */
+    val writeError = MutableStateFlow<String?>(null)
     private val _events = MutableSharedFlow<SheetEvent>(extraBufferCapacity = 8)
     val events: SharedFlow<SheetEvent> = _events.asSharedFlow()
 
@@ -141,6 +161,7 @@ class SheetViewModel(private val container: AppContainer) : ViewModel() {
     init {
         container.knowledge.prepare()
         SheetNotice.cancel(container.app)
+        WatchNotice.cancel(container.app)
     }
 
     /** Kebiasaan di sheet untuk masalah yang sama lebih dulu, lalu saran asisten di HP. */
@@ -172,7 +193,57 @@ class SheetViewModel(private val container: AppContainer) : ViewModel() {
         }
     }
 
-    fun answer(f: Finding, a: SheetAnswer) = run(f.id) { checker.answer(f, a).let { _events.emit(SheetEvent(it.text, it.undo)) } }
+    fun answer(f: Finding, a: SheetAnswer, label: String = "", form: EarlyForm? = null) = run(f.id) { checker.answer(f, a, label, form).let { _events.emit(SheetEvent(it.text, it.undo)) } }
+
+    fun notBd(f: Finding) = run(f.id) { checker.notBd(f).let { _events.emit(SheetEvent(it.text, it.undo)) } }
+
+    // ------------------------------------------------------------------ Temuan awal
+
+    fun wait(e: EarlyFinding, form: EarlyForm) = run(e.no) { checker.wait(e, form).let { _events.emit(SheetEvent(it.text, it.undo)) } }
+
+    fun end(e: EarlyFinding, end: EarlyEnd, start: String = "", into: String = "", force: Boolean = false) = run(e.no) {
+        val r = checker.end(e, end, start, into, force)
+        if (r.same != null) asking.value = SameAsk(e, start, r.same) else _events.emit(SheetEvent(r.text, r.undo))
+    }
+
+    /** [onDone] dipanggil bila tersimpan. */
+    fun write(unit: String, problem: String, place: String, start: String, form: EarlyForm, onDone: () -> Unit) = run("tulis") {
+        writeError.value = null
+        val refused = checker.write(unit, problem, place, start, form)
+        writeError.value = refused
+        if (refused == null) {
+            onDone()
+            _events.emit(SheetEvent("$unit disimpan di Temuan awal."))
+        }
+    }
+
+    // ------------------------------------------------------------------ chat asli
+
+    fun openChat(unit: String, no: String?) {
+        chat.value = ChatView(unit)
+        container.saveScope.launch {
+            val r = checker.chat(unit, no)
+            chat.update { c ->
+                if (c?.unit != unit) c else when (r) {
+                    is SheetReply.Ok -> c.copy(list = r.value)
+                    is SheetReply.Failed -> c.copy(error = if (r.trouble == SendTrouble.NOT_READY) "Pasang dulu versi website yang baru untuk melihat semua chatnya." else r.detail?.let { "$it." } ?: "${r.trouble.title}. ${r.trouble.help}")
+                }
+            }
+        }
+    }
+
+    fun openGroup(context: Context, q: ChatQuote) = run("grup") {
+        if (container.chats.open(context, container.chats.find(q)) == ChatDoor.NONE) _events.emit(SheetEvent("WhatsApp tidak bisa dibuka dari HP ini."))
+    }
+
+    fun openArchive(q: ChatQuote, navigator: Navigator) = run("arsip") {
+        val place = container.chats.find(q)
+        if (place.conversationId == null) _events.emit(SheetEvent("Chat ini tidak ada di arsip HP ini."))
+        else {
+            chat.value = null
+            navigator.conversation(place.conversationId, place.messageId)
+        }
+    }
 
     fun undo(id: String) = run(id) { checker.undo(id).let { if (!it.ok) _events.emit(SheetEvent(it.text)) } }
 
@@ -217,7 +288,7 @@ fun SheetState.line(now: Long = System.currentTimeMillis()): SheetLine? {
     val setup = check?.setup
     // Yang ikut di jawaban kiriman bisa lebih baru daripada hasil lengkapnya, dan sebaliknya.
     val readAt = maxOf(setup?.readAt ?: 0, pulse?.readAt ?: 0)
-    return SheetLine.of(counts, check?.source?.tab ?: pulse?.tab.orEmpty(), readAt, setup?.error ?: pulse?.error.orEmpty(), now, Format::clockDay)
+    return SheetLine.of(counts, check?.source?.tab ?: pulse?.tab.orEmpty(), readAt, setup?.error ?: pulse?.error.orEmpty(), now, early, Format::clockDay)
 }
 
 /** Untuk menu Lainnya. */
@@ -225,8 +296,8 @@ fun SheetState.summary(): String = when (access) {
     SheetState.Access.LOADING -> ""
     SheetState.Access.NOT_LINKED -> "Sambungkan dulu ke website"
     SheetState.Access.NOT_ALLOWED -> "Masuk sekali lagi untuk membukanya"
-    SheetState.Access.NOT_SUPPORTED -> "Websitenya belum versi yang punya Cek sheet"
-    SheetState.Access.READY -> line()?.let { if (it.tone == SheetLine.Tone.GOOD) "${it.title}. ${it.text}" else it.title.removePrefix("Cek sheet: ") } ?: "Laporan dibandingkan dengan Google Sheet"
+    SheetState.Access.NOT_SUPPORTED -> "Websitenya belum versi yang punya Pantauan"
+    SheetState.Access.READY -> line()?.let { if (it.tone == SheetLine.Tone.GOOD) "${it.title}. ${it.text}" else it.title.removePrefix(SheetLine.PREFIX) } ?: "Chat grup, laporan, dan Google Sheet dicocokkan"
 }
 
 internal fun PanelColors.of(tone: SheetLine.Tone): StatusTone = when (tone) {
@@ -252,19 +323,35 @@ internal fun openLink(context: Context, container: AppContainer, link: String): 
     false
 }
 
-/** Saringan di atas daftar: yang paling sering dikerjakan punya tombol sendiri. */
-private enum class SheetFilter(val label: String, val kinds: Set<FindingKind>) {
-    ALL("Semua", FindingKind.entries.toSet()),
-    NOT_ENTERED("Belum diinput", setOf(FindingKind.NOT_ENTERED)),
-    NOT_READY("Belum di-Ready-kan", setOf(FindingKind.NOT_READY)),
-    WRONG("Salah Ready", setOf(FindingKind.WRONG_READY)),
-    EMPTY("Isian kosong", setOf(FindingKind.EMPTY)),
-    OTHER("Lainnya", FindingKind.entries.toSet() - setOf(FindingKind.NOT_ENTERED, FindingKind.NOT_READY, FindingKind.WRONG_READY, FindingKind.EMPTY))
+/** Saringan di atas daftar. Yang [number] tampil sebagai angka besar, sama dengan di website; selebihnya tombol kecil di bawahnya. */
+private enum class SheetFilter(val label: String, val kinds: Set<FindingKind>, val number: Boolean) {
+    ALL("Total temuan", FindingKind.entries.toSet(), true),
+    NOT_ENTERED("Belum diinput", setOf(FindingKind.NOT_ENTERED), true),
+    EARLY("Temuan awal", emptySet(), true),
+    WRONG("Salah Ready", setOf(FindingKind.WRONG_READY), true),
+    EMPTY("Data kosong", setOf(FindingKind.EMPTY), true),
+    DECIDE("Perlu konfirmasi", FindingKind.entries.filter { it.toDecide }.toSet(), true),
+    NOT_READY("Belum di-Ready-kan", setOf(FindingKind.NOT_READY), false),
+    MISFIT("Salah isi", setOf(FindingKind.MISFIT), false),
+    OTHER("Lainnya", setOf(FindingKind.NOT_CARRIED, FindingKind.NO_STOP, FindingKind.TIME, FindingKind.DOUBLE, FindingKind.DATE), false);
+
+    fun count(findings: List<Finding>, early: List<EarlyFinding>): Int = findings.count { it.kind in kinds } + if (this == ALL || this == EARLY) early.size else 0
 }
 
-/** Cek sheet: laporan dibandingkan dengan Google Sheet Base Control, dan baris siap tempel untuk yang belum ada atau masih salah. */
+private fun PanelColors.of(f: SheetFilter): Color = when (f) {
+    SheetFilter.ALL -> ink
+    SheetFilter.NOT_ENTERED, SheetFilter.WRONG -> bd.lamp
+    SheetFilter.EARLY -> accent
+    SheetFilter.EMPTY -> continued.lamp
+    else -> running.lamp
+}
+
+/**
+ * Pantauan: chat grup, laporan, dan Google Sheet Base Control yang saling dicocokkan. Tiap temuan membawa chat aslinya, alasannya, dan baris siap tempel;
+ * yang belum bisa diinput menunggu di Temuan awal. [unit] = hanya temuan unit itu.
+ */
 @Composable
-fun SheetScreen(navigator: Navigator) {
+fun SheetScreen(navigator: Navigator, unit: String? = null) {
     val vm = vaultViewModel { SheetViewModel(it) }
     val state by vm.state.collectAsStateWithLifecycle()
     val busy by vm.busy.collectAsStateWithLifecycle()
@@ -277,6 +364,15 @@ fun SheetScreen(navigator: Navigator) {
     var filter by rememberSaveable { mutableStateOf(SheetFilter.ALL) }
     var opened by rememberSaveable { mutableStateOf<String?>(null) }
     var picking by remember { mutableStateOf<Finding?>(null) }
+    var only by rememberSaveable(unit) { mutableStateOf(unit) }
+    var saving by remember { mutableStateOf<Finding?>(null) }
+    var editing by remember { mutableStateOf<EarlyFinding?>(null) }
+    var starting by remember { mutableStateOf<EarlyFinding?>(null) }
+    var writing by rememberSaveable { mutableStateOf(false) }
+    val chat by vm.chat.collectAsStateWithLifecycle()
+    val asking by vm.asking.collectAsStateWithLifecycle()
+    val writeError by vm.writeError.collectAsStateWithLifecycle()
+    val openGroup: (ChatQuote) -> Unit = { vm.openGroup(context, it) }
     LaunchedEffect(owner) { owner.repeatOnLifecycle(Lifecycle.State.STARTED) { vm.watch() } }
     LaunchedEffect(vm) {
         vm.events.collect { e ->
@@ -291,7 +387,7 @@ fun SheetScreen(navigator: Navigator) {
     }
     val check = state.check
     VaultScaffold(
-        title = "Cek sheet", subtitle = if (state.access == SheetState.Access.READY) check?.source?.tab?.ifEmpty { null }?.let { "Tab $it" } else null, onBack = navigator::back, snackbarHostState = snackbar,
+        title = "Pantauan", subtitle = if (state.access == SheetState.Access.READY) check?.source?.tab?.ifEmpty { null }?.let { "Tab $it" } else null, onBack = navigator::back, snackbarHostState = snackbar,
         actions = {
             if (state.access == SheetState.Access.READY) IconButton(onClick = { navigator.open(Routes.SHEET_SETUP) }, modifier = Modifier.testTag("sheet_atur")) { Icon(Icons.Outlined.Settings, contentDescription = "Pengaturan sheet") }
         }
@@ -302,19 +398,40 @@ fun SheetScreen(navigator: Navigator) {
                 item(key = "belum") { NotYet(state.access, navigator) }
                 return@LazyColumn
             }
-            item(key = "keadaan") { StatusCard(state, "muat" in busy, vm::refresh, { navigator.open(Routes.SHEET_SETUP) }, navigator) { link -> openLink(context, container, link) } }
+            item(key = "keadaan") { StatusCard(state, "muat" in busy, vm::refresh, { navigator.open(Routes.SHEET_SETUP) }, navigator, onWrite = if (check?.watch != null) ({ writing = true }) else null) { link -> openLink(context, container, link) } }
             if (check == null || check.setup.readAt == 0L) return@LazyColumn
-            val shown = check.findings.filter { it.kind in filter.kinds }
-            if (check.findings.isNotEmpty()) item(key = "saring") {
-                Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(vertical = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    for (f in SheetFilter.entries) {
-                        val n = check.findings.count { it.kind in f.kinds }
-                        if (n > 0 || f == filter || f == SheetFilter.ALL) FilterPill(f.label, n, filter == f, { filter = f }, Modifier.testTag("saring_${f.name}"))
+            val mine = check.findings.filter { only == null || it.unit == only }
+            val early = check.early.filter { only == null || it.unit == only }
+            val shown = mine.filter { it.kind in filter.kinds }
+            val earlyShown = if (filter == SheetFilter.ALL || filter == SheetFilter.EARLY) early else emptyList()
+            if (check.findings.isNotEmpty() || check.early.isNotEmpty() || check.watch != null) item(key = "saring") {
+                Column(Modifier.padding(top = 12.dp, bottom = 10.dp).testTag("angka"), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    for (row in SheetFilter.entries.filter { it.number }.chunked(3)) Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        for (f in row) NumberTile(f.label, f.count(mine, early), filter == f, LocalPanel.current.of(f), { filter = if (filter == f) SheetFilter.ALL else f }, Modifier.weight(1f).fillMaxHeight().testTag("saring_${f.name}"))
+                    }
+                    val small = SheetFilter.entries.filter { !it.number && (it.count(mine, early) > 0 || it == filter) }
+                    if (small.isNotEmpty() || only != null) Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        only?.let { u -> FilterPill("Hanya $u  ✕", null, true, { only = null }, Modifier.testTag("saring_unit")) }
+                        for (f in small) FilterPill(f.label, f.count(mine, early), filter == f, { filter = if (filter == f) SheetFilter.ALL else f }, Modifier.testTag("saring_${f.name}"))
                     }
                 }
             }
-            if (shown.isEmpty()) item(key = "kosong") {
-                Text(if (check.findings.isEmpty()) "Semua laporan sudah cocok dengan sheet." else "Tidak ada di bagian ini.", style = MaterialTheme.typography.bodyLarge, color = LocalPanel.current.ink2, modifier = Modifier.padding(horizontal = 2.dp, vertical = 18.dp))
+            if (shown.isEmpty() && earlyShown.isEmpty()) item(key = "kosong") {
+                Text(
+                    if (only != null) "Tidak ada temuan untuk $only." else if (filter == SheetFilter.EARLY) "Tidak ada yang sedang menunggu." else if (check.findings.isEmpty()) "Semua laporan sudah cocok dengan sheet." else "Tidak ada di bagian ini.",
+                    style = MaterialTheme.typography.bodyLarge, color = LocalPanel.current.ink2, modifier = Modifier.padding(horizontal = 2.dp, vertical = 18.dp)
+                )
+            }
+            if (earlyShown.isNotEmpty()) {
+                item(key = "judul-awal") {
+                    Column {
+                        SectionHeader("Temuan awal (${earlyShown.size})")
+                        Text("Belum bisa diinput: masih menunggu info dari mekanik atau GL. Tidak dihitung BD aktif.", style = MaterialTheme.typography.bodySmall, color = LocalPanel.current.ink2, modifier = Modifier.padding(start = 2.dp, bottom = 10.dp))
+                    }
+                }
+                items(earlyShown, key = { "awal-${it.no}" }) { e ->
+                    EarlyCard(e, check.source, e.no in busy, System.currentTimeMillis(), openGroup, { vm.openChat(e.unit, e.no) }, { editing = e }, { end -> if (end == EarlyEnd.BD) starting = e else vm.end(e, end) }) { link -> openLink(context, container, link) }
+                }
             }
             for (kind in FindingKind.entries) {
                 val list = shown.filter { it.kind == kind }
@@ -329,7 +446,9 @@ fun SheetScreen(navigator: Navigator) {
                 items(list, key = { it.id }) { f ->
                     FindingCard(
                         f, check, state.copies, f.id in busy, advice[f.id].orEmpty(), expanded = opened == f.id, onExpand = { opened = if (opened == f.id) null else f.id }, onCopy = { vm.copy(listOf(f)) },
-                        onAnswer = { vm.answer(f, it) }, onPick = { vm.pick(f, it) }, onMore = { picking = f }, onOpenRow = { link -> openLink(context, container, link) }
+                        onAnswer = { a, label -> vm.answer(f, a, label) }, onPick = { vm.pick(f, it) }, onMore = { picking = f }, onOpenRow = { link -> openLink(context, container, link) },
+                        onOpenGroup = openGroup, onChat = { vm.openChat(f.unit, f.report?.no) }, onEarly = if (f.canWait && check.watch != null) ({ saving = f }) else null,
+                        onNotBd = if (f.kind == FindingKind.NOT_ENTERED && f.canWait && check.watch != null) ({ vm.notBd(f) }) else null
                     )
                 }
             }
@@ -344,6 +463,31 @@ fun SheetScreen(navigator: Navigator) {
     }
     picking?.let { f -> check?.let { MajorSheet(f, it, advice[f.id].orEmpty(), { major -> vm.pick(f, major); picking = null }) { picking = null } } }
     pieces?.let { PiecesSheet(it, vm::copyPart) { vm.closePieces(true) } }
+    saving?.let { f -> EarlySheet(f.unit, f.problem, EarlyForm(), { form -> vm.answer(f, SheetAnswer.EARLY, form.wait.label, form); saving = null }) { saving = null } }
+    editing?.let { e -> EarlySheet(e.unit, e.problem, e.form, { form -> vm.wait(e, form); editing = null }) { editing = null } }
+    starting?.let { e -> StartDialog(e, { start -> vm.end(e, EarlyEnd.BD, start); starting = null }) { starting = null } }
+    if (writing) WriteEarlySheet("tulis" in busy, writeError, { u, problem, place, start, form -> vm.write(u, problem, place, start, form) { writing = false } }) {
+        writing = false
+        vm.writeError.value = null
+    }
+    chat?.let { ChatSheet(it, openGroup, { q -> vm.openArchive(q, navigator) }) { vm.chat.value = null } }
+    asking?.let { a ->
+        AlertDialog(
+            onDismissRequest = { vm.asking.value = null }, title = { Text("Kejadian yang sama?") }, text = { Text(a.same.question) },
+            confirmButton = {
+                PanelButton("Ya, gabung", {
+                    vm.asking.value = null
+                    vm.end(a.finding, EarlyEnd.KNOWN, into = a.same.no)
+                }, compact = true, modifier = Modifier.testTag("sama_gabung"))
+            },
+            dismissButton = {
+                PanelButton("Bukan, BD kedua", {
+                    vm.asking.value = null
+                    vm.end(a.finding, EarlyEnd.BD, a.start, force = true)
+                }, kind = ButtonKind.OUTLINE, compact = true, modifier = Modifier.testTag("sama_kedua"))
+            }
+        )
+    }
 }
 
 @Composable
@@ -354,7 +498,7 @@ private fun NotYet(access: SheetState.Access, navigator: Navigator) {
             Text(
                 when (access) {
                     SheetState.Access.NOT_LINKED -> "Sambungkan dulu ke website"
-                    SheetState.Access.NOT_SUPPORTED -> "Websitenya belum punya Cek sheet"
+                    SheetState.Access.NOT_SUPPORTED -> "Websitenya belum punya Pantauan"
                     else -> "Masuk sekali lagi"
                 },
                 style = MaterialTheme.typography.titleMedium, color = panel.ink
@@ -362,8 +506,8 @@ private fun NotYet(access: SheetState.Access, navigator: Navigator) {
             Text(
                 when (access) {
                     SheetState.Access.NOT_LINKED -> "Yang membandingkan laporan dengan Google Sheet adalah website Laporan BD. Sambungkan HP ini ke sana, cukup sekali."
-                    SheetState.Access.NOT_SUPPORTED -> "Pasang dulu versi website yang baru (v261950 atau sesudahnya), lalu masuk sekali lagi di sini."
-                    else -> "Sambungan HP ini dibuat sebelum ada Cek sheet, jadi hanya boleh mengirim. Tulis password sekali lagi supaya juga boleh membaca hasilnya."
+                    SheetState.Access.NOT_SUPPORTED -> "Pasang dulu versi website yang baru (v291127 atau sesudahnya), lalu masuk sekali lagi di sini."
+                    else -> "Sambungan HP ini hanya boleh mengirim. Tulis password sekali lagi supaya juga boleh membaca hasilnya."
                 },
                 style = MaterialTheme.typography.bodyMedium, color = panel.ink2
             )
@@ -372,8 +516,9 @@ private fun NotYet(access: SheetState.Access, navigator: Navigator) {
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun StatusCard(state: SheetState, busy: Boolean, onRefresh: () -> Unit, onSetup: () -> Unit, navigator: Navigator, onOpen: (String) -> Unit) {
+private fun StatusCard(state: SheetState, busy: Boolean, onRefresh: () -> Unit, onSetup: () -> Unit, navigator: Navigator, onWrite: (() -> Unit)?, onOpen: (String) -> Unit) {
     val panel = LocalPanel.current
     val check = state.check
     val setup = check?.setup
@@ -400,21 +545,29 @@ private fun StatusCard(state: SheetState, busy: Boolean, onRefresh: () -> Unit, 
                         trouble != null -> (state.detail?.let { "$it. " } ?: "${trouble.help} ") + if (state.checkedAt > 0) "Yang tampil hasil ${Format.clockDay(state.checkedAt)}." else ""
                         setup == null -> null
                         setup.id.isEmpty() && setup.pastedAt == 0L -> "Tempel link Google Sheet Base Control di pengaturan."
-                        setup.readAt == 0L && setup.error.isEmpty() -> "Sheet ini tidak dibuka untuk umum, jadi yang membacanya skrip kecil di akun Google Anda. Dipasang sekali dari komputer: buka website, menu Cek sheet, lalu Pengaturan."
+                        setup.readAt == 0L && setup.error.isEmpty() -> "Sheet ini tidak dibuka untuk umum, jadi yang membacanya skrip kecil di akun Google Anda. Dipasang sekali dari komputer: buka website, menu Pantauan, lalu Pengaturan."
                         line?.tone == SheetLine.Tone.WAIT && line.title == "Sheet belum terbaca lagi" -> line.text
                         else -> "${check!!.matched} laporan sudah cocok" + if (check.source.pasted) ", memakai baris yang ditempel di website." else "."
                     }
                     if (note != null) Text(note, style = MaterialTheme.typography.bodyMedium, color = panel.ink2, modifier = Modifier.padding(top = 3.dp))
+                    if (check != null && check.watch == null && check.setup.readAt > 0) Text(
+                        "Chat asli dan Temuan awal muncul sesudah websitenya diganti ke v291127.", style = MaterialTheme.typography.bodySmall, color = panel.ink3, modifier = Modifier.padding(top = 3.dp).testTag("sheet_website_lama")
+                    )
+                    check?.watch?.fresh?.let { f ->
+                        val said = listOfNotNull(f.chat.takeIf { it > 0 }?.let { "Chat grup terakhir ${Format.clockDay(it)}" }, f.toCheck.takeIf { it > 0 }?.let { "$it pesan belum pasti, jawab di menu Pantauan website" })
+                        if (said.isNotEmpty()) Text(said.joinToString(". ") + ".", style = MaterialTheme.typography.bodySmall, color = panel.ink3, modifier = Modifier.padding(top = 3.dp).testTag("sheet_segar"))
+                    }
                 }
             }
             val link = check?.source?.takeUnless { it.pasted }?.link()
-            Row(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+            FlowRow(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(9.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 when {
                     trouble?.retry == com.messagevault.app.core.send.SendRetry.SIGN_IN -> PanelButton("Masuk lagi", { navigator.open(Routes.SEND) }, compact = true)
                     setup != null && setup.id.isEmpty() && setup.pastedAt == 0L -> PanelButton("Isi link sheet", onSetup, compact = true, modifier = Modifier.testTag("sheet_isi_link"))
                     else -> PanelButton(if (busy || state.loading) "Memeriksa…" else "Baca ulang", onRefresh, kind = ButtonKind.OUTLINE, compact = true, enabled = !busy, modifier = Modifier.testTag("sheet_ulang"))
                 }
                 if (link != null) PanelButton("Buka sheet", { onOpen(link) }, kind = ButtonKind.OUTLINE, compact = true, modifier = Modifier.testTag("sheet_buka"))
+                if (onWrite != null) PanelButton("Tulis temuan awal", onWrite, kind = ButtonKind.OUTLINE, compact = true, modifier = Modifier.testTag("sheet_tulis"))
             }
         }
     }
@@ -436,8 +589,8 @@ private fun Batches(check: SheetCheck, copies: SheetCopies, onCopy: (List<Findin
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun FindingCard(
-    f: Finding, check: SheetCheck, copies: SheetCopies, busy: Boolean, picks: List<MajorPick>, expanded: Boolean, onExpand: () -> Unit, onCopy: () -> Unit, onAnswer: (SheetAnswer) -> Unit,
-    onPick: (String) -> Unit, onMore: () -> Unit, onOpenRow: (String) -> Unit
+    f: Finding, check: SheetCheck, copies: SheetCopies, busy: Boolean, picks: List<MajorPick>, expanded: Boolean, onExpand: () -> Unit, onCopy: () -> Unit, onAnswer: (SheetAnswer, String) -> Unit,
+    onPick: (String) -> Unit, onMore: () -> Unit, onOpenRow: (String) -> Unit, onOpenGroup: (ChatQuote) -> Unit, onChat: () -> Unit, onEarly: (() -> Unit)?, onNotBd: (() -> Unit)?
 ) {
     val panel = LocalPanel.current
     val copied = copies.marks[f.id]
@@ -448,10 +601,24 @@ private fun FindingCard(
                 Spacer(Modifier.width(10.dp))
                 val status = BdStatus.entries.firstOrNull { it.name == f.status } ?: BdStatus.BD
                 StatusChip(panel.tone(BdJob.BREAKDOWN, status), f.status)
+                if (f.waiting) Text("menunggu sheet dibaca", style = MaterialTheme.typography.labelMedium, color = panel.ink3, modifier = Modifier.padding(start = 9.dp))
             }
             Text(f.problem.ifEmpty { "Masalahnya belum ditulis" }, style = MaterialTheme.typography.titleSmall, color = panel.ink, modifier = Modifier.padding(top = 9.dp))
-            Text(whenAndWhere(f, check.source), style = MaterialTheme.typography.bodySmall, color = panel.ink2)
-            f.notes.forEach { Text("• $it", style = MaterialTheme.typography.bodyMedium, color = panel.ink2, modifier = Modifier.padding(top = 5.dp)) }
+            val report = f.report
+            val latest = report?.latest
+            // Dengan kabar terakhirnya, jam dan tempatnya sudah tertulis di garis waktunya.
+            if (latest == null) Text(whenAndWhere(f, check.source), style = MaterialTheme.typography.bodySmall, color = panel.ink2)
+            if (report != null && latest != null) Timeline("${report.date.take(5)} ${dots(report.start)}", listOf(report.place, report.problem).filter { it.isNotEmpty() }.joinToString(" · "), latest, Modifier.padding(top = 5.dp))
+            if (latest == null || !f.joined) f.notes.forEach { Text("• $it", style = MaterialTheme.typography.bodyMedium, color = panel.ink2, modifier = Modifier.padding(top = 5.dp)) }
+            f.quotes.firstOrNull()?.let { q -> Quote(q, f.unit, f.messages, onOpenGroup, onChat, Modifier.padding(top = 9.dp)) }
+            Reasons(f, startOpen = f.kind.toDecide, Modifier.padding(top = 4.dp))
+            // Yang menunggu keputusan dan tidak ada barisnya untuk disalin: jawabannya yang jadi tombol utama.
+            val decide = f.kind.toDecide && f.copies.isEmpty()
+            if (decide) FlowRow(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                f.answers.forEachIndexed { i, (a, label) ->
+                    PanelButton(label, { onAnswer(a, label) }, kind = if (i == 0) ButtonKind.PRIMARY else ButtonKind.OUTLINE, compact = true, enabled = !busy, modifier = Modifier.testTag("jawab_${f.unit}_${a.name}"))
+                }
+            }
             if (f.copies.isNotEmpty()) {
                 Spacer(Modifier.height(10.dp))
                 f.copies.forEachIndexed { i, c ->
@@ -473,20 +640,22 @@ private fun FindingCard(
                     )
                 }
             }
+            if (onEarly != null) PanelButton("Temuan awal, tunggu info", onEarly, kind = ButtonKind.OUTLINE, compact = true, enabled = !busy, modifier = Modifier.padding(top = 9.dp).testTag("tunda_${f.unit}"))
             FlowRow(Modifier.padding(top = 2.dp), verticalArrangement = Arrangement.Center) {
                 val link = f.row?.let { check.source.takeUnless { s -> s.pasted }?.link(check.source.letter + it.row) }
                 if (link != null) PanelButton("Buka baris ${f.row!!.row}", { onOpenRow(link) }, kind = ButtonKind.QUIET, compact = true)
-                for ((a, label) in f.answers) PanelButton(label, { onAnswer(a) }, kind = ButtonKind.QUIET, compact = true, enabled = !busy, modifier = Modifier.testTag("jawab_${f.unit}_${a.name}"))
+                if (onNotBd != null) PanelButton("Bukan BD", onNotBd, kind = ButtonKind.QUIET, compact = true, enabled = !busy, modifier = Modifier.testTag("bukan_${f.unit}"))
+                if (!decide) for ((a, label) in f.answers) PanelButton(label, { onAnswer(a, label) }, kind = ButtonKind.QUIET, compact = true, enabled = !busy, modifier = Modifier.testTag("jawab_${f.unit}_${a.name}"))
             }
         }
     }
 }
 
 private fun whenAndWhere(f: Finding, source: SheetSource): String {
-    val l = f.report?.takeIf { f.kind != FindingKind.EMPTY }
+    val l = f.report?.takeIf { f.kind != FindingKind.EMPTY && f.kind != FindingKind.MISFIT }
     val r = f.row
     fun clock(from: String, to: String) = if (from.isNotEmpty()) from.replace(':', '.') + (if (to.isNotEmpty()) "–" + to.replace(':', '.') else "") else if (to.isNotEmpty()) "Ready " + to.replace(':', '.') else ""
-    val parts = if (l != null) listOf(l.date.take(5), clock(l.start, l.stop), l.group) else if (r != null) listOf(r.date.take(5), clock(r.start, r.stop), if (source.pasted) "" else "baris ${r.row}") else emptyList()
+    val parts = if (l != null) listOf(l.date.take(5), clock(l.start, l.stop), l.place.ifEmpty { if (f.quotes.isEmpty()) l.group else "" }) else if (r != null) listOf(r.date.take(5), clock(r.start, r.stop), if (source.pasted) "" else "baris ${r.row}") else emptyList()
     return parts.filter { it.isNotEmpty() }.joinToString(" · ")
 }
 
@@ -616,7 +785,7 @@ private fun StillDown(list: List<SheetStill>) {
     }
 }
 
-/** Di Beranda: hanya tampil bila ada yang perlu dibereskan, atau perlu masuk lagi supaya Cek sheet terbuka. */
+/** Di Beranda: hanya tampil bila ada yang perlu dibereskan, atau perlu masuk lagi supaya Pantauan terbuka. */
 @Composable
 fun SheetStrip(navigator: Navigator, modifier: Modifier = Modifier) {
     val container = LocalAppContainer.current
@@ -624,7 +793,7 @@ fun SheetStrip(navigator: Navigator, modifier: Modifier = Modifier) {
     val panel = LocalPanel.current
     val line = when (state.access) {
         SheetState.Access.READY -> state.line()?.takeIf { it.tone != SheetLine.Tone.GOOD }
-        SheetState.Access.NOT_ALLOWED -> SheetLine("Cek sheet sudah bisa di HP", "Masuk sekali lagi supaya HP ini boleh membaca hasilnya.", SheetLine.Tone.OFF)
+        SheetState.Access.NOT_ALLOWED -> SheetLine("Pantauan sudah bisa di HP", "Masuk sekali lagi supaya HP ini boleh membaca hasilnya.", SheetLine.Tone.OFF)
         else -> null
     } ?: return
     PanelCard(modifier.testTag("beranda_sheet"), highlighted = line.tone == SheetLine.Tone.BAD, onClick = { navigator.open(Routes.SHEET) }) {

@@ -105,6 +105,7 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
@@ -112,6 +113,7 @@ import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.withContext
 
 class AssistantViewModel(private val container: AppContainer) : ViewModel() {
     private val chat = container.chat
@@ -122,7 +124,7 @@ class AssistantViewModel(private val container: AppContainer) : ViewModel() {
     val writing: StateFlow<String?> = chat.writing
     val otak: StateFlow<OtakClient.State?> = container.otak.state
     val brainInvited: StateFlow<Boolean> = container.shelf.invited
-    val open: SharedFlow<ChatAction.Page> = chat.open
+    val open: SharedFlow<ChatAction.Open> = chat.open
 
     /** Ditampung selama halamannya terlihat, jadi pertanyaan soal grup dan ketepatan juga langsung terjawab. */
     val around: StateFlow<Pair<ChatReader, ChatSelf>?> = chat.around
@@ -155,7 +157,8 @@ fun AssistantScreen(navigator: Navigator) {
     val shown = entries.orEmpty()
 
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { vm.opened() }
-    LaunchedEffect(vm) { vm.open.collect { navigator.go(routeOf(it)) } }
+    // Yang meminta membuka halaman pekerjaan di belakang layar; berpindah halaman hanya boleh di utas tampilan.
+    LaunchedEffect(vm) { vm.open.collect { withContext(Dispatchers.Main.immediate) { navigator.go(if (it.page == ChatAction.Page.SHEET && it.unit != null) Routes.sheet(it.unit) else routeOf(it.page)) } } }
     FollowChat(list, shown, busy, typing, writing?.length ?: 0)
 
     val reader = around?.first

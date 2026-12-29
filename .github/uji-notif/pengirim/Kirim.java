@@ -52,17 +52,21 @@ public class Kirim extends BroadcastReceiver {
                 s.addMessage(new Notification.MessagingStyle.Message(m.getString("t"), m.getLong("w"),
                     new Person.Builder().setName(m.getString("n")).setKey(m.getString("n")).build()));
             }
+            Intent buka = new Intent(c, Obrolan.class).putExtra("judul", judul).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+            PendingIntent ketuk = PendingIntent.getActivity(c, chat.hashCode(), buka, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
+            PendingIntent daftar = PendingIntent.getActivity(c, 0, new Intent(c, Utama.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_IMMUTABLE);
             PendingIntent pi = PendingIntent.getBroadcast(c, chat.hashCode(), new Intent(c, Kirim.class), PendingIntent.FLAG_MUTABLE);
             Icon ikon = Icon.createWithResource("android", android.R.drawable.stat_notify_chat);
             Notification n = new Notification.Builder(c, "group_chat")
                 .setSmallIcon(android.R.drawable.stat_notify_chat).setStyle(s).setCategory(Notification.CATEGORY_MESSAGE)
                 .setGroup("pesan").setShortcutId(chat + (grup ? "@g.us" : "@s.whatsapp.net")).setShowWhen(true).setWhen(System.currentTimeMillis())
+                .setContentIntent(ketuk)
                 .addAction(new Notification.Action.Builder(ikon, "Balas", pi).addRemoteInput(new RemoteInput.Builder("balas").setLabel("Balas").build()).build())
                 .addAction(new Notification.Action.Builder(ikon, "Tandai dibaca", pi).build())
                 .build();
             nm.notify(chat, 1, n);
             nm.notify("ringkasan", 2, new Notification.Builder(c, "group_chat").setSmallIcon(android.R.drawable.stat_notify_chat)
-                .setGroup("pesan").setGroupSummary(true).setContentTitle("Pengirim Uji").setContentText(a.length() + " pesan baru").build());
+                .setGroup("pesan").setGroupSummary(true).setContentIntent(daftar).setContentTitle("Pengirim Uji").setContentText(a.length() + " pesan baru").build());
         } catch (Exception e) {
             android.util.Log.e("UJI", "gagal", e);
         }

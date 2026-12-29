@@ -76,6 +76,8 @@ class CaptureProcessor(
                 if (!isSimulation) {
                     // Tombol "Balas" notifikasi ini (di memori saja) untuk fitur "Minta kirim ulang".
                     ReplyRegistry.register(outcome.conversationKey, sbn)
+                    // Ketukan notifikasinya (di memori saja) untuk tombol "Buka grup" di Pantauan.
+                    ChatOpener.register(outcome.conversationKey, sbn)
                 }
                 // Penyaring BD: hanya grup yang dipilih pengguna (diperiksa di BdRepository); grup lain & chat pribadi
                 // tidak pernah dibaca di sini.

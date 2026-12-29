@@ -61,16 +61,20 @@ import com.messagevault.app.core.bd.BdStatus
 import com.messagevault.app.core.bd.BdStory
 import com.messagevault.app.core.bd.BdUnitSense
 import com.messagevault.app.core.bd.BdVerdict
+import com.messagevault.app.core.sheet.ReportState
 import com.messagevault.app.data.repo.BdItem
 import com.messagevault.app.ui.common.ButtonKind
 import com.messagevault.app.ui.common.Format
+import com.messagevault.app.ui.common.Lamp
 import com.messagevault.app.ui.common.PanelButton
 import com.messagevault.app.ui.common.PanelCard
 import com.messagevault.app.ui.common.StatusChip
 import com.messagevault.app.ui.common.UnitPlate
 import com.messagevault.app.ui.common.tone
 import com.messagevault.app.ui.theme.LocalPanel
+import com.messagevault.app.ui.theme.PanelColors
 import com.messagevault.app.ui.theme.PlateNumber
+import com.messagevault.app.ui.theme.StatusTone
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -174,6 +178,8 @@ fun ReportCard(
     modifier: Modifier = Modifier,
     selecting: Boolean = false,
     selected: Boolean = false,
+    /** Kata Pantauan: sudah di sheet baris berapa, belum diinput, atau masih Temuan awal. */
+    sheet: List<ReportState> = emptyList(),
     onToggle: () -> Unit = {}
 ) {
     val panel = LocalPanel.current
@@ -194,7 +200,7 @@ fun ReportCard(
                 Spacer(Modifier.width(10.dp))
             }
             Column(Modifier.weight(1f)) {
-                ReportBody(item, links, now)
+                ReportBody(item, links, now, sheet)
             }
         }
         Spacer(Modifier.height(10.dp))
@@ -218,7 +224,7 @@ fun ReportCard(
 
 /** Isi kartu: satu unit ditulis lengkap, beberapa unit ditulis per baris. */
 @Composable
-private fun ReportBody(item: BdItem, links: StoryLinks, now: Long) {
+private fun ReportBody(item: BdItem, links: StoryLinks, now: Long, states: List<ReportState>) {
     val panel = LocalPanel.current
     val sheets = item.sheets
     if (sheets.size <= 1) {
@@ -249,10 +255,17 @@ private fun ReportBody(item: BdItem, links: StoryLinks, now: Long) {
             if (sheets.size > MAX_UNITS) Text("dan ${sheets.size - MAX_UNITS} unit lagi", style = MaterialTheme.typography.bodySmall, color = panel.ink2)
         }
     }
-    Marks(item)
+    Marks(item, states)
 }
 
 private const val MAX_UNITS = 5
+
+/** Warna lampu untuk kata Pantauan tentang sebuah laporan. */
+fun PanelColors.of(tone: ReportState.Tone): StatusTone = when (tone) {
+    ReportState.Tone.GOOD -> rfu
+    ReportState.Tone.WAIT -> continued
+    ReportState.Tone.BAD -> bd
+}
 
 @Composable
 private fun LackLine(missing: List<BdPart>) {
@@ -274,7 +287,7 @@ fun BdItem.sentNote(): String? = when {
 /** Hal yang perlu diketahui sebelum menyalin: ditarik, diedit, dikirim ke beberapa grup, unit ditambahkan. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun Marks(item: BdItem) {
+private fun Marks(item: BdItem, states: List<ReportState>) {
     val panel = LocalPanel.current
     val sent = item.sentNote()
     val marks = buildList {
@@ -286,15 +299,28 @@ private fun Marks(item: BdItem) {
         for (typed in item.rewritten) add("Ditulis \"$typed\"")
         if (item.units.isEmpty() && (item.unitAsk == null || item.unitAsk.written.isBlank())) (item.chosenUnit ?: item.reply?.unit)?.let { add("Unit $it ditambahkan saat disalin") }
     }
-    if (marks.isEmpty() && sent == null) return
+    if (marks.isEmpty() && sent == null && states.isEmpty()) return
     FlowRow(Modifier.padding(top = 7.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-        if (sent != null) SentMarkLine(sent, item.delivered, Modifier.testTag("terkirim_${item.id}"))
+        // Sudah ditemukan di sheet: "terkirim" sudah pasti, jadi cukup barisnya.
+        if (sent != null && states.none { it.tone == ReportState.Tone.GOOD }) SentMarkLine(sent, item.delivered, Modifier.testTag("terkirim_${item.id}"))
+        for (s in states.take(MAX_UNITS)) SheetMark(s, states.size > 1, Modifier.testTag("sheet_${item.id}"))
         for (m in marks) {
             Text(
                 m, style = MaterialTheme.typography.labelMedium, color = panel.ink2,
                 modifier = Modifier.clip(MaterialTheme.shapes.extraSmall).background(panel.groove).padding(horizontal = 7.dp, vertical = 3.dp)
             )
         }
+    }
+}
+
+/** "Di sheet baris 2138", dengan titik lampu supaya terlihat sekilas mana yang belum beres. */
+@Composable
+private fun SheetMark(s: ReportState, named: Boolean, modifier: Modifier = Modifier) {
+    val tone = LocalPanel.current.let { it.of(s.tone) }
+    Row(modifier.padding(end = 4.dp, top = 2.dp, bottom = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+        Lamp(tone.lamp, size = 8.dp)
+        Spacer(Modifier.width(6.dp))
+        Text((if (named) "${s.unit}: " else "") + s.text, style = MaterialTheme.typography.labelMedium, color = tone.text)
     }
 }
 

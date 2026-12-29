@@ -24,6 +24,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.OpenInNew
 import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material3.DropdownMenu
@@ -52,6 +53,7 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.font.FontWeight
@@ -81,6 +83,7 @@ import com.messagevault.app.ui.common.ButtonKind
 import com.messagevault.app.ui.common.FilterPill
 import com.messagevault.app.ui.common.Format
 import com.messagevault.app.ui.common.Lamp
+import com.messagevault.app.ui.common.LocalAppContainer
 import com.messagevault.app.ui.common.PanelButton
 import com.messagevault.app.ui.common.PanelCard
 import com.messagevault.app.ui.common.SectionHeader
@@ -90,6 +93,8 @@ import com.messagevault.app.ui.common.VaultScaffold
 import com.messagevault.app.ui.common.tone
 import com.messagevault.app.ui.common.vaultViewModel
 import com.messagevault.app.ui.navigation.Navigator
+import com.messagevault.app.ui.navigation.Routes
+import com.messagevault.app.ui.screens.sheet.openLink
 import com.messagevault.app.ui.theme.LocalPanel
 import com.messagevault.app.ui.theme.PanelColors
 import com.messagevault.app.ui.theme.PlateNumber
@@ -102,6 +107,9 @@ private data class Editing(val unit: String?, val part: BdPart, val entry: BdEnt
 fun ReportSheetScreen(itemId: Long, navigator: Navigator) {
     val vm = vaultViewModel(key = "lembar-$itemId") { ReportSheetViewModel(it, itemId) }
     val state by vm.state.collectAsStateWithLifecycle()
+    val check by vm.sheet.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    val container = LocalAppContainer.current
     val snackbar = remember { SnackbarHostState() }
     val panel = LocalPanel.current
     var editing by remember { mutableStateOf<Editing?>(null) }
@@ -156,6 +164,22 @@ fun ReportSheetScreen(itemId: Long, navigator: Navigator) {
                         )
                     }
                 }
+                val states = item.sent?.let { check?.about(it.sendId) }.orEmpty().filter { unit == null || sheets.size == 1 || it.unit == unit }
+                if (states.isNotEmpty()) item(key = "pantauan") {
+                    PanelCard(Modifier.padding(top = 11.dp).testTag("lembar_pantauan")) {
+                        Column(Modifier.padding(start = 15.dp, end = 6.dp, top = 4.dp, bottom = 4.dp)) {
+                            for (s in states) Row(verticalAlignment = Alignment.CenterVertically) {
+                                val tone = panel.of(s.tone)
+                                Lamp(tone.lamp, size = 9.dp)
+                                Text((if (states.size > 1) "${s.unit}: " else "") + s.text, style = MaterialTheme.typography.bodyMedium, color = tone.text, modifier = Modifier.weight(1f).padding(start = 9.dp))
+                                // Yang sudah beres tidak punya apa-apa di Pantauan: dibuka barisnya di Google Sheet.
+                                val row = check?.source?.takeUnless { it.pasted || s.row == 0 }?.let { it.link(it.letter + s.row) }
+                                if (check?.concerns(s.unit) == true) PanelButton("Buka Pantauan", { navigator.open(Routes.sheet(s.unit)) }, kind = ButtonKind.QUIET, compact = true, modifier = Modifier.testTag("pantau_${s.unit}"))
+                                else if (row != null) PanelButton("Buka baris ${s.row}", { openLink(context, container, row) }, kind = ButtonKind.QUIET, compact = true, modifier = Modifier.testTag("baris_${s.unit}"))
+                            }
+                        }
+                    }
+                }
                 if (sheet != null && known != null && (known.advice != null || known.preparing)) {
                     item(key = "saran-judul") { SectionHeader("Saran untuk Base Control") }
                     item(key = "saran") {
@@ -163,7 +187,7 @@ fun ReportSheetScreen(itemId: Long, navigator: Navigator) {
                     }
                 }
                 item(key = "asli-judul") { SectionHeader("Pesan asli") }
-                item(key = "asli") { Original(item, sheet) }
+                item(key = "asli") { Original(item, sheet) { vm.openGroup(context, item) } }
                 if (episode != null) {
                     item(key = "cerita-judul") { SectionHeader("Cerita unit") }
                     item(key = "cerita") { Story(item, episode, history, ready.now) { id -> if (id != item.id) navigator.report(id) } }
@@ -422,7 +446,7 @@ private fun FieldsCard(
 
 /** Pesan apa adanya, dengan garis warna di bawah bagian yang dibaca menjadi isian. */
 @Composable
-private fun Original(item: BdItem, sheet: BdSheet?) {
+private fun Original(item: BdItem, sheet: BdSheet?, onOpenGroup: () -> Unit) {
     val panel = LocalPanel.current
     var layout by remember(item.text) { mutableStateOf<TextLayoutResult?>(null) }
     val marks = sheet?.entries.orEmpty().mapNotNull { e -> e.range?.let { it to colorOf(e.part, sheet!!, panel) } }
@@ -459,6 +483,10 @@ private fun Original(item: BdItem, sheet: BdSheet?) {
             if (item.copyPreview.adjustments.isNotEmpty() && item.effective != BdVerdict.OBROLAN) {
                 Text("Hasil salinan: ${item.copyPreview.adjustments.joinToString("; ")}", style = MaterialTheme.typography.bodySmall, color = panel.accentText, modifier = Modifier.padding(top = 10.dp))
                 Text(item.copyPreview.text, style = MaterialTheme.typography.bodySmall, color = panel.ink2)
+            }
+            Row(Modifier.padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text("${item.group} · ${item.sender}", style = MaterialTheme.typography.bodySmall, color = panel.ink2, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f).padding(end = 9.dp))
+                PanelButton("Buka grup", onOpenGroup, kind = ButtonKind.OUTLINE, icon = Icons.AutoMirrored.Outlined.OpenInNew, compact = true, modifier = Modifier.testTag("lembar_grup"))
             }
         }
     }

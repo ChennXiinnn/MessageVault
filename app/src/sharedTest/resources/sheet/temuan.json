@@ -1,0 +1,38 @@
+{
+ "ok": true,
+ "temuan": {
+  "no": "WA-20261227-HP-06",
+  "unit": "DT-913",
+  "status": "MEKANIK",
+  "nama": "Menunggu info mekanik",
+  "buka": true,
+  "ditanya": "Andi Uji",
+  "alasan": "Lampu diganti sambil jalan",
+  "sejak": 1798340700000,
+  "ingat": 30,
+  "ingat_lagi": 1798342500000,
+  "diingatkan": 0,
+  "oleh": "Base Control Uji",
+  "diubah": 1798340700000,
+  "waktu": 1798336500000,
+  "tanggal": "27/12/2026",
+  "shift": "DAY",
+  "jam": "9:55",
+  "tertulis": true,
+  "hm": "",
+  "posisi": "CE 4",
+  "problem": "Lampu kabin mati",
+  "komponen": "WORK EQUIPMENT",
+  "grup": "Grup Driver Uji",
+  "pengirim": "Rudi Uji",
+  "driver": "",
+  "pengawas": "",
+  "kini": null,
+  "teks": "DT 913 BD lampu kabin mati di CE 4",
+  "pesan": [
+   "mv-fef358dd5e0ed13fa77c7d32e6c156bd"
+  ],
+  "hasil": "OPERASI"
+ },
+ "teks": "Menunggu info mekanik: Andi Uji · Lampu diganti sambil jalan"
+}

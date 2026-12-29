@@ -16,6 +16,8 @@ import com.messagevault.app.MessageVaultApp
 import com.messagevault.app.core.bd.BdSchedule
 import com.messagevault.app.core.media.MediaCategory
 import com.messagevault.app.core.send.SendRetry
+import com.messagevault.app.core.sheet.EarlyFinding
+import com.messagevault.app.core.sheet.WatchText
 import com.messagevault.app.data.repo.MediaRepository
 import java.time.Duration
 import java.time.LocalTime
@@ -163,6 +165,8 @@ object WorkScheduler {
     private const val BD_REMINDER = "messagevault-bd-reminder"
     private const val LEARNING = "messagevault-learning"
     private const val SEND = "messagevault-kirim"
+    private const val SHIFT_CHECK = "messagevault-pantauan-shift"
+    private const val EARLY = "messagevault-temuan-awal"
     private val LEARNING_TIME: LocalTime = LocalTime.of(2, 30)
 
     /** Belajar tiap malam sekitar 02.30 waktu HP. */
@@ -215,6 +219,36 @@ object WorkScheduler {
             .setInitialDelay(delay.toMillis(), TimeUnit.MILLISECONDS)
             .build()
         WorkManager.getInstance(context).enqueueUniqueWork(BD_REMINDER, policy, request)
+    }
+
+    /** Ringkasan Pantauan berikutnya, setengah jam sebelum ganti shift. */
+    fun scheduleShiftCheck(context: Context, policy: ExistingWorkPolicy) {
+        val request = OneTimeWorkRequestBuilder<ShiftCheckWorker>()
+            .setInitialDelay(BdSchedule.delayUntilNext(ZonedDateTime.now()).toMillis(), TimeUnit.MILLISECONDS)
+            .build()
+        WorkManager.getInstance(context).enqueueUniqueWork(SHIFT_CHECK, policy, request)
+    }
+
+    /** Yang terakhir dijadwalkan, supaya hasil yang sama tidak menjadwalkan ulang terus-menerus. */
+    @Volatile private var earlyPlan: Pair<Long, List<String>>? = null
+
+    /** Pengingat Temuan awal berikutnya, menurut jarak yang dipilih di masing-masing temuan. */
+    fun remindEarly(context: Context, list: List<EarlyFinding>, now: Long = System.currentTimeMillis()) {
+        // Yang sudah lewat jamnya sedang atau baru saja diingatkan; website memajukan jamnya sendiri.
+        val plan = WatchText.next(list.filter { it.remindAt > now }, now)
+        if (plan == earlyPlan) return
+        earlyPlan = plan
+        val work = WorkManager.getInstance(context)
+        if (plan == null) {
+            work.cancelUniqueWork(EARLY)
+            return
+        }
+        val request = OneTimeWorkRequestBuilder<EarlyWorker>()
+            .setInitialDelay(plan.first - now, TimeUnit.MILLISECONDS)
+            .setInputData(workDataOf(EarlyWorker.KEY_DUE to plan.second.toTypedArray()))
+            .build()
+        // Pengingat yang sedang berjalan mengambil hasil baru dan sampai ke sini: yang berikutnya menyusul di belakangnya, bukan membatalkannya.
+        work.enqueueUniqueWork(EARLY, if (EarlyWorker.running) ExistingWorkPolicy.APPEND_OR_REPLACE else ExistingWorkPolicy.REPLACE, request)
     }
 
     fun cancelBdReminder(context: Context) {

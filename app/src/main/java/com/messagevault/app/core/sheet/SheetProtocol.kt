@@ -11,6 +11,15 @@ sealed interface SheetReply<out T> {
     data class Failed(val trouble: SendTrouble, val detail: String? = null) : SheetReply<Nothing>
 }
 
+/** Jawaban sesudah memutuskan sebuah Temuan awal. */
+sealed interface EarlyReply {
+    /** [text] = kalimat keputusannya. */
+    data class Done(val text: String) : EarlyReply
+
+    /** Unitnya masih punya BD lain ([no]) dengan masalah yang sejalan: dipastikan dulu, supaya tidak ada dua BD untuk satu kejadian. */
+    data class Same(val no: String, val question: String) : EarlyReply
+}
+
 /**
  * Permintaan dan jawaban server untuk Cek sheet. HP tidak pernah membuka Google Sheet sendiri; yang membacanya jembatan di akun Google Base Control,
  * dan HP hanya melihat hasilnya di server. Tidak ada yang menulis ke Google Sheet. Tidak menyentuh jaringan, supaya bisa diuji tanpa server.
@@ -18,7 +27,13 @@ sealed interface SheetReply<out T> {
 object SheetProtocol {
     /** Meminta token yang juga boleh membuka Cek sheet; perlu sesi yang baru saja masuk. */
     const val TOKEN = "/api/kirim-token"
+    /** Pantauan: hasil cek, Temuan awal, dan kaitan laporan dengan pesannya. Website lama belum punya, jadi [CHECK] yang dipakai. */
+    const val WATCH = "/api/bc/pantau?hp=1"
     const val CHECK = "/api/bc/sheet/cek"
+    const val EARLY = "/api/bc/temuan"
+    const val EARLY_WRITE = "/api/bc/temuan/tulis"
+    const val UNDO_DECISION = "/api/bc/keputusan/urung"
+    private const val CHAT = "/api/bc/chat"
     const val ANSWER = "/api/bc/sheet/jawab"
     const val SETUP = "/api/bc/sheet/atur"
     const val AGAIN = "/api/bc/sheet/ulang"
@@ -42,15 +57,63 @@ object SheetProtocol {
         return (o["token"] as? String)?.takeIf { it.isNotBlank() }?.let { Token(it, (o["habis"] as? Double)?.toLong() ?: 0L, o["sheet"] == true) }
     }
 
-    fun answer(finding: Finding, answer: SheetAnswer): String = Json.write(
+    /** [label] = tulisan di tombolnya. Kesimpulan sistem saat itu ikut dicatat website bersama keputusannya. */
+    fun answer(finding: Finding, answer: SheetAnswer, label: String = "", form: EarlyForm? = null): String = Json.write(
         buildMap {
             put("id", finding.id)
             put("no", finding.report?.no.orEmpty())
             put("kunci", finding.maybe?.key.orEmpty())
             put("jawab", answer.key)
             if (answer.follow) put("ikut", true)
+            put("unit", finding.unit)
+            put("usul", concluded(finding))
+            put("masalah", finding.report?.problem.orEmpty())
+            put("masalahSheet", finding.row?.problem.orEmpty())
+            if (label.isNotEmpty()) put("kata", label)
+            if (form != null) putForm(form)
         }
     )
+
+    private fun concluded(f: Finding): String = listOfNotNull(f.kind.title, f.trust?.key).joinToString(" · ") + (f.notes.firstOrNull()?.let { ": $it" } ?: "")
+
+    private fun MutableMap<String, Any>.putForm(form: EarlyForm) {
+        put("jadi", form.wait.key)
+        put("ditanya", form.asked.trim())
+        put("alasan", form.note.trim())
+        put("ingat", form.remind)
+    }
+
+    /** Mengubah yang ditunggu sebuah Temuan awal. */
+    fun wait(no: String, form: EarlyForm): String = Json.write(buildMap { put("no", no); putForm(form) })
+
+    /**
+     * Memutuskan sebuah Temuan awal, atau menyatakan sebuah laporan bukan BD. [start] hanya untuk [EarlyEnd.BD]; kosong = jam kejadian aslinya. [into] =
+     * nomor BD yang sama. [force] = tetap BD kedua walau unitnya masih punya BD lain.
+     */
+    fun end(no: String, end: EarlyEnd, start: String = "", into: String = "", force: Boolean = false, finding: Finding? = null): String = Json.write(
+        buildMap {
+            put("no", no)
+            put("jadi", end.key)
+            if (start.isNotEmpty()) put("jam", start)
+            if (into.isNotEmpty()) put("ke", into)
+            if (force) put("paksa", true)
+            if (finding != null) {
+                put("temuan", finding.id)
+                put("k", finding.kind.key)
+                put("usul", concluded(finding))
+            }
+        }
+    )
+
+    /** Kabar lewat radio atau telepon, yang tidak ada pesannya di grup. */
+    fun write(unit: String, problem: String, place: String, start: String, form: EarlyForm): String = Json.write(
+        buildMap { put("unit", unit.trim()); put("problem", problem.trim()); put("posisi", place.trim()); put("jam", start.trim()); putForm(form) }
+    )
+
+    fun undoDecision(id: Long): String = Json.write(mapOf("id" to id))
+
+    /** Semua pesan grup untuk satu unit di sekitar laporan [no], dari semua grup. */
+    fun chat(unit: String, no: String?): String = CHAT + "?unit=" + java.net.URLEncoder.encode(unit, "UTF-8") + (no?.takeIf { it.isNotEmpty() }?.let { "&no=" + java.net.URLEncoder.encode(it, "UTF-8") } ?: "")
 
     /** [id] "*" = semua yang pernah dinyatakan benar. */
     fun undo(id: String): String = Json.write(mapOf("id" to id, "jawab" to SheetAnswer.UNDO.key))
@@ -72,6 +135,13 @@ object SheetProtocol {
     fun day(version: String?, date: String?): String = DAY + "?v=" + version.orEmpty() + (date?.let { "&tanggal=$it" } ?: "")
 
     // ------------------------------------------------------------------ jawaban
+
+    fun readEarly(status: Int, body: String): SheetReply<EarlyReply> {
+        val o = objectOf(body)
+        val other = (o?.get("ada") as? Map<*, *>)?.get("no") as? String
+        if (status == 409 && other != null) return SheetReply.Ok(EarlyReply.Same(other, o["galat"] as? String ?: "Kejadian yang sama?"))
+        return read(status, body) { EarlyReply.Done((objectOf(it)?.get("teks") as? String).orEmpty()) }
+    }
 
     /** Yang disamakan di laporannya sesudah dijawab "ikut sheet": "RFU jam 10.15", "HM 6647". */
     fun changed(body: String): List<String> = (objectOf(body)?.get("ubah") as? List<*>).orEmpty().filterIsInstance<String>()

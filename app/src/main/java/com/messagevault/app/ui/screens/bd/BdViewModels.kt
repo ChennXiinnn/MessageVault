@@ -2,6 +2,7 @@ package com.messagevault.app.ui.screens.bd
 
 import android.content.ClipData
 import android.content.ClipboardManager
+import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.work.ExistingWorkPolicy
@@ -20,6 +21,7 @@ import com.messagevault.app.core.bd.BdStory
 import com.messagevault.app.core.bd.BdUnitNotes
 import com.messagevault.app.core.bd.BdVerdict
 import com.messagevault.app.core.bd.BkPart
+import com.messagevault.app.core.sheet.SheetCheck
 import com.messagevault.app.data.repo.BdBox
 import com.messagevault.app.data.repo.BdItem
 import com.messagevault.app.data.repo.BdRuleView
@@ -27,6 +29,7 @@ import com.messagevault.app.data.repo.BdUndo
 import com.messagevault.app.data.repo.KnowledgeStore
 import com.messagevault.app.data.repo.UnitChoice
 import com.messagevault.app.data.settings.AppSettings
+import com.messagevault.app.data.sheet.ChatDoor
 import com.messagevault.app.service.ReaderState
 import com.messagevault.app.service.WorkScheduler
 import java.time.LocalDate
@@ -41,8 +44,10 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -245,6 +250,9 @@ class ReportsViewModel(private val container: AppContainer, followsHome: Boolean
 
     val reader: StateFlow<ReaderState?> = container.reader.state.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
+    /** Hasil Pantauan terakhir, supaya tiap laporan menulis sudah ada di baris berapa. */
+    val sheet: StateFlow<SheetCheck?> = container.sheet.state.map { it.check }.distinctUntilChanged().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
     val state: StateFlow<ReportsState> = combine(bd.observeBox(), tab, query, minutes()) { box, tab, query, now ->
         val words = TextTools.normalizeKey(query).split(' ').filter { it.isNotBlank() }
         fun matches(item: BdItem): Boolean {
@@ -414,6 +422,15 @@ class BdSettingsViewModel(private val container: AppContainer) : ViewModel() {
 class ReportSheetViewModel(private val container: AppContainer, private val itemId: Long) : ViewModel() {
     private val bd = container.bd
     val actions = ReportActions(container)
+
+    /** Hasil Pantauan terakhir untuk laporan ini. */
+    val sheet: StateFlow<SheetCheck?> = container.sheet.state.map { it.check }.distinctUntilChanged().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    fun openGroup(context: Context, item: BdItem) {
+        container.saveScope.launch {
+            if (container.chats.open(context, container.chats.of(item.conversationId, item.messageId, item.group)) == ChatDoor.NONE) actions.say("WhatsApp tidak bisa dibuka dari HP ini.")
+        }
+    }
 
     sealed interface State {
         data object Loading : State

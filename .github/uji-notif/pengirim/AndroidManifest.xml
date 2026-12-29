@@ -5,5 +5,14 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <application android:label="Pengirim Uji" android:hasCode="true">
         <receiver android:name=".Kirim" android:exported="true" />
+        <!-- Daftar chatnya, dibuka seperti membuka aplikasi biasa. -->
+        <activity android:name=".Utama" android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+        <!-- Satu chat: hanya bisa dibuka lewat ketukan notifikasinya, seperti di WhatsApp. -->
+        <activity android:name=".Obrolan" android:exported="false" android:launchMode="singleTop" />
     </application>
 </manifest>

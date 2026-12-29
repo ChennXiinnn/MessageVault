@@ -123,8 +123,9 @@ object Routes {
     const val SHARE_APP = "bagikan"
     /** Kirim ke Base Control; juga dibuka dari pemberitahuan "perlu masuk lagi". */
     const val SEND = "kirim"
-    /** Cek sheet; juga dibuka dari pemberitahuan "Salah Ready". */
+    /** Pantauan; juga dibuka dari pemberitahuan "Salah Ready", ringkasan ganti shift, dan pengingat Temuan awal. */
     const val SHEET = "cek_sheet"
+    const val SHEET_OF = "cek_sheet?unit={unit}"
     const val SHEET_SETUP = "cek_sheet_atur"
     /** Posisi dan HM terakhir tiap unit. */
     const val UNITS = "unit"
@@ -141,6 +142,9 @@ object Routes {
 
     fun conversation(id: Long, highlightMessageId: Long? = null) = "conversation/$id?highlight=${highlightMessageId ?: -1L}"
     fun report(id: Long) = "laporan/$id"
+
+    /** Pantauan, hanya temuan [unit]. */
+    fun sheet(unit: String) = "cek_sheet?unit=$unit"
     fun guide(id: String) = "guide/$id"
     fun statusDetail(id: Long) = "status/$id"
     fun viewerDetail(key: String) = "viewer/$key"
@@ -190,11 +194,11 @@ class Navigator(private val nav: NavHostController, private val container: AppCo
     /** Lembar satu laporan. Lembar lain (dari cerita unit) dibuka di atasnya, jadi Kembali tetap ke yang sebelumnya. */
     fun report(id: Long) = nav.navigate(Routes.report(id))
 
-    /** Halaman yang sedang tampil. */
-    val current: String? get() = nav.currentDestination?.route
+    /** Halaman yang sedang tampil, tanpa keterangan tambahannya (unit atau pesan yang disorot). */
+    val current: String? get() = nav.currentDestination?.route?.substringBefore('?')
 
     /** Halaman yang tampil lagi begitu yang sekarang ditutup. */
-    val previous: String? get() = nav.previousBackStackEntry?.destination?.route
+    val previous: String? get() = nav.previousBackStackEntry?.destination?.route?.substringBefore('?')
 
     /** Halaman Cek laporan dengan saringan tertentu (nama BdTab). [leave]: halaman yang sekarang sudah selesai, jadi ditutup dulu. */
     fun reports(tab: String, leave: Boolean = false) {
@@ -313,7 +317,11 @@ fun AppNavHost(container: AppContainer, startWithWelcome: Boolean) {
             composable(Routes.OTAK_LICENSE) { OtakLicenseScreen(navigator) }
             composable(Routes.SHARE_APP) { ShareAppScreen(navigator) }
             composable(Routes.SEND) { SendScreen(navigator) }
-            composable(Routes.SHEET) { SheetScreen(navigator) }
+            composable(Routes.SHEET_OF, arguments = listOf(navArgument("unit") {
+                type = NavType.StringType
+                nullable = true
+                defaultValue = null
+            })) { backStack -> SheetScreen(navigator, backStack.arguments?.getString("unit")) }
             composable(Routes.SHEET_SETUP) { SheetSetupScreen(navigator) }
             composable(Routes.UNITS) { UnitBookScreen(navigator) }
             composable(Routes.MORE) { MoreScreen(navigator) }

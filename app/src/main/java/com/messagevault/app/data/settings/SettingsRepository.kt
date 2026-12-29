@@ -48,6 +48,7 @@ class SettingsRepository(context: Context) {
         val BD_WORDS = stringPreferencesKey("bd_extra_problem_words")
         val BD_PREFIXES = stringPreferencesKey("bd_extra_unit_prefixes")
         val BD_REMINDERS = booleanPreferencesKey("bd_reminders_enabled")
+        val SHIFT_CHECK = booleanPreferencesKey("shift_check_enabled")
         val BD_ALERTS = booleanPreferencesKey("bd_alerts_enabled")
         val GROUPS_ALL = booleanPreferencesKey("groups_set_to_all")
         val BD_COPIED_DAYS = intPreferencesKey("bd_copied_retention_days")
@@ -90,6 +91,7 @@ class SettingsRepository(context: Context) {
                 bdExtraProblemWords = p[Keys.BD_WORDS] ?: defaults.bdExtraProblemWords,
                 bdExtraUnitPrefixes = p[Keys.BD_PREFIXES] ?: defaults.bdExtraUnitPrefixes,
                 bdRemindersEnabled = p[Keys.BD_REMINDERS] ?: defaults.bdRemindersEnabled,
+                shiftCheckEnabled = p[Keys.SHIFT_CHECK] ?: defaults.shiftCheckEnabled,
                 bdAlertsEnabled = p[Keys.BD_ALERTS] ?: defaults.bdAlertsEnabled,
                 groupsSetToAll = p[Keys.GROUPS_ALL] ?: defaults.groupsSetToAll,
                 bdCopiedRetentionDays = p[Keys.BD_COPIED_DAYS] ?: defaults.bdCopiedRetentionDays,
@@ -131,6 +133,7 @@ class SettingsRepository(context: Context) {
     suspend fun setBdExtraProblemWords(value: String) = edit { it[Keys.BD_WORDS] = splitList(value).joinToString(", ") }
     suspend fun setBdExtraUnitPrefixes(value: String) = edit { it[Keys.BD_PREFIXES] = splitList(value).joinToString(", ") }
     suspend fun setBdReminders(value: Boolean) = edit { it[Keys.BD_REMINDERS] = value }
+    suspend fun setShiftCheck(value: Boolean) = edit { it[Keys.SHIFT_CHECK] = value }
     suspend fun setBdAlerts(value: Boolean) = edit { it[Keys.BD_ALERTS] = value }
     suspend fun setGroupsSetToAll(value: Boolean) = edit { it[Keys.GROUPS_ALL] = value }
     suspend fun setBdCopiedRetentionDays(value: Int) = edit { it[Keys.BD_COPIED_DAYS] = value }

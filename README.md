@@ -7,6 +7,9 @@ Sejak versi 1.1.0 ada juga **Story Analytics** (siapa saja yang melihat Status A
 (galeri, riwayat, dan cadangan media WhatsApp dari folder yang Anda izinkan), serta sejak 1.2.0 penyaring laporan
 breakdown dari grup WhatsApp pilihan Anda, siap disalin ke alat Base Control.
 
+**Versi 3.4.0** mengganti Cek sheet menjadi **Pantauan**: chat grup, laporan, dan Google Sheet dicocokkan per kejadian. Tiap temuan membawa chat aslinya (grup, pengirim, jam) dengan tombol
+**Buka grup** yang langsung ke grupnya di WhatsApp, pendingan semalam dikenali, dan yang belum bisa diinput menunggu di **Temuan awal** dengan pengingat. Cek laporan menulis laporannya sudah ada di baris berapa.
+
 **Versi 3.3.0** menampilkan isi Google Sheet Base Control di menu **Laporan**: tanggal terbaru yang dibuat di sheet, urut dan lengkap seperti di sana, berubah sendiri, dengan tab BD, CONTINUE,
 dan RFU serta saringan per kolom. Laporan dari grup WhatsApp pindah ke menu **Cek laporan**.
 
@@ -41,15 +44,15 @@ dengan ejaan ketentuan.
 laporan, dan **Asisten** yang membaca isi laporan, menjawab pertanyaan, dan belajar dari jawaban Anda. Bila laporan tidak masuk,
 aplikasi menulis penyebabnya beserta tombol perbaikannya. Membaca dan memilahnya berjalan di HP, tanpa layanan AI di internet.
 
-> **Status jujur (versi 3.3.0)**
-> - **Tes otomatis lolos di GitHub Actions**: 409 unit test (termasuk 26 contoh uji dari dokumen Base Control dan 428 soal ujian AI) dan 71 uji
+> **Status jujur (versi 3.4.0)**
+> - **Tes otomatis lolos di GitHub Actions**: 429 unit test (termasuk 26 contoh uji dari dokumen Base Control dan 428 soal ujian AI) dan 72 uji
 >   di **emulator Android 14** (Room + Keystore asli, migrasi database, semua layar baru, dan notifikasi grup sungguhan dari aplikasi
 >   pengirim tiruan).
-> - **Pembaruan dari 1.3.0 lewat 3.2.0 ke 3.3.0 diuji di emulator Android 14, 15, dan 16**: data dan pengaturan lama tetap ada, dan laporan grup masuk sendiri
+> - **Pembaruan dari 1.3.0 lewat 3.3.0 ke 3.4.0 diuji di emulator Android 14, 15, dan 16**: data dan pengaturan lama tetap ada, dan laporan grup masuk sendiri
 >   saat layar mati tanpa membuka aplikasi apa pun.
 > - **Otak asisten sudah dipasang dari berkas-berkasnya** di emulator (Otak penuh: 2 sampai 3 kata per detik) dan di Android berprosesor ARM di server (Otak penuh: 5 kata per detik).
 >   **Kecepatannya di HP sungguhan belum diukur**, dan untuk pengetahuan umum model sebesar ini tetap bisa keliru ([docs/OTAK_ASISTEN.md](docs/OTAK_ASISTEN.md)).
-> - **Laporan dan Cek sheet diuji dengan server tiruan dan sheet karangan**, belum dengan sheet yang sungguhan dari HP: yang membacanya website Laporan BD, dan jembatannya dipasang di sana ([docs/LAPORAN_SHEET.md](docs/LAPORAN_SHEET.md), [docs/CEK_SHEET.md](docs/CEK_SHEET.md)).
+> - **Laporan dan Pantauan diuji dengan server tiruan dan sheet karangan**, belum dengan sheet yang sungguhan dari HP: yang membacanya website Laporan BD, dan jembatannya dipasang di sana. **Buka grup** diuji dengan aplikasi chat tiruan di Android 14 dan 16, belum dengan WhatsApp yang asli ([docs/LAPORAN_SHEET.md](docs/LAPORAN_SHEET.md), [docs/PANTAUAN.md](docs/PANTAUAN.md)).
 > - APK release ditandatangani dengan kunci yang sama seperti versi-versi sebelumnya, sehingga bisa dipasang sebagai update.
 >   Sejak 2.3.0 ada izin INTERNET, dipakai hanya oleh *Kirim ke Base Control*; workflow rilis menolak APK yang izinnya tidak persis seperti daftar di bawah.
 > - **Kirim ke Base Control diuji dengan server tiruan**, belum dengan server yang sungguhan: kotak masuknya dipasang terpisah di sana ([docs/KIRIM_BASE_CONTROL.md](docs/KIRIM_BASE_CONTROL.md)).
@@ -79,7 +82,7 @@ aplikasi menulis penyebabnya beserta tombol perbaikannya. Membaca dan memilahnya
 | **Baca langsung** (2.1.0) | Tiap pesan grup dibaca saat itu juga dari notifikasinya, tanpa membuka WhatsApp atau grupnya dan tanpa Ekspor chat. **Kabar laporan baru** muncul di HP dengan tombol *Salin*; obrolan tidak dikabarkan. Grup bisa dipilih lewat namanya sebelum ada notifikasinya. |
 | **Asisten** (2.0.0, obrolan 2.2.0, balasan 2.4.0) | Membaca problem, tindakan, lokasi, dan mekanik dari kalimat bebas; belajar dari jawaban dan pembetulan Anda saat itu juga, dengan ujian sebelum dipakai; diajak mengobrol biasa dengan pertanyaan lanjutan ("DT 901 kenapa?", "siapa mekaniknya?"), membetulkan laporan lewat obrolan, menyusunkan pesan WhatsApp, diajari menjawab, dan ditempeli pesan grup. Detail: [docs/ASISTEN.md](docs/ASISTEN.md). |
 | **Laporan** (3.3.0) | Isi Google Sheet Base Control untuk tanggal terbaru yang dibuat di sana, urut dan lengkap seperti di sheet, hanya untuk dilihat. Berubah sendiri; tab BD, CONTINUE, RFU; saringan per kolom seperti filter di sheet; tabel atau kartu. Detail: [docs/LAPORAN_SHEET.md](docs/LAPORAN_SHEET.md). |
-| **Cek sheet** (3.2.0) | Laporan dicocokkan dengan Google Sheet Base Control lewat website: belum diinput, belum ready, salah ready, HM atau lokasi kosong, isian yang berbeda. Barisnya siap tempel tanpa menyentuh kolom rumus; sheetnya tidak pernah ditulis. Link dan nama tab diatur di HP atau di website, dan bisa mengikuti nama bulan. Detail: [docs/CEK_SHEET.md](docs/CEK_SHEET.md). |
+| **Pantauan** (3.4.0, sebelumnya Cek sheet) | Chat grup, laporan, dan Google Sheet Base Control dicocokkan lewat website: belum diinput, belum ready, salah ready, salah isi, isian kosong, dan pendingan semalam, beserta chat asli, alasannya, dan tombol ke grupnya di WhatsApp. **Temuan awal** untuk yang masih menunggu info mekanik atau GL. Ringkasan sebelum ganti shift. Barisnya siap tempel tanpa menyentuh kolom rumus; sheetnya tidak pernah ditulis. Link dan nama tab diatur di HP atau di website, dan bisa mengikuti nama bulan. Detail: [docs/PANTAUAN.md](docs/PANTAUAN.md). |
 | **Otak asisten** (3.0.0, terpisah sejak 3.2.0) | Model bahasa (Gemma 4 lewat llama.cpp) yang dipasang dari beberapa berkas dan berjalan di proses terkurung tanpa internet: obrolan bebas, pertanyaan umum, merapikan kalimat, terjemahan, dan pesan. Pilihannya Otak penuh (4,2 GB, RAM 8 GB) atau Otak ringan (1,6 GB, RAM 6 GB). Angka dan keadaan unit tetap dihitung dari laporan; kalimat model yang menyebut unit atau jam yang tidak ada dibuang. Detail: [docs/OTAK_ASISTEN.md](docs/OTAK_ASISTEN.md). |
 | **Posisi dan HM unit** (2.2.0) | Tempat dan HM terakhir tiap unit dari semua pesan grup yang dipilih, laporan atau bukan, dengan jam dan pengirimnya. HM yang turun, melonjak, atau kehilangan titiknya ditandai. Tidak masuk ke Cek laporan. Detail: [docs/ASISTEN.md](docs/ASISTEN.md#posisi-dan-hm-unit-sejak-220). |
 | **Bagikan aplikasi** (2.2.0) | Satu berkas APK berisi aplikasi dan semua yang sudah diajarkan; penerima cukup memasangnya. Bisa dikunci kata sandi. Otaknya dibagikan terpisah, dalam beberapa berkas. Laporan, arsip pesan, dan PIN tidak ikut. Detail: [docs/BAGIKAN_APLIKASI.md](docs/BAGIKAN_APLIKASI.md). |
@@ -92,7 +95,7 @@ aplikasi menulis penyebabnya beserta tombol perbaikannya. Membaca dan memilahnya
 | **Media Manager** (1.1.0) | Folder media WhatsApp dipilih sendiri lewat Storage Access Framework. Galeri foto/video, dokumen, audio, pesan suara, stiker; filter jenis & arah, pencarian, per bulan; riwayat notifikasi media; pengirim file hanya bila pasti cocok dengan notifikasi; cadangan lokal ke folder pilihan Anda. **Sekali lihat**: hanya bukti penerimaan + tombol *Minta kirim ulang*, tanpa melewati pembatasan. |
 | **Cek laporan** (1.2.0, tampilan baru 2.0.0) | Hanya grup yang Anda pilih (atau *Baca semua grup*). AI kecil di HP + aturan panduan memisahkan laporan menurut jenisnya: **BD · Continue · RFU · Service · Greasing · Running**, yang meragukan ke **Perlu cek**, dan sisanya (info ritase, keselamatan, permintaan, obrolan) ke **Disaring**, lengkap dengan alasannya. **Hapus** dengan dua pilihan (*Bukan laporan* = AI belajar, *Laporannya salah* = hanya dihapus), Urungkan, pelajaran yang bisa dilihat & dilupakan. **Salin** semuanya dalam format `[JJ.MM, H/B/TTTT] Nama: teks` dengan teks asli apa adanya. Unit belum RFU, foto + rincian digabung, pesan sama di 2 grup, diedit, ditarik, saran unit, **Ambil pesan lama** untuk pesan yang terlewat, pengingat (opsional). Detail: [docs/PENYARING_BD.md](docs/PENYARING_BD.md). |
 | **Riwayat & izin** (1.1.0) | Riwayat aktivitas (90 hari, terenkripsi) dan halaman *Izin aplikasi* untuk melihat/mencabut semua izin. |
-| **Tampilan** | Jetpack Compose + Material 3, tema gelap (bawaan) & terang bergaya panel alat berat, huruf Barlow. Menu bawah: Beranda · Laporan · Asisten · Cek laporan · Lainnya (Pesan, Cek sheet, arsip, Status, media, cadangan, pengaturan). |
+| **Tampilan** | Jetpack Compose + Material 3, tema gelap (bawaan) & terang bergaya panel alat berat, huruf Barlow. Menu bawah: Beranda · Laporan · Asisten · Cek laporan · Lainnya (Pesan, Pantauan, arsip, Status, media, cadangan, pengaturan). |
 
 ## Yang **tidak** dilakukan (dan alasannya)
 
@@ -128,7 +131,7 @@ aplikasi menulis penyebabnya beserta tombol perbaikannya. Membaca dan memilahnya
 | Notification Access (`BIND_NOTIFICATION_LISTENER_SERVICE`) | Membaca notifikasi WhatsApp untuk diarsipkan | **Manual** oleh pemilik HP di Pengaturan Android, setelah penjelasan di aplikasi |
 | `USE_BIOMETRIC` (+ `USE_FINGERPRINT` dari library biometric untuk Android lama) | Membuka kunci aplikasi dengan sidik jari | Otomatis (normal) |
 | `POST_NOTIFICATIONS` | Kabar laporan baru, pengingat, *Tes baca*, dan *Uji mandiri* | Dialog Android, diminta saat fitur itu dipakai |
-| `INTERNET` (sejak 2.3.0) | Hanya *Kirim ke Base Control* dan *Cek sheet*, ke alamat yang Anda isi sendiri. Selama belum disambungkan, tidak ada sambungan apa pun | Otomatis (normal), tetapi tidak dipakai sebelum Anda menyetujuinya di aplikasi |
+| `INTERNET` (sejak 2.3.0) | Hanya *Kirim ke Base Control*, *Laporan*, dan *Pantauan*, ke alamat yang Anda isi sendiri. Selama belum disambungkan, tidak ada sambungan apa pun | Otomatis (normal), tetapi tidak dipakai sebelum Anda menyetujuinya di aplikasi |
 | `WAKE_LOCK`, `RECEIVE_BOOT_COMPLETED`, `ACCESS_NETWORK_STATE` | Library WorkManager: pemeliharaan 6 jam, dan mengirim laporan yang tertunda begitu ada jaringan. `WAKE_LOCK` juga menjaga satu kiriman selesai saat layar mati | Otomatis (normal) |
 | Aksesibilitas (`BIND_ACCESSIBILITY_SERVICE`) — opsional | Story Analytics: membaca layar "Dilihat oleh" di WhatsApp | **Manual** di Pengaturan → Aksesibilitas, setelah penjelasan di aplikasi |
 | Folder via Storage Access Framework — opsional | Media Manager: membaca folder media WhatsApp & menulis cadangan ke folder pilihan | Pemilih folder Android, per folder, bisa dicabut kapan saja |
@@ -198,7 +201,7 @@ Alasan memakai target 36, bukan Android 17 (API 37), ada di [docs/ARSITEKTUR.md]
 - [docs/KIRIM_BASE_CONTROL.md](docs/KIRIM_BASE_CONTROL.md): mengirim laporan ke alat Base Control — cara menyambungkan, yang dikirim, keamanan, dan kontraknya
 - [docs/PENGETAHUAN.md](docs/PENGETAHUAN.md): berkas pengetahuan Base Control, saran komponen, cara dan hasil ujinya
 - [docs/LAPORAN_SHEET.md](docs/LAPORAN_SHEET.md): menu Laporan — isi Google Sheet untuk tanggal terbaru, saringannya, dan rute yang dipakai
-- [docs/CEK_SHEET.md](docs/CEK_SHEET.md): mencocokkan laporan dengan Google Sheet Base Control — yang diperiksa, baris siap tempel, dan yang dipelajari
+- [docs/PANTAUAN.md](docs/PANTAUAN.md): chat grup, laporan, dan Google Sheet Base Control yang saling dicocokkan — yang diperiksa, chat asli, Temuan awal, baris siap tempel, dan yang dipelajari
 - [docs/OTAK_ASISTEN.md](docs/OTAK_ASISTEN.md): model bahasa asistennya — cara memasang dan membagikan, kapan dipakai, batasnya, keamanannya, dan cara dibuatnya
 - [docs/ASISTEN.md](docs/ASISTEN.md): cara asisten membaca isian, belajar dari pembetulan, menghitung ketepatannya, dan mengobrol
 

@@ -238,7 +238,9 @@ sealed interface ChatAction {
 
     /** Mengingat tentang pengguna: nama, panggilan asisten, atau catatan. */
     data class Remember(val me: ChatMe, val what: String) : ChatAction
-    data class Open(val page: Page) : ChatAction
+
+    /** [unit] hanya untuk [Page.SHEET]: langsung ke temuan unit itu. */
+    data class Open(val page: Page, val unit: String? = null) : ChatAction
     data object Undo : ChatAction
     data object Clear : ChatAction
     data object Practice : ChatAction
