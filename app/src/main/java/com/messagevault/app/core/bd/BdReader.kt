@@ -316,7 +316,7 @@ object BdReader {
     /** "DT 901 low power", "DT 901 cant running di KM 12 jam 08.15": kerusakan yang pasti tetap ditulis walaupun AI tidak menandainya. */
     private fun damageIn(bd: BdText, r: BdTagger.Tagged): BdEntry? {
         val t = r.tokens
-        fun word(i: Int) = i < t.size && r.tags[i] == BdTag.LAIN && t[i].kind == BdTokenKind.WORD
+        fun word(i: Int) = i < t.size && r.tags[i] == BdTag.LAIN && t[i].kind == BdTokenKind.WORD && t[i].text.lowercase(Locale.ROOT) !in BREAKING
         var from = 0
         while (from < t.size) {
             if (!word(from)) { from++; continue }
@@ -334,8 +334,9 @@ object BdReader {
     }
 
     /** Kata di tepi kerusakan yang bukan bagiannya: status, jam, dan tempat. */
-    private val LEADING = setOf("bd", "breakdown", "unit", "info", "lapor", "update", "temuan", "status", "stop", "berhenti", "rfu", "ready", "di", "dan", "karena", "krn")
-    private val TRAILING = setOf("di", "d", "ke", "dari", "dr", "jam", "pukul", "pkl", "mulai", "sejak", "tadi", "stop", "berhenti", "posisi", "lokasi", "unit", "bd", "breakdown", "area", "dan", "sekarang", "skrg")
+    private val LEADING = setOf("bd", "breakdown", "unit", "info", "lapor", "update", "temuan", "status", "stop", "berhenti", "rfu", "ready", "di", "dan", "karena", "krn", "sudah", "sdh", "udah", "masih", "msh", "tetap", "sekarang", "skrg", "kembali", "lagi", "malah", "ternyata", "muncul", "kambuh")
+    private val BREAKING = setOf("tapi", "tetapi", "namun", "cuma", "hanya", "padahal")
+    private val TRAILING = setOf("di", "d", "ke", "dari", "dr", "jam", "pukul", "pkl", "mulai", "sejak", "tadi", "stop", "berhenti", "posisi", "lokasi", "unit", "bd", "breakdown", "area", "dan", "sekarang", "skrg", "lagi", "kembali", "kambuh", "setelah", "sesudah", "sehabis", "habis", "ready", "rfu")
 
     /** "per patah pos 3, mohon dibantu": posisinya ikut masalahnya walaupun kata sesudahnya kabar biasa. */
     private fun withPosition(bd: BdText, e: BdEntry): BdEntry {

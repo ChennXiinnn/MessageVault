@@ -96,7 +96,7 @@ enum class BdMove(val label: String) {
          */
         fun of(lower: String, rest: String): BdMove? {
             val s = lower.replace(SPACE, " ").trim()
-            if (s.endsWith("?") || ASKING.containsMatchIn(s) || COUNT.containsMatchIn(s)) return null
+            if (s.endsWith("?") || ASKING.containsMatchIn(s) || COUNT.containsMatchIn(s) || BdAgain.rest(s) != null) return null
             val fit = BdFilter.statusIn(s) == BdStatus.RFU
             if (LATER.containsMatchIn(s) && !DONE_WORD.containsMatchIn(s)) return READY_LATER
             // "ready menuju front", "ready muat": kabar siap bila unitnya memang sedang BD, dan info produksi bila tidak.

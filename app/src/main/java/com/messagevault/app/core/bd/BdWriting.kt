@@ -142,10 +142,10 @@ object BdWriting {
     private val WHO = Regex("^[\\s,.;:-]*(?:driver|operator|opr|sopir|supir)(?:nya)?\\s*:?\\s+(?:(?:pak|pk|bang|mas|bu)\\s+)?(?!seat|side|door|pintu|kaca|cabin|jok|spion|belt|ac$R|kanan|kiri)[a-z][a-z'.]+(?:\\s+[a-z][a-z'.]+)?\\s*$")
     private val HEAD = Regex(
         "^\\s*(?:(?:(?:mohon\\s+)?(?:izin|ijin)(?:kan)?$R[\\s,.]*(?:(?:pak|pk|bapak|bos+|bang|bg|ndan|komandan|gan|bu|mas|info|lapor)$R[\\s,.]*)*)+|(?:(?:info(?:nya)?|dari|dr|kata|menurut|laporan|keluhan|lapor)\\s+)+(?:pak\\s+)?(?:driver|operator|opr|op|sopir|supir)(?:nya)?$R\\s*[:,]?\\s*|" +
-            "(?:driver|operator|opr|sopir|supir)(?:nya)?\\s+(?:lapor|melapor|info|bilang|komplain|mengeluh|keluhkan|mengeluhkan)$R\\s*[:,]?\\s*|(?:unit(?:nya)?\\s+)?(?:stop|berhenti)\\s+(?!lamp|lampu|light|switch))"
+            "(?:driver|operator|opr|sopir|supir)(?:nya)?\\s+(?:lapor|melapor|info|bilang|komplain|mengeluh|keluhkan|mengeluhkan)$R\\s*[:,]?\\s*|(?:unit(?:nya)?\\s+)?(?:stop|berhenti)\\s+(?!lamp|lampu|light|switch)|(?:(?:kembali|muncul\\s+lagi|kambuh|ternyata|malah|sekarang|skrg)\\s+(?:lagi\\s+)?)+(?=\\p{L}+\\s))"
     )
     /** "rem blong stop jam 08.15": kata jamnya ikut terbaca. "tidak bisa start" dan "lampu stop" tetap. */
-    private val TAIL = Regex("(?<!\\b(?:bisa|mau|susah|sulit|gagal|cant|can't|motor|dinamo|lampu|lamp|light|emergency|switch|engine|mesin|relay|tombol|button|sensor|kabel))\\s+(?:stop|start|mulai|berhenti|bd|breakdown|sejak|dari|tiba|sampai|sekarang|skrg|ready|rfu)\\s*$")
+    private val TAIL = Regex("(?<!\\b(?:bisa|mau|susah|sulit|gagal|cant|can't|motor|dinamo|lampu|lamp|light|emergency|switch|engine|mesin|relay|tombol|button|sensor|kabel))\\s+(?:stop|start|mulai|berhenti|bd|breakdown|sejak|dari|tiba|sampai|sekarang|skrg|ready|rfu|setelah|sesudah|sehabis)\\s*$")
     private val CUE = Regex("\\s*(?:stop|start|mulai|berhenti|bd|breakdown|sejak|dari|tadi|tiba|sampai|sekarang|skrg|ready|rfu)\\s*")
     private val PIECE = Regex("\\s*(?:[;\\n]|,(?!\\d)|(?<!\\d),|\\.(?=\\s))\\s*")
 
@@ -198,7 +198,7 @@ object BdWriting {
     internal fun positionAfter(after: CharSequence): Int = POSITION.find(after)?.value?.length ?: 0
     private val POSITION = Regex("^\\s+(?:pos|posisi|no)\\s*\\.?\\s*\\d{1,2}(?:\\s*(?:,|/|&|dan)\\s*\\d{1,2})*(?!\\d|[.:;]\\d|\\s*(?:menit|jam))")
 
-    private val VERB_PLACE = setOf("bawa", "ambil", "pakai", "pake", "jemput", "info", "infokan", "kirim", "serahkan", "terima", "gunakan", "operasikan", "jalankan", "parkir", "input", "update", "cek", "perbaiki", "ganti", "kerjakan", "bantu", "catat", "lanjut", "lanjutkan", "tunggu")
+    private val VERB_PLACE = setOf("bawa", "ambil", "pakai", "pake", "jemput", "info", "infokan", "kirim", "serahkan", "terima", "gunakan", "operasikan", "jalankan", "parkir", "input", "update", "cek", "perbaiki", "ganti", "kerjakan", "bantu", "catat", "lanjut", "lanjutkan", "tunggu", "lagi", "kembali")
 
     /** "sudah di bawa driver": "bawa" bukan lokasi. */
     internal fun isPlace(value: String): Boolean = value.lowercase(Locale.ROOT).split(NOT_LETTERS).firstOrNull { it.isNotEmpty() } !in VERB_PLACE

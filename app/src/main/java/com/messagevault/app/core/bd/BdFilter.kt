@@ -337,6 +337,7 @@ object BdFilter {
     private val FINISH_CUE = Regex("\\b(ready|rfu|selesai|finish|stop|done|beres|kelar)\\b")
     private val START_CUE = Regex("\\b(mulai|start|bd|breakdown)\\b")
 
+    private val MOVING = Regex("\\b(?:jalan|jln|berjalan|operasi|beroperasi|running|produksi|hauling|loading|muat|muatan|dipakai|digunakan|aman|otw|menuju|move)\\b")
     private val STATUS_RUNNING = Regex("\\bmasih\\s+(running|jalan|operasi|beroperasi)\\b")
     private val STATUS_RFU = Regex(
         "\\b(rfu|ready(?!\\s+(part|parts|stock|stok|sparepart))|siap\\s+(operasi|pakai|kerja)|sudah\\s+normal|normal\\s+kembali)\\b"
@@ -1073,7 +1074,10 @@ object BdFilter {
         for (part in parts) {
             val text = part.text
             val opinion = part.opinion
-            val written = statusMatch(text)
+            val flat = text.split('\n').filter { it.isNotBlank() }.joinToString(", ").replace(BLANKS, " ")
+            // "tadi sudah ready, sekarang rem blong lagi": Ready-nya sudah lewat.
+            val again = BdAgain.rest(flat)
+            val written = if (again != null) BdStatus.BD to "rusak lagi" else statusMatch(text)
             // "Unit ready:" lalu daftar kode unit saja: judulnya yang menulis keadaannya.
             val whole = if (part.bare && head != null) head + "\n" + text else text
             val move = BdMove.of(whole, TIME.replace(unitPattern.regex.replace(whole, " "), " "))
@@ -1104,13 +1108,16 @@ object BdFilter {
                 scheduledDone -> BdStatus.RFU
                 else -> {
                     // "hose bocor. unit aman di pinggir jalan": yang aman tempatnya. Kerusakan tanpa kata siap dan tanpa pekerjaan tetap BD.
-                    val guess = opinion?.status()?.let { g -> if (g == BdStatus.RFU && BdTimes.damaged(text) && !BdTimes.worked(text)) BdStatus.BD else g }
+                    // "sudah diganti tapi masih bocor": tanpa kata jalan atau operasi, kerusakan tidak pernah dianggap unit yang masih berjalan.
+                    val guess = opinion?.status()?.let { g ->
+                        if (BdTimes.damaged(text) && (g == BdStatus.RFU && !BdTimes.worked(text) || g == BdStatus.RUNNING && !MOVING.containsMatchIn(text))) BdStatus.BD else g
+                    }
                     // Alat Base Control membaca kalimat tanpa kata status sebagai BD, jadi perbedaannya selalu ditulis.
                     if (guess != null && guess != BdStatus.BD) notes += "status $codes dibaca ${guess.label} oleh AI; alat bisa membacanya BD karena kata statusnya tidak tertulis"
                     guess ?: BdStatus.BD
                 }
             }
-            val roles = BdTimes.of(text.split('\n').filter { it.isNotBlank() }.joinToString(", ").replace(BLANKS, " "), read == BdStatus.RFU, sentMinute)
+            val roles = BdTimes.of(again ?: flat, read == BdStatus.RFU, sentMinute)
             // "bd jam 08.15 rem blong, selesai jam 10.40": pekerjaannya sudah selesai.
             val status = if (roles.done && read == BdStatus.BD) BdStatus.RFU else read
             var start = roles.start

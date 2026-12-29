@@ -179,4 +179,20 @@ class BdWritingTest {
         // Tidak ada kerusakan yang disebut: tetap kosong, tidak dikarang.
         for (t in listOf("DT 901 bd", "DT 901 stop jam 08.15", "DT 901 sudah tiba di workshop")) assertEquals(t, "", plain(read(t).problem))
     }
+
+    @Test
+    fun readyYangSudahLewatLaluRusakLagi() {
+        val broken = mapOf(
+            "DT 901 tadi sudah ready, sekarang rem blong lagi" to "rem blong", "DT 901 baru ready sudah BD lagi, rem blong" to "rem blong", "DT 901 tadi sudah jalan sekarang rem blong" to "rem blong",
+            "DT 901 belum lama ready, BD lagi ban bocor" to "ban bocor", "DT 901 sehabis ready muncul lagi low power" to "low power", "DT 901 masih low power setelah ready" to "low power", "DT 901 kembali rem blong" to "rem blong"
+        )
+        for ((t, p) in broken) read(t).let { assertEquals(t, Triple(BdVerdict.LAPORAN, BdStatus.BD, p), Triple(it.verdict, it.status, plain(it.problem).removePrefix("masih "))); assertEquals(t, "", it.place) }
+        // Jam Ready yang lewat bukan jam mulai BD yang baru.
+        read("DT 901 tadi ready jam 10.20, sekarang jam 10.35 rem blong lagi").let { assertEquals(Triple(BdStatus.BD, "10.35", ""), Triple(it.status, it.start, it.finish)) }
+        // Tetap Ready.
+        for (t in listOf("DT 901 rem blong, sekarang sudah ready", "DT 901 ready sekarang, rem blong sudah diganti hosenya", "DT 901 baru ready jam 10.40 rem blong", "DT 901 ready. BD lagi besok untuk ganti ban", "DT 901 ready skrg, bd jam 08.15 rem blong"))
+            assertEquals(t, BdStatus.RFU, read(t).status)
+        // Masih rusak sesudah diperbaiki: bukan unit yang masih berjalan.
+        assertEquals(BdStatus.BD, read("DT 901 hose bocor sudah diganti tapi masih bocor").status)
+    }
 }
