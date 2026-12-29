@@ -83,7 +83,8 @@ class BdMoveTest {
         val bd = report(1, "DT-901", at(8, 20), BdStatus.BD, sender = "Budi Uji", here = false)
         for (t in listOf(
             "DT 901 lanjut produksi", "DT 901 aman lanjut jalan", "DT 901 aman", "DT 901 balik dari workshop", "DT 901 ok", "DT 901 siap jalan", "DT 901 siap jalan per jam sekarang", "DT 901 ready menuju front", "DT 901 ready otw hauling",
-            "DT 901 ready muat", "DT 901 lanjut hauling ke crusher"
+            "DT 901 ready muat", "DT 901 lanjut hauling ke crusher", "DT 901 siap produksi", "DT 901 sudah siap digunakan", "DT 901 kembali produksi", "DT 901 sudah produksi", "DT 901 sudah bisa loading", "DT 901 jalan lagi",
+            "DT 901 operasi lagi", "DT 901 running normal", "DT 901 aman bisa jalan", "DT 901 sudah baik"
         )) {
             val r = after(t, bd)
             assertEquals(t, BdVerdict.LAPORAN to BdStatus.RFU, r?.verdict to r?.status)
@@ -101,6 +102,11 @@ class BdMoveTest {
         // "sudah tiba" saja: hanya bila unitnya tadi menuju workshop.
         assertEquals(BdStatus.BD, after("DT 901 sudah tiba", report(1, "DT-901", at(9, 40), BdStatus.RUNNING))?.status)
         assertNull(after("DT 901 sudah tiba", bd))
+        // Belum bekerja lagi, atau hanya kabar produksi.
+        for (t in listOf(
+            "DT 901 belum siap jalan", "DT 901 tidak jalan lagi", "DT 901 belum kembali normal", "DT 901 nanti jalan lagi kalau part datang", "DT 901 mau jalan lagi rem blong", "DT 901 belum bisa loading", "DT 901 masih bisa jalan",
+            "DT 901 sudah muat", "DT 901 hauling", "DT 901 antri loading di front"
+        )) assertNotEquals(t, BdStatus.RFU, after(t, bd)?.status)
         // AI ragu, tetapi unitnya memang masih dikerjakan.
         assertEquals(BdVerdict.LAPORAN to BdStatus.CONTINUE, after("DT 901 belum bisa jalan", bd).let { it?.verdict to it?.status })
     }

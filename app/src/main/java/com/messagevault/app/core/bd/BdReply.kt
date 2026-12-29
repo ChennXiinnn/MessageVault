@@ -230,7 +230,9 @@ object BdReply {
      * diragukan AI. [open] = keadaan unit itu menurut laporan sebelumnya. Null bila bacaannya tidak berubah.
      */
     fun afterOpen(result: BdResult, verdict: BdVerdict, open: Pair<BdStatus, Long>?, clock: (Long) -> String): BdResult? {
-        if (open == null || verdict == BdVerdict.LAPORAN) return null
+        // "operasi lagi", "running normal" dibaca unit yang masih jalan; bila unitnya tercatat BD, artinya sudah bekerja lagi.
+        val working = result.move == BdMove.BACK && result.status == BdStatus.RUNNING
+        if (open == null || verdict == BdVerdict.LAPORAN && !(working && (open.first == BdStatus.BD || open.first == BdStatus.CONTINUE))) return null
         val status = when {
             result.move == BdMove.BACK -> BdStatus.RFU
             result.move == BdMove.ARRIVED -> if (open.first == BdStatus.RUNNING) BdStatus.BD else return null

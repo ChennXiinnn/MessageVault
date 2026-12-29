@@ -309,8 +309,33 @@ object BdReader {
                 else -> e
             }
         }
+        if (out.none { it.part == BdPart.PROBLEM || it.part == BdPart.TINDAKAN || it.part == BdPart.TUNGGU }) damageIn(bd, tagged)?.let { out += it }
         return out
     }
+
+    /** "DT 901 low power", "DT 901 cant running di KM 12 jam 08.15": kerusakan yang pasti tetap ditulis walaupun AI tidak menandainya. */
+    private fun damageIn(bd: BdText, r: BdTagger.Tagged): BdEntry? {
+        val t = r.tokens
+        fun word(i: Int) = i < t.size && r.tags[i] == BdTag.LAIN && t[i].kind == BdTokenKind.WORD
+        var from = 0
+        while (from < t.size) {
+            if (!word(from)) { from++; continue }
+            var to = from
+            while (word(to + 1) || to + 1 < t.size && t[to + 1].kind == BdTokenKind.NUMBER && r.tags[to + 1] == BdTag.LAIN) to++
+            val next = to + 1
+            while (from <= to && t[from].text.lowercase(Locale.ROOT) in LEADING) from++
+            while (to >= from && t[to].text.lowercase(Locale.ROOT) in TRAILING) to--
+            if (from <= to && BdTimes.damaged(bd.norm.substring(t[from].start, t[to].end))) {
+                BdWriting.content(bd.slice(t[from].start, t[to].end).trim())?.let { return BdEntry(BdPart.PROBLEM, it, BdOrigin.POLA, range = bd.range(t[from].start, t[to].end)) }
+            }
+            from = next
+        }
+        return null
+    }
+
+    /** Kata di tepi kerusakan yang bukan bagiannya: status, jam, dan tempat. */
+    private val LEADING = setOf("bd", "breakdown", "unit", "info", "lapor", "update", "temuan", "status", "stop", "berhenti", "rfu", "ready", "di", "dan", "karena", "krn")
+    private val TRAILING = setOf("di", "d", "ke", "dari", "dr", "jam", "pukul", "pkl", "mulai", "sejak", "tadi", "stop", "berhenti", "posisi", "lokasi", "unit", "bd", "breakdown", "area", "dan", "sekarang", "skrg")
 
     /** "per patah pos 3, mohon dibantu": posisinya ikut masalahnya walaupun kata sesudahnya kabar biasa. */
     private fun withPosition(bd: BdText, e: BdEntry): BdEntry {

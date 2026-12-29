@@ -147,6 +147,8 @@ Aturannya sama dengan alat Base Control dan website, supaya pesan yang sama tida
 | "rem blong jam 08.15 sudah ready" (tanpa koma, bisa dua arti) | dilihat dari jam pesannya: lebih dari 30 menit yang lalu berarti jam mulai |
 | "tyre pos 9.10", "add oli 2.50 liter" | bukan jam |
 
+**Kerusakan yang pasti selalu ditulis**: "DT 901 low power", "DT 901 cant running di workshop", dan "DT 901 error 7241" dulu bisa berproblem kosong bila kata BD-nya tidak ditulis.
+
 **Kabar tambahan tidak ikut problem dan tindakan**: "unit aman di pinggir jalan", "posisi muatan", "driver Beni", "mohon arahan", "sudah bisa dibawa", "kunci di unit". Yang dibuang hanya bagian yang
 **seluruh** katanya kata kabar, jadi "kaca pintu driver pecah" dan "tidak kuat naik muatan" tetap utuh. Pesan aslinya tidak pernah berubah.
 
@@ -163,7 +165,7 @@ Kalimat pendek seperti ini mirip info operasional, jadi tidak diserahkan ke pend
 | "DT 901 towing ke workshop", "cant running, ditarik ke bengkel" | **BD** sejak di tempatnya |
 | "Ready DT 901", "DT 901 ready di parkiran", "Unit ready:" lalu daftar unit | **RFU** |
 | "estimasi ready jam 15.00", "ready besok", "batal ready" | **CONTINUE**, belum ready |
-| "DT 901 lanjut produksi", "DT 901 aman", "DT 901 sudah tiba", dan sejak 3.4.1 "DT 901 siap jalan", "DT 901 ready menuju front", "DT 901 ready muat" | dilihat dari laporan sebelumnya: RFU atau BD bila unitnya memang sedang BD atau menuju workshop, dan info biasa bila tidak |
+| "DT 901 lanjut produksi", "DT 901 aman", "DT 901 sudah tiba", dan sejak 3.4.1 "DT 901 siap jalan", "DT 901 ready menuju front", "DT 901 ready muat", "DT 901 jalan lagi", "DT 901 kembali produksi", "DT 901 sudah siap digunakan" | dilihat dari laporan sebelumnya: RFU atau BD bila unitnya memang sedang BD atau menuju workshop, dan info biasa bila tidak |
 | "otw workshop pak", "sudah tiba di workshop" tanpa kode unit | kelanjutan laporan **pengirimnya sendiri**; bila tidak ada, info biasa |
 
 Bukan kabar unit: "mekanik otw workshop", "nanti kalau DT 908 lewat suruh singgah di pit stop", "DT 933 ready di front menunggu ex", dan rekap seperti "unit ready DT 34 EX 11".

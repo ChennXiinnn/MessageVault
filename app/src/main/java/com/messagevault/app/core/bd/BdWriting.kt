@@ -100,6 +100,9 @@ object BdWriting {
     /** "minta tyre man", "mohon mekanik elektrik merapat". */
     private val CALLS = Regex("$L(?:minta|mohon|tolong|butuh|perlu|panggil|cc)\\s+(?:(?:tim|team|mekanik)\\s+)?(?:tyre\\s?man|tyreman|mekanik\\p{L}*|tyre|elektrik|electric|electrical|welder|las|hydraulic|hidrolik)$R")
 
+    /** "ban bocor. minta tyre man": yang diminta datang, bukan bagian kerusakannya. */
+    private val CREW = Regex("(?:(?:tim|team|mekanik)\\s+)?(?:tyre\\s?man|tyreman|elektrik|electrical|welder|mekanik)")
+
     /** "unit tidak bisa lanjut": akibatnya, bukan kerusakannya, dan bukan status CONTINUE. */
     internal val CANNOT_GO_ON = Regex("$L(?:(?:jadi|sehingga|makanya)\\s+)?(?:unit(?:nya)?\\s+)?$NOT\\s+(?:(?:bisa|dapat|mau)\\s+)?(?:di\\s?)?lanjut(?:kan)?$R(?:\\s+(?:jalan|operasi|hauling|kerja|produksi|muat)$R)?")
     private val WEAK = Regex("$L$NOT\\s+(?:bisa|mau|dapat|berfungsi|fungsi|nyala|menyala|hidup|jalan|naik|turun|masuk|keluar|normal|aman|bagus|baik|lancar|enak|pas|ok|oke|kuat|dingin|menahan|nahan|pakem|kerja|bekerja)$R")
@@ -164,7 +167,7 @@ object BdWriting {
             if (!action) TAIL.find(lower.substring(start, end))?.let { t -> if (hasContent(lower.substring(start, start + t.range.first))) end = start + t.range.first }
             val text = lower.substring(start, end)
             if (text.none { it.isLetterOrDigit() }) return
-            if (isTalk(text) || CUE.matches(text) || !hasContent(text) && WHO.matches(text)) return
+            if (isTalk(text) || CUE.matches(text) || !hasContent(text) && WHO.matches(text) || !action && CREW.matches(text.trim())) return
             if (!action) for (m in OPENS.findAll(text)) {
                 val front = text.substring(0, m.range.first)
                 val tail = text.substring(m.range.first)

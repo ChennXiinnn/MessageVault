@@ -167,4 +167,16 @@ class BdWritingTest {
         for (t in listOf("DT 901 hose hidrolik bocor. unit aman di pinggir jalan", "DT 901 ban pos 5 bocor, unit aman")) assertEquals(t, BdStatus.BD, read(t).status)
         assertEquals(BdStatus.RFU, read("DT 901 hose hidrolik bocor sudah diganti, unit aman").status)
     }
+
+    @Test
+    fun kerusakanPastiTetapDitulis() {
+        // Tanpa kata BD, AI pernah tidak menandai apa pun di kalimat sependek ini, jadi problemnya kosong.
+        val texts = mapOf(
+            "DT 901 low power" to "low power", "DT 901 low power berhenti jam 08.15" to "low power", "DT 901 low power stop jam 08.15" to "low power", "DT 901 cant running" to "cant running",
+            "DT 901 cant running di workshop jam 10.20" to "cant running", "DT 901 error 7241" to "error 7241", "DT 901 bd cant start" to "cant start", "DT 901 ban pos 5 bocor. minta tyre man" to "ban pos 5 bocor"
+        )
+        for ((t, p) in texts) assertEquals(t, p, plain(read(t).problem))
+        // Tidak ada kerusakan yang disebut: tetap kosong, tidak dikarang.
+        for (t in listOf("DT 901 bd", "DT 901 stop jam 08.15", "DT 901 sudah tiba di workshop")) assertEquals(t, "", plain(read(t).problem))
+    }
 }
