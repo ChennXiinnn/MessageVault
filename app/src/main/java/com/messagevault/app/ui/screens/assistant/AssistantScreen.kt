@@ -122,7 +122,7 @@ class AssistantViewModel(private val container: AppContainer) : ViewModel() {
     val writing: StateFlow<String?> = chat.writing
     val otak: StateFlow<OtakClient.State?> = container.otak.state
     val brainInvited: StateFlow<Boolean> = container.shelf.invited
-    val open: SharedFlow<ChatAction.Page> = chat.open
+    val open: SharedFlow<ChatAction.Open> = chat.open
 
     /** Ditampung selama halamannya terlihat, jadi pertanyaan soal grup dan ketepatan juga langsung terjawab. */
     val around: StateFlow<Pair<ChatReader, ChatSelf>?> = chat.around
