@@ -62,9 +62,10 @@ placeholder "Pesan ini telah dihapus", chat terkunci tanpa isi, dan format lama 
 | `BdUnitSenseTest` | 22 | unit yang salah ketik, hanya nomor, atau nomornya tertukar: kapan langsung dibaca, kapan ditanyakan, apa yang diingat dari unit yang diganti dan untuk siapa, kapan ingatannya dilupakan, dan bagaimana teks salinannya; kata biasa yang mirip tidak dibaca sebagai unit |
 | `BdKnowledgeTest` | 9 | nama, unit, lokasi, dan saran komponen dari berkas pengetahuan fiktif; ejaan ketentuan tidak pernah berubah |
 | `ReaderHealthTest` | 8 | penyebab laporan tidak masuk ditulis menurut urutannya; di grup ramai, laporan yang disembunyikan Android tetap dilaporkan walaupun obrolannya terbaca; ingatan "Semua, bukan Sorotan"; grup yang menunggu notifikasi pertamanya |
-| `SendTest`, `BaseControlClientTest`, `NetworkGuardTest` | 30 | alamat server yang salah tulis; bentuk kiriman; laporan yang sama tidak terkirim dua kali; pembetulan dan pembatalan; berhenti sesudah ditolak; sambungan HTTP sungguhan ke server tiruan; pengalihan tidak diikuti; hanya satu berkas yang boleh membuka internet |
+| `SendTest`, `BaseControlClientTest`, `NetworkGuardTest` | 32 | alamat server yang salah tulis; bentuk kiriman; laporan yang sama tidak terkirim dua kali; pembetulan dan pembatalan; berhenti sesudah ditolak; sambungan HTTP sungguhan ke server tiruan; pengalihan tidak diikuti; hanya satu berkas yang boleh membuka internet |
 | `SheetDayTest` | 15 | menu Laporan: kolom, urutan, dan isi barisnya persis seperti jawaban websitenya; BD DATE lama yang bertanggal baru ikut; TOTAL BD yang masih berjalan; hasil saringan, daftar pilihannya, dan pencarian sama dengan yang dihitung kode website; pilihan yang tersimpan; yang berubah ditandai |
-| `SheetTest`, `ChatSheetTest` | 29 | temuan Cek sheet dan baris salinannya, bahan belajar dari sheet, pertanyaan tentang sheet, dan perintah membuka menu yang benar |
+| `SheetTest`, `ChatSheetTest` | 33 | temuan Cek sheet dan baris salinannya, bahan belajar dari sheet, pertanyaan tentang sheet (satu jawaban menghubungkan chat, laporan, dan barisnya; pendingan semalam; Temuan awal), dan perintah membuka menu yang benar |
+| `WatchTest` | 14 | Pantauan: jawaban website baru dan lama sama-sama terbaca, chat asli tiap temuan, pendingan yang digabung dan bisa dipisah, Temuan awal, laporan di HP yang tahu barisnya, keputusan yang bisa diurungkan, kalimat ringkasan ganti shift dan pengingat |
 | `BdAlertTest`, `ReaderSummaryTest` | 9 | kalimat kabar laporan baru, dan tanpa isi bila kunci aplikasi menyala; ringkasan pembaca tidak memuat isi pesan, nama, atau unit |
 
 ## 2. Instrumented test (Room + Keystore asli)
@@ -167,8 +168,8 @@ asistennya menjawab pertanyaan umum dan lanjutannya, merapikan kalimat yang lalu
 persis dengan yang diterbitkan, memorinya harus kembali sesudah aplikasinya ditinggalkan, dan pemuatan berikutnya tidak boleh menyiapkan ulang.
 
 Terpisah dari itu (`uji-sambung.yml`, sejak 3.1.0): rilis sebelumnya dipasang dan disambungkan ke server tiruan, lalu APK baru dipasang di atasnya **tanpa dibuka**. Dengan layar mati, "otw workshop",
-"sudah tiba di workshop", "Ready DT 973", dan pesan yang perlu dicek harus sampai di server tanpa masuk lagi, dan yang dulu tertahan harus menyusul. Sejak 3.2.0 dilanjutkan dengan **Cek sheet**: masuk sekali lagi, menyalin satu baris dan memeriksa selnya, bertanya ke asisten, dan mengatur tabnya. Sejak 3.3.0 didahului **menu Laporan**: urutan menu bawah, isi sheet tanpa masuk
-lagi, urutan barisnya, saringan lokasi, baris baru, lalu tanggal baru yang harus mengganti daftarnya. Bila rilis sebelumnya sudah boleh membaca sheet, Cek sheet dibuka lewat rute pemberitahuannya.
+"sudah tiba di workshop", "Ready DT 973", dan pesan yang perlu dicek harus sampai di server tanpa masuk lagi, dan yang dulu tertahan harus menyusul. Sejak 3.2.0 dilanjutkan dengan **Cek sheet**, yang sejak 3.4.0 menjadi **Pantauan**: rilis sebelumnya harus tetap membaca hasil dari website yang sudah diperbarui; sesudah APK baru terpasang, satu baris disalin dan selnya diperiksa, asisten ditanya, chat aslinya tampil, **Buka grup** harus membuka chat grup itu di aplikasi chat uji (bukan hanya aplikasinya), satu temuan disimpan sebagai Temuan awal, satu lagi dikonfirmasi BD, dan tabnya diatur. Sejak 3.3.0 didahului **menu Laporan**: urutan menu bawah, isi sheet tanpa masuk
+lagi, urutan barisnya, saringan lokasi, baris baru, lalu tanggal baru yang harus mengganti daftarnya. Bila rilis sebelumnya sudah boleh membaca sheet, Pantauan dibuka lewat rute pemberitahuannya.
 
 Jika ada yang gagal, lihat kartu **Kesehatan layanan pengarsipan** di halaman yang sama. Isinya: izin, status
 terhubung, waktu notifikasi/tangkapan terakhir, jumlah notifikasi dilihat/disimpan/duplikat/dilewati,

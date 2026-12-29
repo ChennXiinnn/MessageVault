@@ -58,7 +58,7 @@ HP yang menghemat baterai bisa menunda kiriman saat layar mati. Setel baterai Me
 
 - Selalu `https` dengan sertifikat yang dikenal Android; pengalihan ke alamat lain tidak diikuti. `http` hanya untuk HP itu sendiri (server tiruan saat pengujian).
 - Password dipakai sekali untuk masuk dan tidak disimpan. Yang disimpan (terenkripsi, AES-GCM dan Android Keystore) hanya token khusus HP ini. Token itu bisa **mengirim laporan** dan, sejak 3.2.0, membuka
-  [Cek sheet](CEK_SHEET.md); tidak bisa membuka laporan orang lain, akun, atau bagian lain di server. Persetujuannya ditulis di halaman sambungannya sebelum masuk.
+  [Pantauan](PANTAUAN.md); tidak bisa membuka laporan orang lain, akun, atau bagian lain di server. Persetujuannya ditulis di halaman sambungannya sebelum masuk.
 - Alamat, token, dan catatan kirimannya tidak ikut cadangan `.mvbak` maupun aplikasi yang dibagikan.
 - **Putuskan** menghapus token itu di HP dan di server. **Hapus seluruh arsip** juga memutuskannya.
 - Satu-satunya berkas yang membuka sambungan adalah `data/net/BaseControlClient.kt`. `NetworkGuardTest` menggagalkan build bila ada berkas lain yang melakukannya, dan rilis dibatalkan bila daftar
@@ -69,7 +69,7 @@ HP yang menghemat baterai bisa menunda kiriman saat layar mati. Setel baterai Me
 | Rute | Dipakai untuk |
 |---|---|
 | `POST /api/login` `{ id, password, perangkat }` | masuk sekali; sesinya hanya dipakai untuk meminta token HP ini |
-| `POST /api/kirim-token` `{ sheet: true }` | token HP ini, untuk mengirim dan Cek sheet. Server lama menjawab tanpa `sheet`: tokennya hanya bisa mengirim |
+| `POST /api/kirim-token` `{ sheet: true }` | token HP ini, untuk mengirim, menu Laporan, dan Pantauan. Server lama menjawab tanpa `sheet`: tokennya hanya bisa mengirim |
 | `POST /api/bc/kotak` (`Authorization: Bearer <token kirim>`) | mengirim laporan; `pesan` kosong hanya memeriksa kesiapannya |
 | `POST /api/logout` | saat *Putuskan* |
 

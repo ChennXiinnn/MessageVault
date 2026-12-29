@@ -1,6 +1,6 @@
 """
 Server Base Control tiruan untuk uji APK rilis: berjalan di komputer CI, dan emulator mencapainya di 127.0.0.1 lewat `adb reverse`.
-Kontraknya di docs/KIRIM_BASE_CONTROL.md, docs/CEK_SHEET.md, dan docs/LAPORAN_SHEET.md. Semua akun dan laporannya fiktif; isi Pantauan-nya jawaban server yang sebenarnya atas
+Kontraknya di docs/KIRIM_BASE_CONTROL.md, docs/PANTAUAN.md, dan docs/LAPORAN_SHEET.md. Semua akun dan laporannya fiktif; isi Pantauan-nya jawaban server yang sebenarnya atas
 sheet karangan (app/src/sharedTest/resources/sheet), sama dengan yang dipakai tes instrumentasinya.
 """
 import json
