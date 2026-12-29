@@ -155,7 +155,7 @@ fun AssistantScreen(navigator: Navigator) {
     val shown = entries.orEmpty()
 
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { vm.opened() }
-    LaunchedEffect(vm) { vm.open.collect { navigator.go(routeOf(it)) } }
+    LaunchedEffect(vm) { vm.open.collect { navigator.go(if (it.page == ChatAction.Page.SHEET && it.unit != null) Routes.sheet(it.unit) else routeOf(it.page)) } }
     FollowChat(list, shown, busy, typing, writing?.length ?: 0)
 
     val reader = around?.first

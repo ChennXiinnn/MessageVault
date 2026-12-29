@@ -11,7 +11,7 @@ import java.util.concurrent.CopyOnWriteArrayList
 import kotlin.concurrent.thread
 
 /**
- * Server Base Control tiruan di dalam proses pengujian, sesuai kontrak di docs/KIRIM_BASE_CONTROL.md: masuk, kotak masuk, Cek sheet, isi sheet untuk menu
+ * Server Base Control tiruan di dalam proses pengujian, sesuai kontrak di docs/KIRIM_BASE_CONTROL.md: masuk, kotak masuk, Pantauan, isi sheet untuk menu
  * Laporan, dan keluar. Hanya untuk tes; semua akunnya fiktif. Isi sheetnya jawaban server yang sebenarnya atas sheet karangan (resources/sheet).
  */
 class KotakTiruan : AutoCloseable {
@@ -46,6 +46,25 @@ class KotakTiruan : AutoCloseable {
     val temuan = LinkedHashMap<String, Map<*, *>>()
     private val dibiarkan = LinkedHashMap<String, Map<*, *>>()
     private val cek: Map<*, *> by lazy { Json.parse(berkas("cek")) as Map<*, *> }
+
+    /** Temuan awal yang masih menunggu: nomor laporan → isinya. */
+    val awal = LinkedHashMap<String, Map<*, *>>()
+
+    /** Nomor BD lain dengan masalah yang sejalan: "Jadikan BD" ditanyakan dulu. */
+    @Volatile var kembar: String? = null
+
+    /** Baris sheet yang ditempati laporan sebuah unit: "DT-908" → 8. */
+    val diBaris = HashMap<String, Int>()
+    private val pantau: Map<*, *> by lazy { Json.parse(berkas("pantau")) as Map<*, *> }
+    private val keputusan = ArrayList<Map<String, Any?>>()
+    private val pengurung = HashMap<Long, () -> Unit>()
+
+    /** True = website yang sudah punya Pantauan (Temuan awal, chat asli, keputusan yang bisa diurungkan); false = versi sebelumnya, yang hanya punya Cek sheet. */
+    @Volatile var adaPantau = false
+        set(ada) {
+            field = ada
+            isiSheet()
+        }
     private var atur: Map<*, *> = emptyMap<String, Any?>()
 
     /** Naik tiap isi sheet berubah. */
@@ -86,8 +105,15 @@ class KotakTiruan : AutoCloseable {
     fun isiSheet() = synchronized(this) {
         temuan.clear()
         dibiarkan.clear()
-        ((cek["hasil"] as Map<*, *>)["temuan"] as List<*>).forEach { t -> (t as Map<*, *>).let { temuan[it["id"] as String] = it } }
-        atur = cek["atur"] as Map<*, *>
+        awal.clear()
+        keputusan.clear()
+        pengurung.clear()
+        ((dasar()["hasil"] as Map<*, *>)["temuan"] as List<*>).forEach { t -> (t as Map<*, *>).let { temuan[it["id"] as String] = it } }
+        atur = dasar()["atur"] as Map<*, *>
+        if (adaPantau) {
+            (pantau["awal"] as List<*>).forEach { a -> (a as Map<*, *>).let { awal[it["no"] as String] = it } }
+            (pantau["keputusan"] as List<*>).forEach { k -> keputusan += (k as Map<*, *>).entries.associate { it.key as String to it.value } }
+        }
         barisSheet.clear()
         (contohLaporan["baris"] as List<*>).forEach { b -> (b as List<*>).let { barisSheet[(it[0] as Double).toInt()] = (it[2] as List<*>).map { x -> x as String } } }
         versiLaporan++
@@ -130,12 +156,92 @@ class KotakTiruan : AutoCloseable {
 
     private fun berkas(nama: String) = KotakTiruan::class.java.getResourceAsStream("/sheet/$nama.json")!!.use { it.readBytes().toString(Charsets.UTF_8) }
 
+    private fun dasar(): Map<*, *> = if (adaPantau) pantau["cek"] as Map<*, *> else cek
+
     private fun jumlah() = temuan.values.groupingBy { it["k"] as String }.eachCount()
+
+    private fun hasilCek() = mapOf("atur" to atur, "hasil" to (dasar()["hasil"] as Map<*, *>) + mapOf("temuan" to temuan.values.toList(), "diabaikan" to dibiarkan.size))
+
+    // ------------------------------------------------------------------ Pantauan
+
+    private fun catat(unit: Any?, jadi: String, kalimat: String, urungkan: () -> Unit) {
+        val id = 100L + keputusan.size
+        keputusan.add(0, mapOf("id" to id, "k" to "awal", "unit" to unit, "jawab" to jadi, "teks" to "$unit: $kalimat", "oleh" to "Base Control Uji", "waktu" to System.currentTimeMillis(), "urung" to 0, "bisa" to true))
+        pengurung[id] = urungkan
+    }
+
+    /** Keadaan laporan yang dikirim HP ini, dikaitkan lewat pengenal pesannya. */
+    private fun keadaan(): List<Any?> = isi.filterKeys { it !in batal }.mapNotNull { (id, m) ->
+        val unit = Regex("\\b(DT|EX)[ -]?(\\d+)").find(m["teks"] as String)?.let { "${it.groupValues[1]}-${it.groupValues[2]}" } ?: return@mapNotNull null
+        listOf("WA-UJI-$unit", unit, m["status"], diBaris[unit] ?: 0, "", listOf(id))
+    }
+
+    private fun simpan(no: String, dari: Map<*, *>, o: Map<*, *>): String {
+        val nama = MENUNGGU.getValue(o["jadi"] as String)
+        awal[no] = dari + mapOf("no" to no, "status" to o["jadi"], "nama" to nama, "buka" to true, "ditanya" to (o["ditanya"] ?: ""), "alasan" to (o["alasan"] ?: ""), "ingat" to o["ingat"])
+        return nama + if (o["ditanya"] == null || o["ditanya"] == "") "" else ": ${o["ditanya"]}"
+    }
+
+    private fun putuskan(o: Map<*, *>): Pair<Int, String> {
+        val no = o["no"] as String
+        val jadi = o["jadi"] as String
+        val lama = awal[no]
+        if (lama == null) {
+            // "Bukan BD" boleh langsung dari temuan yang belum diinput.
+            val t = temuan.values.firstOrNull { (it["l"] as? Map<*, *>)?.get("no") == no } ?: return galat(404, "Laporannya tidak ditemukan")
+            if (jadi != "BUKAN") return galat(409, "Temuan ini sudah diputuskan")
+            temuan.remove(t["id"])
+            catat(t["unit"], jadi, "Bukan BD") { temuan[t["id"] as String] = t }
+            return 200 to Json.write(mapOf("ok" to true, "teks" to "Bukan BD"))
+        }
+        val teks = if (jadi in MENUNGGU) simpan(no, lama, o) else {
+            val lain = kembar
+            if (jadi == "BD" && lain != null && o["paksa"] != true) return 409 to Json.write(mapOf("galat" to "${lama["unit"]} sudah punya BD yang masih terbuka: \"Lampu mati\" mulai 27/12 jam 8.10. Kejadian yang sama?", "ada" to mapOf("no" to lain)))
+            awal.remove(no)
+            when (jadi) {
+                "BD" -> "Jadi BD mulai ${(lama["tanggal"] as String).take(5)} jam ${((o["jam"] ?: lama["jam"]) as String).replace(':', '.')}"
+                "BUKAN" -> "Bukan BD"
+                "ADA" -> o["ke"]?.let { "Sama dengan laporan $it" } ?: "Sudah ada laporannya"
+                else -> "Selesai, unit lanjut jalan"
+            }
+        }
+        catat(lama["unit"], jadi, teks) { awal[no] = lama }
+        return 200 to Json.write(mapOf("ok" to true, "teks" to teks))
+    }
+
+    private fun pantauan(p: Permintaan): Pair<Int, String> {
+        if (p.token !in token || p.token !in tokenSheet) return galat(401, "Sesi habis. Masuk lagi")
+        return when (p.jalur.substringBefore('?')) {
+            "/api/bc/pantau" -> 200 to Json.write(pantau + mapOf("cek" to hasilCek(), "awal" to awal.values.toList(), "keputusan" to keputusan.toList(), "laporan" to (pantau["laporan"] as List<*>) + keadaan()))
+            "/api/bc/chat" -> {
+                val unit = p.jalur.substringAfter("unit=").substringBefore('&')
+                if (unit == "DT-901") 200 to berkas("chat")
+                else 200 to Json.write(mapOf("unit" to unit, "pesan" to temuan.values.firstOrNull { it["unit"] == unit }?.let { t -> (t["chat"] as? List<*>)?.reversed()?.map { (it as Map<*, *>).let { c -> mapOf("id" to c["id"], "waktu" to c["w"], "grup" to c["g"], "pengirim" to c["p"], "teks" to c["t"], "status" to c["s"], "milik" to true) } } }.orEmpty()))
+            }
+            "/api/bc/temuan" -> putuskan(p.json)
+            "/api/bc/temuan/tulis" -> {
+                val o = p.json
+                val unit = o["unit"] as String
+                if (!Regex("DT-9\\d\\d").matches(unit)) return galat(400, "Unit $unit tidak ada di master")
+                val no = "WA-20261227-BC-0${awal.size + 1}"
+                simpan(no, mapOf("unit" to unit, "sejak" to System.currentTimeMillis(), "ingat_lagi" to 0, "tanggal" to "27/12/2026", "shift" to "DAY", "jam" to o["jam"], "hm" to "", "posisi" to o["posisi"], "problem" to o["problem"], "teks" to ""), o)
+                200 to "{\"ok\":true}"
+            }
+            "/api/bc/keputusan/urung" -> {
+                val id = (p.json["id"] as Double).toLong()
+                val undo = pengurung.remove(id) ?: return galat(409, "Keputusan ini tidak bisa diurungkan lagi")
+                undo()
+                keputusan.replaceAll { if ((it["id"] as? Number)?.toLong() == id) it + mapOf("urung" to System.currentTimeMillis(), "bisa" to false) else it }
+                200 to "{\"ok\":true}"
+            }
+            else -> galat(404, TIDAK_ADA)
+        }
+    }
 
     private fun sheet(p: Permintaan): Pair<Int, String> {
         if (p.token !in token || p.token !in tokenSheet) return galat(401, "Sesi habis. Masuk lagi")
         return when (p.jalur.substringBefore('?').removePrefix("/api/bc/sheet/")) {
-            "cek" -> 200 to Json.write(mapOf("atur" to atur, "hasil" to (cek["hasil"] as Map<*, *>) + mapOf("temuan" to temuan.values.toList(), "diabaikan" to dibiarkan.size)))
+            "cek" -> 200 to Json.write(hasilCek())
             "atur" -> {
                 val o = p.json
                 val link = o["link"] as? String
@@ -152,6 +258,18 @@ class KotakTiruan : AutoCloseable {
                     return 200 to "{\"ok\":true}"
                 }
                 val t = temuan.remove(id) ?: return galat(409, "Barisnya di sheet sudah berubah. Muat ulang halamannya")
+                if (adaPantau && (o["jawab"] == "awal" || o["jawab"] == "pisah")) {
+                    val l = t["l"] as Map<*, *>
+                    val no = l["no"] as String
+                    val kata = if (o["jawab"] == "pisah") "BD baru" else simpan(
+                        no, mapOf("unit" to t["unit"], "sejak" to System.currentTimeMillis(), "ingat_lagi" to 0, "tanggal" to l["tanggal"], "shift" to l["shift"], "jam" to l["mulai"], "hm" to l["hm"], "posisi" to l["posisi"], "problem" to l["problem"], "teks" to ""), o
+                    )
+                    catat(t["unit"], o["jawab"] as String, kata) {
+                        awal.remove(no)
+                        temuan[id] = t
+                    }
+                    return 200 to "{\"ok\":true}"
+                }
                 if (o["jawab"] == "abai" || o["jawab"] == "sama" && o["ikut"] != true) dibiarkan[id] = t
                 200 to Json.write(buildMap<String, Any> {
                     put("ok", true)
@@ -234,6 +352,7 @@ class KotakTiruan : AutoCloseable {
                 200 to Json.write(buildMap { put("token", baru); put("habis", System.currentTimeMillis() + 7 * 86_400_000L); if (boleh) put("sheet", true) })
             }
             p.jalur.startsWith("/api/bc/sheet/") && adaSheet -> sheet(p)
+            adaSheet && adaPantau && PANTAU.any { p.jalur.startsWith(it) } -> pantauan(p)
             p.jalur == "/api/logout" -> {
                 token.remove(p.token)
                 200 to "{}"
@@ -258,7 +377,7 @@ class KotakTiruan : AutoCloseable {
                 val ringkas = if (p.token in tokenSheet) mapOf(
                     "waktu" to 1, "baca" to System.currentTimeMillis() - 60_000, "galat" to "", "jumlah" to jumlah(), "masih" to 3, "tab" to "DESEMBER",
                     "salah" to temuan.values.filter { it["k"] == "salah" }.map { it["id"] }, "v" to versiSheet
-                ) else null
+                ) + (if (adaPantau) mapOf("awal" to awal.size) else emptyMap()) else null
                 200 to Json.write(
                     mapOf(
                         "diterima" to diterima, "sudah_ada" to ada, "diperbarui" to berubah, "dibatalkan" to dibatalkan, "ditolak" to emptyList<Any>(), "diambil" to diambil.toList(),
@@ -275,5 +394,9 @@ class KotakTiruan : AutoCloseable {
     companion object {
         const val SANDI = "kata sandi uji"
         private const val TIDAK_ADA = "Alamat tidak dikenal"
+        private val PANTAU = listOf("/api/bc/pantau", "/api/bc/chat", "/api/bc/temuan", "/api/bc/keputusan/")
+        private val MENUNGGU = mapOf(
+            "AWAL" to "Temuan awal", "MEKANIK" to "Menunggu info mekanik", "GL" to "Menunggu info GL", "INFO" to "Menunggu informasi tambahan", "RUNNING" to "Unit masih running", "ULANG" to "Perlu diperiksa ulang"
+        )
     }
 }

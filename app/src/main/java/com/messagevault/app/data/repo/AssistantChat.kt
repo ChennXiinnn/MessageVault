@@ -100,7 +100,7 @@ class AssistantChat(
     private val loading = Mutex()
     private val _entries = MutableStateFlow<List<ChatEntry>?>(null)
     private val _busy = MutableStateFlow(false)
-    private val _open = MutableSharedFlow<ChatAction.Page>(extraBufferCapacity = 4)
+    private val _open = MutableSharedFlow<ChatAction.Open>(extraBufferCapacity = 4)
 
     /** Null selama obrolan tersimpannya masih dibuka. */
     val entries: StateFlow<List<ChatEntry>?> = _entries.asStateFlow()
@@ -119,7 +119,7 @@ class AssistantChat(
     }
 
     /** Halaman yang diminta dibuka lewat obrolan. */
-    val open: SharedFlow<ChatAction.Page> = _open.asSharedFlow()
+    val open: SharedFlow<ChatAction.Open> = _open.asSharedFlow()
 
     @Volatile
     private var me: ChatMe? = null
@@ -410,7 +410,7 @@ class AssistantChat(
             }
         }
         is ChatAction.CopyText -> r.also { toClipboard("Dari asisten", a.text) }
-        is ChatAction.Open -> r.also { _open.tryEmit(a.page) }
+        is ChatAction.Open -> r.also { _open.tryEmit(a) }
         ChatAction.Undo -> {
             val u = last
             last = null

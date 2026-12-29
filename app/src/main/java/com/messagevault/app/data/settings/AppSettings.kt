@@ -49,6 +49,8 @@ data class AppSettings(
     val bdExtraUnitPrefixes: String = "",
     /** Pengingat 06.30 & 18.30 berisi jumlah saja (tanpa isi pesan). Bawaan mati. */
     val bdRemindersEnabled: Boolean = false,
+    /** Ringkasan Pantauan setengah jam sebelum ganti shift; hanya bila HP ini boleh membaca hasil dari website. */
+    val shiftCheckEnabled: Boolean = true,
     /** Kabar begitu ada laporan baru, dengan tombol Salin di notifikasinya. */
     val bdAlertsEnabled: Boolean = true,
     /** Pengguna sudah menyetel grup laporannya ke "Semua" (bukan "Sorotan") di WhatsApp; tidak bisa diperiksa aplikasi ini. */

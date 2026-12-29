@@ -1,0 +1,31 @@
+{
+ "diterima": 0,
+ "sudah_ada": 0,
+ "diperbarui": 0,
+ "dibatalkan": 0,
+ "ditolak": [],
+ "diambil": [],
+ "sekarang": 1798340880000,
+ "habis": 1798945680000,
+ "sheet": {
+  "waktu": 1798340880000,
+  "baca": 1798340700000,
+  "galat": "",
+  "jumlah": {
+   "salah": 1,
+   "ready": 1,
+   "lanjut": 1,
+   "belum": 2,
+   "bawa": 1,
+   "isi": 1,
+   "kosong": 2
+  },
+  "awal": 2,
+  "masih": 1,
+  "tab": "DESEMBER",
+  "salah": [
+   "salah|WA-20261227-HP-01|1ContohC/DESEMBER|10:15"
+  ],
+  "v": 1798340700000
+ }
+}

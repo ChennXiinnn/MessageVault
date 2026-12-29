@@ -2,23 +2,29 @@ package com.messagevault.app.core.sheet
 
 import com.messagevault.app.core.Json
 
-/** Jenis temuan Cek sheet, dari yang paling mendesak. [key] sama dengan yang dipakai server. */
+/** Jenis temuan Pantauan, urut seperti di website. [key] sama dengan yang dipakai server. */
 enum class FindingKind(val key: String, val title: String, val help: String, val tone: Tone) {
     WRONG_READY("salah", "Salah Ready", "Di sheet sudah RFU, padahal di grup unitnya masih BD", Tone.BAD),
+    NOT_READY("ready", "Belum di-Ready-kan", "Unitnya sudah Ready di grup, baris di sheet masih BD atau CONTINUE", Tone.READY),
+    CARRY("lanjut", "Pendingan atau kejadian baru?", "BD semalam belum Ready, lalu ada laporan atau baris lain untuk unit yang sama", Tone.WAIT),
     MAYBE_READY("tanya", "BD yang sama?", "Unitnya sudah RFU di sheet, tetapi masalah yang ditulis berbeda", Tone.ASK),
-    NOT_READY("ready", "Belum di-Ready-kan", "Unitnya sudah Ready, baris di sheet masih BD atau CONTINUE", Tone.READY),
     NOT_ENTERED("belum", "Belum diinput", "Laporannya sudah masuk, barisnya belum ada di sheet", Tone.BAD),
     NOT_CARRIED("bawa", "Belum dibawa ke hari ini", "Masih BD kemarin, belum ditulis lagi di tanggal hari ini", Tone.WAIT),
     NO_STOP("gantung", "BD STOP masih kosong", "Barisnya dari tanggal yang sudah lewat, statusnya masih CONTINUE", Tone.WAIT),
+    MISFIT("isi", "Salah isi", "KOMPONENT, CODE, atau posisi yang tidak cocok dengan problemnya", Tone.ASK),
     EMPTY("kosong", "Isian kosong", "HM, lokasi, tindakan, atau man power di sheet belum diisi", Tone.ASK),
     TIME("jam", "Jam berbeda", "Jam di sheet jauh berbeda dari laporannya", Tone.ASK),
     DOUBLE("dobel", "Baris kembar", "Satu kejadian tertulis dua kali", Tone.ASK),
-    DATE("tanggal", "Tanggal atau jam salah", "Kemungkinan salah ketik", Tone.ASK);
+    DATE("tanggal", "Salah ketik", "Tanggal, jam, atau HM di sheet yang tidak masuk akal", Tone.ASK),
+    UNSURE("ragu", "Belum dapat dipastikan", "Datanya belum cukup untuk disimpulkan", Tone.ASK);
 
     enum class Tone { BAD, READY, WAIT, ASK }
 
     /** Barisnya belum ada di sheet: ditempel di baris kosong berikutnya, bukan di atas baris yang sudah ada. */
     val newRow: Boolean get() = this == NOT_ENTERED || this == NOT_CARRIED
+
+    /** Yang menunggu keputusan orang, bukan sekadar disalin. */
+    val toDecide: Boolean get() = this == CARRY || this == MAYBE_READY || this == UNSURE
 
     companion object {
         fun of(key: String?): FindingKind? = entries.firstOrNull { it.key == key }
@@ -36,17 +42,31 @@ enum class SheetAnswer(val key: String, val follow: Boolean = false) {
     /** BD yang sama dengan baris itu, seterusnya. */
     SAME("sama"),
     SAME_FOLLOW("sama", follow = true),
+
+    /** Pendingan: memang kejadian yang sama. */
+    YES("ya"),
+
+    /** Pendingan: laporan yang digabung dijadikan BD baru. */
+    SPLIT("pisah"),
+
+    /** Disimpan sebagai Temuan awal; pilihannya di [EarlyForm]. */
+    EARLY("awal"),
     UNDO("urung")
 }
 
 /** Laporan di website yang dibandingkan dengan sheet. */
 data class SheetReport(
     val no: String, val unit: String, val date: String, val start: String, val stop: String, val status: String, val problem: String, val group: String,
-    val code: String, val major: String
+    val code: String, val major: String, val place: String = "", val hm: String = "",
+    /** Kabar terakhirnya bila berbeda dari laporan pertamanya; yang pertama tidak ditimpa. */
+    val latest: LatestNews? = null
 )
 
 /** Baris di sheet yang dibandingkan. */
-data class SheetRow(val row: Int, val unit: String, val date: String, val start: String, val stop: String, val status: String, val problem: String)
+data class SheetRow(
+    val row: Int, val unit: String, val date: String, val start: String, val stop: String, val status: String, val problem: String, val code: String = "", val major: String = "", val place: String = "",
+    val hm: String = "", val bdDate: String = "", val hours: String = ""
+)
 
 /** Satu baris siap tempel, mulai kolom UNIT; sel kolom rumus kosong. [row] = baris yang ditimpa, null = baris baru. */
 data class SheetCopy(val date: String, val shift: String, val row: Int?, val text: String) {
@@ -62,14 +82,30 @@ data class Finding(
     val changes: Map<String, String>,
     val copies: List<SheetCopy>, val maybe: SheetMaybe?, val notes: List<String>, val since: Long,
     /** Komponen dari baris sheet yang masalahnya sama, yang paling sering dulu. */
-    val advice: List<Pair<String, Int>>
+    val advice: List<Pair<String, Int>>,
+    /** Pesan grup yang paling menentukan, yang pertama paling penting. */
+    val quotes: List<ChatQuote> = emptyList(),
+    /** Berapa pesan grup yang dipakai laporannya. */
+    val messages: Int = 0,
+    val trust: Trust? = null, val why: Why = Why(),
+    /** Laporannya datang sesudah sheet terakhir dibaca: bila sudah diinput, temuannya hilang sendiri. */
+    val waiting: Boolean = false
 ) {
+    /** Laporan shift berikutnya sudah digabung server ke BD semalam, dan bisa dipisah lagi. */
+    val joined: Boolean get() = kind == FindingKind.CARRY && id.startsWith("lanjut|sambung|")
+
+    /** Bisa disimpan sebagai Temuan awal: BD yang belum ada barisnya. */
+    val canWait: Boolean get() = report != null && report.status != "RFU" && (kind == FindingKind.NOT_ENTERED || kind == FindingKind.UNSURE)
+
     /** Jawaban yang masuk akal untuk temuan ini, beserta tulisannya di tombol. */
     val answers: List<Pair<SheetAnswer, String>>
         get() = when (kind) {
             FindingKind.WRONG_READY -> listOf(SheetAnswer.FOLLOW to "Memang sudah Ready")
             FindingKind.MAYBE_READY -> listOf(SheetAnswer.SAME_FOLLOW to "Ya, sudah Ready", SheetAnswer.DISMISS to "Bukan, masih BD")
             FindingKind.NOT_READY -> listOf(SheetAnswer.FOLLOW to "Belum Ready, masih BD")
+            FindingKind.CARRY -> if (joined) listOf(SheetAnswer.YES to "Ya, kejadian yang sama", SheetAnswer.SPLIT to "Bukan, BD baru") else listOf(SheetAnswer.DISMISS to "Bukan, kejadian baru")
+            FindingKind.UNSURE -> if (id.startsWith("ragu|siap|")) listOf(SheetAnswer.FOLLOW to "Belum Ready, masih BD", SheetAnswer.DISMISS to "Abaikan") else listOf(SheetAnswer.DISMISS to "Abaikan")
+            FindingKind.MISFIT -> listOf(SheetAnswer.DISMISS to "Memang begitu")
             FindingKind.NOT_ENTERED -> if (maybe != null) listOf(SheetAnswer.SAME to "Sama dengan baris ${maybe.row}", SheetAnswer.DISMISS to "Tidak perlu") else listOf(SheetAnswer.DISMISS to "Tidak perlu diinput")
             FindingKind.TIME -> listOf(SheetAnswer.FOLLOW to "Pakai jam di sheet")
             FindingKind.EMPTY -> listOf(SheetAnswer.DISMISS to "Abaikan")
@@ -77,11 +113,11 @@ data class Finding(
         }
 
     val status: String get() = report?.status ?: row?.status ?: "BD"
-    val problem: String get() = (if (kind == FindingKind.EMPTY) row?.problem else null) ?: report?.problem?.ifEmpty { null } ?: row?.problem.orEmpty()
+    val problem: String get() = (if (kind == FindingKind.EMPTY || kind == FindingKind.MISFIT) row?.problem else null) ?: report?.problem?.ifEmpty { null } ?: row?.problem.orEmpty()
 
     /** Id yang dihapus server untuk mengurungkan [answer]; null = jawabannya mengubah laporan, jadi tidak bisa diurungkan dari sini. */
     fun undoId(answer: SheetAnswer): String? = when (answer) {
-        SheetAnswer.DISMISS -> id
+        SheetAnswer.DISMISS, SheetAnswer.YES -> id
         SheetAnswer.SAME -> if (report != null && maybe != null) "sama|${report.no}|${maybe.key}" else null
         else -> null
     }
@@ -188,20 +224,32 @@ data class SheetSetup(
 /** Unit yang masih BD di sheet tetapi laporannya tidak ada di website. */
 data class SheetStill(val unit: String, val row: Int, val since: String, val problem: String)
 
-/** Hasil Cek sheet dari server: laporan dibandingkan dengan baris Google Sheet Base Control. */
+/** Hasil Pantauan dari server: chat grup, laporan, dan baris Google Sheet Base Control yang saling dicocokkan. */
 data class SheetCheck(
     val setup: SheetSetup, val at: Long, val source: SheetSource, val findings: List<Finding>, val still: List<SheetStill>, val matched: Int,
     /** Temuan yang dinyatakan sudah benar, jadi tidak ditampilkan. */
     val hidden: Int,
     /** CODE dan artinya, serta Major Component, menurut tab KETENTUAN. */
-    val codes: List<Pair<String, String>>, val majors: List<String>
+    val codes: List<Pair<String, String>>, val majors: List<String>,
+    /** Null = website versi lama, yang belum punya Pantauan: tanpa Temuan awal dan chat asli. */
+    val watch: Watch? = null
 ) {
     fun counts(): Map<FindingKind, Int> = findings.groupingBy { it.kind }.eachCount()
+
+    /** Temuan awal yang masih menunggu, yang paling lama dulu. */
+    val early: List<EarlyFinding> get() = watch?.early.orEmpty().filter { it.open }.sortedBy { it.since }
+
+    /** Keadaan laporan di balik kiriman [sendId], satu tiap unit yang disebutnya. Kosong = tidak ada yang bisa dikatakan. */
+    fun about(sendId: String): List<ReportState> = watch?.marks?.get(sendId).orEmpty().mapNotNull { m ->
+        ReportState.of(m, findings.filter { it.report?.no == m.no }.minByOrNull { it.kind.ordinal })
+    }
 
     companion object {
         /** Null bila bukan jawaban Cek sheet. */
         fun parse(text: String): SheetCheck? {
-            val root = runCatching { Json.parse(text) as? Map<*, *> }.getOrNull() ?: return null
+            val whole = runCatching { Json.parse(text) as? Map<*, *> }.getOrNull() ?: return null
+            // Jawaban Pantauan membungkus jawaban Cek sheet versi sebelumnya.
+            val root = whole["cek"] as? Map<*, *> ?: whole
             val setup = setupOf(root["atur"] as? Map<*, *> ?: return null)
             val r = root["hasil"] as? Map<*, *> ?: return null
             val s = r["sumber"] as? Map<*, *> ?: return null
@@ -216,7 +264,7 @@ data class SheetCheck(
                 r.list("masih").mapNotNull { x -> (x as? Map<*, *>)?.let { SheetStill(it.text("unit"), it.long("baris").toInt(), it.text("bd_date"), it.text("problem")) } },
                 r.long("cocok").toInt(), r.long("diabaikan").toInt(),
                 choices.list("code").mapNotNull { c -> (c as? List<*>)?.let { (it.getOrNull(0) as? String)?.let { k -> k to (c.getOrNull(1) as? String).orEmpty() } } },
-                choices.list("komponen").filterIsInstance<String>()
+                choices.list("komponen").filterIsInstance<String>(), if (root === whole) null else Watch.of(whole, r["awal"] as? Map<*, *>)
             )
         }
 
@@ -239,27 +287,38 @@ data class SheetCheck(
             val m = o["mungkin"] as? Map<*, *>
             return Finding(
                 o.text("id").ifEmpty { return null }, kind, o.text("unit"),
-                l?.let { SheetReport(it.text("no"), it.text("unit"), it.text("tanggal"), it.text("mulai"), it.text("selesai"), it.text("status"), it.text("problem"), it.text("grup"), it.text("code"), it.text("komponen")) },
-                r?.let { SheetRow(it.long("baris").toInt(), it.text("unit"), it.text("tanggal"), it.text("mulai"), it.text("selesai"), it.text("status"), it.text("problem")) },
+                l?.let {
+                    SheetReport(
+                        it.text("no"), it.text("unit"), it.text("tanggal"), it.text("mulai"), it.text("selesai"), it.text("status"), it.text("problem"), it.text("grup"), it.text("code"), it.text("komponen"),
+                        it.text("posisi"), it.text("hm"), LatestNews.of(it["kini"])
+                    )
+                },
+                r?.let {
+                    SheetRow(
+                        it.long("baris").toInt(), it.text("unit"), it.text("tanggal"), it.text("mulai"), it.text("selesai"), it.text("status"), it.text("problem"), it.text("code"), it.text("komponen"),
+                        it.text("posisi"), it.text("hm"), it.text("bd_date"), it.text("hours")
+                    )
+                },
                 (o["ubah"] as? Map<*, *>).orEmpty().entries.associate { (k, x) -> k.toString() to words(x) },
                 o.list("salin").mapNotNull { c -> (c as? Map<*, *>)?.let { SheetCopy(it.text("tanggal"), it.text("shift"), (it["baris"] as? Double)?.toInt(), it["teks"] as? String ?: return@mapNotNull null) } },
                 m?.let { SheetMaybe(it.long("baris").toInt(), it.text("problem"), it.text("kunci")) },
                 o.list("catatan").filterIsInstance<String>(), o.long("sejak"),
-                o.list("saran").mapNotNull { x -> (x as? List<*>)?.let { (it.getOrNull(0) as? String)?.let { k -> k to ((x.getOrNull(1) as? Double)?.toInt() ?: 0) } } }
+                o.list("saran").mapNotNull { x -> (x as? List<*>)?.let { (it.getOrNull(0) as? String)?.let { k -> k to ((x.getOrNull(1) as? Double)?.toInt() ?: 0) } } },
+                o.list("chat").mapNotNull(ChatQuote::of), o.long("pesan").toInt(), Trust.of(o["yakin"] as? String), Why.of(o["sebab"]), o["tunda"] == true
             )
         }
 
-        private fun words(v: Any?): String = when (v) {
+        internal fun words(v: Any?): String = when (v) {
             null -> ""
             is Double -> if (v == Math.rint(v)) v.toLong().toString() else v.toString()
             else -> v.toString()
         }
-
-        private fun Map<*, *>?.text(key: String): String = words(this?.get(key))
-        private fun Map<*, *>?.long(key: String): Long = (this?.get(key) as? Double)?.takeIf { it.isFinite() }?.toLong() ?: 0L
-        private fun Map<*, *>?.list(key: String): List<*> = this?.get(key) as? List<*> ?: emptyList<Any?>()
     }
 }
+
+internal fun Map<*, *>?.text(key: String): String = SheetCheck.words(this?.get(key))
+internal fun Map<*, *>?.long(key: String): Long = (this?.get(key) as? Double)?.takeIf { it.isFinite() }?.toLong() ?: 0L
+internal fun Map<*, *>?.list(key: String): List<*> = this?.get(key) as? List<*> ?: emptyList<Any?>()
 
 /** Jawaban server apa adanya beserta isinya: teksnya disimpan supaya hasil terakhir tetap bisa dilihat tanpa sinyal. */
 class SheetSnapshot(val text: String, val check: SheetCheck) {
@@ -277,7 +336,9 @@ data class SheetPulse(
     /** Id temuan Salah Ready yang sekarang ada. */
     val wrong: List<String>,
     /** Naik tiap isi sheet berubah. */
-    val version: Long
+    val version: Long,
+    /** Temuan awal yang masih menunggu info mekanik atau GL. */
+    val early: Int = 0
 ) {
     val total: Int get() = counts?.values?.sum() ?: 0
 
@@ -287,12 +348,12 @@ data class SheetPulse(
             fun n(k: String) = (o[k] as? Double)?.toLong() ?: 0L
             return SheetPulse(
                 (o["jumlah"] as? Map<*, *>)?.entries?.mapNotNull { (k, x) -> FindingKind.of(k as? String)?.let { it to ((x as? Double)?.toInt() ?: 0) } }?.toMap(),
-                n("baca"), o["tab"] as? String ?: "", o["galat"] as? String ?: "", (o["salah"] as? List<*>).orEmpty().filterIsInstance<String>(), n("v")
+                n("baca"), o["tab"] as? String ?: "", o["galat"] as? String ?: "", (o["salah"] as? List<*>).orEmpty().filterIsInstance<String>(), n("v"), n("awal").toInt()
             )
         }
 
         fun of(check: SheetCheck): SheetPulse = SheetPulse(
-            check.counts(), check.setup.readAt, check.source.tab, check.setup.error, check.findings.filter { it.kind == FindingKind.WRONG_READY }.map { it.id }, 0
+            check.counts(), check.setup.readAt, check.source.tab, check.setup.error, check.findings.filter { it.kind == FindingKind.WRONG_READY }.map { it.id }, 0, check.early.size
         )
     }
 }

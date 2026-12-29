@@ -900,7 +900,7 @@ notif-wa
 fitur-aplikasi
 ? fitur aplikasi ini apa saja | aplikasi ini bisa apa saja | apa saja fitur aplikasi ini | apa saja isi aplikasi ini | aplikasi ini untuk apa | fungsi aplikasi ini apa | menunya apa saja | halaman beranda isinya apa | halaman laporan isinya apa | halaman lainnya isinya apa
 ! aplikasi | aplikasinya | fitur | fiturnya | menunya | messagevault | halaman
-= Ada lima halaman. Beranda: keadaan shift sekarang. Laporan: isi Google Sheet untuk tanggal terbaru, bisa disaring seperti di sheet. Asisten: tempat bertanya ini. Cek laporan: BD, continue, RFU, service, dan greasing dari grup, siap disalin. Lainnya: pesan WhatsApp, cek sheet, pembaca grup, kirim ke Base Control, posisi dan HM unit, media, penonton Status, cadangan, dan pengaturan.
+= Ada lima halaman. Beranda: keadaan shift sekarang. Laporan: isi Google Sheet untuk tanggal terbaru, bisa disaring seperti di sheet. Asisten: tempat bertanya ini. Cek laporan: BD, continue, RFU, service, dan greasing dari grup, siap disalin. Lainnya: pesan WhatsApp, pantauan, pembaca grup, kirim ke Base Control, posisi dan HM unit, media, penonton Status, cadangan, dan pengaturan.
 + Kamu bisa apa saja?
 
 untung-aplikasi
@@ -926,10 +926,10 @@ beda-cek-laporan
 + Buka laporan | Buka Cek laporan
 
 letak-pesan
-? menu pesan di mana | menu pesan kok hilang | menu pesan pindah ke mana | dimana menu pesan | kenapa menu pesan tidak ada | menu cek sheet di mana | dimana menu cek sheet | cek sheet pindah ke mana | menu cek sheet kok hilang
+? menu pesan di mana | menu pesan kok hilang | menu pesan pindah ke mana | dimana menu pesan | kenapa menu pesan tidak ada | menu cek sheet di mana | dimana menu cek sheet | cek sheet pindah ke mana | menu cek sheet kok hilang | menu pantauan di mana | dimana menu pantauan | temuan awal ada di menu mana
 ! menu | pindah
-= Pesan dan Cek sheet ada di Lainnya, paling atas. Pesan juga bisa dibuka dari Beranda lewat gambar balon di kanan atas, dan Cek sheet dari menu titik tiga di halaman Laporan.
-+ Buka Pesan | Buka Cek sheet
+= Pesan dan Pantauan ada di Lainnya, paling atas. Pantauan dulu bernama Cek sheet, dan Temuan awal ada di dalamnya. Pesan juga bisa dibuka dari Beranda lewat gambar balon di kanan atas, dan Pantauan dari menu titik tiga di halaman Laporan.
++ Buka Pesan | Buka Pantauan
 
 cari-laporan
 ? cara cari laporan lama | bisa cari pesan lama tidak | cara mencari laporan | cari laporan dimana | cara menemukan laporan lama | dimana mencari pesan lama | cara cari pesan lama

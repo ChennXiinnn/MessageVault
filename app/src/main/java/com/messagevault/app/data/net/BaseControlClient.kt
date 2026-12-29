@@ -6,6 +6,8 @@ import com.messagevault.app.core.send.Outgoing
 import com.messagevault.app.core.send.SendTrouble
 import com.messagevault.app.core.send.ServerAddress
 import com.messagevault.app.core.send.SignInReply
+import com.messagevault.app.core.sheet.ChatQuote
+import com.messagevault.app.core.sheet.EarlyReply
 import com.messagevault.app.core.sheet.SheetCheck
 import com.messagevault.app.core.sheet.SheetDay
 import com.messagevault.app.core.sheet.SheetDayAnswer
@@ -81,7 +83,26 @@ class BaseControlClient(private val app: String) {
 
     // ------------------------------------------------------------------ Cek sheet
 
-    suspend fun check(base: String, token: String): SheetReply<SheetSnapshot> = sheet(base, SheetProtocol.CHECK, null, token, read = SheetSnapshot::parse)
+    /** Website yang belum punya Pantauan dijawab dengan hasil Cek sheet-nya. */
+    suspend fun check(base: String, token: String): SheetReply<SheetSnapshot> {
+        val r = sheet(base, SheetProtocol.WATCH, null, token, read = SheetSnapshot::parse)
+        return if (r is SheetReply.Failed && r.trouble == SendTrouble.NOT_READY) sheet(base, SheetProtocol.CHECK, null, token, read = SheetSnapshot::parse) else r
+    }
+
+    /** Semua pesan grup untuk satu unit di sekitar laporan [no]. */
+    suspend fun chat(base: String, token: String, unit: String, no: String?): SheetReply<List<ChatQuote>> = sheet(base, SheetProtocol.chat(unit, no), null, token, read = ChatQuote::list)
+
+    /** Menyimpan, mengubah, atau memutuskan Temuan awal. */
+    suspend fun early(base: String, token: String, body: String): SheetReply<EarlyReply> = try {
+        val a = post(base, SheetProtocol.EARLY, body, token)
+        SheetProtocol.readEarly(a.status, a.body)
+    } catch (e: Unreachable) {
+        SheetReply.Failed(e.trouble)
+    }
+
+    suspend fun writeEarly(base: String, token: String, body: String): SheetReply<Unit> = sheet(base, SheetProtocol.EARLY_WRITE, body, token) { }
+
+    suspend fun undoDecision(base: String, token: String, id: Long): SheetReply<Unit> = sheet(base, SheetProtocol.UNDO_DECISION, SheetProtocol.undoDecision(id), token) { }
 
     /** Jawaban satu temuan; hasilnya yang disamakan di laporannya. */
     suspend fun answer(base: String, token: String, body: String): SheetReply<List<String>> = sheet(base, SheetProtocol.ANSWER, body, token, read = SheetProtocol::changed)

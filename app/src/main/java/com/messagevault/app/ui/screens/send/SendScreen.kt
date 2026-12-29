@@ -347,8 +347,8 @@ private fun SignInCard(again: SendLink?, busy: Boolean, error: String?, onConnec
         Column(Modifier.padding(15.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text(if (again == null) "Masuk dengan akun Base Control" else if (forSheet) "Buka isi sheet di HP ini" else "Masuk lagi", style = MaterialTheme.typography.titleMedium, color = panel.ink)
             if (forSheet) Text(
-                (if (again?.sheetAsked == true) "Websitenya belum versi yang punya Cek sheet. Sesudah versi barunya dipasang, masuk sekali lagi di sini. " else "") +
-                    "Dengan masuk sekali lagi, HP ini juga boleh membaca isi sheet untuk menu Laporan, hasil Cek sheet, daftar unit, dan daftar karyawan dari websitenya, serta mengganti link sheet yang dibaca. Google Sheet-nya sendiri tidak dibuka dan tidak pernah ditulis dari HP.",
+                (if (again?.sheetAsked == true) "Websitenya belum versi yang punya Pantauan. Sesudah versi barunya dipasang, masuk sekali lagi di sini. " else "") +
+                    "Dengan masuk sekali lagi, HP ini juga boleh membaca isi sheet untuk menu Laporan, hasil Pantauan, chat grup yang pernah dikirim, daftar unit, dan daftar karyawan dari websitenya, serta mengganti link sheet yang dibaca. Google Sheet-nya sendiri tidak dibuka dan tidak pernah ditulis dari HP.",
                 style = MaterialTheme.typography.bodyMedium, color = panel.ink2, modifier = Modifier.testTag("kirim_untuk_sheet")
             )
             if (again == null) OutlinedTextField(
@@ -368,7 +368,7 @@ private fun SignInCard(again: SendLink?, busy: Boolean, error: String?, onConnec
                 Modifier.fillMaxWidth().toggleable(agreed, role = Role.Checkbox, onValueChange = { agreed = it }).testTag("kirim_setuju"), verticalAlignment = Alignment.CenterVertically
             ) {
                 Checkbox(checked = agreed, onCheckedChange = null, modifier = Modifier.padding(end = 11.dp, top = 6.dp, bottom = 6.dp))
-                Text("Saya setuju laporan dari grup yang saya pilih dikirim ke server ini, dan HP ini membaca isi sheet serta hasil Cek sheet dari sana.", style = MaterialTheme.typography.bodyMedium, color = panel.ink)
+                Text("Saya setuju laporan dari grup yang saya pilih dikirim ke server ini, dan HP ini membaca isi sheet serta hasil Pantauan dari sana.", style = MaterialTheme.typography.bodyMedium, color = panel.ink)
             }
             if (error != null) Text(error, style = MaterialTheme.typography.bodyMedium, color = panel.bd.text, modifier = Modifier.testTag("kirim_galat"))
             PanelButton(
@@ -397,7 +397,7 @@ private fun WhatIsSent() {
             Bullet(false, "Obrolan, chat pribadi, dan grup lain tidak pernah dikirim.")
             Bullet(false, "Foto, arsip pesan, dan yang diajarkan ke asisten tetap di HP ini.")
             HorizontalDivider(color = panel.line)
-            Text("Yang dibaca dari server itu: isi sheet untuk menu Laporan, hasil Cek sheet, serta baris sheet, daftar unit, dan daftar karyawan untuk bahan belajar asisten. Semuanya disimpan terenkripsi di HP ini.", style = MaterialTheme.typography.bodyMedium, color = panel.ink2)
+            Text("Yang dibaca dari server itu: isi sheet untuk menu Laporan, hasil Pantauan beserta chat grup yang pernah dikirim, serta baris sheet, daftar unit, dan daftar karyawan untuk bahan belajar asisten. Semuanya disimpan terenkripsi di HP ini.", style = MaterialTheme.typography.bodyMedium, color = panel.ink2)
         }
     }
 }

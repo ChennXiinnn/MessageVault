@@ -32,6 +32,7 @@ import com.messagevault.app.data.send.SendStore
 import com.messagevault.app.data.settings.DiagnosticsRepository
 import com.messagevault.app.data.settings.PortableSettings
 import com.messagevault.app.data.settings.SettingsRepository
+import com.messagevault.app.data.sheet.ChatFinder
 import com.messagevault.app.data.sheet.SheetBook
 import com.messagevault.app.data.sheet.SheetChecker
 import com.messagevault.app.data.sheet.SheetTeacher
@@ -41,6 +42,7 @@ import com.messagevault.app.otak.OtakShelf
 import com.messagevault.app.security.AppLockManager
 import com.messagevault.app.security.CryptoManager
 import com.messagevault.app.service.CaptureProcessor
+import com.messagevault.app.service.ChatOpener
 import com.messagevault.app.service.NotificationSnapshotFactory
 import com.messagevault.app.service.ReaderMonitor
 import com.messagevault.app.service.ReadingProbe
@@ -82,6 +84,8 @@ class MessageVaultApp : Application() {
         })
         WorkScheduler.schedulePeriodic(this)
         WorkScheduler.scheduleLearning(this)
+        // Ringkasan Pantauan menjelang ganti shift; tidak berbuat apa-apa selama belum tersambung ke website.
+        WorkScheduler.scheduleShiftCheck(this, ExistingWorkPolicy.KEEP)
         // Yang baru dibetulkan pengguna dipelajari saat itu juga, tidak menunggu malam.
         container.appScope.launch { container.assistant.learnFromCorrections() }
         // Layanan pembaca kadang tidak diikat ulang sesudah pembaruan atau penghematan baterai; diperiksa tiap proses dimulai.
@@ -188,14 +192,18 @@ class AppContainer(val app: MessageVaultApp) {
         }
     }
 
-    /** Cek sheet: laporan dibandingkan dengan Google Sheet Base Control di server, dan belajar dari baris-barisnya. */
+    /** Pantauan: chat grup, laporan, dan Google Sheet Base Control yang saling dicocokkan di server; asisten belajar dari baris-baris sheetnya. */
     val sheet: SheetChecker by lazy {
         SheetChecker(app, send, server, knowledge, crypto, appScope).apply {
             onWrongReady = { found -> SheetNotice.show(app, found) }
+            onEarly = { list -> WorkScheduler.remindEarly(app, list) }
             onNewRows = { rows -> runCatching { SheetTeacher(bd).learn(rows, knowledge.current()) } }
             onExpired = { runCatching { sender.send(check = true) } }
         }
     }
+
+    /** Dari pesan yang dikutip di Pantauan ke chat aslinya: di arsip HP ini, atau langsung ke grupnya di WhatsApp. */
+    val chats: ChatFinder by lazy { ChatFinder(app, archive, database.bdDao(), send) { appLock.allowExternalTrip() } }
 
     /** Menu Laporan: isi Google Sheet untuk tanggal terbaru, hanya dilihat. */
     val book: SheetBook by lazy { SheetBook(app, send, server, crypto).apply { onExpired = { runCatching { sender.send(check = true) } } } }
@@ -273,6 +281,7 @@ class AppContainer(val app: MessageVaultApp) {
         avatars.deleteAll()
         media.releaseAllPermissions()
         ReplyRegistry.clear()
+        ChatOpener.clear()
         StatusReaderState.clearCalibration()
         crypto.destroyKeys()
         crypto.ensureReady()

@@ -108,7 +108,7 @@ fun MoreScreen(navigator: Navigator) {
                 Group {
                     Entry(Icons.Outlined.ChatBubbleOutline, "Pesan", s.stats.totalMessages.let { n -> if (n > 0) "${Format.number(n)} pesan WhatsApp tersimpan" else "Pesan WhatsApp yang tersimpan" }, "buka_pesan") { navigator.open(Routes.MESSAGES) }
                     Line()
-                    Entry(Icons.AutoMirrored.Outlined.FactCheck, "Cek sheet", s.sheet.summary(), "buka_sheet") { navigator.open(Routes.SHEET) }
+                    Entry(Icons.AutoMirrored.Outlined.FactCheck, "Pantauan", s.sheet.summary(), "buka_sheet") { navigator.open(Routes.SHEET) }
                 }
                 Spacer(Modifier.height(12.dp))
             }
