@@ -1077,7 +1077,10 @@ object BdFilter {
             val flat = text.split('\n').filter { it.isNotBlank() }.joinToString(", ").replace(BLANKS, " ")
             // "tadi sudah ready, sekarang rem blong lagi": Ready-nya sudah lewat.
             val again = BdAgain.rest(flat)
-            val written = if (again != null) BdStatus.BD to "rusak lagi" else statusMatch(text)
+            // "sudah selesai ganti ban, lanjut ganti hose": baru sebagian, jadi BD-nya belum ditutup.
+            val partial = again == null && BdPartial.unfinished(flat)
+            val written = if (again != null) BdStatus.BD to "rusak lagi" else if (partial) BdStatus.CONTINUE to "belum selesai semua" else statusMatch(text)
+            if (partial) notes += "pekerjaan ${part.segment.codes} belum selesai semua, jadi dibaca Continue"
             // "Unit ready:" lalu daftar kode unit saja: judulnya yang menulis keadaannya.
             val whole = if (part.bare && head != null) head + "\n" + text else text
             val move = BdMove.of(whole, TIME.replace(unitPattern.regex.replace(whole, " "), " "))

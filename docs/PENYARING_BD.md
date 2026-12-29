@@ -167,6 +167,7 @@ Kalimat pendek seperti ini mirip info operasional, jadi tidak diserahkan ke pend
 | "estimasi ready jam 15.00", "ready besok", "batal ready" | **CONTINUE**, belum ready |
 | "DT 901 lanjut produksi", "DT 901 aman", "DT 901 sudah tiba", dan sejak 3.4.1 "DT 901 siap jalan", "DT 901 ready menuju front", "DT 901 ready muat", "DT 901 jalan lagi", "DT 901 kembali produksi", "DT 901 sudah siap digunakan" | dilihat dari laporan sebelumnya: RFU atau BD bila unitnya memang sedang BD atau menuju workshop, dan info biasa bila tidak |
 | "DT 901 tadi sudah ready, sekarang rem blong lagi", "DT 901 baru ready sudah BD lagi", "DT 901 masih low power setelah ready" (sejak 3.4.1) | **BD**: Ready yang disebut sudah lewat, dan jamnya tidak dipakai sebagai jam mulai BD |
+| "DT 901 sudah selesai ganti ban, lanjut ganti hose", "DT 901 AC sudah normal tinggal ganti belt", "part DT 901 sudah ready" (sejak 3.4.1) | **CONTINUE**: pekerjaannya baru sebagian, atau yang ready bukan unitnya |
 | "DT 901 ready tapi masih low power" | **RFU**, dan website menanyakan dulu apakah unitnya memang sudah Ready |
 | "otw workshop pak", "sudah tiba di workshop" tanpa kode unit | kelanjutan laporan **pengirimnya sendiri**; bila tidak ada, info biasa |
 

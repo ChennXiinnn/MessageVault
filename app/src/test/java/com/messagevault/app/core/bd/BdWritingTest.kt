@@ -195,4 +195,17 @@ class BdWritingTest {
         // Masih rusak sesudah diperbaiki: bukan unit yang masih berjalan.
         assertEquals(BdStatus.BD, read("DT 901 hose bocor sudah diganti tapi masih bocor").status)
     }
+
+    @Test
+    fun pekerjaanYangBaruSebagianSelesaiBukanReady() {
+        for (t in listOf(
+            "sudah selesai ganti ban, lanjut ganti hose", "ban sudah selesai, tinggal hose", "AC sudah normal tinggal ganti belt", "lampu sudah normal, rem masih blong", "ganti ban selesai, sisa pasang spakbor", "selesai las, tunggu dingin",
+            "ban sudah dipasang tinggal isi angin", "tinggal isi angin lalu ready", "test drive dulu baru ready", "sudah hampir selesai", "sebentar lagi ready", "mekanik sudah ready di lokasi", "sparepart sudah ready tinggal pasang",
+            "ban ready, tunggu mekanik tyre"
+        )) assertEquals(t, BdStatus.CONTINUE, read("DT 901 $t").status)
+        for (t in listOf(
+            "selesai ganti ban dan greasing, ready", "sudah selesai semua, silahkan diambil", "selesai test drive, unit ready", "ready tinggal tunggu operator", "sudah selesai tinggal dibawa", "RFU, sisa ganti kaca spion",
+            "selesai ganti ban lanjut greasing, RFU", "ready habis ganti hose"
+        )) assertEquals(t, BdStatus.RFU, read("DT 901 $t").status)
+    }
 }
