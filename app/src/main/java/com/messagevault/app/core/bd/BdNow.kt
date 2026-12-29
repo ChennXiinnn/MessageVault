@@ -30,8 +30,8 @@ object BdNow {
     private val WORD = Regex("[a-z]+")
     private val DONE = setOf("ready", "rfu", "selesai", "beres", "finish", "done")
 
-    /** "per" di "ready per jam 08.40" adalah kata depan, bukan per (suspensi). */
-    private val PER = Regex("${EDGE}per(?=\\s*$HOUR$END)")
+    /** "per" di "ready per jam 08.40" adalah kata depan, bukan per (suspensi). "patah per jam 08.40" memang pegasnya. */
+    private val PER = Regex("(?<!\\b(?:patah|putus|lepas|copot|retak|bengkok|ganti|pasang|daun|anak|baut|klem|las|cek)\\s)${EDGE}per(?=\\s*$HOUR$END)")
 
     /** "sekarang" tanpa huruf hidupnya: "skrg", "sekrg", "skarang" semuanya sama. */
     private val NOW = setOf("skrng", "skrg", "skrn", "skr", "skg", "skrngg")
@@ -111,7 +111,7 @@ object BdNow {
     }
 
     /** Bagian yang bukan isi laporan: "per jam sekarang", dan "per" di depan jam. */
-    internal fun noise(norm: String, found: List<Found>): List<IntRange> = found.map { it.norm } + PER.findAll(norm).map { it.range }
+    internal fun noise(norm: String, found: List<Found>): List<IntRange> = found.map { it.norm } + PER.findAll(norm).map { it.range } + BdWriting.noise(norm)
 
     fun clock(at: Long, zone: ZoneId): String = Instant.ofEpochMilli(at).atZone(zone).let { "%02d.%02d".format(it.hour, it.minute) }
 }

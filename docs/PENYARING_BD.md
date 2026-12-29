@@ -132,6 +132,28 @@ atasnya tidak ikut, dan hasil *Ekspor chat* juga tidak memuatnya. Jadi aplikasi 
 **Jamnya.** "Per jam sekarang", "prjam skrg", "jam saat ini", dan ejaan lainnya dibaca sebagai jam pesannya dikirim, bila kalimatnya tentang status unit. "DT 901 RNI per jam sekarang"
 tetap info ritase.
 
+### Cara menulis jam, dan kabar tambahan (sejak 3.4.1)
+
+Aturannya sama dengan alat Base Control dan website, supaya pesan yang sama tidak dibaca dengan hasil berbeda.
+
+| Tulisan di pesan | Dibaca |
+|---|---|
+| "jm 10.40", "jam10.40", "perjam 10.40", "jam 10,40", "jam 10 40", "jam 1040", "terhitung jam 10.40" | jam 10.40. Bila angkanya yang diubah, alasannya menulis tulisan aslinya |
+| "ready mulai jam 10.40", "siap operasi jam 10.40" | jam selesai 10.40 |
+| "stop jam 10.40 rem blong" | BD mulai 10.40 |
+| "rfu 08.15 - 10.40 ganti hose", "08.15 s/d 10.40" | mulai 08.15, selesai 10.40 |
+| "rem blong jam 08.15, sudah ready" | mulai 08.15, selesainya jam pesannya dikirim |
+| "rem blong, jam 10.40 sudah ready" | selesai 10.40 |
+| "rem blong jam 08.15 sudah ready" (tanpa koma, bisa dua arti) | dilihat dari jam pesannya: lebih dari 30 menit yang lalu berarti jam mulai |
+| "tyre pos 9.10", "add oli 2.50 liter" | bukan jam |
+
+**Kerusakan yang pasti selalu ditulis**: "DT 901 low power", "DT 901 cant running di workshop", dan "DT 901 error 7241" dulu bisa berproblem kosong bila kata BD-nya tidak ditulis.
+
+**Kabar tambahan tidak ikut problem dan tindakan**: "unit aman di pinggir jalan", "posisi muatan", "driver Beni", "mohon arahan", "sudah bisa dibawa", "kunci di unit". Yang dibuang hanya bagian yang
+**seluruh** katanya kata kabar, jadi "kaca pintu driver pecah" dan "tidak kuat naik muatan" tetap utuh. Pesan aslinya tidak pernah berubah.
+
+"Mohon tindak lanjut" dan "unit tidak bisa lanjut" bukan CONTINUE, dan "hose bocor, unit aman" tetap BD: yang aman tempatnya.
+
 ### Kabar yang mengubah keadaan unit (sejak 3.1.0)
 
 Kalimat pendek seperti ini mirip info operasional, jadi tidak diserahkan ke pendapat AI:
@@ -143,7 +165,10 @@ Kalimat pendek seperti ini mirip info operasional, jadi tidak diserahkan ke pend
 | "DT 901 towing ke workshop", "cant running, ditarik ke bengkel" | **BD** sejak di tempatnya |
 | "Ready DT 901", "DT 901 ready di parkiran", "Unit ready:" lalu daftar unit | **RFU** |
 | "estimasi ready jam 15.00", "ready besok", "batal ready" | **CONTINUE**, belum ready |
-| "DT 901 lanjut produksi", "DT 901 aman", "DT 901 sudah tiba" | dilihat dari laporan sebelumnya: RFU atau BD bila unitnya memang sedang BD atau menuju workshop, dan info biasa bila tidak |
+| "DT 901 lanjut produksi", "DT 901 aman", "DT 901 sudah tiba", dan sejak 3.4.1 "DT 901 siap jalan", "DT 901 ready menuju front", "DT 901 ready muat", "DT 901 jalan lagi", "DT 901 kembali produksi", "DT 901 sudah siap digunakan" | dilihat dari laporan sebelumnya: RFU atau BD bila unitnya memang sedang BD atau menuju workshop, dan info biasa bila tidak |
+| "DT 901 tadi sudah ready, sekarang rem blong lagi", "DT 901 baru ready sudah BD lagi", "DT 901 masih low power setelah ready" (sejak 3.4.1) | **BD**: Ready yang disebut sudah lewat, dan jamnya tidak dipakai sebagai jam mulai BD |
+| "DT 901 sudah selesai ganti ban, lanjut ganti hose", "DT 901 AC sudah normal tinggal ganti belt", "part DT 901 sudah ready" (sejak 3.4.1) | **CONTINUE**: pekerjaannya baru sebagian, atau yang ready bukan unitnya |
+| "DT 901 ready tapi masih low power" | **RFU**, dan website menanyakan dulu apakah unitnya memang sudah Ready |
 | "otw workshop pak", "sudah tiba di workshop" tanpa kode unit | kelanjutan laporan **pengirimnya sendiri**; bila tidak ada, info biasa |
 
 Bukan kabar unit: "mekanik otw workshop", "nanti kalau DT 908 lewat suruh singgah di pit stop", "DT 933 ready di front menunggu ex", dan rekap seperti "unit ready DT 34 EX 11".

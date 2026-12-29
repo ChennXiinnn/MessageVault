@@ -51,7 +51,8 @@ Pilih yang ditunggu, siapa yang ditanya, dan jarak pengingatnya.
 2. **Salin baris**, lalu tempel di sel yang disebut (kolom UNIT). Sel berformula sengaja dikosongkan supaya rumusnya tidak tertimpa.
 3. Kalau temuannya keliru, jawab di kartunya. Jawabannya diingat dan bisa diurungkan.
 
-Di **Cek laporan** tiap laporan menulis keadaannya: "Di sheet baris 2138", "Belum ada di sheet", atau "Temuan awal, tunggu info GL". Lembar laporannya punya tombol ke Pantauan dan **Buka grup**.
+Di **Cek laporan** tiap laporan menulis keadaannya: "Di sheet baris 2138", "Belum ada di sheet", atau "Temuan awal, tunggu info GL". Lembar laporannya punya tombol ke Pantauan dan **Buka grup**. Keadaannya
+diperbarui sendiri tiap menit selama halamannya terbuka (sejak 3.4.1; di 3.4.0 kadang baru muncul sesudah Pantauan dibuka).
 Asisten menghubungkan ketiganya dalam satu jawaban: "DT 901 di sheet sudah ready belum?", "DT 901 ini pendingan tadi malam atau bukan?", "temuan awal apa saja?".
 
 ## Link dan nama tab

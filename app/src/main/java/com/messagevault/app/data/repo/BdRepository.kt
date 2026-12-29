@@ -23,6 +23,7 @@ import com.messagevault.app.core.bd.BdLesson
 import com.messagevault.app.core.bd.BdLessonBook
 import com.messagevault.app.core.bd.BdLikeness
 import com.messagevault.app.core.bd.BdMerge
+import com.messagevault.app.core.bd.BdMove
 import com.messagevault.app.core.bd.BdPart
 import com.messagevault.app.core.bd.BdPlaces
 import com.messagevault.app.core.bd.BdReader
@@ -776,7 +777,7 @@ class BdRepository(
     /** "DT 901 lanjut produksi", "DT 901 sudah tiba": laporan bila unitnya memang sedang BD atau menuju workshop, dan info biasa bila tidak. */
     private suspend fun openNews(judged: Judged, conversationId: Long, itemId: Long?, sentAt: Long, senderKey: String): Judged? {
         val r = judged.result
-        if (judged.verdict == BdVerdict.LAPORAN || r.lessonUsed || r.taught != null) return null
+        if (judged.verdict == BdVerdict.LAPORAN && !(r.move == BdMove.BACK && r.status == BdStatus.RUNNING) || r.lessonUsed || r.taught != null) return null
         if (r.move?.needsOpen != true && !(judged.verdict == BdVerdict.CEK && r.status == BdStatus.CONTINUE)) return null
         val unit = r.units.map { it.code }.distinct().singleOrNull() ?: return null
         val out = BdReply.afterOpen(r, judged.verdict, BdReply.openCase(unit, sentAt, reportsBefore(conversationId, sentAt, senderKey, itemId)), ::clock) ?: return null

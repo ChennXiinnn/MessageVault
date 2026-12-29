@@ -68,8 +68,22 @@ enum class BdMove(val label: String) {
         private val OTHER_READY = Regex("\\b(?:part|parts|sparepart|barang|material|driver|operator|opr|mekanik|alat|tools?)\\s(?:nya\\s)?(?:sudah\\s|sdh\\s|udah\\s)?(?:ready|siap)\\b")
         private val LOADING = Regex("\\b(?:muat|muatan|loading|dumping|hauling|ritase|rit|rni|antri|antrian|kosongan|bermuatan|front|(?:menunggu|tunggu|nunggu)\\s(?:ex|exa|exca|dt|adt|unit|giliran))\\b")
 
-        private val GOING_ON = Regex("\\blanjut\\s(?:produksi|jalan|operasi|beroperasi|hauling|kerja)\\b|\\b(?:sudah|sdh|udah)\\s(?:bisa\\s)?(?:jalan|operasi|beroperasi|running)\\b")
-        private val SHORT_DONE = Regex("^(?:(?:sudah|sdh|udah|unit|info|all|kondisi|status)\\s)*(?:aman|ok|oke|okey|done|clear|beres|kelar|tuntas|finish|normal)(?:\\s(?:pak|pk|bang|bos|mas|ya|semua|jalan|lagi|kembali))*$")
+        /** Kata untuk unit yang bekerja lagi. "sudah muat" saja kabar produksi, jadi kata muatan hanya ikut di belakang "bisa" atau di depan "lagi". */
+        private const val WORKING = "(?:jalan|operasi|beroperasi|running|produksi|berproduksi)"
+        private const val WORKING_ANY = "(?:jalan|operasi|beroperasi|running|produksi|berproduksi|kerja|bekerja|hauling|loading|muat)"
+        private const val DID = "(?:sudah|sdh|udah|dah|telah)"
+        private val CAN_LOAD = Regex("\\b$DID\\s(?:bisa|dapat|boleh)\\s(?:hauling|loading|muat)\\b|\\b(?:hauling|loading|muat)\\s(?:lagi|kembali)\\b")
+        private val GOING_ON = Regex(
+            "\\blanjut\\s(?:produksi|jalan|operasi|beroperasi|hauling|kerja)\\b|\\bsiap\\s(?:jalan|hauling|produksi|muat|loading|(?:di\\s?)?(?:pakai|gunakan|operasikan|jalankan))\\b|" +
+                "\\b$DID\\s(?:(?:bisa|dapat|boleh)\\s)?(?:di\\s?)?(?:$WORKING|pakai|gunakan|bawa|ambil|jalankan|operasikan)\\b|\\b$DID\\s(?:bisa|dapat|boleh)\\s$WORKING_ANY\\b|" +
+                "\\bkembali\\s(?:$WORKING|normal)\\b|\\b$WORKING_ANY\\s(?:lagi|kembali|normal)\\b|\\baman\\s(?:$DID\\s)?bisa\\s$WORKING_ANY\\b|\\bbisa\\s(?:di\\s?)?(?:pakai|gunakan|operasikan|jalankan)\\b"
+        )
+
+        /** "belum bisa jalan lagi", "tidak kembali normal", "nanti jalan lagi": unitnya belum bekerja. */
+        private val NOT_BACK = Regex(
+            "\\b(?:belum|blm|blum|belom|blom|tidak|tdk|gak|gk|ga|nggak|ngga|tak|jangan|mau|akan|nanti|besok|kalau|kalo|jika|bila|tunggu|menunggu|supaya|agar)\\s(?:[^\\s,;]+\\s){0,2}?(?:$WORKING_ANY|siap|normal|kembali|dipakai|digunakan)\\b"
+        )
+        private val SHORT_DONE = Regex("^(?:(?:sudah|sdh|udah|unit|info|all|kondisi|status)\\s)*(?:aman|ok|oke|okey|done|clear|beres|kelar|tuntas|finish|normal|baik|bagus)(?:\\s(?:pak|pk|bang|bos|mas|ya|semua|jalan|lagi|kembali))*$")
         private val SHORT_THERE = Regex("^(?:(?:unit|unitnya|info|posisi)\\s)*(?:(?:sudah|sdh|udah|telah|baru|barusan)\\s)*(?:tiba|sampai|sampe|smpai|nyampe|nyampai)(?:\\s(?:pak|pk|bang|bos|mas|ya|tadi|jam|pukul|di\\slokasi|disana|di\\ssana))*$")
         private val SPACE = Regex("\\s+")
 
@@ -82,10 +96,11 @@ enum class BdMove(val label: String) {
          */
         fun of(lower: String, rest: String): BdMove? {
             val s = lower.replace(SPACE, " ").trim()
-            if (s.endsWith("?") || ASKING.containsMatchIn(s) || COUNT.containsMatchIn(s)) return null
+            if (s.endsWith("?") || ASKING.containsMatchIn(s) || COUNT.containsMatchIn(s) || BdAgain.rest(s) != null || BdPartial.unfinished(s)) return null
             val fit = BdFilter.statusIn(s) == BdStatus.RFU
             if (LATER.containsMatchIn(s) && !DONE_WORD.containsMatchIn(s)) return READY_LATER
-            if (fit) return if (OTHER_READY.containsMatchIn(s) || LOADING.containsMatchIn(s)) null else READY
+            // "ready menuju front", "ready muat": kabar siap bila unitnya memang sedang BD, dan info produksi bila tidak.
+            if (fit) return if (OTHER_READY.containsMatchIn(s)) null else if (LOADING.containsMatchIn(s)) BACK else READY
             if (LEAVING.containsMatchIn(s)) return BACK
             if (!CREW.containsMatchIn(s) && !NOT_MOVING.containsMatchIn(s)) {
                 val going = GOING.containsMatchIn(s) || WILL.containsMatchIn(s)
@@ -95,9 +110,9 @@ enum class BdMove(val label: String) {
                 if (there || going && REACHED.containsMatchIn(s)) return AT_WORKSHOP
                 if (going) return TO_WORKSHOP
             }
-            if (LOADING.containsMatchIn(s) && !s.contains("lanjut hauling")) return null
+            if (LOADING.containsMatchIn(s) && !s.contains("lanjut hauling") && !CAN_LOAD.containsMatchIn(s)) return null
             val short = rest.replace(SPACE, " ").trim(' ', ',', '.', '!', ':', '-')
-            if (GOING_ON.containsMatchIn(s) && short.count { it == ' ' } <= 6) return BACK
+            if (GOING_ON.containsMatchIn(s) && !NOT_BACK.containsMatchIn(s) && short.count { it == ' ' } <= 6) return BACK
             if (SHORT_THERE.matches(short)) return ARRIVED
             return if (SHORT_DONE.matches(short)) BACK else null
         }

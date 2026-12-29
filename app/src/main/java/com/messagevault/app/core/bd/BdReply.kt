@@ -121,7 +121,8 @@ object BdReply {
 
     private fun read(text: String?, result: BdResult, sentAt: Long, zone: ZoneId, prefixes: Collection<String>): BdNews? {
         if (result.units.isNotEmpty() || result.unitAsk != null || result.numberOnly != null || result.looseUnit != null || result.detailFollows || result.titleUnit != null) return null
-        val body = BdNow.replace(text, BdNow.clock(sentAt, zone))?.first ?: text
+        val tidied = BdWriting.tidy(text)?.text ?: text
+        val body = BdNow.replace(tidied, BdNow.clock(sentAt, zone))?.first ?: tidied
         val p = BdFeatures.prepare(body, prefixes)
         // "per hari ini", "per 08.40": kata depan, bukan per (suspensi).
         val words = p.tokens.filterIndexed { i, w -> w != "per" || p.tokens.getOrNull(i + 1) !in PERIOD }
@@ -229,7 +230,9 @@ object BdReply {
      * diragukan AI. [open] = keadaan unit itu menurut laporan sebelumnya. Null bila bacaannya tidak berubah.
      */
     fun afterOpen(result: BdResult, verdict: BdVerdict, open: Pair<BdStatus, Long>?, clock: (Long) -> String): BdResult? {
-        if (open == null || verdict == BdVerdict.LAPORAN) return null
+        // "operasi lagi", "running normal" dibaca unit yang masih jalan; bila unitnya tercatat BD, artinya sudah bekerja lagi.
+        val working = result.move == BdMove.BACK && result.status == BdStatus.RUNNING
+        if (open == null || verdict == BdVerdict.LAPORAN && !(working && (open.first == BdStatus.BD || open.first == BdStatus.CONTINUE))) return null
         val status = when {
             result.move == BdMove.BACK -> BdStatus.RFU
             result.move == BdMove.ARRIVED -> if (open.first == BdStatus.RUNNING) BdStatus.BD else return null
