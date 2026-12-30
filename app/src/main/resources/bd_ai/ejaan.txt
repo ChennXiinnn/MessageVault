@@ -158,9 +158,9 @@ depan=depn
 berfungsi=befungsi berpungsi berfugsi
 abnormal=ubnormal abnomal apnormal
 error=erro eror errorr erorr
+release=rilis relis relase realese
 hose=host hosse hsoe
 clamp=clam klam
-cooler=coler coller coolerr
 vacuum=vacum vaccum vacume vacumm
 thermistor=terminstor termistor thermistror
 flasher=flaser flesher
@@ -198,6 +198,7 @@ expansion=expancy espansi
 gear=grear geer
 adjust track=adjustrek adjustrack ajustrek
 track=treck
+cooler=coler coller cooller coolerr
 circle=cicle
 fuel=fiul fuell feul
 seal=seak seall sael
@@ -214,6 +215,7 @@ ground test=groundtest grountes groundtes grountest
 #BUKAN abearing accumulate accumulated accumulates accumulation accumulators adjusted adjusters adjustor adjustors airing ajuster akumulator alternat alternate alternated alternates alternatif alternatim alternation alternatoran alternatori alternators alternats backet baring batter battero batters beading beaker beaming beaning bearding bearings beating beavering beggaring beraring beraringi berring bewaring biring blaring bleaker blearing brachet bracken bracketed brackets breakers brocket buttery camber cattery chambered chamberer chambers chambre chamfer champer clamber clatch clunch clutchy collector compress compressed compresses compressors compressure concoctor condense condensed condenser condensers condensery condenses conductor connect connected connecter connecters connection connectors connects contactor controle controlled controllers controuled convector coolants corepressor corrector countrolled cracket crankshafts crutch cultch cylindered cylinders dearing deferential diaphragmal diaphragmed diaphragms diferensial differentia differentiable differentiae differentially differentials differentiate diring earing elding evaporate evaporated evaporates evaporation evaporatoran evaporatori evaporators exhausted exhauster exhausts fearing firing flywheels gearing gelding giring governors hackle hearing hidraulik hidraulis hiring hydraulics hydrazoic indagator indicator indicators indicatory indictor indikatif indikatoran indikatori induktor infector injection injectors intercooled intercoolers kearing langgar learing longgaran longgari longgor machine machined machines manifolded manifolder manifoldly manifolds manyfold mattery mearing melding miring mozzle muffle muffled mufflered mufflers muffles nattery nearing nozzles nuzzle pearing pensioner persanering persangling perseling persending persenting persepeling persepelingi perserling perseruling perseteleng persnelingi persteling piring preassure preassured preassures preplace pressured pressures pressurise pressurize proller propeler propeleri propelled propellers propellor propellors properer racket radiation radiatoran radiatori radiators radiatory rattery rearing refrigerants refrigerate regarder regrator regular regulate regulated regulates regulatif regulation regulatoran regulatori regulators regulatory relace relator replaced replacer replaces replate resersir reservei reserver reservoiran reservoired reservoiri reservoirs retarded retarders revelator rewarder ruffler runnion seadenoid seaerator seaparatur searing seering seglenoid seglenoidi sekurator selenosis selentoid selentoidi seleonid seleonidi senarator senaratori seodometer seoperator seorator separata separate separated separates separation separatis separators separatory separatum sepastor sepedometer sepedometeri sepotator seroket sestabilizer setering seteringi settering shackled shackler shackles sheering siring skeering slutch sneering snivel solenoide solenoids sozzle spackle spatbor spedometer spedometeri speedometers speering spindled spindler spindles spindlier spindly spinule sprockets stabiliser stabilize stabilized stabilizeran stabilizeri stabilizers stabilizes steamering stearing steeding steedying steeking steeling steeming steening steeping steerings steerling steeving stereoing sterilizer streeking streeling streeting suspensi suspensian suspensii suspensikan suspensions suspensive suspensoid suspensor sweering swindle swived swivels swives swivet tailgated tailgater tailgates tattery tearing teering tension tensional tensioned tensioners tensions teranimisi termostati thermoset thermostated thermostatic thermostats tiring transaksi transfusi transisi translasi transmisian transmisii transmissional transmissions transmissive transmit transmits tressure trunnioned trunnions turbocharged turbochargers twiring undercarriages viring wairing waring wearing wedding weeding weiring weldings weling welking welling welting wending wielding wifing wilding wiling wining wiping wirang wirings wising witing wiving wreaker
 #BIARKAN braket kompresor soket paking injektor nosel spidometer kondensor konektor evaporator bohlamp selenoid solenoid sprocket termostat hidrolik elektrik kabin transmisi persneling
 #DUA braker=breaker/brake brakers=breaker/brake
+~(?<!\b(?:lampu|lamp|alarm|gigi|gear|switch|sensor|kamera|camera|soket|saklar)\s)\bmun(?:cur|dur)\b(?=\s+(?:indikator|peringatan|warning|tulisan|tanda|kode|code|di ?monitor|di ?panel)\b)	muncul
 ~\b(?:tor?[qgk]+u?e?|tog|tok|toq|troque|torgue|torq)\s*[-.]?\s*(?:ro[ao]?d|rud|rut|rot|roud|road|rad|ro[at]{1,2}|rood)\b	torque rod
 ~\b(?:tie|tye|tir|tai|tay)\s*[-.]?\s*(?:rood|rot|rodt|road|rud|rad)\b	tie rod
 ~\bdra(?:g|k|ck|gg|q|h)\s*[-.]?\s*l(?:i?nk|ing|ingk|ik)\b	drag link
