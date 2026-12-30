@@ -36,6 +36,7 @@ class Kotak:
         self.per_tanggal = False  # True = website 30 Desember, lihat pasang_per_tanggal
         self.tanya = {}  # id pesan -> pesan yang belum pasti
         self.bukan = {}  # id pesan -> yang dinyatakan bukan laporan
+        self.jam_pesan = {}  # tulisan pesan -> jam notifikasinya di emulator
         self.yakin = {}  # baris RFU -> 1 benar Ready, -1 belum
         self.awal = {}  # nomor laporan -> Temuan awal yang masih menunggu
         self.di_baris = {}  # unit -> baris sheet yang ditempati laporannya
@@ -88,7 +89,10 @@ class Kotak:
             self.tanya = {t["id"]: t for t in contoh("tanya")}
 
     def dari_hp(self, o):
-        """Pesan yang dikutip dan memang dikirim HP ini memakai pengenal pesannya, seperti jawaban website yang sebenarnya."""
+        """
+        Pesan yang dikutip dan memang dikirim HP ini memakai pengenal pesannya, seperti jawaban website yang sebenarnya. Yang dikirim dari HP lain hanya
+        punya grup, jam, dan bunyinya; [jam_pesan] berisi jam sungguhan pesan contoh yang tadi masuk lewat notifikasi.
+        """
         punya = {m["teks"]: i for i, m in self.isi.items() if i not in self.batal}
 
         def ganti(x):
@@ -97,6 +101,8 @@ class Kotak:
             if not isinstance(x, dict):
                 return x
             x = {k: ganti(v) for k, v in x.items()}
+            if "g" in x and x.get("t") in self.jam_pesan:
+                x["w"] = self.jam_pesan[x["t"]]
             return {**x, "id": punya[x["t"]]} if "g" in x and "id" in x and x.get("t") in punya else x
 
         return ganti(o)

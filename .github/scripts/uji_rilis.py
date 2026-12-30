@@ -1072,6 +1072,7 @@ def periksa_sheet(kotak):
     catat("== Pantauan ==")
     # Grup yang dikutip temuannya juga masuk lewat notifikasi di HP ini sesudah pembaruan, jadi jalan ke sana sudah dikenal.
     kirim("raja", "Raja Hauling Uji", "Sari Uji", "DT 908 sudah ready pak")
+    kotak.jam_pesan["DT 908 sudah ready pak"] = int(sh("date +%s").strip()) * 1000
     time.sleep(4)
     if kotak.token_sheet:
         # Lewat rute yang sama dengan pemberitahuan "Salah Ready di sheet", ringkasan ganti shift, dan pengingat Temuan awal.
