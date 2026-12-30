@@ -418,6 +418,37 @@ def saring(label):
     raise Gagal(f"saringan {label} tidak terlihat. Layar: {ringkas()}")
 
 
+def bagian(label):
+    """Mengetuk satu bagian di deretan teratas Pantauan atau Cek laporan (Kerjakan, RFU, Belum beres, ...); deretannya digeser bila belum terlihat."""
+    nama = ("Kerjakan", "RFU", "UPDATE UNIT", "Putuskan", "Semua", "Belum beres", "Menunggu", "Sudah beres")
+    for geser in (None, (0.9, 0.2), (0.9, 0.2), (0.2, 0.9), (0.2, 0.9)):
+        deret = [k.cy for k in layar() if k.text in nama and TINGGI * 0.08 < k.cy < TINGGI * 0.21]
+        if not deret:
+            raise Gagal(f"deretan bagiannya tidak tampil. Layar: {ringkas()}")
+        y = min(deret)
+        if geser:
+            sh(f"input swipe {int(LEBAR * geser[0])} {y} {int(LEBAR * geser[1])} {y} 400")
+            time.sleep(1)
+        n = [k for k in layar() if k.text == label and abs(k.cy - y) < 45 and k.x1 >= 0 and k.x2 <= LEBAR and k.x2 - k.x1 > 20]
+        if n:
+            sh(f"input tap {n[0].cx} {n[0].cy}")
+            time.sleep(1.5)
+            return n[0]
+    raise Gagal(f"bagian {label} tidak terlihat. Layar: {ringkas()}")
+
+
+def di_kartu(unit, tombol, maks=8):
+    """Tombol di kartu [unit]: yang terdekat di bawah pelatnya. Kartunya harus sudah terlihat; digulir sedikit bila tombolnya masih di bawah."""
+    for _ in range(maks):
+        simpul = layar()
+        pelat = next((k for k in simpul if k.text == unit), None)
+        ada = sorted((k for k in cari(tombol, simpul=simpul) if pelat and k.cy > pelat.cy), key=lambda k: k.cy)
+        if ada and ada[0].cy < TINGGI * 0.9:
+            return ada[0]
+        usap(True, 0.2)
+    raise Gagal(f'"{tombol}" tidak ada di kartu {unit}. Layar: {ringkas()}')
+
+
 def pelat_tampil(maks=8):
     """Kode unit di kartu yang tampil di daftar, dari atas ke bawah."""
     return [t for t in kumpulkan(maks) if re.fullmatch(r"[A-Z]{1,6}(?:-[A-Z]+)?-\d+", t)]
@@ -1034,9 +1065,9 @@ def kabar_unit(kotak, chat, judul, nomor):
 
 def periksa_sheet(kotak):
     """
-    Permintaan pengguna: chat grup, laporan, dan Google Sheet Base Control saling dicocokkan. Tiap temuan membawa chat aslinya dan jalan langsung ke
-    grupnya, dan yang belum bisa diinput menunggu di Temuan awal. Sambungan yang dibuat sebelum 3.2.0 hanya boleh mengirim, jadi masuk sekali lagi.
-    Dimulai dan diakhiri di halaman yang punya menu bawah.
+    Permintaan pengguna: chat grup, laporan, dan Google Sheet Base Control saling dicocokkan. Yang dikerjakan hanya tanggal terbaru di sheet dan
+    kemarinnya; tiap Ready membawa pesannya, yang bisa dibuka di arsip HP atau langsung di grupnya; dan yang belum bisa diinput menunggu di Temuan awal.
+    Sambungan yang dibuat sebelum 3.2.0 hanya boleh mengirim, jadi masuk sekali lagi. Dimulai dan diakhiri di halaman yang punya menu bawah.
     """
     catat("== Pantauan ==")
     # Grup yang dikutip temuannya juga masuk lewat notifikasi di HP ini sesudah pembaruan, jadi jalan ke sana sudah dikenal.
@@ -1060,18 +1091,16 @@ def periksa_sheet(kotak):
         tekan("Masuk")
         cek("Masuk sekali lagi cukup dengan password, lalu halamannya langsung terbuka", tunggu("Sheet terbaca", 40, sama=False) and len(kotak.token_sheet) == 1, str(kotak.token))
     foto("4c-pantauan")
-    cek("Yang salah direadykan dan yang belum diinput tampil", gulir_ke("Salah Ready (1)") and gulir_ke("Belum diinput (2)"), ringkas(600))
+    cek("Pekerjaannya dibagi per tanggal Base Control, yang terbaru lebih dulu", gulir_ke("Minggu 27/12") and cari("terbaru di Base Control"), ringkas(600))
+    cek("Yang belum diinput, yang sudah Ready, dan BD dobel tampil", gulir_ke("Belum diinput (", sama=False) and gulir_ke("Ready, belum di-RFU-kan (", sama=False) and gulir_ke("BD dobel, yang lama belum RFU (", sama=False), ringkas(600))
+    foto("4c2-bd-dobel")
     # Baris DT-910: ditempel mulai kolom UNIT, dan sel yang berumus kosong.
+    gulir_ke("Belum diinput (", sama=False, turun=False)
     gulir_ke("DT-910")
-    for _ in range(6):
-        pelat = next((k for k in layar() if k.text == "DT-910"), None)
-        tombol = [k for k in cari("Salin baris") if pelat and k.cy > pelat.cy]
-        if tombol and tombol[0].cy < TINGGI * 0.9:
-            break
-        usap(True, 0.2)
+    tombol = di_kartu("DT-910", "Salin baris")
     foto("4d-belum-diinput")
-    sh(f"input tap {tombol[0].cx} {tombol[0].cy}")
-    cek("Sel tempat menempelnya disebut", tunggu("DT-910 disalin. Tempel di sel D10.", 15))
+    sh(f"input tap {tombol.cx} {tombol.cy}")
+    cek("Sel tempat menempelnya disebut", tunggu("DT-910 disalin. Tempel di sel D", 15, sama=False))
     kembali()
     if not cari("Beranda"):
         kembali()
@@ -1086,52 +1115,77 @@ def periksa_sheet(kotak):
     foto("4e-asisten-pendingan")
     tutup_keyboard()
     ketuk("Buka Pantauan DT-901", bawah=True)
-    cek("Asisten membuka Pantauan untuk unit itu saja", tunggu("Hanya DT-901", 20, sama=False) and not cari("DT-903"), ringkas(500))
+    cek("Asisten membuka Pantauan untuk unit itu saja", tunggu("Hanya DT-901", 20, sama=False) and not cari("DT-910"), ringkas(500))
     foto("4e2-pantauan-satu-unit")
     kembali()
 
+    # RFU: siapa yang bilang Ready, di grup mana, jam berapa. Pesannya terbuka di arsip HP ini, dan grupnya langsung di WhatsApp.
     menu("Lainnya")
     tekan("Pantauan", turun=False)
     tunggu("Sheet terbaca", 30, sama=False)
-    n = gulir_ke("Belum di-Ready-kan", turun=False)
-    sh(f"input tap {n.cx} {n.cy}")
-    time.sleep(1.5)
-    gulir_ke("DT 908 sudah ready pak")
-    cek("Chat aslinya tampil: grup, pengirim, dan isinya", cari("Raja Hauling Uji") and cari("Sari Uji", False), ringkas(600))
+    bagian("RFU")
+    gulir_ke("Ready di grup, belum ada baris RFU-nya (", sama=False)
+    n = gulir_ke("DT 908 sudah ready pak")
+    cek("Pesan Ready tampil dengan grup dan pengirimnya", cari("Raja Hauling Uji") and cari("Sari Uji", False), ringkas(600))
     foto("4f-chat-asli")
-    tombol = gulir_ke("Buka grup")
+    sh(f"input tap {n.cx} {n.cy}")
+    time.sleep(3)
+    cek("Diketuk, pesannya terbuka di arsip HP ini", not cari("UPDATE UNIT") and cari("Raja Hauling Uji") and cari("DT 908 sudah ready pak", False), ringkas(500))
+    foto("4f2-pesan-di-arsip")
+    kembali()
+    tunggu("UPDATE UNIT", 20)
+    tombol = di_kartu("DT-908", "Buka grup")
     sh(f"input tap {tombol.cx} {tombol.cy}")
     time.sleep(3)
     atas = sh("dumpsys activity activities | grep -E 'ResumedActivity' | head -2", ok=False).strip()
     cek("Buka grup membuka chat grup itu, bukan hanya aplikasinya", "com.whatsapp/.Obrolan" in atas and cari("Chat uji: Raja Hauling Uji"), atas[:200] + " " + ringkas(200))
     foto("4g-grup-terbuka")
     kembali()
-    tunggu("Sheet terbaca", 20, sama=False) if cari("Sheet terbaca", False) else gulir_ke("Sheet terbaca", sama=False, turun=False)
+    tunggu("UPDATE UNIT", 20)
+
+    # UPDATE UNIT: yang akan terbaca BD di laporan yang dikirim, dan yang keliru.
+    bagian("UPDATE UNIT")
+    cek("Isi UPDATE UNIT terlihat sebelum dikirim, dengan yang akan keliru terbaca", tunggu("UPDATE UNIT 27/12", 20) and gulir_ke("Akan keliru terbaca (", sama=False) and gulir_ke("DT-918"), ringkas(600))
+    foto("4g2-update-unit")
+    tekan("Salin daftar BD", turun=False)
+    cek("Daftar BD-nya bisa disalin untuk WhatsApp", tunggu("Daftar BD disalin. Tempel di WhatsApp.", 15))
+
+    # Putuskan: pesan yang belum pasti dijawab dari HP. EX memakai track, jadi "EX 914 ban bocor" ditanyakan unitnya.
+    bagian("Putuskan")
+    gulir_ke("Pesan yang belum pasti (2)")
+    gulir_ke("EX 914 ban bocor pos 5")
+    foto("4g3-putuskan")
+    n = gulir_ke("DT-914")
+    sh(f"input tap {n.cx} {n.cy}")
+    cek("Pesan yang belum pasti dijawab dari HP", gulir_ke("Pesan yang belum pasti (1)", turun=False) and len(kotak.tanya) == 1, str([t["teks"][:30] for t in kotak.tanya.values()]))
 
     # Belum bisa diinput: menunggu info GL, dan tidak lagi dihitung belum diinput.
-    n = gulir_ke("Belum diinput", turun=False)
-    sh(f"input tap {n.cx} {n.cy}")
-    time.sleep(1.5)
-    tekan("Temuan awal, tunggu info")
+    bagian("Kerjakan")
+    gulir_ke("DT-910")
+    tombol = di_kartu("DT-910", "Temuan awal, tunggu info")
+    sh(f"input tap {tombol.cx} {tombol.cy}")
+    time.sleep(1.2)
     ketuk("Tunggu info GL")
     foto("4h-form-temuan-awal")
     ketuk("Simpan")
     cek("Yang belum bisa diinput masuk Temuan awal", tunggu("DT-910 disimpan di Temuan awal.", 15) and any(a["unit"] == "DT-910" and a["status"] == "GL" for a in kotak.awal.values()), str(list(kotak.awal))[:200])
-    n = gulir_ke("Temuan awal", turun=False)
-    sh(f"input tap {n.cx} {n.cy}")
-    time.sleep(1.5)
+    bagian("Putuskan")
     gulir_ke("DT-913")
     foto("4i-temuan-awal")
-    for _ in range(6):
-        pelat = next((k for k in layar() if k.text == "DT-913"), None)
-        tombol = [k for k in cari("Konfirmasi BD") if pelat and k.cy > pelat.cy]
-        if tombol and tombol[0].cy < TINGGI * 0.9:
-            break
-        usap(True, 0.2)
-    sh(f"input tap {tombol[0].cx} {tombol[0].cy}")
+    tombol = di_kartu("DT-913", "Konfirmasi BD")
+    sh(f"input tap {tombol.cx} {tombol.cy}")
     time.sleep(1.5)
     ketuk("Jadikan BD")
     cek("Temuan awal yang dikonfirmasi menjadi BD dengan jam aslinya", tunggu("DT-913: Jadi BD mulai 27/12 jam 9.55.", 15) and all(a["unit"] != "DT-913" for a in kotak.awal.values()))
+
+    # Cari: riwayat satu unit dari sheet dan chat grup sekaligus.
+    ketuk("Cari unit, masalah, atau nama")
+    time.sleep(1.5)
+    sh("input text '902'")
+    cek("Satu unit bisa dicari di sheet dan di chat sekaligus", tunggu("DT-902: 2 pesan grup dan 2 baris sheet", 20, sama=False), ringkas(500))
+    tutup_keyboard()
+    foto("4i2-cari")
+    ketuk("Tutup pencarian")
     # Link dan tabnya diatur dari HP, dan berlaku di websitenya.
     ketuk("Pengaturan sheet")
     ketuk("Selalu tab ini")
@@ -1202,7 +1256,11 @@ def periksa_laporan_sheet(kotak):
     foto("5f-pesan")
     kembali()
     menu("Cek laporan")
-    cek("Laporan dari grup menulis sudah ada di baris berapa", gulir_ke("Di sheet baris 12"), ringkas(400))
+    # Yang barisnya sudah ada di sheet tidak perlu diperiksa lagi: pindah sendiri ke Sudah beres, dan tidak tampil di Belum beres.
+    bagian("Belum beres")
+    cek("Yang sudah diinput tidak tampil di Belum beres", not any("Di sheet baris 12" in t for t in kumpulkan(6)), ringkas(400))
+    bagian("Sudah beres")
+    cek("Laporan yang sudah diinput menulis ada di baris berapa", gulir_ke("Di sheet baris 12"), ringkas(400))
     foto("5g-cek-laporan-baris")
 
 
@@ -1232,6 +1290,14 @@ def periksa_sambungan_lama(antara, baru):
         cek(f"Versi {lama[0]} tetap membaca hasil dari website yang baru", tunggu("Sheet terbaca", 40, sama=False) and gulir_ke("Salah Ready (1)") and gulir_ke("Belum diinput (2)"), ringkas(500))
         foto("1b-cek-sheet-versi-lama")
         kembali()
+        # Website 30 Desember menulis jenis temuan yang belum dikenal versi lama: yang dikenal harus tetap terbaca.
+        kotak.pasang_per_tanggal()
+        buka("cek_sheet")
+        ketuk("Baca ulang")
+        cek(f"Versi {lama[0]} tetap membaca website 30 Desember", gulir_ke("Belum diinput (", sama=False) and gulir_ke("DT-910"), ringkas(500))
+        kembali()
+    else:
+        kotak.pasang_per_tanggal()
     layar_mati()
     kirim("lama", GRUP, "Tono Uji", "DT 971 BD rem blong di km 3")
     cek(f"Versi {lama[0]} mengirim laporannya", kotak.tunggu("DT 971 BD rem blong") is not None, str(kotak.teks()[-3:]))

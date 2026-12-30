@@ -21,6 +21,7 @@ shock breaker=shockbreker sokbreker shokbreker sockbreker shokbreaker
 cross joint=crossjoint krosjoin crosjoint
 ball joint=balljoint baljoin
 propeller shaft=propellershaft propelersaf
+bleeding fuel=bledingfuel bleedingfuel bleadingfuel
 retorque wheel=retorquewheel
 replace spring=replacespring
 reposisi=reaposisi reposisis reposisii
@@ -34,10 +35,10 @@ rotary=rotari rotarry rottary rotery
 replace=riplace repalce replece replcae replce replac relpace rplace raplace repelace replcane replacce replase replae replaced replaice sireplace reeplace reaplace
 repair=ripair rapair repaire reair reapir rerpair ripaer ripiar repai repairr rapaer ripare repiar
 remove=remoce remov removed remofe rimove remuve
-adjust=adjus adjast addjust adjudt adjusdt adajust ajust adjust adjuts ajdust adjsut adjest adjustt
+adjust=adjaus adjus adjast addjust adjudt adjusdt adajust ajust adjust adjuts ajdust adjsut adjest adjustt
 install=instaal insral instsl instlal instaling insatll istall
 check=chek cehck chechk checck cheek chck
-cleaning=claning clening clenaning cleaing celining cleanning kleaning
+cleaning=clenaing claning clening clenaning cleaing celining cleanning kleaning
 clean=cleann clena cleam
 tightening=tigthening teghtening tigtening tithening tathening tigtining thigtening tightning tigten tightenning
 retorque=retoque ritorque retourque retorqur retoqe retorq retorgue retroque retouqe retquowe retoq ritok retorqe retorqeu retoruqe retorge
@@ -81,7 +82,7 @@ injector=injektr injctor injeksor
 separator=sparator saporator separaror seperator separato
 muffler=mufler muffl mavler mufller
 exhaust=exhause exshause exhost exhous exhouse exhoust exahaust exhasut exhaus exaust exauese exhoust exshaust exhuast exhauss exhaut exhauste
-thermostat=termonstart termostart trestmostat thermostart
+thermostat=termostar termonstart termostart trestmostat thermostart
 intercooler=intercoller intercooller intercoler
 nozzle=nozel nozzel nozle nozzl
 turbocharger=turbocarger turbocharge
@@ -95,7 +96,7 @@ battery=battray battary bettray battry batray batery batterai battey bateri batt
 alternator=altenator alternatr alternaror alternator
 connector=conector connectro conektor connektor conecter
 wiring=whering wering wireing wireng woring wring wirring wairing wirinng
-harness=harnes hardnes harner hernes harneest harnnes harnesss
+harness=hardhes harnes hardnes harner hernes harneest harnnes harnesss
 switch=swicth swict switct wswitch swicht swith
 sensor=sensr senosr sensur censor
 relay=rilay rlay relai rellay
@@ -116,7 +117,7 @@ steering=stering steerin steeering stearing sterring
 shaft=shaf shafh shafty saft shft shaff shapt
 wheel=whell whel wheal wheelt whwwl wheell
 tyre=tyer tayer tyrre tyyre tryre tyra tyrr tyree
-valve=vlave valva valv vavle valvee
+valve=vale vlave valva valv vavle valvee
 sproket=sporcket seproket sprocet seprocket
 undercarriage=undercariage undercarige undercariagge
 roller=loller loler rollr rolller
@@ -157,6 +158,12 @@ depan=depn
 berfungsi=befungsi berpungsi berfugsi
 abnormal=ubnormal abnomal apnormal
 error=erro eror errorr erorr
+hose=host hosse hsoe
+clamp=clam klam
+cooler=coler coller coolerr
+vacuum=vacum vaccum vacume vacumm
+thermistor=terminstor termistor thermistror
+flasher=flaser flesher
 chassis=chasis casis chasiss
 accident=acident accidnt
 emergency=emergensy emergenci
@@ -191,7 +198,6 @@ expansion=expancy espansi
 gear=grear geer
 adjust track=adjustrek adjustrack ajustrek
 track=treck
-cooler=coler coller coolerr
 circle=cicle
 fuel=fiul fuell feul
 seal=seak seall sael
@@ -238,6 +244,7 @@ ground test=groundtest grountes groundtes grountest
 ~\b(?:can|kan)\s*['’`´]?\s*t\s*['’`´]?\s*t?\s*[-.]?\s*(?:run|runing|runing|running|runnning|raning|runn)\b	can't running
 ~\b(?:lif|lip|leap|lef|liv|leav|lefe)\s*[-.]?\s*spring\b	leaf spring
 ~\bpropell?er\s*[-.]?\s*(?:shap|sap|saft|shaff|chaft|shep|sap?t|shat|shap?t|sahft|safh|shafh)\b	propeller shaft
+~\bpro\s+pell?[ea]r\b	propeller
 ~\b(?:work|wor|wok|werk|warek|wrok)\s*[-.]?\s*(?:lam|lapm|lemp|lampp|lmp)\b	work lamp
 ~\b(?:head|hed|head)\s*[-.]?\s*(?:lam|lapm|lemp|lmp)\b	head lamp
 ~\bstop\s*[-.]?\s*(?:lam|lapm|lemp|lmp)\b	stop lamp

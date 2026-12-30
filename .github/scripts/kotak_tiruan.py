@@ -8,11 +8,16 @@ import pathlib
 import re
 import threading
 import time
+import urllib.parse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 SANDI = "sandi-uji-7"
 MENUNGGU = {"AWAL": "Temuan awal", "MEKANIK": "Menunggu info mekanik", "GL": "Menunggu info GL", "INFO": "Menunggu informasi tambahan", "RUNNING": "Unit masih running", "ULANG": "Perlu diperiksa ulang"}
 CONTOH_SHEET = pathlib.Path(__file__).resolve().parents[2] / "app/src/sharedTest/resources/sheet"
+
+
+def contoh(nama):
+    return json.loads((CONTOH_SHEET / f"{nama}.json").read_text(encoding="utf-8"))
 
 
 class Kotak:
@@ -28,6 +33,10 @@ class Kotak:
         self.sheet = json.loads((CONTOH_SHEET / "cek.json").read_text(encoding="utf-8"))
         self.ada_pantau = False  # True = server yang sudah punya Pantauan, lihat pasang_pantauan
         self.pantau = json.loads((CONTOH_SHEET / "pantau.json").read_text(encoding="utf-8"))
+        self.per_tanggal = False  # True = website 30 Desember, lihat pasang_per_tanggal
+        self.tanya = {}  # id pesan -> pesan yang belum pasti
+        self.bukan = {}  # id pesan -> yang dinyatakan bukan laporan
+        self.yakin = {}  # baris RFU -> 1 benar Ready, -1 belum
         self.awal = {}  # nomor laporan -> Temuan awal yang masih menunggu
         self.di_baris = {}  # unit -> baris sheet yang ditempati laporannya
         self.laporan = json.loads((CONTOH_SHEET / "laporan.json").read_text(encoding="utf-8"))  # isi sheet untuk menu Laporan
@@ -69,6 +78,29 @@ class Kotak:
             self.sheet = self.pantau["cek"]
             self.awal = {a["no"]: a for a in self.pantau["awal"]}
 
+    def pasang_per_tanggal(self):
+        """Websitenya diganti ke versi 30 Desember: temuan per tanggal, RFU dengan pesannya, UPDATE UNIT, pencarian, dan pesan yang belum pasti."""
+        with self._kunci:
+            self.ada_sheet = self.ada_pantau = self.per_tanggal = True
+            self.pantau = contoh("pantauan")
+            self.sheet = self.pantau["cek"]
+            self.awal = {a["no"]: a for a in self.pantau["awal"]}
+            self.tanya = {t["id"]: t for t in contoh("tanya")}
+
+    def dari_hp(self, o):
+        """Pesan yang dikutip dan memang dikirim HP ini memakai pengenal pesannya, seperti jawaban website yang sebenarnya."""
+        punya = {m["teks"]: i for i, m in self.isi.items() if i not in self.batal}
+
+        def ganti(x):
+            if isinstance(x, list):
+                return [ganti(y) for y in x]
+            if not isinstance(x, dict):
+                return x
+            x = {k: ganti(v) for k, v in x.items()}
+            return {**x, "id": punya[x["t"]]} if "g" in x and "id" in x and x.get("t") in punya else x
+
+        return ganti(o)
+
     def jawab(self, jalur, token, o):
         if jalur == "/api/login":
             if o.get("id") != "BC01" or o.get("password") != SANDI:
@@ -95,6 +127,10 @@ class Kotak:
             if token not in self.token or token not in self.token_sheet:
                 return 401, {"galat": "Sesi habis. Masuk lagi"}
             return self.jawab_pantauan(jalur.partition("?")[0], o)
+        if self.per_tanggal and jalur.startswith(("/api/bc/rfu", "/api/bc/semua", "/api/bc/cari", "/api/bc/kotak/")):
+            if token not in self.token or token not in self.token_sheet:
+                return 401, {"galat": "Sesi habis. Masuk lagi"}
+            return self.jawab_per_tanggal(*jalur.partition("?")[::2], o)
         if jalur == "/api/logout":
             self.token.discard(token)
             return 200, {}
@@ -127,7 +163,8 @@ class Kotak:
             _, cek = self.jawab_sheet("cek", {})
             punya = [(re.search(r"\b(DT|EX)[ -]?(\d+)", m["teks"]), i, m) for i, m in self.isi.items() if i not in self.batal]
             laporan = [[f"WA-UJI-{u[1]}-{u[2]}", f"{u[1]}-{u[2]}", m["status"], self.di_baris.get(f"{u[1]}-{u[2]}", 0), "", [i]] for u, i, m in punya if u]
-            return 200, {**self.pantau, "cek": cek, "awal": list(self.awal.values()), "laporan": self.pantau["laporan"] + laporan}
+            lain = {"segar": {**self.pantau["segar"], "cek": len(self.tanya)}, "lain": {"cek": list(self.tanya), "bukan": list(self.bukan)}} if self.per_tanggal else {}
+            return 200, self.dari_hp({**self.pantau, **lain, "cek": cek, "awal": list(self.awal.values()), "laporan": self.pantau["laporan"] + laporan})
         if rute == "/api/bc/chat":
             return 200, json.loads((CONTOH_SHEET / "chat.json").read_text(encoding="utf-8"))
         if rute == "/api/bc/temuan" and o.get("no") in self.awal:
@@ -138,6 +175,31 @@ class Kotak:
             del self.awal[o["no"]]
             return 200, {"ok": True, "teks": f"Jadi BD mulai {a['tanggal'][:5]} jam {(o.get('jam') or a['jam']).replace(':', '.')}" if o["jadi"] == "BD" else "Bukan BD"}
         return 409, {"galat": "Temuan ini sudah diputuskan"}
+
+    def jawab_per_tanggal(self, rute, tanya, o):
+        if rute == "/api/bc/rfu":
+            r = contoh("rfu")
+            r["baris"] = [{**b, "ya": self.yakin.get(b["id"], 0)} for b in r["baris"]]
+            r = self.dari_hp(r)
+            return 200, {**r, "belum": [b for b in r["belum"] if b["id"] not in self.bukan]}
+        if rute == "/api/bc/semua":
+            return 200, {**contoh("semua"), "bukan": list(self.bukan.values())}
+        if rute == "/api/bc/cari":
+            q = urllib.parse.parse_qs(tanya).get("q", [""])[0]
+            return 200, contoh("cari") if "902" in q else {"q": q, "unit": [], "hasil": [], "hari": 14, "penuh": False}
+        if rute == "/api/bc/kotak/cek":
+            return 200, list(self.tanya.values())
+        if rute == "/api/bc/kotak/jawab":
+            if (o.get("j") or {}).get("ulang") is not None:
+                self.bukan.pop(o["id"], None)
+                return 200, {"ok": True, "tempat": "masuk"}
+            t = self.tanya.pop(o["id"], None)
+            if o.get("bukan") is True:
+                self.bukan[o["id"]] = {"id": o["id"], "versi": 1, "w": (t or {}).get("waktu", 0), "p": (t or {}).get("pengirim", ""), "g": (t or {}).get("grup", ""), "t": (t or {}).get("teks", ""), "u": []}
+            elif t is None:
+                return 409, {"galat": "Pesannya sudah berubah. Muat ulang halamannya"}
+            return 200, {"ok": True, "tempat": "masuk"}
+        return 404, {"galat": "Alamat tidak dikenal"}
 
     def jawab_sheet(self, rute, o):
         temuan = self.sheet["hasil"]["temuan"]
@@ -154,6 +216,9 @@ class Kotak:
                 self.sheet["atur"].update({k: o[k] for k in ("link", "mode", "tab") if k in o})
                 self.sheet["atur"]["dibaca"] = [o["tab"] if o.get("mode") == "tetap" else "DESEMBER"]
             return 200, self.sheet["atur"]
+        if rute == "jawab" and o.get("jawab") == "rfu":
+            self.yakin[o["id"]] = int(o["ya"])
+            return 200, {"ok": True}
         if rute == "jawab":
             self.sheet["hasil"]["temuan"] = [t for t in temuan if t["id"] != o["id"]]
             if o["jawab"] == "awal":

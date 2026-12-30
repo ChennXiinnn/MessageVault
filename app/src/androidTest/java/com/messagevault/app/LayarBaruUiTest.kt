@@ -1176,7 +1176,9 @@ class LayarBaruUiTest {
                 compose.onNodeWithText("Urungkan").performClick()
                 gulirTag("cek_sheet", "jawab_DT-904_DISMISS")
 
-                // Komponen lain dipilih dari daftar resmi.
+                // Komponen lain dipilih dari daftar resmi. Yang komponennya sudah terisi menyimpannya di Rincian.
+                gulirTag("cek_sheet", "rinci_DT-911")
+                ketuk("rinci_DT-911")
                 gulirTag("cek_sheet", "komponen_DT-911_lain")
                 ketuk("komponen_DT-911_lain")
                 tungguTag("daftar_komponen")
