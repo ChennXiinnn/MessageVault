@@ -1,0 +1,77 @@
+[
+ {
+  "id": "mv-e03d53d55a1516378c20ca045905a73c",
+  "versi": 1798340405000,
+  "waktu": 1798340400000,
+  "pengirim": "Budi Uji",
+  "grup": "Grup Mekanik Uji",
+  "teks": "*Sabtu, 26 Desember 2026*\n*Shift: 1 (day)*\nCode Unit. : DT 903\nHM/KM : 1234\nSTART : 08.40\nFINISH : 10.15\nLocation : Workshop\nProblem : Rem blong\nAction : Stel rem\nStatus : RFU\nMP : Andi Uji",
+  "asli": "",
+  "sebab": [
+   {
+    "i": 0,
+    "u": "DT-903",
+    "st": "RFU",
+    "p": "Rem blong",
+    "q": "sama",
+    "t": "DT-903 masih tercatat BD sejak 27/12 jam 8.40 (\"Rem blong\"). Pesan RFU ini untuk BD itu?",
+    "bd": "WA-20261227-HP-02",
+    "o": [
+     {
+      "t": "Ya, untuk BD itu",
+      "j": {
+       "sama": 1,
+       "bd": "WA-20261227-HP-02"
+      }
+     },
+     {
+      "t": "Bukan, RFU lain",
+      "j": {
+       "sama": 0,
+       "bd": "WA-20261227-HP-02"
+      }
+     }
+    ]
+   }
+  ],
+  "masuk": []
+ },
+ {
+  "id": "mv-3ef6a84482649cf1de83a55fb5f9f624",
+  "versi": 1798337105000,
+  "waktu": 1798337100000,
+  "pengirim": "Sari Uji",
+  "grup": "Grup Driver Uji",
+  "teks": "EX 914 ban bocor pos 5",
+  "asli": "",
+  "sebab": [
+   {
+    "i": 0,
+    "u": "EX-914",
+    "st": "BD",
+    "p": "Tyre Pos 5 Leak",
+    "q": "unit",
+    "t": "EX-914 excavator, memakai track, jadi tidak punya ban. Mungkin maksudnya DT-914",
+    "o": [
+     {
+      "t": "DT-914",
+      "j": {
+       "unit": [
+        "DT-914"
+       ]
+      }
+     },
+     {
+      "t": "EX-914",
+      "j": {
+       "unit": [
+        "EX-914"
+       ]
+      }
+     }
+    ]
+   }
+  ],
+  "masuk": []
+ }
+]

@@ -1,0 +1,258 @@
+# Salah ketik istilah bengkel, disusun dari website (tools/build-ejaan.mjs). Jangan diubah dengan tangan
+torque rod=togroad toqrut toqrud toqrod torqroad torqrod tokrod togrod tograd togroud toqroad toqrout torqrud torkrod torkroad torqerod torquerod torqueroad torqurod torgrod torgroad troquerod tokroad tugrod toqroud torqrot
+tie rod=tierod tirod trirod tierot tierood tyerod tierad
+drag link=draglink draklink draklnk drakling draklik dragling drageling
+center bolt=centerbolt senterbolt centerbold senterbold
+U bolt=ubolt ubold uboltt ubol
+V belt=vbelt vbel vblet
+fan belt=fanbelt pambel pambelt fanbel
+lock pin=lockpin lokpin
+stop lamp=stoplamp stoplam
+tailgate=tailgite talgate talget telgate tilgate tailget teilgate tailgete tailgat
+track link=treklink tracklink treklinks
+track roller=trackroller trekroller
+foot boom=footboom
+water separator=watersprtor watersparator waterseparator watersaparator watersepartor
+common rail=commonrel comonrail commondrail
+supply pump=suplaypump suplypump supplypump
+wheel nut=whelnut wheelnut wellnut whellnut
+baut roda=bautroda
+shock breaker=shockbreker sokbreker shokbreker sockbreker shokbreaker
+cross joint=crossjoint krosjoin crosjoint
+ball joint=balljoint baljoin
+propeller shaft=propellershaft propelersaf
+bleeding fuel=bledingfuel bleedingfuel bleadingfuel
+retorque wheel=retorquewheel
+replace spring=replacespring
+reposisi=reaposisi reposisis reposisii
+work lamp=worlamp workalamp worklam warklamp worklap workl
+head lamp=headlam hedlamp headlmp
+over heat=overhit overhet overheet overhot ovrheat
+air dryer=airdrayer airdriyer airdriver airdrier
+exhaust brake=exhaustbrek exausbrake exhausbrake
+diff lock=dilock diflock
+rotary=rotari rotarry rottary rotery
+replace=riplace repalce replece replcae replce replac relpace rplace raplace repelace replcane replacce replase replae replaced replaice sireplace reeplace reaplace
+repair=ripair rapair repaire reair reapir rerpair ripaer ripiar repai repairr rapaer ripare repiar
+remove=remoce remov removed remofe rimove remuve
+adjust=adjaus adjus adjast addjust adjudt adjusdt adajust ajust adjust adjuts ajdust adjsut adjest adjustt
+install=instaal insral instsl instlal instaling insatll istall
+check=chek cehck chechk checck cheek chck
+cleaning=clenaing claning clening clenaning cleaing celining cleanning kleaning
+clean=cleann clena cleam
+tightening=tigthening teghtening tigtening tithening tathening tigtining thigtening tightning tigten tightenning
+retorque=retoque ritorque retourque retorqur retoqe retorq retorgue retroque retouqe retquowe retoq ritok retorqe retorqeu retoruqe retorge
+reposition=repositon
+welding=whelding weldinh belding welring wellding weding
+washing=whasing whashing wasing wahsing
+greasing=gresing gressing greesing grising greashing greasng grasing greasig greassing
+bleeding=bleding bleading bliding bledding bleedin
+flushing=flusing flasing
+troubleshooting=troubleshotting trobleshooting troubleshoting trubleshooting
+rewiring=riwiring rewairing rewering
+finishing=finising
+inspeksi=inpeksi inspkesi inspeski inspeki inpseksi insfeksi inspekssi
+inspection=inpection inspecton
+continue=countinue contiune continu contine cotinue continiu
+waiting=weiting waitting waitng
+schedule=sechedule shedule schdule shecdule scedule schedul skedul
+progres=proges progess
+finish=finis finsh
+problem=poblem problm probelm prolem problen
+retarder=retader rertarder retadrder retrder raterder ratarder rerarder retarde reatarder reatder retsrder retardr retarter ritarder retardar retardet
+transmisi=tranmisi transmissi transmsi transmii
+transmission=transmision transimition transmition
+perseneling=presneling prosneling persenelan persenelen pernseling persenling persenelin perseneleng
+clutch=clucth cluth clutcth cluct cluch cltuch
+differential=diferential diferenrtial differetial differentian diferental divrensial diferenstial differensial
+gardan=gerdan gardam
+propeller=propellar propeler propler propelar propeller profeller propoller properller
+interwheel=interwhell insterwheel interwhel
+brake=breake brakee brakr
+chamber=chember chambaer cambr chamer
+lining=lininh linning lainning
+tromol=tromal tromel troml
+accumulator=acumulator accumulater akumulator
+compressor=compresor compessor kompressor compresur compresser
+compression=compresion
+engine=enigne enggine egine angine engin engien enggin engne
+radiator=rasiator radiatr radiaor radiatir
+coolant=colant cooland collant coollant coolent colaant colan coolan collent culant
+injector=injektr injctor injeksor
+separator=sparator saporator separaror seperator separato
+muffler=mufler muffl mavler mufller
+exhaust=exhause exshause exhost exhous exhouse exhoust exahaust exhasut exhaus exaust exauese exhoust exshaust exhuast exhauss exhaut exhauste
+thermostat=termostar termonstart termostart trestmostat thermostart
+intercooler=intercoller intercooller intercoler
+nozzle=nozel nozzel nozle nozzl
+turbocharger=turbocarger turbocharge
+hydraulic=hydrolic hydraulik hydraulick hydroulic hydrolik hydrulic hydaulic
+cylinder=cilinder clinder cylider cylnder cylinderr slinder cyliner
+pressure=presure preasure peressure pessure preassure presurre pressuer
+bucket=bukcet buckett buket baket bucet
+breaker=breker breakr brekker
+swivel=swipel swivell
+battery=battray battary bettray battry batray batery batterai battey bateri battere
+alternator=altenator alternatr alternaror alternator
+connector=conector connectro conektor connektor conecter
+wiring=whering wering wireing wireng woring wring wirring wairing wirinng
+harness=hardhes harnes hardnes harner hernes harneest harnnes harnesss
+switch=swicth swict switct wswitch swicht swith
+sensor=sensr senosr sensur censor
+relay=rilay rlay relai rellay
+sekring=skring sikring sekering
+socket=shocket shoket sockett
+electrical=elctrical electical eletrical
+electric=elctric eletric
+elektrik=elekterik eletrikl electrik elektik
+indikator=idikator indilkator indikatr
+alarm=alaram allarm alrm
+magnetic=mugnetic magnetick
+horn=hornn
+spring=sepring speing sprinh sspring sprng spirng springg
+bearing=bering bearring
+suspension=suspesion suspention
+stabilizer=stabillizer stabiliser stabilezer
+steering=stering steerin steeering stearing sterring
+shaft=shaf shafh shafty saft shft shaff shapt
+wheel=whell whel wheal wheelt whwwl wheell
+tyre=tyer tayer tyrre tyyre tryre tyra tyrr tyree
+valve=vale vlave valva valv vavle valvee
+sproket=sporcket seproket sprocet seprocket
+undercarriage=undercariage undercarige undercariagge
+roller=loller loler rollr rolller
+rolling=roling rollng
+bolt=boltt bolyt bolr bolth
+nut=nutt
+nipple=niple neple nipel nippel nepel
+bracket=brakcet bracet breket brakket
+cover=coverr covver
+guard=gruad gurad guart
+dryer=drayer driyer dryrer dreyer
+washer=wharher whosher
+wiper=wipper woper whiper waiper wippers
+spakbor=spakboard spakbord spakor sepakbor spakbore
+cabin=cabine cabbin cabinn
+vessel=visel vesel vasel vesell fesel fessel vassel vessell
+refrigerant=refrigrant refigerant refrigran rerrigran refrigerent
+freon=freaon frion freonn
+evaporator=evaparatur efaforator evaporatr
+worklamp=worklampp
+lampu=lampuu lmpu
+speedometer=speedmeter spidemeter spedometer
+grease=graese gresee greese
+autolube=sutolube autoloop autolub
+packing=pakcing
+elbow=ellbow elbo
+sleeve=sleve slevee
+missing=mising misssing
+jammed=jamed jemmed
+leak=leek laek leakk lekk
+longgar=longar longaar lonngar longgarr loggar
+patah=pataha ptah
+bocor=bocot boocr bcor bocorr
+kebocoran=kebocotan kebococran kebocran
+mundur=muncur mudur mumdur
+belakang=belakng beakang belakanf belkang blkang belakan
+depan=depn
+berfungsi=befungsi berpungsi berfugsi
+abnormal=ubnormal abnomal apnormal
+error=erro eror errorr erorr
+release=rilis relis relase realese
+hose=host hosse hsoe
+clamp=clam klam
+vacuum=vacum vaccum vacume vacumm
+thermistor=terminstor termistor thermistror
+flasher=flaser flesher
+chassis=chasis casis chasiss
+accident=acident accidnt
+emergency=emergensy emergenci
+power=powe powerr pawer
+pulley=pully puley
+manifold=manifol manifolt
+reservoir=resevoir reserfoir reservois
+trunnion=trunion turnion
+crankshaft=cranshaft crankshaf
+extension=estension extention
+plunger=pluger
+oring=orring oringg
+nyala=nyalah nyaalh
+menyala=menyalah
+filter=filte filtr fillter filterr
+spare=spre
+torque=troque torqe
+mati=matti
+tooth=tooht toth gooht
+supply=suplay suply supplay supplly
+housing=hausing hosing
+terminal=teminal termial
+dibelakang=dibelakng
+inner=iner
+upper=uper
+pompa=pmpa
+diaphragm=diaphragma
+regulator=pegulator reglator
+sealer=seler
+kendor=kendorr
+expansion=expancy espansi
+gear=grear geer
+adjust track=adjustrek adjustrack ajustrek
+track=treck
+cooler=coler coller cooller coolerr
+circle=cicle
+fuel=fiul fuell feul
+seal=seak seall sael
+gauge=guage
+cluster=clusher
+latch=lach
+damper=samper
+bohlam=bolham bholamp bolam
+karter=calter klater clater kalter
+di karter=diklater dikalter
+ground=grount gorund
+ground test=groundtest grountes groundtes grountest
+#KUAT accumulator adjuster alternator battery bearing bracket breaker chamber clutch compressor condensor connector controller coolant crankshaft cylinder diaphragm differential evaporator exhaust flywheel governor hydraulic indikator injector intercooler longgar machinery manifold muffler nozzle perseneling pressure propeller radiator refrigerant regulator replace reservoir retarder retorque selenoid separator shackle spakbor speedometer spindle sproket stabilizer steering suspension swivel tailgate tensioner thermostat transmisi transmission trunnion turbocharger undercarriage welding wiring
+#BUKAN abearing accumulate accumulated accumulates accumulation accumulators adjusted adjusters adjustor adjustors airing ajuster akumulator alternat alternate alternated alternates alternatif alternatim alternation alternatoran alternatori alternators alternats backet baring batter battero batters beading beaker beaming beaning bearding bearings beating beavering beggaring beraring beraringi berring bewaring biring blaring bleaker blearing brachet bracken bracketed brackets breakers brocket buttery camber cattery chambered chamberer chambers chambre chamfer champer clamber clatch clunch clutchy collector compress compressed compresses compressors compressure concoctor condense condensed condenser condensers condensery condenses conductor connect connected connecter connecters connection connectors connects contactor controle controlled controllers controuled convector coolants corepressor corrector countrolled cracket crankshafts crutch cultch cylindered cylinders dearing deferential diaphragmal diaphragmed diaphragms diferensial differentia differentiable differentiae differentially differentials differentiate diring earing elding evaporate evaporated evaporates evaporation evaporatoran evaporatori evaporators exhausted exhauster exhausts fearing firing flywheels gearing gelding giring governors hackle hearing hidraulik hidraulis hiring hydraulics hydrazoic indagator indicator indicators indicatory indictor indikatif indikatoran indikatori induktor infector injection injectors intercooled intercoolers kearing langgar learing longgaran longgari longgor machine machined machines manifolded manifolder manifoldly manifolds manyfold mattery mearing melding miring mozzle muffle muffled mufflered mufflers muffles nattery nearing nozzles nuzzle pearing pensioner persanering persangling perseling persending persenting persepeling persepelingi perserling perseruling perseteleng persnelingi persteling piring preassure preassured preassures preplace pressured pressures pressurise pressurize proller propeler propeleri propelled propellers propellor propellors properer racket radiation radiatoran radiatori radiators radiatory rattery rearing refrigerants refrigerate regarder regrator regular regulate regulated regulates regulatif regulation regulatoran regulatori regulators regulatory relace relator replaced replacer replaces replate resersir reservei reserver reservoiran reservoired reservoiri reservoirs retarded retarders revelator rewarder ruffler runnion seadenoid seaerator seaparatur searing seering seglenoid seglenoidi sekurator selenosis selentoid selentoidi seleonid seleonidi senarator senaratori seodometer seoperator seorator separata separate separated separates separation separatis separators separatory separatum sepastor sepedometer sepedometeri sepotator seroket sestabilizer setering seteringi settering shackled shackler shackles sheering siring skeering slutch sneering snivel solenoide solenoids sozzle spackle spatbor spedometer spedometeri speedometers speering spindled spindler spindles spindlier spindly spinule sprockets stabiliser stabilize stabilized stabilizeran stabilizeri stabilizers stabilizes steamering stearing steeding steedying steeking steeling steeming steening steeping steerings steerling steeving stereoing sterilizer streeking streeling streeting suspensi suspensian suspensii suspensikan suspensions suspensive suspensoid suspensor sweering swindle swived swivels swives swivet tailgated tailgater tailgates tattery tearing teering tension tensional tensioned tensioners tensions teranimisi termostati thermoset thermostated thermostatic thermostats tiring transaksi transfusi transisi translasi transmisian transmisii transmissional transmissions transmissive transmit transmits tressure trunnioned trunnions turbocharged turbochargers twiring undercarriages viring wairing waring wearing wedding weeding weiring weldings weling welking welling welting wending wielding wifing wilding wiling wining wiping wirang wirings wising witing wiving wreaker
+#BIARKAN braket kompresor soket paking injektor nosel spidometer kondensor konektor evaporator bohlamp selenoid solenoid sprocket termostat hidrolik elektrik kabin transmisi persneling
+#DUA braker=breaker/brake brakers=breaker/brake
+~(?<!\b(?:lampu|lamp|alarm|gigi|gear|switch|sensor|kamera|camera|soket|saklar)\s)\bmun(?:cur|dur)\b(?=\s+(?:indikator|peringatan|warning|tulisan|tanda|kode|code|di ?monitor|di ?panel)\b)	muncul
+~\b(?:tor?[qgk]+u?e?|tog|tok|toq|troque|torgue|torq)\s*[-.]?\s*(?:ro[ao]?d|rud|rut|rot|roud|road|rad|ro[at]{1,2}|rood)\b	torque rod
+~\b(?:tie|tye|tir|tai|tay)\s*[-.]?\s*(?:rood|rot|rodt|road|rud|rad)\b	tie rod
+~\bdra(?:g|k|ck|gg|q|h)\s*[-.]?\s*l(?:i?nk|ing|ingk|ik)\b	drag link
+~\b(?:center|senter|sentre|centre|cnter|ceater|centr)\s*[-.]?\s*(?:bold|boltt|bol|bolr|bolth)\b	center bolt
+~\bu\s*[-.]?\s*(?:bold|bol|boltt)\b	U bolt
+~\bv\s*[-.]?\s*(?:bel|blet|bealt|balt)\b	V belt
+~\bmua?r?d\s*[-.]?\s*(?:guard|gard|gruad)\b	mud guard
+~\badj(?:ust|us)?\s+star\b	adjuster
+~\bengine\s+hode\b	engine hood
+~\b(?:fan|pan|pam|van)\s*[-.]?\s*(?:bel|blet|bealt)\b|\bpa[mn]\s*[-.]?\s*belt\b	fan belt
+~\b(?:low|lo|lou|loww)\s*[-.]?\s*(?:fower|pawer|powr|poer|powe|pwr|pover|poower|powwer|pewer|power|powerr)\b	low power
+~\bover\s*[-.]?\s*(?:hit|hot|het|heet|haet|heatt|heath|heating|heated)\b	over heat
+~\b(ex\w*st?\w*|hand|parking|engine|foot|adjust|adj|lining|drum|pedal|stel|stell)\s+(?:break|brek|brak|breake|braek|brack|brakes|braker)\b(?!\s*down)	$1 brake
+~\b(?:break|brek|brak|breake)\s+(chamber|lining|drum|pedal|valve|line|hub|shoe|pad|lengket|bunyi|blong|panas|melengket)\b	brake $1
+~\bsh?o(?:c?k|ch|ckk)\s*[-.]?\s*br(?:e|ea|i|ek|eak)k?ke?rs?\b	shock breaker
+~\bsh?o(?:c?k|ch)\s*[-.]?\s*(?:absober|absorb?er|absober|absoben|abshorber|absorver)\b	shock absorber
+~\b(?:cros|kros|cross|kross)\s*[-.]?\s*(?:join|joynt|juin|joun|joints)\b	cross joint
+~\b(?:bal|ball|bol|bool)\s*[-.]?\s*(?:join|joynt|juin|joun)\b	ball joint
+~\b(?:wh?e+l+t?|wheal|weel|whee|wel)\s*[-.]?\s*nut\b	wheel nut
+~\b(?:bau|bout|boud|baud|baot|but)\s+(roda|tromol|chasis|chassis|tangki|velg)\b	baut $1
+~\b(?:tail|tel|til|teil|tale|tal)\s*[-.]?\s*(?:get|git|gait|gete|gat|gite)\b|\b(?:tel|til|teil|tale|tal)\s*[-.]?\s*gate\b	tail gate
+~\bwater\s*[-.]?\s*s[ae]?p[ae]?r?[ae]?[rt]\w*\b	water separator
+~\bair\s*[-.]?\s*(?:draye?r|driye?r|drier|dreyer|dayer|dryyer)\b	air dryer
+~\bair\s*[-.]?\s*(?:clea?nn?[ie]r|klen[ie]r|clin[ie]r|cleener|clener|clearner|cleanner)\b	air cleaner
+~\b(?:power|pawer|powr|pwr)\s*[-.]?\s*(?:windo|windou|windouw|wendow|window|windows|widow)\b	power window
+~\bpower\s*[-.]?\s*(?:st[ei]+r+ing|stearing|stiring|stering|sterin)\b	power steering
+~\b(?:can|kan|cen)\s*['’`´]?\s*(?:t\s*['’`´]?\s*t?)?\s*[-.]?\s*(?:star|stat|stater|strat|sart|stsrt|stard|strart|starting|starter|start|stert)\b(?!\s*(?:motor|clutch))	can't start
+~\b(?:can|kan)\s*['’`´]?\s*t\s*['’`´]?\s*t?\s*[-.]?\s*(?:run|runing|runing|running|runnning|raning|runn)\b	can't running
+~\b(?:lif|lip|leap|lef|liv|leav|lefe)\s*[-.]?\s*spring\b	leaf spring
+~\bpropell?er\s*[-.]?\s*(?:shap|sap|saft|shaff|chaft|shep|sap?t|shat|shap?t|sahft|safh|shafh)\b	propeller shaft
+~\bpro\s+pell?[ea]r\b	propeller
+~\b(?:work|wor|wok|werk|warek|wrok)\s*[-.]?\s*(?:lam|lapm|lemp|lampp|lmp)\b	work lamp
+~\b(?:head|hed|head)\s*[-.]?\s*(?:lam|lapm|lemp|lmp)\b	head lamp
+~\bstop\s*[-.]?\s*(?:lam|lapm|lemp|lmp)\b	stop lamp
+~\bfinal\s*[-.]?\s*(?:drife|drip|draiv|derive|drif|dirve)\b	final drive
+~\bking\s*[-.]?\s*(?:pen|pim|ping)\b	king pin
+~\b(?:slek|slak|slag|slak|slec)\s*[-.]?\s*(?:adjuster|ajuster|adjust|adjester)\b	slack adjuster
+~\b(?:boster|bosster|buster)\s+(kopling|clutch|brake|rem)\b	booster $1
+~\bmaster\s+(?:koupling|kopeling|coupling|kopeling)\b	master kopling
+~\btidak\s+bis\s+(?=start|jalan|hidup|nyala|naik|turun|masuk)	tidak bisa 

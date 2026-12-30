@@ -5,6 +5,7 @@ import com.messagevault.app.core.sheet.ChatQuote
 import com.messagevault.app.core.sheet.EarlyFinding
 import com.messagevault.app.core.sheet.Finding
 import com.messagevault.app.core.sheet.FindingKind
+import com.messagevault.app.core.sheet.FindingPlace
 import com.messagevault.app.core.sheet.SheetCheck
 import com.messagevault.app.core.sheet.Trust
 import com.messagevault.app.core.sheet.WatchText
@@ -45,7 +46,7 @@ class ChatSheet internal constructor(private val f: ChatFacts, typed: String, pr
         val read = "Sheet terakhir terbaca ${clock(check.setup.readAt)}."
         if (q.units.isNotEmpty()) return units(check, read)
         if (waiting) return early(check)
-        val found = check.findings.filter { kinds == null || it.kind in kinds }
+        val found = check.at(FindingPlace.WORK, FindingPlace.DECIDE).filter { kinds == null || it.kind in kinds }
         if (found.isEmpty()) return ChatReply(
             when (kinds) {
                 null -> "Semua laporan sudah cocok dengan sheet." + if (check.early.isEmpty()) "" else " Masih ada ${check.early.size} temuan awal yang menunggu info."
@@ -57,10 +58,10 @@ class ChatSheet internal constructor(private val f: ChatFacts, typed: String, pr
                 else -> "Tidak ada yang salah di-Ready-kan."
             } + " $read", chips = listOf(OPEN), memory = m
         )
-        val text = if (kinds == null) "Ada ${found.size} yang perlu dibereskan di sheet: " + FindingKind.entries.mapNotNull { k -> found.count { it.kind == k }.takeIf { it > 0 }?.let { "$it ${k.title.trimEnd('?').replaceFirstChar(Char::lowercase)}" } }.joinToString(", ") + "." +
+        val text = if (kinds == null) "Ada ${found.size} yang perlu dibereskan di sheet: " + FindingKind.entries.mapNotNull { k -> found.count { it.kind == k }.takeIf { it > 0 }?.let { "$it ${k.phrase}" } }.joinToString(", ") + "." +
             if (check.early.isEmpty()) "" else " Ada juga ${check.early.size} temuan awal yang menunggu info."
         else if (FindingKind.CARRY in kinds) "Ada ${found.size} pendingan yang perlu dilihat."
-        else "Ada ${found.size} yang ${kinds.first().title.replaceFirstChar(Char::lowercase)}."
+        else "Ada ${found.size} yang ${kinds.first().phrase}."
         return ChatReply("$text $read", lines = found.take(SHOWN).map(::line), chips = listOf(OPEN), memory = m.copy(rest = found.drop(SHOWN).map(::line)), after = if (found.size > SHOWN) "Masih ada ${found.size - SHOWN} lagi." else null)
     }
 
@@ -102,7 +103,7 @@ class ChatSheet internal constructor(private val f: ChatFacts, typed: String, pr
         }
     }
 
-    private fun said(x: Finding): String = x.kind.title.trimEnd('?').replaceFirstChar(Char::lowercase) + (x.row?.let { ", baris ${it.row}" } ?: "")
+    private fun said(x: Finding): String = x.kind.phrase + (x.row?.let { ", baris ${it.row}" } ?: "")
 
     /** Chat, laporan, dan sheet dalam satu kalimat. Null = website lama yang belum mengirim chat dan alasannya. */
     private fun tell(x: Finding): String? {
@@ -148,7 +149,7 @@ class ChatSheet internal constructor(private val f: ChatFacts, typed: String, pr
             val check = f.sheet?.takeIf { it.setup.readAt > 0 } ?: return null
             check.early.firstOrNull { it.unit == unit }?.let { return "Di Pantauan: temuan awal, ${it.title.replaceFirstChar(Char::lowercase)} sejak ${clock(it.since, f.now, f.zone)}." }
             val found = check.findings.filter { it.unit == unit && !it.waiting }.ifEmpty { return null }
-            return "Di Pantauan: " + found.take(2).joinToString("; ") { x -> x.kind.title.trimEnd('?').replaceFirstChar(Char::lowercase) + (x.row?.let { ", baris ${it.row}" } ?: "") } + "."
+            return "Di Pantauan: " + found.take(2).joinToString("; ") { x -> x.kind.phrase + (x.row?.let { ", baris ${it.row}" } ?: "") } + "."
         }
 
         private fun clock(at: Long, now: Long, zone: ZoneId): String {

@@ -4,7 +4,7 @@ package com.messagevault.app.core.sheet
 object WatchText {
     /** Yang dibereskan sebelum ganti shift, yang paling mendesak dulu. Salah ketik dan sejenisnya tidak ikut, karena bisa menunggu. */
     private val SHIFT = listOf(
-        FindingKind.WRONG_READY to "salah Ready", FindingKind.NOT_READY to "belum di-Ready-kan", FindingKind.NOT_ENTERED to "belum diinput", FindingKind.CARRY to "mungkin pendingan", FindingKind.NOT_CARRIED to "belum dibawa ke hari ini",
+        FindingKind.WRONG_READY to "salah Ready", FindingKind.NOT_READY to "Ready belum di-RFU-kan", FindingKind.TWICE_OPEN to "BD dobel yang lama belum RFU", FindingKind.NOT_ENTERED to "belum diinput", FindingKind.CARRY to "mungkin pendingan", FindingKind.NOT_CARRIED to "belum dibawa ke hari ini",
         FindingKind.NO_STOP to "BD STOP masih kosong", FindingKind.MAYBE_READY to "perlu dipastikan", FindingKind.MISFIT to "salah isi", FindingKind.EMPTY to "isian kosong"
     )
 
@@ -13,7 +13,7 @@ object WatchText {
 
     /** Null = tidak ada yang perlu dibereskan. */
     fun shift(check: SheetCheck): Shift? {
-        val lines = SHIFT.mapNotNull { (kind, name) -> check.findings.filter { it.kind == kind && !it.waiting }.takeIf { it.isNotEmpty() }?.let { l -> l.size to "${l.size} $name: ${units(l.map { it.unit })}" } } +
+        val lines = SHIFT.mapNotNull { (kind, name) -> check.at(FindingPlace.WORK, FindingPlace.DECIDE).filter { it.kind == kind && !it.waiting }.takeIf { it.isNotEmpty() }?.let { l -> l.size to "${l.size} $name: ${units(l.map { it.unit })}" } } +
             listOfNotNull(check.early.takeIf { it.isNotEmpty() }?.let { l -> l.size to "${l.size} temuan awal menunggu info: ${units(l.map { it.unit })}" })
         if (lines.isEmpty()) return null
         val n = lines.sumOf { it.first }

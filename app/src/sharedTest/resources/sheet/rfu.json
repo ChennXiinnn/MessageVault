@@ -1,0 +1,261 @@
+{
+ "t": 1798340880000,
+ "tanggal": "27/12/2026",
+ "baru": "27/12/2026",
+ "hari": [
+  [
+   "27/12/2026",
+   9
+  ],
+  [
+   "26/12/2026",
+   1
+  ],
+  [
+   "25/12/2026",
+   0
+  ]
+ ],
+ "baris": [
+  {
+   "b": 19,
+   "u": "DT-915",
+   "sh": "DAY",
+   "m": "7:15",
+   "s": "7:35",
+   "bd": "",
+   "p": "Greasing",
+   "l": "Workshop",
+   "c": "B13",
+   "k": "PREVENTIVE MAINTENANCE",
+   "mp": "Andi Uji",
+   "j": "harian",
+   "v": "tanpa",
+   "d": null,
+   "no": "",
+   "ya": 0,
+   "id": "DT-915 27/12/2026 7:15 7:35",
+   "chat": [],
+   "n": 0
+  },
+  {
+   "b": 18,
+   "u": "DT-919",
+   "sh": "DAY",
+   "m": "8:00",
+   "s": "10:30",
+   "bd": "",
+   "p": "Low power",
+   "l": "Workshop",
+   "c": "B0",
+   "k": "ENGINE",
+   "mp": "Andi Uji",
+   "j": "bd",
+   "v": "beda",
+   "d": -80,
+   "no": "WA-20261227-HP-04",
+   "ya": 0,
+   "id": "DT-919 27/12/2026 8:00 10:30",
+   "chat": [
+    {
+     "id": "mv-4084da68e7cf775fd5e41fc8e0446d3b",
+     "w": 1798333800000,
+     "p": "Sari Uji",
+     "g": "Raja Hauling Uji",
+     "t": "DT 919 ready"
+    }
+   ],
+   "n": 1
+  },
+  {
+   "b": 17,
+   "u": "DT-918",
+   "sh": "DAY",
+   "m": "9:20",
+   "s": "9:50",
+   "bd": "",
+   "p": "Lampu mati",
+   "l": "Workshop",
+   "c": "B0",
+   "k": "ELECTRICAL SYSTEM",
+   "mp": "Andi Uji",
+   "j": "bd",
+   "v": "tanpa",
+   "d": null,
+   "no": "",
+   "ya": 0,
+   "id": "DT-918 27/12/2026 9:20 9:50",
+   "chat": [],
+   "n": 0
+  },
+  {
+   "b": 14,
+   "u": "DT-909",
+   "sh": "DAY",
+   "m": "7:10",
+   "s": "7:40",
+   "bd": "",
+   "p": "Wipper off",
+   "l": "Workshop",
+   "c": "B0",
+   "k": "ELECTRICAL SYSTEM",
+   "mp": "Andi Uji",
+   "j": "bd",
+   "v": "tanpa",
+   "d": null,
+   "no": "",
+   "ya": 0,
+   "id": "DT-909 27/12/2026 7:10 7:40",
+   "chat": [],
+   "n": 0
+  },
+  {
+   "b": 12,
+   "u": "DT-907",
+   "sh": "DAY",
+   "m": "7:30",
+   "s": "8:10",
+   "bd": "",
+   "p": "Baut TogRoad Kiri Longgar",
+   "l": "Workshop",
+   "c": "B0",
+   "k": "WHEEL & HUB",
+   "mp": "Andi Uji",
+   "j": "bd",
+   "v": "tanpa",
+   "d": null,
+   "no": "",
+   "ya": 0,
+   "id": "DT-907 27/12/2026 7:30 8:10",
+   "chat": [],
+   "n": 0
+  },
+  {
+   "b": 11,
+   "u": "DT-905",
+   "sh": "DAY",
+   "m": "8:00",
+   "s": "9:00",
+   "bd": "",
+   "p": "Lampu mati",
+   "l": "",
+   "c": "B0",
+   "k": "ELECTRICAL SYSTEM",
+   "mp": "",
+   "j": "bd",
+   "v": "tanpa",
+   "d": null,
+   "no": "",
+   "ya": 0,
+   "id": "DT-905 27/12/2026 8:00 9:00",
+   "chat": [],
+   "n": 0
+  },
+  {
+   "b": 10,
+   "u": "DT-904",
+   "sh": "DAY",
+   "m": "7:40",
+   "s": "9:00",
+   "bd": "",
+   "p": "Over heat",
+   "l": "Workshop",
+   "c": "B0",
+   "k": "COOLANT SYSTEM",
+   "mp": "Andi Uji",
+   "j": "bd",
+   "v": "cocok",
+   "d": 5,
+   "no": "WA-20261227-HP-03",
+   "ya": 0,
+   "id": "DT-904 27/12/2026 7:40 9:00",
+   "chat": [
+    {
+     "id": "mv-bf3548420f7258b02281727a385f97cb",
+     "w": 1798333500000,
+     "p": "Sari Uji",
+     "g": "Raja Hauling Uji",
+     "t": "904 ready pak"
+    }
+   ],
+   "n": 1
+  },
+  {
+   "b": 9,
+   "u": "DT-903",
+   "sh": "DAY",
+   "m": "8:40",
+   "s": "10:15",
+   "bd": "",
+   "p": "Rem blong",
+   "l": "Workshop",
+   "c": "B0",
+   "k": "BRAKE",
+   "mp": "Andi Uji",
+   "j": "bd",
+   "v": "cocok",
+   "d": 0,
+   "no": "WA-20261227-HP-02",
+   "ya": 0,
+   "id": "DT-903 27/12/2026 8:40 10:15",
+   "chat": [
+    {
+     "id": "mv-e03d53d55a1516378c20ca045905a73c",
+     "w": 1798340400000,
+     "p": "Budi Uji",
+     "g": "Grup Mekanik Uji",
+     "t": "*Sabtu, 26 Desember 2026*\n*Shift: 1 (day)*\nCode Unit. : DT 903\nHM/KM : 1234\nSTART : 08.40\nFINISH : 10.15\nLocation : Workshop\nProblem : Rem blong\nAction : Stel rem\nStatus : RFU\nMP : Andi Uji",
+     "cek": 1
+    }
+   ],
+   "n": 1
+  },
+  {
+   "b": 8,
+   "u": "DT-902",
+   "sh": "DAY",
+   "m": "9:10",
+   "s": "10:20",
+   "bd": "",
+   "p": "Tyre pos 5 leak",
+   "l": "Workshop",
+   "c": "BT",
+   "k": "TYRE",
+   "mp": "Andi Uji",
+   "j": "ban",
+   "v": "cocok",
+   "d": 10,
+   "no": "",
+   "ya": 0,
+   "id": "DT-902 27/12/2026 9:10 10:20",
+   "chat": [
+    {
+     "id": "mv-b4b7d06e3bc8fbe0e0fcb7079ccb2c83",
+     "w": 1798338600000,
+     "p": "Sari Uji",
+     "g": "Raja Hauling Uji",
+     "t": "DT 902 ready, ban sudah diganti"
+    }
+   ],
+   "n": 1
+  }
+ ],
+ "belum": [
+  {
+   "id": "mv-a5b6fc0c74375f74e6bcd0679a2e3d41",
+   "w": 1798339200000,
+   "p": "Sari Uji",
+   "g": "Raja Hauling Uji",
+   "t": "DT 908 sudah ready pak",
+   "u": [
+    "DT-908"
+   ]
+  }
+ ],
+ "sumber": {
+  "id": "1ContohContohContohContohContohContohContoh1",
+  "gid": 77,
+  "huruf": "D",
+  "tempel": false
+ }
+}

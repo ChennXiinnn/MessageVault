@@ -25,6 +25,7 @@ import com.messagevault.app.core.bd.BdKnowledge
 import com.messagevault.app.core.bd.BdPart
 import com.messagevault.app.core.bd.BdStatus
 import com.messagevault.app.core.bd.BdVerdict
+import com.messagevault.app.core.bd.EjaanBersama
 import com.messagevault.app.data.db.AppDatabase
 import com.messagevault.app.data.db.DbMigrations
 import com.messagevault.app.data.repo.ArchiveRepository
@@ -886,6 +887,57 @@ class BdInstrumentedTest {
             bd.chooseUnit(merah.id, "EX-950")
             bd.forgetSpelling("merah=ex")
             assertTrue(settings.current().bdUnitSpellings().none { it.startsWith("merah") })
+        } finally {
+            settings.setBdExtraUnitPrefixes(sebelum)
+        }
+    }
+
+    /** Mesin pola Android berbeda dengan yang di JVM: hasil pembetulan ejaannya harus tetap sama dengan website. */
+    @Test
+    fun ejaanSamaDenganWebsite() {
+        val wrong = EjaanBersama.wrong()
+        assertTrue(wrong.take(10).joinToString("\n") + " (${wrong.size} berbeda)", wrong.isEmpty())
+    }
+
+    /** "BB" dari driver berarti ban bocor, istilah yang salah ketik dibetulkan, dan ban di excavator ditanyakan dulu sebelum masuk. */
+    @Test
+    fun banBocorSingkatanDanUnitTanpaBan() = runBlocking<Unit> {
+        val settings = SettingsRepository(context)
+        val sebelum = settings.current().bdExtraUnitPrefixes
+        try {
+            settings.setBdExtraUnitPrefixes("")
+            bd.knowledge = { daftar }
+            val now = System.currentTimeMillis()
+            val a = kirim(produksi, "Tono", "Pagi", now - 3_600_000).conversationId
+            bd.setGroupSelected(a, true, now - 3_500_000)
+            val form = "🚨 LAPORAN KERUSAKAN UNIT / BREAKDOWN REPORT 🚨\n\n👷‍♂️OPERATOR :Surya Uji\n🚜 Unit No. :904\n⏱️ Hour Meter (HM): 6100.2\n📍 Lokasi / Posis: KAWASAN\n👨‍💼 Pengawas Lapangan: pak UJI\n❌ PROBLEM / KENDA: BB POS 8 NO 12"
+            kirim(produksi, "Surya", form, now - 3_000_000)
+            kirim(produksi, "Rudi", "EX 904 ban bocor pos 5", now - 2_900_000)
+            kirim(produksi, "Dedi", "DT 905 baut togroad kiri longgar", now - 2_800_000)
+            fun dari(items: List<BdItem>, sender: String) = items.single { it.sender == sender }
+            val items = box()
+
+            // Hanya nomornya yang ditulis: bannya bocor dan HM-nya cocok, jadi DT-904.
+            val ban = dari(items, "Surya")
+            assertEquals(listOf("DT-904"), ban.units.map { it.code })
+            val problem = ban.sheets.single()[BdPart.PROBLEM]!!
+            assertEquals("Tyre Pos 8 No 12 Leak", problem.value)
+            assertEquals("BB POS 8 NO 12", ban.text.substring(problem.range!!))
+            assertTrue(problem.note!!, "BB artinya ban bocor" in problem.note!!)
+            assertTrue(ban.readyToCopy)
+            assertEquals("baut torque rod kiri longgar", dari(items, "Dedi").sheets.single().value(BdPart.PROBLEM))
+
+            // Excavator memakai track: ditanyakan, dan jawabannya hanya untuk laporan ini.
+            val ex = dari(items, "Rudi")
+            assertTrue(ex.asksUnit && !ex.readyToCopy)
+            assertEquals(listOf("DT-904", "EX-904"), ex.unitOptions)
+            assertTrue(ex.unitAsk!!.note, "tidak punya ban" in ex.unitAsk!!.note)
+            bd.chooseUnit(ex.id, "DT-904")
+            val dijawab = dari(box(), "Rudi")
+            assertTrue(dijawab.readyToCopy)
+            assertEquals("DT-904", dijawab.effectiveUnits.single().code)
+            assertEquals("DT-904 ban bocor pos 5", dijawab.copyPreview.text)
+            assertEquals(emptyList<String>(), settings.current().bdUnitPrefixes())
         } finally {
             settings.setBdExtraUnitPrefixes(sebelum)
         }

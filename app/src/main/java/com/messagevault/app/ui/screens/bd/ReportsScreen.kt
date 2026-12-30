@@ -58,6 +58,7 @@ import androidx.lifecycle.repeatOnLifecycle
 import com.messagevault.app.core.bd.BdEpisode
 import com.messagevault.app.core.bd.BdStatus
 import com.messagevault.app.core.bd.BdStory
+import com.messagevault.app.core.sheet.ReportView
 import com.messagevault.app.data.repo.BdItem
 import com.messagevault.app.data.repo.BdRuleView
 import com.messagevault.app.service.ReaderState
@@ -137,8 +138,8 @@ fun ReportsScreen(navigator: Navigator) {
     // Digulir ke atas sesudah daftarnya benar-benar berganti: kalau lebih dulu, LazyColumn bertahan di kartu yang tadi terlihat, dan laporan shift
     // terbaru tersembunyi di atasnya. Kembali dari lembar laporan tidak menggulir apa-apa.
     var shown by rememberSaveable { mutableStateOf("") }
-    LaunchedEffect(state.tab, state.query) {
-        val key = "${state.tab.name} ${state.query}"
+    LaunchedEffect(state.tab, state.query, state.view) {
+        val key = "${state.tab.name} ${state.query} ${state.view}"
         if (shown.isNotEmpty() && shown != key) listState.scrollToItem(0)
         shown = key
     }
@@ -165,6 +166,7 @@ fun ReportsScreen(navigator: Navigator) {
         title = "Cek laporan",
         subtitle = when {
             !box.loaded -> null
+            state.view != null -> state.views[ReportView.OPEN]?.takeIf { it > 0 }?.let { "$it belum beres di sheet" } ?: "Semua sudah beres di sheet"
             box.pendingCount > 0 -> "${box.pendingCount} belum disalin"
             state.counts[BdTab.SEMUA] == 0 -> "Belum ada laporan"
             state.sections.any { s -> s.open.any { it.delivered } } -> "Semua sudah terkirim ke Base Control"
@@ -177,7 +179,9 @@ fun ReportsScreen(navigator: Navigator) {
                 vm.query.value = ""
                 searching = false
             }
-            Pills(state, tab, vm::selectTab) { navigator.open(Routes.BD_FILTERED) }
+            state.view?.let { v -> if (query.isBlank()) Views(state, v, vm::selectView) }
+            // Yang belum beres tinggal sedikit, jadi tidak perlu disaring lagi menurut jenisnya.
+            if (state.view == null || state.view == ReportView.ALL || state.view == ReportView.DONE || tab != BdTab.SEMUA) Pills(state, tab, vm::selectTab) { navigator.open(Routes.BD_FILTERED) }
         },
         actions = {
             IconButton(onClick = { searching = true }) { Icon(Icons.Rounded.Search, contentDescription = "Cari laporan") }
@@ -207,23 +211,29 @@ fun ReportsScreen(navigator: Navigator) {
                         ShiftHeader(section.date, section.shift, if (left > 0) "$left belum disalin" else null)
                     }
                     items(section.open, key = { "l-${it.id}" }) { item ->
+                        val states = item.sent?.let { sheet?.about(it.sendId) }.orEmpty()
+                        // Sudah di website dan masih ada yang harus dikerjakan: baris siap tempelnya ada di Pantauan unit itu.
+                        val fix = states.firstOrNull { it.todo && it.unit.isNotEmpty() }?.unit
                         ReportCard(
                             item, state.links, now, onOpen = { navigator.report(item.id) }, onCopy = { vm.actions.copy(setOf(item.id)) }, onDelete = { deleteIds = setOf(item.id) },
-                            modifier = Modifier.padding(bottom = 11.dp), selecting = selecting, selected = item.id in selected, sheet = item.sent?.let { sheet?.about(it.sendId) }.orEmpty(), onToggle = { vm.toggle(item.id) }
+                            modifier = Modifier.padding(bottom = 11.dp), selecting = selecting, selected = item.id in selected, sheet = states, onFix = fix?.let { u -> { navigator.open(Routes.sheet(u)) } }, onToggle = { vm.toggle(item.id) }
                         )
                     }
-                    if (section.copied.isNotEmpty()) item(key = "s-$key") {
-                        Text("Sudah disalin", style = MaterialTheme.typography.labelLarge, color = LocalPanel.current.ink3, modifier = Modifier.padding(start = 2.dp, top = 4.dp, bottom = 7.dp))
+                    if (section.copied.isNotEmpty() && state.view != ReportView.DONE) item(key = "s-$key") {
+                        Text(if (state.view == null) "Sudah disalin" else "Sudah beres", style = MaterialTheme.typography.labelLarge, color = LocalPanel.current.ink3, modifier = Modifier.padding(start = 2.dp, top = 4.dp, bottom = 7.dp))
                     }
                     items(section.copied, key = { "l-${it.id}" }) { item ->
                         CopiedRow(
                             item, onOpen = { navigator.report(item.id) }, onCopy = { vm.actions.copy(setOf(item.id)) },
-                            modifier = Modifier.padding(bottom = 7.dp), selecting = selecting, selected = item.id in selected, onToggle = { vm.toggle(item.id) }
+                            modifier = Modifier.padding(bottom = 7.dp), selecting = selecting, selected = item.id in selected, sheet = item.sent?.let { sheet?.about(it.sendId) }.orEmpty(), onToggle = { vm.toggle(item.id) }
                         )
                     }
                 }
                 if (box.loaded && state.sections.isEmpty() && state.questions.isEmpty()) {
-                    item(key = "kosong") { EmptyReports(tab, query.isNotBlank(), reader, navigator) }
+                    item(key = "kosong") { EmptyReports(tab, query.isNotBlank(), reader, navigator, state.view, state.views[ReportView.DONE] ?: 0) }
+                }
+                if (state.older > 0) item(key = "lama") {
+                    PanelButton("${state.older} laporan lebih lama yang belum beres", vm::showOlder, kind = ButtonKind.QUIET, compact = true, modifier = Modifier.padding(top = 10.dp).testTag("laporan_lama"))
                 }
             }
             BottomAction(
@@ -266,6 +276,20 @@ private fun LazyListScope.questions(state: ReportsState, tab: BdTab, vm: Reports
     val rest = state.questions.size - shown.size
     if (rest > 0) item(key = "t-sisa") {
         PanelButton("Jawab $rest pesan lagi", { vm.selectTab(BdTab.CEK) }, kind = ButtonKind.QUIET, compact = true)
+    }
+}
+
+/** Belum beres, menunggu, sudah beres di sheet, atau semuanya. */
+@Composable
+private fun Views(state: ReportsState, view: ReportView, onSelect: (ReportView) -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, top = 2.dp, bottom = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        for (v in ReportView.entries) {
+            val count = state.views[v] ?: 0
+            if (v != ReportView.WAITING || count > 0 || view == v) FilterPill(v.label, count, v == view, { onSelect(v) }, Modifier.testTag("bagian_${v.name}"))
+        }
     }
 }
 
@@ -336,13 +360,15 @@ private fun BottomAction(
 }
 
 @Composable
-private fun EmptyReports(tab: BdTab, searching: Boolean, reader: ReaderState?, navigator: Navigator) {
+private fun EmptyReports(tab: BdTab, searching: Boolean, reader: ReaderState?, navigator: Navigator, view: ReportView? = null, done: Int = 0) {
     val panel = LocalPanel.current
     Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 40.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Text(
             when {
                 searching -> "Tidak ada yang cocok"
                 tab == BdTab.CEK -> "Tidak ada yang perlu dicek"
+                view == ReportView.OPEN -> "Semua laporan sudah beres"
+                view == ReportView.WAITING -> "Tidak ada yang sedang menunggu"
                 tab.category != null -> "Belum ada laporan ${tab.label}"
                 else -> "Belum ada laporan"
             },
@@ -353,12 +379,14 @@ private fun EmptyReports(tab: BdTab, searching: Boolean, reader: ReaderState?, n
             when {
                 searching -> "Coba kode unit saja, misalnya 901."
                 tab == BdTab.CEK -> "Pesan masuk ke sini hanya bila asisten ragu atau kode unitnya tidak terbaca."
+                view == ReportView.OPEN && reader?.report?.blocking != true -> "$done laporan sudah ada barisnya di sheet atau tidak perlu diinput. Laporan baru langsung muncul di sini."
+                view == ReportView.WAITING -> "Temuan awal dan unit yang menuju workshop muncul di sini sampai ada kabar lagi."
                 reader?.report?.blocking == true -> "Laporan belum bisa masuk. Perbaiki dulu yang tertulis di atas."
                 else -> "Begitu ada laporan di grup, langsung masuk ke sini saat itu juga. WhatsApp tidak perlu dibuka."
             },
             style = MaterialTheme.typography.bodyMedium, color = panel.ink2, textAlign = TextAlign.Center
         )
-        if (!searching && tab != BdTab.CEK) {
+        if (!searching && tab != BdTab.CEK && view == null) {
             Spacer(Modifier.height(18.dp))
             PanelButton("Ambil pesan lama", { navigator.open(Routes.INTAKE) }, kind = ButtonKind.QUIET)
         }

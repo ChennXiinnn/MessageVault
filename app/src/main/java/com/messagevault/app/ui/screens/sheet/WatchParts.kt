@@ -39,7 +39,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -80,23 +79,24 @@ internal fun dots(clock: String): String = clock.replace(':', '.')
 
 /** Pesan aslinya: grup mana, siapa yang mengirim, jam berapa, dan jalan ke sana. */
 @Composable
-internal fun Quote(q: ChatQuote, unit: String, count: Int, onOpenGroup: (ChatQuote) -> Unit, onAll: (() -> Unit)?, modifier: Modifier = Modifier) {
-    val panel = LocalPanel.current
+internal fun Quote(q: ChatQuote, unit: String, count: Int, onOpenGroup: (ChatQuote) -> Unit, onAll: (() -> Unit)?, modifier: Modifier = Modifier, onOpen: (() -> Unit)? = null) {
     Column(modifier) {
-        QuoteBox(q, maxLines = 6)
+        QuoteBox(q, maxLines = 12, onOpen = onOpen)
         Row(Modifier.padding(top = 7.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
             PanelButton("Buka grup", { onOpenGroup(q) }, kind = ButtonKind.OUTLINE, icon = Icons.AutoMirrored.Outlined.OpenInNew, compact = true, modifier = Modifier.testTag("grup_$unit"))
+            if (onOpen != null) PanelButton("Lihat di arsip", onOpen, kind = ButtonKind.QUIET, compact = true, modifier = Modifier.testTag("arsip_$unit"))
             if (onAll != null) PanelButton(if (count > 1) "Semua chat ($count)" else "Semua chat", onAll, kind = ButtonKind.QUIET, compact = true, modifier = Modifier.testTag("chat_$unit"))
         }
     }
 }
 
 @Composable
-private fun QuoteBox(q: ChatQuote, maxLines: Int, bar: Boolean = false) {
+private fun QuoteBox(q: ChatQuote, maxLines: Int, bar: Boolean = false, onOpen: (() -> Unit)? = null) {
     val panel = LocalPanel.current
     val shape = RoundedCornerShape(10.dp)
     Column(
         Modifier.fillMaxWidth().clip(shape).background(panel.raised).border(1.dp, panel.line, shape).then(if (bar) Modifier.drawBehind { drawRect(panel.accent, size = size.copy(width = 3.dp.toPx())) } else Modifier)
+            .then(if (onOpen != null) Modifier.clickable(onClickLabel = "Buka pesannya", onClick = onOpen) else Modifier)
             .padding(horizontal = 12.dp, vertical = 9.dp)
     ) {
         Text(q.group.ifEmpty { "Grup tidak tercatat" }, style = MaterialTheme.typography.labelLarge, color = panel.rfu.text, maxLines = 1, overflow = TextOverflow.Ellipsis)

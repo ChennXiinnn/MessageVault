@@ -5,7 +5,10 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.widget.Toast
 import com.messagevault.app.core.MonitoredApps
+import com.messagevault.app.core.TextTools
+import com.messagevault.app.core.sheet.ArchiveLine
 import com.messagevault.app.core.sheet.ChatQuote
+import com.messagevault.app.core.sheet.ReadyTalk
 import com.messagevault.app.data.db.BdDao
 import com.messagevault.app.data.repo.ArchiveRepository
 import com.messagevault.app.data.send.SendStore
@@ -40,7 +43,26 @@ class ChatFinder(private val app: Context, private val archive: ArchiveRepositor
         val item = send.marks.value.values.firstOrNull { it.sendId == q.id }?.let { dao.item(it.itemId) }
         val stored = item?.let { archive.conversation(it.conversationId) }
         val live = stored?.takeIf { MonitoredApps.isLive(it.sourcePackage) } ?: archive.liveGroup(q.group)
-        return ChatPlace(stored?.id ?: live?.id, item?.messageId, live?.conversationKey, live?.sourcePackage ?: MonitoredApps.WHATSAPP, live?.title ?: q.group)
+        // Dikirim dari HP lain, atau tertulis di jawaban website tanpa pengenalnya: pesannya dicari dari grup, jam, dan bunyinya.
+        val message = item?.messageId ?: if (stored == null && live != null && q.at > 0) archive.lines(setOf(live.id), (q.at - NEAR_MS)..(q.at + NEAR_MS)) { _, t -> same(t, q.text) }.firstOrNull()?.messageId else null
+        return ChatPlace(stored?.id ?: live?.id, message, live?.conversationKey, live?.sourcePackage ?: MonitoredApps.WHATSAPP, live?.title ?: q.group)
+    }
+
+    private fun same(a: String, b: String): Boolean = letters(a).let { x -> letters(b).let { y -> x.isNotEmpty() && (x.startsWith(y) || y.startsWith(x)) } }
+
+    private fun letters(t: String): String = t.filter { it.isLetterOrDigit() }.take(80).lowercase()
+
+    /** Grup yang dipilih untuk laporan BD. Chat pribadi dan grup lain tidak pernah dibaca Pantauan. */
+    private suspend fun groups(): Set<Long> = dao.allGroups().filter { !it.excluded }.map { it.conversationId }.toSet()
+
+    /** Pesan grup di arsip HP ini pada [window]; tetap di HP. */
+    suspend fun lines(window: LongRange): List<ArchiveLine> = archive.lines(groups(), window) { _, _ -> true }
+
+    /** Riwayat satu unit atau satu kata di arsip HP ini, terbaru dulu; tetap di HP. */
+    suspend fun search(query: String, units: List<String>): List<ArchiveLine> {
+        val words = TextTools.normalizeKey(query).split(' ').filter { it.isNotBlank() }
+        if (words.isEmpty()) return emptyList()
+        return archive.lines(groups(), limit = MAX_FOUND) { sender, text -> if (units.isNotEmpty()) units.any { ReadyTalk.mentions(text, it) } else TextTools.normalizeKey("$sender $text").let { b -> words.all { it in b } } }
     }
 
     /** Grup asal laporan yang sudah ada di HP ini. */
@@ -58,5 +80,10 @@ class ChatFinder(private val app: Context, private val archive: ArchiveRepositor
         if (!ListenerControl.openApp(context, place.app)) return ChatDoor.NONE
         Toast.makeText(app, "Nama grupnya sudah disalin. Tempel di kolom cari WhatsApp.", Toast.LENGTH_LONG).show()
         return ChatDoor.APP
+    }
+
+    private companion object {
+        const val NEAR_MS = 120_000L
+        const val MAX_FOUND = 120
     }
 }

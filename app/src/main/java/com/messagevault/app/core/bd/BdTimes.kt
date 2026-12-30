@@ -28,7 +28,7 @@ internal object BdTimes {
     private val HOUR = Regex("jam|pukul|pkl|@")
     private val COMMA_END = Regex("[,;.!]\\s*$")
     private val COMMA_START = Regex("^\\s*[,;.!]")
-    private val WORDS = Regex("[a-z]{2,}")
+    private val WORDS = Regex("[a-z]{2,}(?:'[a-z]+)?")
 
     private class Hit(val from: Int, val to: Int, val notYet: Boolean, val word: String, val dash: Boolean, val hour: Int, val minute: Int) {
         /** 's' = mulai, 'f' = selesai, null = belum tahu, ' ' = tidak dipakai. */

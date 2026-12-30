@@ -24,6 +24,9 @@ belajar saat itu juga dari yang Anda betulkan: lihat [ASISTEN.md](ASISTEN.md).
 4. Di akhir shift: **Salin … laporan** → tempel di alat Base Control. Sesudahnya laporan pindah ke *Sudah disalin*. **Urungkan** membatalkannya.
 5. Ada yang salah masuk? Ketuk ikon hapus di kartunya (lihat di bawah).
 
+Bila HP tersambung ke website versi 30 Desember, halamannya dibagi menjadi **Belum beres · Menunggu · Sudah beres · Semua** (sejak 3.5.0): laporan yang barisnya sudah benar di Google Sheet pindah sendiri,
+jadi tidak perlu diperiksa lagi. Selengkapnya di [PANTAUAN.md](PANTAUAN.md#cek-laporan-hanya-berisi-yang-belum-beres-sejak-350).
+
 Yang benar-benar meragukan ditanyakan sebagai kartu **Ini laporan?** atau **Unitnya yang mana?**, di atas daftar Cek laporan dan di halaman Asisten.
 
 ### Baca langsung dan kabar laporan baru (sejak 2.1.0)
@@ -153,6 +156,23 @@ Aturannya sama dengan alat Base Control dan website, supaya pesan yang sama tida
 **seluruh** katanya kata kabar, jadi "kaca pintu driver pecah" dan "tidak kuat naik muatan" tetap utuh. Pesan aslinya tidak pernah berubah.
 
 "Mohon tindak lanjut" dan "unit tidak bisa lanjut" bukan CONTINUE, dan "hose bocor, unit aman" tetap BD: yang aman tempatnya.
+
+### Istilah salah ketik, singkatan driver, dan ban di unit track (sejak 3.5.0)
+
+Daftar dan caranya sama persis dengan alat Base Control dan website (`bd_ai/ejaan.txt` disusun di sana), jadi HP tidak membaca tulisan yang sama dengan hasil berbeda.
+
+| Tulisan di pesan | Dibaca |
+|---|---|
+| "Baut TogRoad Kiri Longgar", "Retorque Baut Toqrut" | Baut Torque Rod Kiri Longgar, Retorque Baut Torque Rod |
+| "DT 901 over hit", "low fower", "exhous brek lengket" | over heat, low power, exhaust brake lengket |
+| "BB POS 8 NO 12", "901 bb pos 8", "BB DT 901 pos 8" | ban bocor, ditulis seperti di sheet: "Tyre Pos 8 No 12 Leak" |
+| "BB habis", "solar bb 200 liter", "muat di BB pos 3" | dibiarkan: bukan ban bocor |
+| "EX 919 ban bocor pos 5" | **ditanyakan dulu**: excavator memakai track, jadi tidak punya ban. Yang ditawarkan unit beroda yang nomornya sama di daftar unit, misalnya DT-919. Sama untuk dozer dan breaker |
+
+- Kata Indonesia dan Inggris yang memang ada, nama di daftar man power, nama operator, lokasi, dan kode tidak pernah diubah. Yang artinya bisa dua ("braker" di truk) dibiarkan.
+- **Selalu terlihat.** Lembar laporannya menulis *ditulis "BB POS 8 NO 12", BB artinya ban bocor*, alasannya menulis *"togroad" dibaca torque rod*, dan yang disorot tetap tulisan aslinya. Pesan aslinya
+  dan teks yang disalin tidak berubah; alat Base Control membetulkannya sendiri.
+- Jawaban untuk ban di excavator hanya berlaku untuk laporan itu: salah tulis sekali tidak diingat sebagai arti tulisannya.
 
 ### Kabar yang mengubah keadaan unit (sejak 3.1.0)
 

@@ -1,0 +1,1216 @@
+{
+ "cek": {
+  "atur": {
+   "link": "https://docs.google.com/spreadsheets/d/1ContohContohContohContohContohContohContoh1/edit",
+   "id": "1ContohContohContohContohContohContohContoh1",
+   "mode": "bulan",
+   "tab": "",
+   "oleh": "Base Control Uji",
+   "diubah": 1798246200000,
+   "bulan": "DESEMBER",
+   "daftar": [
+    "POPULASI UNIT",
+    "DESEMBER"
+   ],
+   "dibaca": [
+    "DESEMBER"
+   ],
+   "galat": "",
+   "jembatan": {
+    "ada": true,
+    "pernah": 1798340700000,
+    "waktu": 1798340880000,
+    "baca": 1798340700000,
+    "versi": 3,
+    "terbaru": 3,
+    "cara": "baca"
+   },
+   "uu": {
+    "id": "1ContohUpdateUnitContohUpdateUnitContohUpda2",
+    "link": "https://docs.google.com/spreadsheets/d/1ContohUpdateUnitContohUpdateUnitContohUpda2/edit",
+    "baca": 1798246800000,
+    "standby": 1,
+    "galat": "",
+    "butuh": false
+   },
+   "tempel": 0,
+   "baris": [
+    {
+     "tab": "DESEMBER",
+     "akhir": 19,
+     "mulai": 4,
+     "sapu": false
+    }
+   ]
+  },
+  "hasil": {
+   "t": 1798340880000,
+   "tanggal": "27/12/2026",
+   "shift": "DAY",
+   "terbaru": "27/12/2026",
+   "uu": {
+    "tanggal": "27/12/2026",
+    "lap": [
+     [
+      "BC",
+      "BASE CONTROL"
+     ],
+     [
+      "CABANG UJI",
+      "CABANG UJI"
+     ],
+     [
+      "",
+      "Tidak ada di laporan"
+     ]
+    ],
+    "bd": [
+     {
+      "u": "DT-918",
+      "d": "27/12/2026",
+      "a": "9:20",
+      "b": "9:50",
+      "p": "Rem blong",
+      "l": "Workshop",
+      "h": 0,
+      "n": 2,
+      "r": [
+       16
+      ],
+      "sek": "HAULING UJI",
+      "lap": "BC"
+     },
+     {
+      "u": "DT-902",
+      "d": "27/12/2026",
+      "a": "9:10",
+      "b": "10:20",
+      "p": "Low power",
+      "l": "Workshop",
+      "h": 0,
+      "n": 2,
+      "r": [
+       7
+      ],
+      "sek": "HAULING UJI",
+      "lap": "BC"
+     },
+     {
+      "u": "EX-914",
+      "d": "27/12/2026",
+      "a": "8:20",
+      "b": "",
+      "p": "Tyre pos 5 leak",
+      "l": "CE 2",
+      "h": 0,
+      "n": 1,
+      "r": [
+       15
+      ],
+      "sek": "HAULING UJI",
+      "lap": "BC"
+     },
+     {
+      "u": "DT-908",
+      "d": "27/12/2026",
+      "a": "7:30",
+      "b": "",
+      "p": "Transmisi rusak",
+      "l": "CE 3",
+      "h": 0,
+      "n": 1,
+      "r": [
+       13
+      ],
+      "sek": "HAULING UJI",
+      "lap": "BC"
+     }
+    ],
+    "rfu": 7,
+    "perlu": [
+     [
+      "DT-918",
+      "bd",
+      "ganda",
+      "ganda|1ContohC/DESEMBER|DT-918|27/12/2026|7:25|27/12/2026|17"
+     ],
+     [
+      "DT-908",
+      "bd",
+      "ready",
+      "ready|WA-20261227-HP-06|1ContohC/DESEMBER|10:40"
+     ],
+     [
+      "DT-902",
+      "bd",
+      "ready",
+      "ready|WA-20261227-HP-01|1ContohC/DESEMBER|10:30"
+     ],
+     [
+      "DT-910",
+      "rfu",
+      "belum",
+      "belum|WA-20261227-HP-05|BD"
+     ],
+     [
+      "DT-901",
+      "rfu",
+      "bawa",
+      "bawa|1ContohC/DESEMBER|DT-901|26/12/2026|23:15"
+     ],
+     [
+      "EX-914",
+      "unit",
+      "isi",
+      "isi|1ContohC/DESEMBER|EX-914|27/12/2026|8:20|unit|EX-914"
+     ]
+    ],
+    "maju": []
+   },
+   "standby": {
+    "t": 1798246800000,
+    "n": 1
+   },
+   "ejaan": 1,
+   "temuan": [
+    {
+     "id": "ganda|1ContohC/DESEMBER|DT-918|27/12/2026|7:25|27/12/2026|17",
+     "k": "ganda",
+     "unit": "DT-918",
+     "l": null,
+     "r": {
+      "tab": "1ContohC/DESEMBER",
+      "baris": 16,
+      "unit": "DT-918",
+      "tanggal": "27/12/2026",
+      "mulai": "7:25",
+      "selesai": "",
+      "status": "CONTINUE",
+      "code": "B0",
+      "problem": "Rem blong",
+      "posisi": "Workshop",
+      "hm": "1.234",
+      "komponen": "BRAKE",
+      "bd_date": "",
+      "hours": ""
+     },
+     "dulu": {
+      "tab": "1ContohC/DESEMBER",
+      "baris": 17,
+      "unit": "DT-918",
+      "tanggal": "27/12/2026",
+      "mulai": "9:20",
+      "selesai": "9:50",
+      "status": "RFU",
+      "code": "B0",
+      "problem": "Lampu mati",
+      "posisi": "Workshop",
+      "hm": "1.234",
+      "komponen": "ELECTRICAL SYSTEM",
+      "bd_date": "",
+      "hours": ""
+     },
+     "ubah": {
+      "bd_stop": "9:50"
+     },
+     "salin": [
+      {
+       "tanggal": "27/12/2026",
+       "baris": 16,
+       "teks": "DT-918\t1.234\t27/12/2026\t\t7:25\t9:50\t\t\tB0\t\t\tWorkshop\tRem blong\tBRAKE\tRem blong\t\t\t\t\t\t"
+      }
+     ],
+     "sejak": 1798336200000,
+     "yakin": "SEDANG",
+     "catatan": [
+      "Baris 16 masih CONTINUE, padahal baris 17 yang mulai sesudahnya sudah RFU jam 9.50",
+      "Selama baris 16 belum RFU, laporan UPDATE UNIT tetap membaca DT-918 BD"
+     ],
+     "sebab": {
+      "s": [
+       "Unit ini BD lagi jam 9.20. BD baru biasanya mulai sesudah yang lama selesai"
+      ],
+      "b": [],
+      "q": [
+       "\"Rem blong\" memang sudah selesai? Bila belum, pilih Masih BD"
+      ]
+     },
+     "tgl": "27/12/2026"
+    },
+    {
+     "id": "ready|WA-20261227-HP-06|1ContohC/DESEMBER|10:40",
+     "k": "ready",
+     "unit": "DT-908",
+     "l": {
+      "no": "WA-20261227-HP-06",
+      "unit": "DT-908",
+      "tanggal": "27/12/2026",
+      "shift": "DAY",
+      "mulai": "7:30",
+      "selesai": "10:40",
+      "status": "RFU",
+      "code": "B0",
+      "komponen": "TRANSMISSION SYSTEM",
+      "problem": "Transmisi rusak",
+      "tindakan": "",
+      "man_power": "",
+      "posisi": "CE 3",
+      "hm": "6647",
+      "grup": "Grup Driver Uji",
+      "disalin": 0
+     },
+     "r": {
+      "tab": "1ContohC/DESEMBER",
+      "baris": 13,
+      "unit": "DT-908",
+      "tanggal": "27/12/2026",
+      "mulai": "7:30",
+      "selesai": "",
+      "status": "CONTINUE",
+      "code": "B0",
+      "problem": "Transmisi rusak",
+      "posisi": "CE 3",
+      "hm": "6.647",
+      "komponen": "TRANSMISSION SYSTEM",
+      "bd_date": "",
+      "hours": ""
+     },
+     "ubah": {
+      "bd_stop": "10:40"
+     },
+     "salin": [
+      {
+       "tanggal": "27/12/2026",
+       "baris": 13,
+       "teks": "DT-908\t6.647\t27/12/2026\t\t7:30\t10:40\t\t\tB0\t\t\tCE 3\tTransmisi rusak\tTRANSMISSION SYSTEM\tTransmisi rusak\t\t\t\t\t\t"
+      }
+     ],
+     "catatan": [
+      "Tindakan mekanik belum ada",
+      "Man power belum ada"
+     ],
+     "sejak": 1798339200000,
+     "yakin": "SEDANG",
+     "sebab": {
+      "s": [
+       "Unit sama: DT-908",
+       "Jam mulai sama: 7.30",
+       "Problem sama",
+       "HM sama: 6.647",
+       "Sheet baris 13 masih CONTINUE (BD STOP kosong)"
+      ],
+      "b": [],
+      "q": [
+       "Kabar Ready-nya hanya dari grup, laporan mekaniknya belum ada. Baca chat aslinya dulu sebelum di-Ready-kan"
+      ]
+     },
+     "tgl": "27/12/2026",
+     "chat": [
+      {
+       "id": "mv-a5b6fc0c74375f74e6bcd0679a2e3d41",
+       "w": 1798339200000,
+       "p": "Sari Uji",
+       "g": "Raja Hauling Uji",
+       "s": "RFU",
+       "t": "DT 908 sudah ready pak"
+      },
+      {
+       "id": "mv-2df269c0f6b5651776e3051823ae8afd",
+       "w": 1798336080000,
+       "p": "Bayu Uji",
+       "g": "Grup Driver Uji",
+       "s": "BD",
+       "t": "DT 908 BD transmisi rusak jam 07.30"
+      }
+     ],
+     "pesan": 2
+    },
+    {
+     "id": "ready|WA-20261227-HP-01|1ContohC/DESEMBER|10:30",
+     "k": "ready",
+     "unit": "DT-902",
+     "l": {
+      "no": "WA-20261227-HP-01",
+      "unit": "DT-902",
+      "tanggal": "27/12/2026",
+      "shift": "DAY",
+      "mulai": "7:20",
+      "selesai": "10:30",
+      "status": "RFU",
+      "code": "B0",
+      "komponen": "ENGINE",
+      "problem": "Low power",
+      "tindakan": "Ban sudah diganti",
+      "man_power": "",
+      "posisi": "KM 9",
+      "hm": "1234",
+      "grup": "Grup Driver Uji",
+      "disalin": 0
+     },
+     "r": {
+      "tab": "1ContohC/DESEMBER",
+      "baris": 7,
+      "unit": "DT-902",
+      "tanggal": "27/12/2026",
+      "mulai": "7:20",
+      "selesai": "",
+      "status": "CONTINUE",
+      "code": "B0",
+      "problem": "Low power",
+      "posisi": "Workshop",
+      "hm": "1.234",
+      "komponen": "ENGINE",
+      "bd_date": "",
+      "hours": ""
+     },
+     "ubah": {
+      "bd_stop": "10:30",
+      "tindakan": "Ban sudah diganti"
+     },
+     "salin": [
+      {
+       "tanggal": "27/12/2026",
+       "baris": 7,
+       "teks": "DT-902\t1.234\t27/12/2026\t\t7:20\t10:30\t\t\tB0\t\t\tWorkshop\tLow power\tENGINE\tBan sudah diganti\t\t\t\t\t\t"
+      }
+     ],
+     "catatan": [
+      "Man power belum ada"
+     ],
+     "sejak": 1798338600000,
+     "yakin": "TINGGI",
+     "sebab": {
+      "s": [
+       "Unit sama: DT-902",
+       "Jam mulai sama: 7.20",
+       "Problem sama",
+       "HM sama: 1.234",
+       "Sheet baris 7 masih CONTINUE (BD STOP kosong)"
+      ],
+      "b": [],
+      "q": []
+     },
+     "tgl": "27/12/2026",
+     "chat": [
+      {
+       "id": "mv-b4b7d06e3bc8fbe0e0fcb7079ccb2c83",
+       "w": 1798338600000,
+       "p": "Sari Uji",
+       "g": "Raja Hauling Uji",
+       "s": "RFU",
+       "t": "DT 902 ready, ban sudah diganti"
+      },
+      {
+       "id": "mv-155fad71e3d9a9704be7dd5d2cda574a",
+       "w": 1798327500000,
+       "p": "Rudi Uji",
+       "g": "Grup Driver Uji",
+       "s": "BD",
+       "t": "DT 902 BD low power, posisi km 9"
+      }
+     ],
+     "pesan": 2
+    },
+    {
+     "id": "lanjut|sambung|WA-20261226-HP-01|1798336800000",
+     "k": "lanjut",
+     "unit": "DT-901",
+     "l": {
+      "no": "WA-20261226-HP-01",
+      "unit": "DT-901",
+      "tanggal": "26/12/2026",
+      "shift": "NIGHT",
+      "mulai": "23:15",
+      "selesai": "",
+      "status": "BD",
+      "code": "B0",
+      "komponen": "ELECTRICAL SYSTEM",
+      "problem": "Tidak bisa start",
+      "tindakan": "",
+      "man_power": "",
+      "posisi": "KM 24",
+      "hm": "5831",
+      "grup": "Grup Driver Uji",
+      "disalin": 0,
+      "kini": {
+       "w": 1798336800000,
+       "g": "Grup Workshop Uji",
+       "p": "Workshop",
+       "m": "Aki tidak mau mengisi",
+       "sambung": 1798336800000,
+       "i": "mv-87f571d4b5c0b4c14c9b3d5e4fa99141"
+      }
+     },
+     "r": {
+      "tab": "1ContohC/DESEMBER",
+      "baris": 5,
+      "unit": "DT-901",
+      "tanggal": "26/12/2026",
+      "mulai": "23:15",
+      "selesai": "7:00",
+      "status": "BD",
+      "code": "B0",
+      "problem": "Can't start",
+      "posisi": "KM 24",
+      "hm": "5.831",
+      "komponen": "ELECTRICAL SYSTEM",
+      "bd_date": "",
+      "hours": ""
+     },
+     "salin": [],
+     "sejak": 1798336800000,
+     "yakin": "TINGGI",
+     "sebab": {
+      "s": [
+       "Masih bagian unit yang sama: \"Tidak bisa start\" lalu \"Aki tidak mau mengisi\"",
+       "Belum pernah RFU di sheet dan tidak ada kabar Ready di grup sesudah BD-nya mulai",
+       "Lokasinya pindah dari KM 24 ke Workshop: unitnya dibawa ke workshop"
+      ],
+      "b": [],
+      "q": [
+       "Unitnya sampai di workshop, jadi mungkin tadi malam sempat bisa jalan (misalnya dijumper). Tanyakan ke mekanik shift malam apakah unitnya pernah Ready",
+       "HM hanya ada di salah satu laporannya, jadi tidak bisa dipakai untuk memastikan"
+      ]
+     },
+     "sambung": {
+      "w": 1798336800000,
+      "g": "Grup Workshop Uji",
+      "p": "Workshop",
+      "m": "Aki tidak mau mengisi",
+      "sambung": 1798336800000,
+      "i": "mv-87f571d4b5c0b4c14c9b3d5e4fa99141"
+     },
+     "catatan": [
+      "Laporan jam 10.00 di Workshop (\"Aki tidak mau mengisi\") digabung ke BD yang mulai 26/12 jam 23.15 di KM 24 (\"Tidak bisa start\"), karena belum ada kabar Ready di antaranya"
+     ],
+     "tgl": "26/12/2026",
+     "chat": [
+      {
+       "id": "mv-87f571d4b5c0b4c14c9b3d5e4fa99141",
+       "w": 1798336800000,
+       "p": "Budi Uji",
+       "g": "Grup Workshop Uji",
+       "s": "BD",
+       "t": "DT 901 aki tidak mau mengisi, unit sudah di workshop"
+      },
+      {
+       "id": "mv-c339c9801a0c22b0b8f06127cd286103",
+       "w": 1798298100000,
+       "p": "Tono Uji",
+       "g": "Grup Driver Uji",
+       "s": "BD",
+       "t": "DT 901 tidak bisa start di KM 24"
+      }
+     ],
+     "pesan": 2
+    },
+    {
+     "id": "belum|WA-20261227-HP-07|BD",
+     "k": "belum",
+     "unit": "DT-906",
+     "l": {
+      "no": "WA-20261227-HP-07",
+      "unit": "DT-906",
+      "tanggal": "27/12/2026",
+      "shift": "DAY",
+      "mulai": "9:52",
+      "selesai": "",
+      "status": "BD",
+      "code": "B0",
+      "komponen": "ELECTRICAL SYSTEM",
+      "problem": "Aki tekor",
+      "tindakan": "",
+      "man_power": "",
+      "posisi": "Parkiran",
+      "hm": "",
+      "grup": "Grup Driver Uji",
+      "disalin": 0
+     },
+     "salin": [
+      {
+       "tanggal": "27/12/2026",
+       "shift": "DAY",
+       "teks": "DT-906\t\t27/12/2026\t\t9:52\t\t\t\tB0\t\t\tParkiran\tAki tekor\tELECTRICAL SYSTEM\tAki tekor\t\t\t\t\t\t"
+      }
+     ],
+     "mungkin": null,
+     "catatan": [
+      "HM belum ada"
+     ],
+     "sejak": 1798336320000,
+     "yakin": "TINGGI",
+     "sebab": {
+      "s": [
+       "Tidak ada baris DT-906 di sheet beberapa hari terakhir"
+      ],
+      "b": [],
+      "q": [
+       "Jam mulainya diambil dari waktu kirim pesan, tidak tertulis di laporannya"
+      ]
+     },
+     "lihat": [],
+     "tgl": "27/12/2026",
+     "std": "STANDBY WAITING PLAN",
+     "chat": [
+      {
+       "id": "mv-1f96555c050f7df2d557f091d4b14413",
+       "w": 1798336320000,
+       "p": "Bayu Uji",
+       "g": "Grup Driver Uji",
+       "s": "BD",
+       "t": "DT 906 BD aki tekor di parkiran"
+      }
+     ],
+     "pesan": 1
+    },
+    {
+     "id": "belum|WA-20261227-HP-05|BD",
+     "k": "belum",
+     "unit": "DT-910",
+     "l": {
+      "no": "WA-20261227-HP-05",
+      "unit": "DT-910",
+      "tanggal": "27/12/2026",
+      "shift": "DAY",
+      "mulai": "9:40",
+      "selesai": "",
+      "status": "BD",
+      "code": "B0",
+      "komponen": "HYDRAULIC SYSTEM",
+      "problem": "Oli hydraulic bocor",
+      "tindakan": "",
+      "man_power": "",
+      "posisi": "KM 24",
+      "hm": "",
+      "grup": "Grup Driver Uji",
+      "disalin": 0
+     },
+     "salin": [
+      {
+       "tanggal": "27/12/2026",
+       "shift": "DAY",
+       "teks": "DT-910\t\t27/12/2026\t\t9:40\t\t\t\tB0\t\t\tKM 24\tOli hydraulic bocor\tHYDRAULIC SYSTEM\tOli hydraulic bocor\t\t\t\t\t\t"
+      }
+     ],
+     "mungkin": null,
+     "catatan": [
+      "HM belum ada"
+     ],
+     "sejak": 1798335600000,
+     "yakin": "TINGGI",
+     "sebab": {
+      "s": [
+       "Tidak ada baris DT-910 di sheet beberapa hari terakhir"
+      ],
+      "b": [],
+      "q": []
+     },
+     "lihat": [],
+     "tgl": "27/12/2026",
+     "chat": [
+      {
+       "id": "mv-80ddcee5ea5f9719f38fe0fee5907467",
+       "w": 1798335900000,
+       "p": "Tono Uji",
+       "g": "Grup Driver Uji",
+       "s": "BD",
+       "t": "DT 910 BD oli hydraulic bocor di KM 24 jam 09.40"
+      }
+     ],
+     "pesan": 1
+    },
+    {
+     "id": "bawa|1ContohC/DESEMBER|DT-901|26/12/2026|23:15",
+     "k": "bawa",
+     "unit": "DT-901",
+     "l": {
+      "no": "WA-20261226-HP-01",
+      "unit": "DT-901",
+      "tanggal": "26/12/2026",
+      "shift": "NIGHT",
+      "mulai": "23:15",
+      "selesai": "",
+      "status": "BD",
+      "code": "B0",
+      "komponen": "ELECTRICAL SYSTEM",
+      "problem": "Tidak bisa start",
+      "tindakan": "",
+      "man_power": "",
+      "posisi": "KM 24",
+      "hm": "5831",
+      "grup": "Grup Driver Uji",
+      "disalin": 0,
+      "kini": {
+       "w": 1798336800000,
+       "g": "Grup Workshop Uji",
+       "p": "Workshop",
+       "m": "Aki tidak mau mengisi",
+       "sambung": 1798336800000,
+       "i": "mv-87f571d4b5c0b4c14c9b3d5e4fa99141"
+      }
+     },
+     "r": {
+      "tab": "1ContohC/DESEMBER",
+      "baris": 5,
+      "unit": "DT-901",
+      "tanggal": "26/12/2026",
+      "mulai": "23:15",
+      "selesai": "7:00",
+      "status": "BD",
+      "code": "B0",
+      "problem": "Can't start",
+      "posisi": "KM 24",
+      "hm": "5.831",
+      "komponen": "ELECTRICAL SYSTEM",
+      "bd_date": "",
+      "hours": ""
+     },
+     "ubah": {
+      "bd_start": "7:00",
+      "bd_stop": "7:00"
+     },
+     "catatan": [
+      "Tercatat masih BD sampai jam 7.00, belum ada barisnya di tanggal 27/12"
+     ],
+     "sejak": 1798298100000,
+     "salin": [
+      {
+       "tanggal": "27/12/2026",
+       "shift": "DAY",
+       "lanjut": true,
+       "teks": "DT-901\t5.831\t26/12/2026\t23:15\t7:00\t7:00\t\t\tB0\t\t\tKM 24\tCan't start\tELECTRICAL SYSTEM\tCan't start\t\t\t\t\t\t"
+      }
+     ],
+     "tgl": "27/12/2026",
+     "chat": [
+      {
+       "id": "mv-c339c9801a0c22b0b8f06127cd286103",
+       "w": 1798298100000,
+       "p": "Tono Uji",
+       "g": "Grup Driver Uji",
+       "s": "BD",
+       "t": "DT 901 tidak bisa start di KM 24"
+      },
+      {
+       "id": "mv-87f571d4b5c0b4c14c9b3d5e4fa99141",
+       "w": 1798336800000,
+       "p": "Budi Uji",
+       "g": "Grup Workshop Uji",
+       "s": "BD",
+       "t": "DT 901 aki tidak mau mengisi, unit sudah di workshop"
+      }
+     ],
+     "pesan": 2
+    },
+    {
+     "id": "gantung|1ContohC/DESEMBER|DT-920|25/12/2026|9:00",
+     "k": "gantung",
+     "unit": "DT-920",
+     "l": null,
+     "r": {
+      "tab": "1ContohC/DESEMBER",
+      "baris": 4,
+      "unit": "DT-920",
+      "tanggal": "25/12/2026",
+      "mulai": "9:00",
+      "selesai": "",
+      "status": "CONTINUE",
+      "code": "B0",
+      "problem": "Oli bocor",
+      "posisi": "Workshop",
+      "hm": "1.234",
+      "komponen": "ENGINE",
+      "bd_date": "",
+      "hours": ""
+     },
+     "ubah": {
+      "bd_stop": "7:00",
+      "hours": "9:00"
+     },
+     "salin": [
+      {
+       "tanggal": "25/12/2026",
+       "baris": 4,
+       "teks": "DT-920\t1.234\t25/12/2026\t9:00\t9:00\t7:00\t\t\tB0\t\t\tWorkshop\tOli bocor\tENGINE\tOli bocor\t\t\t\t\t\t"
+      }
+     ],
+     "catatan": [
+      "BD STOP masih kosong di tanggal 25/12, jadi statusnya CONTINUE. Isi 7:00 bila unitnya masih BD sampai pagi, atau jam selesainya"
+     ],
+     "sejak": 1798160400000,
+     "tgl": "25/12/2026"
+    },
+    {
+     "id": "isi|1ContohC/DESEMBER|EX-914|27/12/2026|8:20|unit|EX-914",
+     "k": "isi",
+     "unit": "EX-914",
+     "l": null,
+     "r": {
+      "tab": "1ContohC/DESEMBER",
+      "baris": 15,
+      "unit": "EX-914",
+      "tanggal": "27/12/2026",
+      "mulai": "8:20",
+      "selesai": "",
+      "status": "CONTINUE",
+      "code": "BT",
+      "problem": "Tyre pos 5 leak",
+      "posisi": "CE 2",
+      "hm": "1.234",
+      "komponen": "TYRE",
+      "bd_date": "",
+      "hours": ""
+     },
+     "ubah": {},
+     "salin": [],
+     "sejak": 1798330800000,
+     "yakin": "SEDANG",
+     "catatan": [
+      "\"Tyre pos 5 leak\": EX-914 excavator, memakai track, jadi tidak punya ban. Cek nomor unitnya"
+     ],
+     "sebab": {
+      "s": [
+       "EX-914 excavator, memakai track, jadi tidak punya ban. Cek nomor unitnya"
+      ],
+      "b": [],
+      "q": []
+     },
+     "tgl": "27/12/2026"
+    },
+    {
+     "id": "isi|1ContohC/DESEMBER|DT-907|27/12/2026|7:30|ejaan|bauttogroadkirilonggar",
+     "k": "isi",
+     "unit": "DT-907",
+     "l": null,
+     "r": {
+      "tab": "1ContohC/DESEMBER",
+      "baris": 12,
+      "unit": "DT-907",
+      "tanggal": "27/12/2026",
+      "mulai": "7:30",
+      "selesai": "8:10",
+      "status": "RFU",
+      "code": "B0",
+      "problem": "Baut TogRoad Kiri Longgar",
+      "posisi": "Workshop",
+      "hm": "1.234",
+      "komponen": "WHEEL & HUB",
+      "bd_date": "",
+      "hours": ""
+     },
+     "ubah": {
+      "problem": "Baut Torque Rod Kiri Longgar",
+      "tindakan": "Retorque Baut Torque Rod Kiri",
+      "komponen": "SUSPENSION"
+     },
+     "salin": [
+      {
+       "tanggal": "27/12/2026",
+       "baris": 12,
+       "teks": "DT-907\t1.234\t27/12/2026\t\t7:30\t8:10\t\t\tB0\t\t\tWorkshop\tBaut Torque Rod Kiri Longgar\tSUSPENSION\tRetorque Baut Torque Rod Kiri\t\t\t\t\t\tAndi Uji"
+      }
+     ],
+     "sejak": 1798327800000,
+     "yakin": "TINGGI",
+     "catatan": [
+      "Salah ketik: TogRoad → Torque Rod, Toqrut → Torque Rod. Komponennya jadi SUSPENSION, bukan WHEEL & HUB"
+     ],
+     "sebab": {
+      "s": [
+       "\"Baut Torque Rod Kiri Longgar\" adalah bagian SUSPENSION"
+      ],
+      "b": [],
+      "q": []
+     },
+     "tgl": "27/12/2026"
+    },
+    {
+     "id": "kosong|1ContohC/DESEMBER|DT-905|27/12/2026|8:00|3",
+     "k": "kosong",
+     "unit": "DT-905",
+     "l": null,
+     "r": {
+      "tab": "1ContohC/DESEMBER",
+      "baris": 11,
+      "unit": "DT-905",
+      "tanggal": "27/12/2026",
+      "mulai": "8:00",
+      "selesai": "9:00",
+      "status": "RFU",
+      "code": "B0",
+      "problem": "Lampu mati",
+      "posisi": "",
+      "hm": "",
+      "komponen": "ELECTRICAL SYSTEM",
+      "bd_date": "",
+      "hours": ""
+     },
+     "ubah": {},
+     "salin": [],
+     "catatan": [
+      "HM belum ada di laporan mana pun",
+      "Lokasi belum ada di laporan mana pun",
+      "Man power belum ada di laporan mana pun"
+     ],
+     "sejak": 1798329600000,
+     "tgl": "27/12/2026"
+    },
+    {
+     "id": "ejaan|1ContohC/DESEMBER|DT-909|27/12/2026|7:10|ejaan|wipperoff",
+     "k": "ejaan",
+     "unit": "DT-909",
+     "l": null,
+     "r": {
+      "tab": "1ContohC/DESEMBER",
+      "baris": 14,
+      "unit": "DT-909",
+      "tanggal": "27/12/2026",
+      "mulai": "7:10",
+      "selesai": "7:40",
+      "status": "RFU",
+      "code": "B0",
+      "problem": "Wipper off",
+      "posisi": "Workshop",
+      "hm": "1.234",
+      "komponen": "ELECTRICAL SYSTEM",
+      "bd_date": "",
+      "hours": ""
+     },
+     "ubah": {
+      "problem": "Wiper off"
+     },
+     "salin": [
+      {
+       "tanggal": "27/12/2026",
+       "baris": 14,
+       "teks": "DT-909\t1.234\t27/12/2026\t\t7:10\t7:40\t\t\tB0\t\t\tWorkshop\tWiper off\tELECTRICAL SYSTEM\tRepair\t\t\t\t\t\tAndi Uji"
+      }
+     ],
+     "sejak": 1798326600000,
+     "yakin": "SEDANG",
+     "catatan": [
+      "Salah ketik: Wipper → Wiper"
+     ],
+     "sebab": {
+      "s": [],
+      "b": [],
+      "q": []
+     },
+     "tgl": "27/12/2026"
+    }
+   ],
+   "awal": {},
+   "masih": [
+    {
+     "tab": "1ContohC/DESEMBER",
+     "baris": 15,
+     "unit": "EX-914",
+     "tanggal": "27/12/2026",
+     "mulai": "8:20",
+     "selesai": "",
+     "status": "CONTINUE",
+     "code": "BT",
+     "problem": "Tyre pos 5 leak",
+     "posisi": "CE 2",
+     "hm": "1.234",
+     "komponen": "TYRE",
+     "bd_date": "27/12/2026",
+     "hours": "",
+     "sejak": 1798330800000
+    },
+    {
+     "tab": "1ContohC/DESEMBER",
+     "baris": 16,
+     "unit": "DT-918",
+     "tanggal": "27/12/2026",
+     "mulai": "7:25",
+     "selesai": "",
+     "status": "CONTINUE",
+     "code": "B0",
+     "problem": "Rem blong",
+     "posisi": "Workshop",
+     "hm": "1.234",
+     "komponen": "BRAKE",
+     "bd_date": "27/12/2026",
+     "hours": "",
+     "sejak": 1798327500000
+    }
+   ],
+   "cocok": 6,
+   "diabaikan": 0,
+   "jumlah": {
+    "ganda": 1,
+    "ready": 2,
+    "lanjut": 1,
+    "belum": 1,
+    "bawa": 1,
+    "isi": 2,
+    "kosong": 1
+   },
+   "sumber": {
+    "id": "1ContohContohContohContohContohContohContoh1",
+    "tab": "DESEMBER",
+    "tempel": false,
+    "gid": 77,
+    "huruf": "D",
+    "akhir": 19,
+    "rumus": [
+     4
+    ],
+    "kolom": [
+     "unit",
+     "hm",
+     "bd_date",
+     "hours",
+     "bd_start",
+     "bd_stop",
+     "",
+     "",
+     "code",
+     "",
+     "",
+     "posisi",
+     "problem",
+     "komponen",
+     "tindakan",
+     "",
+     "",
+     "",
+     "",
+     "",
+     "man_power"
+    ],
+    "baris": 16
+   },
+   "pilihan": {
+    "code": [
+     [
+      "B0",
+      "UNDER REPAIR"
+     ],
+     [
+      "B1",
+      "WAITING PARTS"
+     ]
+    ],
+    "komponen": [
+     "BRAKE",
+     "CABIN",
+     "ELECTRICAL SYSTEM",
+     "ENGINE",
+     "SUSPENSION",
+     "TYRE"
+    ]
+   },
+   "belajar": {
+    "unit": {
+     "t": 1798246800000,
+     "n": 7,
+     "l": [
+      "DT-906",
+      "DT-910",
+      "DT-911",
+      "DT-912",
+      "DT-913",
+      "DT-917",
+      "DT-914"
+     ]
+    }
+   }
+  }
+ },
+ "awal": [
+  {
+   "no": "WA-20261227-HP-08",
+   "unit": "DT-913",
+   "status": "MEKANIK",
+   "nama": "Menunggu info mekanik",
+   "buka": true,
+   "ditanya": "Andi Uji",
+   "alasan": "Lampu diganti sambil jalan",
+   "sejak": 1798340700000,
+   "ingat": 30,
+   "ingat_lagi": 1798342500000,
+   "diingatkan": 0,
+   "oleh": "Base Control Uji",
+   "diubah": 1798340700000,
+   "waktu": 1798336500000,
+   "tanggal": "27/12/2026",
+   "shift": "DAY",
+   "jam": "9:55",
+   "tertulis": true,
+   "hm": "",
+   "posisi": "CE 4",
+   "problem": "Lampu kabin mati",
+   "komponen": "WORK EQUIPMENT",
+   "grup": "Grup Driver Uji",
+   "pengirim": "Rudi Uji",
+   "driver": "",
+   "pengawas": "",
+   "kini": null,
+   "teks": "DT 913 BD lampu kabin mati di CE 4",
+   "pesan": [
+    "mv-12ed673677500fe6494c680d6c61f8cb"
+   ],
+   "hasil": "OPERASI"
+  }
+ ],
+ "segar": {
+  "sekarang": 1798340880000,
+  "pesan": 1798340400000,
+  "hp": 1798340405000,
+  "aplikasi": "uji",
+  "laporan": 1798340880000,
+  "sheet": 1798340700000,
+  "jembatan": 1798340880000,
+  "galat": "",
+  "antre": 0,
+  "cek": 2
+ },
+ "keputusan": [
+  {
+   "id": 1,
+   "k": "awal",
+   "unit": "DT-913",
+   "laporan": "WA-20261227-HP-08",
+   "jawab": "MEKANIK",
+   "teks": "DT-913: Menunggu info mekanik: Andi Uji · Lampu diganti sambil jalan",
+   "usul": "",
+   "oleh": "Base Control Uji",
+   "waktu": 1798340700000,
+   "urung": 0,
+   "urung_oleh": "",
+   "bisa": true
+  }
+ ],
+ "tepat": {
+  "awal": {
+   "benar": 0,
+   "keliru": 0,
+   "lain": 1
+  }
+ },
+ "pelajaran": [],
+ "laporan": [
+  [
+   "WA-20261227-HP-06",
+   "DT-908",
+   "RFU",
+   13,
+   "",
+   [
+    "mv-2df269c0f6b5651776e3051823ae8afd",
+    "mv-a5b6fc0c74375f74e6bcd0679a2e3d41"
+   ],
+   ""
+  ],
+  [
+   "WA-20261227-HP-04",
+   "DT-919",
+   "RFU",
+   18,
+   "",
+   [
+    "mv-4084da68e7cf775fd5e41fc8e0446d3b"
+   ],
+   ""
+  ],
+  [
+   "WA-20261227-HP-03",
+   "DT-904",
+   "RFU",
+   10,
+   "",
+   [
+    "mv-bf3548420f7258b02281727a385f97cb"
+   ],
+   ""
+  ],
+  [
+   "WA-20261227-HP-02",
+   "DT-903",
+   "RFU",
+   9,
+   "",
+   [
+    "mv-531bd153aeb16d56834469fdcf4be8d0"
+   ],
+   ""
+  ],
+  [
+   "WA-20261227-HP-01",
+   "DT-902",
+   "RFU",
+   7,
+   "",
+   [
+    "mv-155fad71e3d9a9704be7dd5d2cda574a",
+    "mv-b4b7d06e3bc8fbe0e0fcb7079ccb2c83"
+   ],
+   ""
+  ],
+  [
+   "WA-20261226-HP-01",
+   "DT-901",
+   "BD",
+   5,
+   "",
+   [
+    "mv-c339c9801a0c22b0b8f06127cd286103",
+    "mv-87f571d4b5c0b4c14c9b3d5e4fa99141"
+   ],
+   ""
+  ],
+  [
+   "WA-20261227-HP-08",
+   "DT-913",
+   "OPERASI",
+   0,
+   "MEKANIK",
+   [
+    "mv-12ed673677500fe6494c680d6c61f8cb"
+   ],
+   ""
+  ],
+  [
+   "WA-20261227-HP-09",
+   "DT-917",
+   "OPERASI",
+   0,
+   "",
+   [
+    "mv-4e973d75c0f3327330c2d20268695685"
+   ],
+   "MENUJU"
+  ],
+  [
+   "WA-20261227-HP-07",
+   "DT-906",
+   "BD",
+   0,
+   "",
+   [
+    "mv-1f96555c050f7df2d557f091d4b14413"
+   ],
+   ""
+  ],
+  [
+   "WA-20261227-HP-05",
+   "DT-910",
+   "BD",
+   0,
+   "",
+   [
+    "mv-80ddcee5ea5f9719f38fe0fee5907467"
+   ],
+   ""
+  ]
+ ],
+ "lain": {
+  "cek": [
+   "mv-e03d53d55a1516378c20ca045905a73c",
+   "mv-3ef6a84482649cf1de83a55fb5f9f624"
+  ],
+  "bukan": []
+ }
+}

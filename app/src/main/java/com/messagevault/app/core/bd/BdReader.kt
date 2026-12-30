@@ -87,6 +87,36 @@ object BdReader {
         /** Isian yang dibetulkan pengguna selalu menang. */
         edits: Map<BdPart, String> = emptyMap()
     ): List<BdSheet> {
+        // "over hit" dibaca over heat dan "917 bb pos 8" dibaca 917 ban bocor pos 8; yang disorot dan dikutip tetap tulisan aslinya.
+        val words = BdSpelling.read(text, track = units.singleOrNull()?.type in TRACK)
+        return read(words?.text ?: text, units, job, status, shiftDate, shift, skill, extraUnitPrefixes).map { sheet ->
+            withEdits(if (words == null) sheet.copy(entries = sheet.entries.map { shortened(it, it.value) }) else sheet.copy(entries = sheet.entries.map { worded(it, words, text) }), edits)
+        }
+    }
+
+    private val TRACK = setOf("EX", "RB", "D", "DZ")
+    private val BOLD = Regex("[*_~]")
+    private val GAP = Regex("\\s+")
+
+    /** Isian yang istilahnya dibaca lain dari tulisannya: tulisan aslinya ikut disebut. */
+    private fun worded(e: BdEntry, words: BdSpelling.Reading, text: String): BdEntry {
+        val range = e.range?.let(words::back) ?: return shortened(e, e.value)
+        val written = text.substring(range.first.coerceIn(0, text.length), (range.last + 1).coerceIn(0, text.length)).replace(BOLD, "").replace(GAP, " ").trim()
+        val moved = shortened(e.copy(range = range), written)
+        if (moved.note != e.note || !words.changed(range) || BdSpelling.same(written, e.value) || e.part != BdPart.PROBLEM && e.part != BdPart.TINDAKAN && e.part != BdPart.TEMUAN && e.part != BdPart.CATATAN) return moved
+        return moved.copy(note = listOfNotNull(e.note, "ditulis \"${written.take(120)}\"").joinToString("; "))
+    }
+
+    /** "BB POS 8 NO 12" ditulis "Tyre Pos 8 No 12 Leak", seperti di sheet. */
+    private fun shortened(e: BdEntry, written: String): BdEntry {
+        if (e.part != BdPart.PROBLEM) return e
+        val t = BdSpelling.leak(e.value, written) ?: return e
+        return e.copy(value = t.text, note = listOfNotNull(e.note, "ditulis \"${written.take(120)}\", BB artinya ban bocor", "posisi bannya tidak ditulis".takeIf { t.noPosition }).joinToString("; "))
+    }
+
+    private fun read(
+        text: String, units: List<BdUnit>, job: BdJob, status: BdStatus, shiftDate: LocalDate?, shift: BdShift?, skill: BdSkill?, extraUnitPrefixes: Collection<String>
+    ): List<BdSheet> {
         val bd = BdText.of(text)
         // Unit yang tulisannya tidak baku ("exa 950") dikenali lagi di teksnya lewat bacaan penyaring.
         val words = extraUnitPrefixes.toList() + readings(units, extraUnitPrefixes).map { (raw, code) -> BdUnitSense.entry(raw, code) }
@@ -149,7 +179,7 @@ object BdReader {
             }
             shiftDate?.let { found[BdPart.TANGGAL] = BdEntry(BdPart.TANGGAL, dateText(it), if (BdPart.TANGGAL in found) BdOrigin.TERTULIS else BdOrigin.HITUNG, range = found[BdPart.TANGGAL]?.range) }
             shift?.let { found[BdPart.SHIFT] = BdEntry(BdPart.SHIFT, if (it == BdShift.DAY) "1 (DAY)" else "2 (NIGHT)", if (BdPart.SHIFT in found) BdOrigin.TERTULIS else BdOrigin.HITUNG) }
-            withEdits(BdSheet(unit, st, jb, found.values.sortedBy { it.part.ordinal }, missingOf(found.keys, st, jb)), edits)
+            BdSheet(unit, st, jb, found.values.sortedBy { it.part.ordinal }, missingOf(found.keys, st, jb))
         }
     }
 

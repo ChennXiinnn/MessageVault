@@ -73,6 +73,9 @@ HP yang menghemat baterai bisa menunda kiriman saat layar mati. Setel baterai Me
 | `POST /api/bc/kotak` (`Authorization: Bearer <token kirim>`) | mengirim laporan; `pesan` kosong hanya memeriksa kesiapannya |
 | `POST /api/logout` | saat *Putuskan* |
 
+Rute yang hanya membaca atau menjawab temuan (`/api/bc/pantau`, `/api/bc/rfu`, `/api/bc/semua`, `/api/bc/cari`, `/api/bc/kotak/cek`, `/api/bc/kotak/jawab`, `/api/bc/sheet/…`) ada di [PANTAUAN.md](PANTAUAN.md)
+dan [LAPORAN_SHEET.md](LAPORAN_SHEET.md). Semuanya memakai token yang sama, dan hanya bila tokennya juga boleh membaca sheet.
+
 ```json
 {
   "versi": 1,

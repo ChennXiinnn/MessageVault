@@ -115,30 +115,61 @@ data class Freshness(val chat: Long, val phone: Long, val reports: Long, val she
 data class Decision(val id: Long, val kind: String, val unit: String, val answer: String, val text: String, val by: String, val at: Long, val undoneAt: Long, val canUndo: Boolean)
 
 /** Keadaan satu laporan di website: nomornya, statusnya, dan baris sheet-nya (0 = belum ada). */
-data class ReportMark(val no: String, val unit: String, val status: String, val row: Int, val early: EarlyWait?)
+data class ReportMark(
+    val no: String, val unit: String, val status: String, val row: Int, val early: EarlyWait?,
+    /** Belum dihitung BD: menuju workshop, masih running, atau selesai tanpa BD. */
+    val notDown: NotYetDown? = null,
+    /** Pengguna menyatakan tidak perlu diinput. */
+    val skipped: Boolean = false
+)
+
+/** Apakah masih ada yang harus dikerjakan pengguna untuk satu pesan. */
+enum class Standing {
+    TO_DO,
+
+    /** Sedang menunggu kabar lain atau pembacaan sheet berikutnya. */
+    WAITING,
+
+    /** Sudah ada di sheet, atau memang tidak perlu diinput. */
+    DONE
+}
 
 /** Kata Pantauan tentang satu laporan, untuk ditulis di Cek laporan: "Di sheet baris 2138", "Belum ada di sheet", "Temuan awal, tunggu info GL". */
-data class ReportState(val unit: String, val text: String, val tone: Tone, val row: Int = 0) {
+data class ReportState(
+    val unit: String, val text: String, val tone: Tone, val row: Int = 0,
+    /** Ada yang harus dikerjakan atau dijawab. */
+    val todo: Boolean = tone == Tone.BAD
+) {
     enum class Tone { GOOD, WAIT, BAD }
 
     companion object {
-        internal fun of(mark: ReportMark, found: Finding?): ReportState? {
+        /** [full] = website-nya menyebut keadaan semua pesan, jadi laporan tanpa baris dan tanpa temuan memang tidak perlu diinput. */
+        internal fun of(mark: ReportMark, found: Finding?, full: Boolean = false): ReportState? {
             val row = found?.row?.row ?: mark.row
             val at = if (row > 0) ", baris $row" else ""
-            val (text, tone) = when {
-                mark.early != null -> (if (mark.early == EarlyWait.EARLY) mark.early.label else "Temuan awal, " + mark.early.label.replaceFirstChar(Char::lowercase)) to Tone.WAIT
-                found == null -> if (row > 0) "Di sheet baris $row" to Tone.GOOD else return null
+            fun state(text: String, tone: Tone, todo: Boolean = tone == Tone.BAD) = ReportState(mark.unit, text, tone, row, todo)
+            return when {
+                mark.early != null -> state(if (mark.early == EarlyWait.EARLY) mark.early.label else "Temuan awal, " + mark.early.label.replaceFirstChar(Char::lowercase), Tone.WAIT)
+                found == null -> when {
+                    row > 0 -> state("Di sheet baris $row", Tone.GOOD)
+                    mark.notDown == NotYetDown.DONE -> state("Selesai tanpa BD", Tone.GOOD)
+                    mark.notDown != null -> state("${mark.notDown.label.replaceFirstChar(Char::uppercase)}, belum BD", Tone.WAIT)
+                    mark.skipped -> state("Anda nyatakan tidak perlu", Tone.GOOD)
+                    full -> state("Tidak ada yang perlu diinput", Tone.GOOD)
+                    else -> null
+                }
+                found.standby != null -> state("Unit standby, tunggu keputusan Anda", Tone.WAIT, todo = true)
                 else -> when (found.kind) {
-                    FindingKind.WRONG_READY -> "Di sheet sudah RFU$at" to Tone.BAD
-                    FindingKind.NOT_READY -> "Di sheet belum Ready$at" to Tone.WAIT
-                    FindingKind.NOT_ENTERED -> "Belum ada di sheet" to Tone.BAD
-                    FindingKind.CARRY -> "Mungkin pendingan$at" to Tone.WAIT
-                    FindingKind.MAYBE_READY -> "Perlu dipastikan$at" to Tone.WAIT
-                    FindingKind.UNSURE -> "Belum dapat dipastikan" to Tone.WAIT
-                    else -> "${found.kind.title.trimEnd('?')}$at" to Tone.WAIT
+                    FindingKind.WRONG_READY -> state("Di sheet sudah RFU$at", Tone.BAD)
+                    FindingKind.NOT_READY -> state("Di sheet belum Ready$at", Tone.WAIT, todo = true)
+                    FindingKind.NOT_ENTERED -> state("Belum ada di sheet", Tone.BAD)
+                    FindingKind.CARRY -> state("Mungkin pendingan$at", Tone.WAIT, todo = true)
+                    FindingKind.MAYBE_READY -> state("Perlu dipastikan$at", Tone.WAIT, todo = true)
+                    FindingKind.UNSURE -> state("Belum dapat dipastikan", Tone.WAIT, todo = true)
+                    FindingKind.TWICE_OPEN -> state("BD dobel, yang lama belum RFU$at", Tone.WAIT, todo = true)
+                    else -> state("${found.kind.title.trimEnd('?')}$at", Tone.WAIT, todo = true)
                 }
             }
-            return ReportState(mark.unit, text, tone, row)
         }
     }
 }
@@ -149,8 +180,19 @@ data class Watch(
     /** Pengenal kiriman HP ini → keadaan laporannya, dua hari terakhir. Satu pesan bisa menyebut beberapa unit. */
     val marks: Map<String, List<ReportMark>>,
     /** Pasangan tulisan yang menunggu persetujuan di website. */
-    val lessons: Int
+    val lessons: Int,
+    /** Kiriman yang menunggu jawaban pengguna; null = website versi sebelumnya, yang belum menyebut keadaan semua pesan. */
+    val asked: Set<String>? = null,
+    /** Kiriman yang dinyatakan bukan laporan. */
+    val dropped: Set<String> = emptySet()
 ) {
+    /** Kiriman yang belum atau tidak jadi laporan di website. */
+    internal fun other(sendId: String): ReportState? = when {
+        asked != null && sendId in asked -> ReportState("", "Menunggu jawaban Anda", ReportState.Tone.WAIT, todo = true)
+        sendId in dropped -> ReportState("", "Dinyatakan bukan laporan", ReportState.Tone.GOOD)
+        else -> null
+    }
+
     /** Keputusan terakhir untuk [unit] yang masih bisa diurungkan. */
     fun lastDecision(unit: String): Decision? = decisions.filter { it.unit == unit && it.canUndo }.maxByOrNull { it.at }
 
@@ -160,13 +202,14 @@ data class Watch(
             val marks = HashMap<String, MutableList<ReportMark>>()
             root.list("laporan").forEach { x ->
                 val l = x as? List<*> ?: return@forEach
-                val mark = ReportMark(l.getOrNull(0) as? String ?: return@forEach, l.getOrNull(1) as? String ?: "", l.getOrNull(2) as? String ?: "", (l.getOrNull(3) as? Double)?.toInt() ?: 0, EarlyWait.of(l.getOrNull(4) as? String))
+                val mark = ReportMark(l.getOrNull(0) as? String ?: return@forEach, l.getOrNull(1) as? String ?: "", l.getOrNull(2) as? String ?: "", (l.getOrNull(3) as? Double)?.toInt() ?: 0, EarlyWait.of(l.getOrNull(4) as? String), NotYetDown.of(l.getOrNull(6) as? String), l.getOrNull(6) == "ABAI")
                 (l.getOrNull(5) as? List<*>)?.forEach { id -> if (id is String) marks.getOrPut(id) { ArrayList(1) } += mark }
             }
             return Watch(
                 root.list("awal").mapNotNull { EarlyFinding.of(it, rows) }, s?.let { Freshness(it.long("pesan"), it.long("hp"), it.long("laporan"), it.long("sheet"), it.long("antre").toInt(), it.long("cek").toInt()) },
                 root.list("keputusan").mapNotNull { x -> (x as? Map<*, *>)?.let { Decision(it.long("id"), it.text("k"), it.text("unit"), it.text("jawab"), it.text("teks"), it.text("oleh"), it.long("waktu"), it.long("urung"), it["bisa"] == true) } }, marks,
-                root.list("pelajaran").count { (it as? Map<*, *>)?.get("status") == "usul" }
+                root.list("pelajaran").count { (it as? Map<*, *>)?.get("status") == "usul" }, (root["lain"] as? Map<*, *>)?.list("cek")?.filterIsInstance<String>()?.toSet(),
+                (root["lain"] as? Map<*, *>).list("bukan").filterIsInstance<String>().toSet()
             )
         }
     }
