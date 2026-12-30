@@ -251,7 +251,7 @@ private fun WaitingCard(unit: String, news: List<ReadyNews>, found: Finding?, bu
         FlowRow(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(7.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
             if (found != null) PanelButton("Bereskan", { act.showUnit(unit) }, compact = true, modifier = Modifier.testTag("siap_beres_$unit"))
             PanelButton("Buka grup", { act.openGroup(news[0].quote) }, kind = ButtonKind.OUTLINE, icon = Icons.AutoMirrored.Outlined.OpenInNew, compact = true, modifier = Modifier.testTag("siap_grup_$unit"))
-            news[0].quote.id.takeIf { it.isNotEmpty() }?.let { id -> PanelButton("Bukan laporan", { onNotReport(id) }, kind = ButtonKind.QUIET, compact = true, enabled = id !in busy) }
+            news[0].quote.id.takeIf { it.isNotEmpty() }?.let { id -> PanelButton("Bukan laporan", { onNotReport(id) }, kind = ButtonKind.QUIET, compact = true, enabled = id !in busy, modifier = Modifier.testTag("siap_bukan_$unit")) }
         }
     }
 }
@@ -433,7 +433,7 @@ internal fun LazyListScope.reportsTab(v: ReportsView, newest: String, spot: Shee
     if (shown.isEmpty()) item(key = "sm-kosong") { Note(if (d.reports.isEmpty()) "Belum ada laporan di tanggal ini." else "Tidak ada di bagian ini.", Modifier.padding(horizontal = 2.dp, vertical = 14.dp)) }
     items(shown, key = { "sm-${it.no}" }) { r -> GroupReportCard(r, spot, act) }
     if (d.dropped.isNotEmpty()) {
-        item(key = "sm-bukan") { Fold("Anda nyatakan bukan laporan", d.dropped.size, dropped, onDropped) }
+        item(key = "sm-bukan") { Fold("Anda nyatakan bukan laporan", d.dropped.size, dropped, onDropped, Modifier.testTag("lipat_bukan")) }
         if (dropped) items(d.dropped, key = { "sm-b-${it.id}" }) { x ->
             StripCard(LocalPanel.current.running.lamp) {
                 ChatLineBox(x.quote, { act.openQuote(x.quote, x.units.firstOrNull().orEmpty(), null) })

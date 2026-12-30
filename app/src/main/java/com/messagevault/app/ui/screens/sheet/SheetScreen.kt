@@ -500,7 +500,9 @@ fun SheetScreen(navigator: Navigator, unit: String? = null) {
                 }
                 tab == WatchTab.WORK -> {
                     item(key = "keadaan") { status() }
-                    workTab(check, state.copies, kind, { kind = if (kind == it) null else it }, folds, ::fold, vm::copy, ::go, card)
+                    // Jenis yang disaring sudah habis dibereskan: yang lain tampil lagi, bukan halaman kosong.
+                    val chosen = kind?.takeIf { k -> check.at(FindingPlace.WORK).any { it.kind == k } }
+                    workTab(check, state.copies, chosen, { kind = if (chosen == it) null else it }, folds, ::fold, vm::copy, ::go, card)
                 }
                 tab == WatchTab.READY -> readyTab(ready, check.findings, readyFilter, { readyFilter = it }, busy, act, vm.days::pickReady, vm.days::decide, vm.days::notReport)
                 tab == WatchTab.UPDATE -> updateTab(check.update, check.source, check.setup.units, check.setup.readAt, update, { update = it }, folds, ::fold, act, { vm.copyText("Daftar BD", it, "Daftar BD disalin. Tempel di WhatsApp.") }, { m -> only = m.unit }, SheetChecker.NEEDS_NEW)

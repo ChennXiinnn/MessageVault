@@ -106,6 +106,11 @@ class BdKnowledge(
     val mechanics: Int get() = people.count { it.mechanic }
     val hasRules: Boolean get() = majors.isNotEmpty()
 
+    private val nameWords: Set<String> by lazy { people.flatMapTo(HashSet()) { p -> p.tokens.map { it.lowercase(Locale.ROOT) }.filter { it.length >= 4 } } }
+
+    /** Kata huruf kecil yang merupakan bagian nama di daftar man power: tidak pernah dianggap salah ketik istilah. */
+    fun isName(word: String): Boolean = word in nameWords
+
     /** Pengetahuan yang sama dengan daftar unit yang lebih baru (HM dan posisi dari pesan grup). */
     fun withUnits(units: Map<String, BkUnit>): BdKnowledge = with(units = units)
 

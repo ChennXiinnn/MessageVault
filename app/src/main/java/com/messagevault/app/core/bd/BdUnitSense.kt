@@ -417,6 +417,34 @@ object BdUnitSense {
         )
     }
 
+    /** Unit yang tidak beroda: excavator, breaker, dan dozer memakai track; genset dan pompa diam di tempat. */
+    private val NO_TYRES = mapOf(
+        "EX" to "excavator, memakai track", "PC" to "excavator, memakai track", "RB" to "breaker, memakai track", "D" to "dozer, memakai track", "DZ" to "dozer, memakai track",
+        "DR" to "alat bor, memakai track", "GS" to "genset", "WP" to "pompa"
+    )
+    private val WITH_TYRES = setOf("DT", "ADT", "LV", "WT", "FT", "ST", "MH", "CT", "LB", "TH", "MG", "VB", "CP")
+    internal const val TYRELESS = "tidak punya ban"
+
+    /** Masalahnya ban: posisi ban, bocor, kempes, ganti ban, velg, atau baut roda. "lampu ban" bukan. */
+    private val TYRE_PROBLEM = Regex("\\b(?:tyre|tire|ban)\\b(?!\\s*(?:lamp|lampu))|\\bvelg\\b|\\bwheel\\s*nut\\b|\\b(?:baut|bolt|nut|mur)\\s+(?:roda|wheel)\\b")
+
+    /**
+     * "EX 919 ban bocor pos 5": unitnya tidak punya ban, jadi jenis atau nomornya salah tulis dan ditanyakan dulu, tidak langsung masuk. Yang ditawarkan:
+     * unit beroda yang nomornya sama di daftar unit.
+     */
+    fun tyreless(unit: BdUnit, lower: String, knowledge: BdKnowledge?): BdUnitGuess? {
+        val type = unit.type.substringAfterLast('-')
+        val what = NO_TYRES[type] ?: return null
+        if (!TYRE_PROBLEM.containsMatchIn(lower)) return null
+        val number = unit.code.substringAfterLast('-').toIntOrNull() ?: return null
+        val list = knowledge?.units.orEmpty()
+        val twins = if (list.isEmpty()) listOf("DT-$number") else knowledge!!.numbered(number).filter { it.type.substringAfterLast('-') in WITH_TYRES }
+            .sortedByDescending { it.type.substringAfterLast('-') == "DT" }.map { shortCode(it.code) }
+        val maybe = if (twins.isEmpty()) ". Cek nomor unitnya" else ". Mungkin maksudnya " + twins.take(3).joinToString(" atau ")
+        return BdUnitGuess(unit.raw.lowercase(Locale.ROOT).trim(), type.lowercase(Locale.ROOT), number, false, (twins.take(3) + unit.code).distinct(), emptyList(), unit.raw,
+            doubt = "${unit.code} $what, jadi $TYRELESS$maybe")
+    }
+
     /** Kode yang ditulis jelas, tetapi HM-nya cocok dengan unit lain bernomor sama: disebutkan, tidak diganti. */
     fun hmNote(code: String, hm: Int?, knowledge: BdKnowledge?): String? {
         if (hm == null || knowledge == null) return null
@@ -456,6 +484,8 @@ object BdUnitSense {
         val base = BdFilter.unitPattern(emptyList()).words
         val same = code.substringAfterLast('-').toIntOrNull() == guess.number
         val written = guess.written.trim()
+        // "EX 919 ban bocor" yang ternyata DT-919 adalah salah tulis kali itu saja, bukan arti tulisannya.
+        if (guess.doubt?.contains(TYRELESS) == true) return BdUnitLesson(null, null)
         // Kodenya ditulis baku tetapi diragukan, dan memang benar.
         if (guess.doubt != null && code == "${word.uppercase(Locale.ROOT)}-${guess.number}") return BdUnitLesson(entry(guess.typed, code), "$code memang ada")
         if (word.isEmpty() || word in NUMBER_WORDS) {

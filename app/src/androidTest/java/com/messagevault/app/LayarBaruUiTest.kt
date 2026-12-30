@@ -37,16 +37,21 @@ import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import com.messagevault.app.core.DateOrder
 import com.messagevault.app.core.Interpretation
 import com.messagevault.app.core.MonitoredApps
 import com.messagevault.app.core.NotificationInterpreter
 import com.messagevault.app.core.NotificationSnapshot
 import com.messagevault.app.core.RevocationDetector
 import com.messagevault.app.core.SnapshotMessage
+import com.messagevault.app.core.WhatsAppExportParser
 import com.messagevault.app.core.bd.BdPart
 import com.messagevault.app.core.bd.BdStatus
+import com.messagevault.app.core.sheet.ReadyTalk
 import com.messagevault.app.core.status.StatusScreenParser
 import com.messagevault.app.core.status.TimeExpressionParser
+import com.messagevault.app.data.repo.ArchiveRepository
+import com.messagevault.app.data.repo.ImportSources
 import com.messagevault.app.data.settings.ThemeMode
 import com.messagevault.app.send.KotakTiruan
 import com.messagevault.app.service.ReportAlerts
@@ -65,6 +70,9 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.junit.runners.MethodSorters
 import java.io.File
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
 
 /**
  * Uji asap tampilan 2.0 di emulator dengan data contoh (semuanya fiktif): menu bawah, Beranda, Laporan (isi sheet), Cek laporan, lembar laporan, Asisten,
@@ -1105,6 +1113,7 @@ class LayarBaruUiTest {
         val server = KotakTiruan()
         fun ketik(tag: String, teks: String) = compose.onNodeWithTag(tag).performTextInput(teks)
         fun ketuk(tag: String) = compose.onNodeWithTag(tag).performSemanticsAction(SemanticsActions.OnClick)
+        fun hilang(tag: String) = compose.waitUntil(15_000) { compose.onAllNodesWithTag(tag).fetchSemanticsNodes().isEmpty() }
         fun papan(): String {
             var isi = ""
             InstrumentationRegistry.getInstrumentation().runOnMainSync {
@@ -1152,14 +1161,14 @@ class LayarBaruUiTest {
                 foto("46e-sheet-disalin")
 
                 // Dijawab lalu diurungkan.
-                gulirTag("cek_sheet", "saring_ALL")
-                compose.onNodeWithTag("saring_WRONG").performScrollTo().performClick()
+                gulirTag("cek_sheet", "jenis_salah_")
+                ketuk("jenis_salah_")
+                hilang("temuan_ready_DT-908")
                 gulirTag("cek_sheet", "jawab_DT-903_FOLLOW")
                 ketuk("jawab_DT-903_FOLLOW")
                 tunggu("DT-903 mengikuti sheet", sebagian = true)
                 compose.waitUntil(15_000) { server.temuan.values.none { it["k"] == "salah" } }
-                gulirTag("cek_sheet", "saring_ALL")
-                compose.onNodeWithTag("saring_ALL").performScrollTo().performClick()
+                // Jenis yang disaring sudah habis: yang lain tampil lagi, bukan halaman kosong.
                 gulirTag("cek_sheet", "jawab_DT-904_DISMISS")
                 ketuk("jawab_DT-904_DISMISS")
                 tunggu("DT-904 tidak ditampilkan lagi.")
@@ -1251,18 +1260,19 @@ class LayarBaruUiTest {
                 menu("lainnya")
                 gulirTag("lainnya", "buka_sheet")
                 compose.onNodeWithTag("buka_sheet").performClick()
-                tungguTag("angka")
+                tungguTag("bagian_WORK")
                 tunggu("Sheet terbaca", sebagian = true)
                 foto("48-pantauan")
 
-                // Chat aslinya: grup mana, siapa yang menulis, dan alasannya.
-                compose.onNodeWithTag("saring_NOT_READY").performScrollTo().performClick()
-                gulirTag("cek_sheet", "grup_DT-908")
+                // Chat aslinya langsung di kartunya: grup mana dan siapa yang menulis. Alasannya di rinciannya.
+                ketuk("jenis_ready_")
+                gulirTag("cek_sheet", "pesan_DT-908")
                 tunggu("DT 908 sudah ready pak")
                 tunggu("Raja Hauling Uji")
                 tunggu("Sari Uji · ", sebagian = true)
                 foto("48b-pantauan-chat-asli")
-                ketuk("kenapa_DT-908")
+                gulirTag("cek_sheet", "rinci_DT-908")
+                ketuk("rinci_DT-908")
                 gulir("cek_sheet", "laporan mekaniknya belum ada", sebagian = true)
                 foto("48c-pantauan-alasan")
 
@@ -1275,8 +1285,11 @@ class LayarBaruUiTest {
                 kembaliDariWhatsApp()
 
                 // Grup yang belum pernah masuk ke HP ini: WhatsApp-nya terbuka, dan nama grupnya tinggal ditempel di kolom cari.
-                gulirTag("cek_sheet", "saring_ALL")
-                ketuk("saring_ALL")
+                gulirTag("cek_sheet", "jenis_ready_")
+                ketuk("jenis_ready_")
+                gulirTag("cek_sheet", "temuan_salah_DT-903")
+                gulirTag("cek_sheet", "rinci_DT-903")
+                ketuk("rinci_DT-903")
                 gulirTag("cek_sheet", "grup_DT-903")
                 ketuk("grup_DT-903")
                 tungguTerbuka("daftar")
@@ -1286,8 +1299,11 @@ class LayarBaruUiTest {
                 assertEquals("Grup Workshop Uji", papan)
 
                 // Pendingan semalam: kejadian pertama dan kabar terakhirnya, serta semua chatnya dari dua grup.
+                ketuk("bagian_DECIDE")
                 gulirTag("cek_sheet", "temuan_lanjut_DT-901")
                 foto("48e-pantauan-pendingan")
+                gulirTag("cek_sheet", "rinci_DT-901")
+                ketuk("rinci_DT-901")
                 gulirTag("cek_sheet", "chat_DT-901")
                 ketuk("chat_DT-901")
                 tungguTag("daftar_chat")
@@ -1301,6 +1317,7 @@ class LayarBaruUiTest {
                 tunggu("DT-901 dianggap kejadian yang sama.")
 
                 // Belum bisa diinput: disimpan sebagai Temuan awal, lalu diurungkan.
+                ketuk("bagian_WORK")
                 gulirTag("cek_sheet", "tunda_DT-910")
                 ketuk("tunda_DT-910")
                 tungguTag("form_awal")
@@ -1315,8 +1332,7 @@ class LayarBaruUiTest {
                 compose.waitUntil(15_000) { server.awal.values.none { it["unit"] == "DT-910" } && server.temuan.values.any { it["unit"] == "DT-910" } }
 
                 // Dikonfirmasi BD; unitnya masih punya BD yang sejalan, jadi ditanyakan dulu.
-                gulirTag("cek_sheet", "saring_EARLY")
-                ketuk("saring_EARLY")
+                ketuk("bagian_DECIDE")
                 gulirTag("cek_sheet", "awal_DT-913")
                 tunggu("Menunggu info mekanik")
                 foto("48h-temuan-awal")
@@ -1392,6 +1408,202 @@ class LayarBaruUiTest {
             assertTrue(n.publicVersion.extras.getCharSequence(Notification.EXTRA_TEXT).toString().let { "perlu dibereskan" in it && "DT-" !in it })
         } finally {
             com.messagevault.app.service.WatchNotice.cancel(app)
+            runBlocking {
+                app.container.sheet.clear()
+                app.container.sender.clear()
+                app.container.knowledge.remove()
+            }
+            server.close()
+            app.container.alerts.cancel()
+        }
+    }
+
+    /** Pesan lama di grup yang sudah dikenal, seperti chat yang diekspor lalu dimasukkan. */
+    private fun masukkanLama(grup: String, vararg pesan: Triple<Long, String, String>) = runBlocking {
+        val zona = ZoneId.systemDefault()
+        val jam = DateTimeFormatter.ofPattern("dd/MM/yy HH.mm").withZone(zona)
+        val ekspor = pesan.sortedBy { it.first }.joinToString("\n") { (w, nama, teks) -> "${jam.format(Instant.ofEpochMilli(w))} - $nama: $teks" }
+        app.container.archive.importChat(
+            ArchiveRepository.ImportRequest(
+                parsed = WhatsAppExportParser.parse(ekspor, "Chat WhatsApp dengan $grup.txt", DateOrder.DAY_FIRST, zona), conversationTitle = grup, targetConversationId = app.container.archive.liveGroup(grup)!!.id, selfName = null,
+                includeSystemMessages = false, isGroup = true, fileName = "ekspor.txt", fileFormat = ImportSources.EXPORT_TXT, fileFingerprint = "uji-$grup"
+            ),
+            System.currentTimeMillis()
+        ) { _, _ -> }
+    }
+
+    /**
+     * Website 30 Desember: yang dikerjakan hanya tanggal terbaru di sheet dan kemarinnya, tiap RFU dengan pesan aslinya langsung di arsip HP, isi UPDATE
+     * UNIT sebelum dikirim, pesan yang belum pasti dijawab dari HP, pencarian, dan Cek laporan yang hanya berisi yang belum beres.
+     */
+    @Test
+    fun chc_pantauanPerTanggal() {
+        izinkanPembaca()
+        runBlocking { app.container.settings.setBdAllGroups(true) }
+        val server = KotakTiruan().apply { adaPerTanggal = true }
+        fun ketuk(tag: String) {
+            tungguTag(tag)
+            compose.onAllNodesWithTag(tag).onFirst().performSemanticsAction(SemanticsActions.OnClick)
+        }
+        fun hilang(tag: String) = compose.waitUntil(15_000) { compose.onAllNodesWithTag(tag).fetchSemanticsNodes().isEmpty() }
+        /** Pesannya terbuka di arsip HP ini, tepat di pesan yang diketuk; lalu kembali ke tempat semula. */
+        fun bukaPesan(tag: String, isi: String, gambar: String) {
+            gulirTag("cek_sheet", tag)
+            ketuk(tag)
+            tungguTag("pesan_dituju")
+            compose.onAllNodes(hasTestTag("pesan_dituju") and hasAnyDescendant(hasText(isi, substring = true)), useUnmergedTree = true).onFirst().assertExists()
+            foto(gambar)
+            kembali()
+            tungguTag("cek_sheet")
+        }
+        try {
+            assertEquals(null, runBlocking { app.container.sender.connect(server.alamat, "BC01", KotakTiruan.SANDI) })
+            kirimNotifikasi("raja", "Raja Hauling Uji", "Sari Uji", "DT 921 BD rem blong di KM 9")
+            compose.waitUntil(30_000) { runBlocking { app.container.archive.liveGroup("Raja Hauling Uji") } != null }
+            compose.waitUntil(30_000) { "DT 921 BD rem blong di KM 9" in server.teks() }
+            kirimNotifikasi("raja", "Raja Hauling Uji", "Bayu Uji", "DT 922 BD lampu mati di KM 9")
+            compose.waitUntil(30_000) { "DT 922 BD lampu mati di KM 9" in server.teks() }
+            server.belumDiinput("DT-921")
+            server.diBaris["DT-922"] = 21
+            // Pesan yang dikutip website, dan satu yang terbaca sebagai obrolan sehingga tidak pernah dikirim: hanya ada di arsip HP ini.
+            masukkanLama(
+                "Raja Hauling Uji", Triple(1_798_339_200_000L, "Sari Uji", "DT 908 sudah ready pak"), Triple(1_798_333_800_000L, "Sari Uji", "DT 919 ready"),
+                Triple(ReadyTalk.at("27/12/2026", "9:45", ZoneId.systemDefault())!!, "Bayu Uji", "918 sudah jalan ya pak")
+            )
+            ActivityScenario.launch(MainActivity::class.java).use {
+                tungguTag("nav_lainnya")
+                menu("lainnya")
+                gulirTag("lainnya", "buka_sheet")
+                compose.onNodeWithTag("buka_sheet").performClick()
+
+                // Kerjakan: per tanggal, terbaru dulu, dan yang sudah beres ditulis beres.
+                tungguTag("tanggal_27/12")
+                tunggu("terbaru di Base Control")
+                foto("49-kerjakan")
+                gulirTag("cek_sheet", "temuan_ganda_DT-918")
+                foto("49b-bd-dobel")
+                gulirTag("cek_sheet", "temuan_isi_DT-907")
+                gulirTag("cek_sheet", "rinci_DT-907")
+                ketuk("rinci_DT-907")
+                gulirTag("cek_sheet", "baris_DT-907")
+                tunggu("Baut Torque Rod Kiri Longgar", sebagian = true)
+                foto("49c-salah-ketik")
+                gulir("cek_sheet", "tidak punya ban", sebagian = true)
+                foto("49d-ban-di-excavator")
+                gulirTag("cek_sheet", "beres_26/12")
+                gulirTag("cek_sheet", "jawab_DT-906_OPERATING")
+                foto("49e-standby")
+                gulirTag("cek_sheet", "lipat_ejaan")
+                ketuk("lipat_ejaan")
+                gulirTag("cek_sheet", "temuan_ejaan_DT-909")
+
+                // RFU: siapa yang bilang Ready, jam berapa, di grup mana, dan pesannya terbuka di arsip HP ini.
+                ketuk("bagian_READY")
+                gulirTag("cek_sheet", "rfu_ringkas")
+                gulirTag("cek_sheet", "siap_DT-908")
+                foto("50-rfu")
+                bukaPesan("siap_pesan_DT-908", "DT 908 sudah ready pak", "50b-pesan-aslinya")
+                gulirTag("cek_sheet", "rfu_DT-919")
+                tunggu("Di grup", sebagian = true)
+                foto("50c-rfu-jam-berbeda")
+                bukaPesan("rfu_pesan_DT-919", "DT 919 ready", "50d-pesan-aslinya")
+                gulirTag("cek_sheet", "rfu_benar_DT-919")
+                ketuk("rfu_benar_DT-919")
+                tunggu("DT-919 dipastikan Ready.")
+                gulirTag("cek_sheet", "rfu_urung_DT-919")
+                assertEquals(listOf(1), server.yakin.values.toList())
+                // Obrolan "918 sudah jalan ya pak" ditemukan di arsip HP, walau tidak ada di website.
+                bukaPesan("rfu_arsip_DT-918", "918 sudah jalan ya pak", "50e-pesan-di-arsip")
+                gulirTag("cek_sheet", "rfu_DT-918")
+                foto("50f-rfu-arsip")
+                // Ternyata cuma obrolan: keluar dari daftar, dan bisa dimasukkan lagi dari Semua.
+                gulirTag("cek_sheet", "siap_bukan_DT-908")
+                ketuk("siap_bukan_DT-908")
+                tunggu("Dinyatakan bukan laporan.", sebagian = true)
+                hilang("siap_DT-908")
+
+                // UPDATE UNIT: yang akan terbaca BD, yang keliru, dan daftarnya bisa disalin.
+                ketuk("bagian_UPDATE")
+                gulirTag("cek_sheet", "uu_keliru_DT-918")
+                foto("51-update-unit")
+                gulirTag("cek_sheet", "uu_salin")
+                ketuk("uu_salin")
+                var papan = ""
+                InstrumentationRegistry.getInstrumentation().runOnMainSync { papan = app.getSystemService(android.content.ClipboardManager::class.java).primaryClip?.getItemAt(0)?.text?.toString().orEmpty() }
+                assertTrue(papan, "DT-918" in papan && "EX-914" in papan)
+                gulirTag("cek_sheet", "uu_keliru_DT-918")
+                ketuk("uu_keliru_DT-918")
+                tungguTag("saring_unit")
+                gulirTag("cek_sheet", "temuan_ganda_DT-918")
+                ketuk("saring_unit")
+
+                // Putuskan: "EX 914 ban bocor" dijawab DT-914 dari HP.
+                ketuk("bagian_DECIDE")
+                gulirTag("cek_sheet", "tanya_EX-914")
+                foto("52-putuskan")
+                gulirTag("cek_sheet", "tanya_EX-914_0")
+                ketuk("tanya_EX-914_0")
+                compose.waitUntil(15_000) { server.permintaan.any { it.jalur == "/api/bc/kotak/jawab" && "DT-914" in it.isi } }
+                hilang("tanya_EX-914")
+
+                // Semua: laporan satu tanggal, yang dinyatakan bukan laporan, dan temuan dari tanggal lama.
+                ketuk("bagian_ALL")
+                gulirTag("cek_sheet", "lap_DT-919")
+                foto("53-semua")
+                gulirTag("cek_sheet", "lipat_bukan")
+                ketuk("lipat_bukan")
+                gulirTag("cek_sheet", "masukkan_lagi")
+                ketuk("masukkan_lagi")
+                tunggu("Dimasukkan lagi sebagai laporan.")
+                gulirTag("cek_sheet", "lipat_lama")
+                ketuk("lipat_lama")
+                gulirTag("cek_sheet", "temuan_gantung_DT-920")
+
+                // Cari: riwayat satu unit dari sheet dan chat sekaligus.
+                ketuk("sheet_cari")
+                tungguTag("cari_pantauan")
+                compose.onNodeWithTag("cari_pantauan").performTextInput("902")
+                tungguTag("cari_sheet")
+                tungguTag("cari_chat")
+                tunggu("DT-902:", sebagian = true)
+                foto("54-cari")
+                compose.onNodeWithContentDescription("Tutup pencarian").performClick()
+                hilang("cari_pantauan")
+                kembali()
+
+                // Cek laporan: yang sudah ada di sheet pindah sendiri, jadi tidak perlu diperiksa lagi.
+                val belum = laporan("DT 921 BD rem blong")!!.id
+                val sudah = laporan("DT 922 BD lampu mati")!!.id
+                menu("bd")
+                tungguTag("bagian_OPEN")
+                gulirTag("daftar_laporan", "laporan_$belum")
+                tunggu("Belum ada di sheet")
+                foto("55-cek-laporan-belum-beres")
+                compose.onAllNodesWithTag("laporan_$sudah").assertCountEquals(0)
+                ketuk("bagian_DONE")
+                gulirTag("daftar_laporan", "laporan_$sudah")
+                tunggu("Di sheet baris 21")
+                compose.onAllNodesWithTag("laporan_$belum").assertCountEquals(0)
+                foto("55b-cek-laporan-sudah-beres")
+                // Bereskan: baris siap tempelnya ada di Pantauan unit itu.
+                ketuk("bagian_OPEN")
+                gulirTag("daftar_laporan", "bereskan_$belum")
+                ketuk("bereskan_$belum")
+                tungguTag("saring_unit")
+                gulirTag("cek_sheet", "salin_DT-921")
+                foto("55c-bereskan")
+                kembali()
+                tungguTag("daftar_laporan")
+                // Barisnya sudah diinput di sheet: laporannya keluar sendiri dari Belum beres.
+                server.bereskan("belum|WA-UJI-DT-921|BD")
+                server.diBaris["DT-921"] = 22
+                runBlocking { app.container.sheet.refresh() }
+                hilang("laporan_$belum")
+                ketuk("bagian_DONE")
+                gulirTag("daftar_laporan", "laporan_$belum")
+                tunggu("Di sheet baris 22")
+            }
+        } finally {
             runBlocking {
                 app.container.sheet.clear()
                 app.container.sender.clear()

@@ -10,6 +10,7 @@ import com.messagevault.app.core.sheet.EarlyForm
 import com.messagevault.app.core.sheet.EarlyReply
 import com.messagevault.app.core.sheet.EarlyWait
 import com.messagevault.app.core.sheet.FindingKind
+import com.messagevault.app.core.sheet.Proof
 import com.messagevault.app.core.sheet.SheetAnswer
 import com.messagevault.app.core.sheet.SheetDayAnswer
 import com.messagevault.app.core.sheet.SheetField
@@ -160,6 +161,51 @@ class BaseControlClientTest {
         assertEquals(listOf("Grup Driver Uji", "Grup Workshop Uji"), chat.map { it.group })
     }
 
+    /** Website 30 Desember: RFU per tanggal dengan pesannya, semua laporan, pencarian, dan pesan yang belum pasti dijawab dari HP. */
+    @Test
+    fun pantauanPerTanggal() = runBlocking {
+        server.adaPerTanggal = true
+        val ok = masuk()
+        suspend fun check() = (client.check(base, ok.token) as SheetReply.Ok).value.check
+        val first = check()
+        assertEquals("27/12/2026", first.newest)
+        assertEquals(2, first.watch!!.fresh!!.toCheck)
+        assertEquals(listOf("27/12/2026", "26/12/2026"), first.days().map { it.first })
+
+        // Baris RFU dengan pesan yang mengatakannya; keputusannya tersimpan di website.
+        val day = (client.ready(base, ok.token, null) as SheetReply.Ok).value
+        assertEquals("/api/bc/rfu", server.permintaan.last().jalur)
+        assertEquals(listOf("DT-908"), day.waitingUnits.map { it.first })
+        val row = day.rows.first { it.unit == "DT-919" }
+        assertEquals(Proof.OFF, row.proof)
+        assertEquals("DT 919 ready", row.quotes.single().text)
+        assertTrue(client.answer(base, ok.token, SheetProtocol.decideReady(row.id, row.unit, row.report, 1)) is SheetReply.Ok)
+        assertEquals(1, (client.ready(base, ok.token, "27/12/2026") as SheetReply.Ok).value.rows.first { it.unit == "DT-919" }.decided)
+        assertEquals("/api/bc/rfu?tanggal=27%2F12%2F2026", server.permintaan.last().jalur)
+
+        assertEquals(9, (client.reports(base, ok.token, null) as SheetReply.Ok).value.reports.size)
+        assertEquals(listOf("DT-902"), (client.search(base, ok.token, "dt 902") as SheetReply.Ok).value.units)
+        assertEquals("/api/bc/cari?q=dt+902", server.permintaan.last().jalur)
+
+        // "EX 914 ban bocor": dijawab DT-914, lalu pesannya tidak ditanyakan lagi.
+        val asked = (client.asked(base, ok.token) as SheetReply.Ok).value
+        assertEquals(listOf("DT-903", "EX-914"), asked.map { it.unit })
+        val question = asked[1].questions.single()
+        assertEquals(listOf("DT-914", "EX-914"), question.choices.map { it.label })
+        assertTrue(client.reply(base, ok.token, SheetProtocol.reply(asked[1], question, question.choices[0].answer)) is SheetReply.Ok)
+        assertEquals(mapOf("unit" to listOf("DT-914")), server.permintaan.last().json["j"])
+        assertEquals(1, check().watch!!.fresh!!.toCheck)
+
+        // Pesan "ready" yang ternyata cuma obrolan: dikeluarkan, dan bisa dimasukkan lagi.
+        val chat = day.waitingUnits.single().second.single().quote
+        assertTrue(client.reply(base, ok.token, SheetProtocol.drop(chat.id)) is SheetReply.Ok)
+        assertEquals(0, (client.ready(base, ok.token, null) as SheetReply.Ok).value.waitingUnits.size)
+        val dropped = (client.reports(base, ok.token, null) as SheetReply.Ok).value.dropped.single()
+        assertEquals(chat.id to listOf("DT-908"), dropped.id to dropped.units)
+        assertTrue(client.reply(base, ok.token, SheetProtocol.again(dropped.id, dropped.version)) is SheetReply.Ok)
+        assertEquals(1, (client.ready(base, ok.token, null) as SheetReply.Ok).value.waitingUnits.size)
+    }
+
     /** MessageVault baru dengan website yang belum diperbarui: hasil Cek sheet-nya dipakai, dan tokennya tidak dianggap habis. */
     @Test
     fun websiteSebelumPantauanTetapJalan() = runBlocking {
@@ -169,6 +215,8 @@ class BaseControlClientTest {
         assertNull(check.watch)
         assertEquals(11, check.findings.size)
         assertEquals(SheetReply.Failed(SendTrouble.NOT_READY), client.chat(base, ok.token, "DT-901", null))
+        assertEquals(SheetReply.Failed(SendTrouble.NOT_READY), client.ready(base, ok.token, null))
+        assertEquals(SheetReply.Failed(SendTrouble.NOT_READY), client.asked(base, ok.token))
         // Sesi yang benar-benar habis tetap diketahui, bukan disangka website lama.
         server.token.clear()
         assertEquals(SheetReply.Failed(SendTrouble.EXPIRED), client.check(base, ok.token))

@@ -498,12 +498,14 @@ object BdFilter {
     fun classify(input: BdInput): BdResult {
         // "jm 10.40", "jam 10,40", dan "redy" dibaca seperti tulisan bakunya; "Ready per jam sekarang" sebagai "Ready jam 08.45", jam pesannya dikirim.
         val clock = BdNow.clock(input.sentAt, input.zone)
-        val tidy = BdWriting.tidy(input.text)
-        val now = BdNow.replace(tidy?.text ?: input.text, clock)
-        val text = now?.first ?: tidy?.text ?: return classify(input, null)
+        // "baut togroad", "over hit", dan "BB pos 8" dinilai seperti tulisan bakunya: baut torque rod, over heat, dan ban bocor.
+        val words = BdSpelling.read(input.text) { input.knowledge?.isName(it) == true }
+        val tidy = BdWriting.tidy(words?.text ?: input.text)
+        val now = BdNow.replace(tidy?.text ?: words?.text ?: input.text, clock)
+        val text = now?.first ?: tidy?.text ?: words?.text ?: return classify(input, null)
         val r = classify(input.copy(text = text), null, said = input.text)
         if (r.verdict == BdVerdict.OBROLAN) return r
-        return r.copy(reasons = r.reasons + tidy?.notes.orEmpty() + listOfNotNull(now?.let { "\"${it.second.first().written}\" dibaca $clock, jam pesannya dikirim" }))
+        return r.copy(reasons = r.reasons + words?.notes.orEmpty() + tidy?.notes.orEmpty() + listOfNotNull(now?.let { "\"${it.second.first().written}\" dibaca $clock, jam pesannya dikirim" }))
     }
 
     /** [accepted] = nomor tanpa jenis yang sudah dipastikan dari isi pesannya. [said] = kalimat aslinya bila "per jam sekarang" sudah ditulis sebagai jam. */
@@ -611,7 +613,9 @@ object BdFilter {
             ?.let { BdUnitSense.misnumbered(it, hm ?: hmIn(lower), input.extraUnitPrefixes, input.knowledge) }?.let(::asWritten)
         // Kode baku yang pernah diganti pengguna untuk pengirim lain: dipakai seperti tertulis, sambil ditanyakan.
         val doubted = a.units.singleOrNull()?.let { u -> guesses.firstOrNull { !it.sure && it.doubt != null && u.code in it.options } }
-        val ask = if (hasUnit) doubted ?: misnumbered else guesses.firstOrNull { !it.sure } ?: unknownCode(lower, input.knowledge)?.let(::asWritten)
+        // "EX 919 ban bocor": excavator memakai track, jadi nomor atau jenis unitnya salah tulis.
+        val tyreless = a.units.singleOrNull()?.takeIf { doubted == null && misnumbered == null }?.let { BdUnitSense.tyreless(it, lower, input.knowledge) }?.let(::asWritten)
+        val ask = if (hasUnit) doubted ?: misnumbered ?: tyreless else guesses.firstOrNull { !it.sure } ?: unknownCode(lower, input.knowledge)?.let(::asWritten)
         if (ai == null) return result(rule.verdict, rule.number, rule.reasons, a, rule.flags, ask = ask)
         // "905 rem blong", hanya satu unit bernomor itu di daftar, dan isinya jelas laporan kerusakan.
         if (accepted == null && !hasUnit && ask != null && ask.word.isEmpty() && ask.options.size == 1 && input.knowledge != null && problemWord != null && ai.report >= 0.9f) {

@@ -75,6 +75,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -264,7 +265,9 @@ fun ConversationScreen(conversationId: Long, highlightMessageId: Long?, navigato
         if (!vm.initialScrollDone && r.isNotEmpty()) {
             val target = highlightMessageId
                 ?.let { id -> r.indexOfFirst { it is ChatRow.Bubble && it.item.id == id } }
-                ?.takeIf { it >= 0 } ?: r.lastIndex
+                ?.takeIf { it >= 0 }
+                // Dua pesan sebelumnya ikut terlihat, supaya jelas pesan ini menjawab apa.
+                ?.let { (it - 2).coerceAtLeast(0) } ?: r.lastIndex
             listState.scrollToItem(target)
             vm.initialScrollDone = true
         }
@@ -527,7 +530,7 @@ private fun MessageBubble(
                     .widthIn(min = 96.dp, max = 320.dp)
                     .clip(shape)
                     .background(bubbleColor)
-                    .then(if (highlighted) Modifier.border(2.dp, MaterialTheme.colorScheme.primary, shape) else Modifier)
+                    .then(if (highlighted) Modifier.testTag("pesan_dituju").border(2.dp, MaterialTheme.colorScheme.primary, shape) else Modifier)
                     .combinedClickable(onClick = { menu = true }, onLongClick = { menu = true })
                     .padding(horizontal = 12.dp, vertical = 8.dp)
             ) {
