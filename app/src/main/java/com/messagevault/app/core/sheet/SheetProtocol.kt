@@ -40,6 +40,13 @@ object SheetProtocol {
     const val PICK = "/api/bc/sheet/pilih"
     private const val LESSONS = "/api/bc/sheet/pelajaran"
     private const val DAY = "/api/bc/sheet/laporan"
+    private const val READY = "/api/bc/rfu"
+    private const val REPORTS = "/api/bc/semua"
+    private const val SEARCH = "/api/bc/cari"
+
+    /** Pesan grup yang belum pasti, dan jawabannya. */
+    const val ASKED = "/api/bc/kotak/cek"
+    const val REPLY = "/api/bc/kotak/jawab"
 
     /** Tanggal-tanggal yang ada di sheet. */
     const val DAYS = "$DAY?daftar=1"
@@ -57,8 +64,32 @@ object SheetProtocol {
         return (o["token"] as? String)?.takeIf { it.isNotBlank() }?.let { Token(it, (o["habis"] as? Double)?.toLong() ?: 0L, o["sheet"] == true) }
     }
 
+    /** Baris RFU per tanggal dengan pesan grupnya; [date] null = tanggal terbaru di sheet. */
+    fun ready(date: String?): String = READY + on(date)
+
+    /** Semua laporan grup satu tanggal shift. */
+    fun reports(date: String?): String = REPORTS + on(date)
+
+    /** Riwayat satu unit atau satu kata dari sheet dan chat grup. */
+    fun search(query: String): String = SEARCH + "?q=" + java.net.URLEncoder.encode(query.trim(), "UTF-8")
+
+    private fun on(date: String?): String = if (date.isNullOrEmpty()) "" else "?tanggal=" + java.net.URLEncoder.encode(date, "UTF-8")
+
+    /** Keputusan satu baris RFU sesudah chatnya dibaca: 1 = memang Ready, -1 = belum Ready, 0 = dicabut. [key] = [ReadyRow.id]. */
+    fun decideReady(key: String, unit: String, report: String, ready: Int): String = Json.write(mapOf("id" to key, "jawab" to "rfu", "ya" to ready, "unit" to unit, "no" to report))
+
+    /** Menjawab satu pertanyaan dari [ASKED]. */
+    fun reply(asked: AskedMessage, question: AskQuestion, answer: Map<*, *>): String = Json.write(mapOf("id" to asked.id, "versi" to asked.version, "i" to question.index, "j" to answer))
+
+    fun unitAnswer(unit: String): Map<String, Any> = mapOf("unit" to listOf(unit))
+
+    /** Pesan ini bukan laporan. Laporan yang dibuat dari pesan ini ikut dikeluarkan, dan bisa dimasukkan lagi dengan [again]. */
+    fun drop(id: String, version: Long? = null): String = Json.write(buildMap { put("id", id); if (version != null) put("versi", version); put("bukan", true) })
+
+    fun again(id: String, version: Long? = null): String = Json.write(buildMap { put("id", id); if (version != null) put("versi", version); put("i", 0); put("j", mapOf("ulang" to 1)) })
+
     /** [label] = tulisan di tombolnya. Kesimpulan sistem saat itu ikut dicatat website bersama keputusannya. */
-    fun answer(finding: Finding, answer: SheetAnswer, label: String = "", form: EarlyForm? = null): String = Json.write(
+    fun answer(finding: Finding, answer: SheetAnswer, label: String = "", form: EarlyForm? = null): String = if (answer == SheetAnswer.READY_AFTER_ALL) decideReady(finding.rfuKey.orEmpty(), finding.unit, "", 1) else Json.write(
         buildMap {
             put("id", finding.id)
             put("no", finding.report?.no.orEmpty())
@@ -118,10 +149,11 @@ object SheetProtocol {
     /** [id] "*" = semua yang pernah dinyatakan benar. */
     fun undo(id: String): String = Json.write(mapOf("id" to id, "jawab" to SheetAnswer.UNDO.key))
 
-    /** [tab] hanya berlaku bila [byMonth] false. */
-    fun setup(link: String, byMonth: Boolean, tab: String): String =
+    /** [tab] hanya berlaku bila [byMonth] false. [units] = link file UPDATE UNIT; null = tidak diubah. */
+    fun setup(link: String, byMonth: Boolean, tab: String, units: String? = null): String =
         Json.write(buildMap {
             put("link", link.trim())
+            if (units != null) put("uu", units.trim())
             put("mode", if (byMonth) "bulan" else "tetap")
             if (!byMonth) put("tab", tab.trim())
         })

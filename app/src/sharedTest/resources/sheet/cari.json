@@ -1,0 +1,72 @@
+{
+ "q": "902",
+ "unit": [
+  "DT-902"
+ ],
+ "hasil": [
+  {
+   "j": "chat",
+   "w": 1798338600000,
+   "id": "mv-b4b7d06e3bc8fbe0e0fcb7079ccb2c83",
+   "g": "Raja Hauling Uji",
+   "p": "Sari Uji",
+   "t": "DT 902 ready, ban sudah diganti",
+   "st": "RFU",
+   "tempat": "masuk",
+   "u": [
+    "DT-902"
+   ]
+  },
+  {
+   "j": "sheet",
+   "w": 1798333800000,
+   "u": "DT-902",
+   "tab": "1ContohC/DESEMBER",
+   "b": 8,
+   "tgl": "27/12/2026",
+   "m": "9:10",
+   "s": "10:20",
+   "bd": "",
+   "st": "RFU",
+   "p": "Tyre pos 5 leak",
+   "tin": "Repair",
+   "l": "Workshop",
+   "k": "TYRE",
+   "c": "BT",
+   "mp": "Andi Uji"
+  },
+  {
+   "j": "chat",
+   "w": 1798327500000,
+   "id": "mv-155fad71e3d9a9704be7dd5d2cda574a",
+   "g": "Grup Driver Uji",
+   "p": "Rudi Uji",
+   "t": "DT 902 BD low power, posisi km 9",
+   "st": "BD",
+   "tempat": "masuk",
+   "u": [
+    "DT-902"
+   ]
+  },
+  {
+   "j": "sheet",
+   "w": 1798327200000,
+   "u": "DT-902",
+   "tab": "1ContohC/DESEMBER",
+   "b": 7,
+   "tgl": "27/12/2026",
+   "m": "7:20",
+   "s": "",
+   "bd": "",
+   "st": "CONTINUE",
+   "p": "Low power",
+   "tin": "Low power",
+   "l": "Workshop",
+   "k": "ENGINE",
+   "c": "B0",
+   "mp": ""
+  }
+ ],
+ "hari": 14,
+ "penuh": false
+}

@@ -13,6 +13,7 @@ import com.messagevault.app.core.ParsedChat
 import com.messagevault.app.core.RevocationDetector
 import com.messagevault.app.core.SourceType
 import com.messagevault.app.core.TextTools
+import com.messagevault.app.core.sheet.ArchiveLine
 import com.messagevault.app.data.db.AppDatabase
 import com.messagevault.app.data.db.ArchiveStats
 import com.messagevault.app.data.db.ArchivedMessageEntity
@@ -674,6 +675,25 @@ class ArchiveRepository(
                         timestamp = row.timestamp
                     )
                 }
+                .toList()
+        }
+    }
+
+    /**
+     * Pesan di percakapan [ids] yang isinya lolos [keep], yang terbaru dulu. Dipakai Pantauan untuk memeriksa sendiri kabar di grup; hasilnya tidak pernah
+     * keluar dari HP.
+     */
+    suspend fun lines(ids: Set<Long>, window: LongRange? = null, limit: Int = 4_000, keep: (sender: String, text: String) -> Boolean): List<ArchiveLine> = withContext(Dispatchers.Default) {
+        if (ids.isEmpty()) return@withContext emptyList()
+        crypto.ensureReady()
+        searchMutex.withLock {
+            refreshSearchCache()
+            val titles = conversations.getAll().filter { it.id in ids }.associate { it.id to (crypto.decryptOrNull(it.titleEncrypted, Field.CONVERSATION_TITLE) ?: UNREADABLE) }
+            searchCache.values.asSequence()
+                .filter { it.conversationId in titles && (window == null || it.timestamp in window) && it.body.isNotBlank() && keep(it.sender, it.body) }
+                .sortedByDescending { it.timestamp }
+                .take(limit)
+                .map { ArchiveLine(it.id, it.conversationId, titles.getValue(it.conversationId), it.sender, it.body, it.timestamp) }
                 .toList()
         }
     }

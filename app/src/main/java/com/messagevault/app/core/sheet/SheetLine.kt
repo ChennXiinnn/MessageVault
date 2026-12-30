@@ -12,7 +12,7 @@ data class SheetLine(val title: String, val text: String, val tone: Tone) {
         const val PREFIX = "Pantauan: "
 
         private val SHORT = listOf(
-            FindingKind.WRONG_READY to "salah Ready", FindingKind.CARRY to "mungkin pendingan", FindingKind.MAYBE_READY to "perlu dipastikan", FindingKind.NOT_READY to "belum di-Ready-kan",
+            FindingKind.WRONG_READY to "salah Ready", FindingKind.CARRY to "mungkin pendingan", FindingKind.MAYBE_READY to "perlu dipastikan", FindingKind.NOT_READY to "Ready belum di-RFU-kan", FindingKind.TWICE_OPEN to "BD dobel",
             FindingKind.NOT_ENTERED to "belum diinput", FindingKind.NOT_CARRIED to "belum dibawa ke hari ini", FindingKind.EMPTY to "isian kosong"
         )
 

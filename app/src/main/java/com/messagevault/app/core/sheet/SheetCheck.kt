@@ -2,21 +2,23 @@ package com.messagevault.app.core.sheet
 
 import com.messagevault.app.core.Json
 
-/** Jenis temuan Pantauan, urut seperti di website. [key] sama dengan yang dipakai server. */
-enum class FindingKind(val key: String, val title: String, val help: String, val tone: Tone) {
-    WRONG_READY("salah", "Salah Ready", "Di sheet sudah RFU, padahal di grup unitnya masih BD", Tone.BAD),
-    NOT_READY("ready", "Belum di-Ready-kan", "Unitnya sudah Ready di grup, baris di sheet masih BD atau CONTINUE", Tone.READY),
-    CARRY("lanjut", "Pendingan atau kejadian baru?", "BD semalam belum Ready, lalu ada laporan atau baris lain untuk unit yang sama", Tone.WAIT),
-    MAYBE_READY("tanya", "BD yang sama?", "Unitnya sudah RFU di sheet, tetapi masalah yang ditulis berbeda", Tone.ASK),
-    NOT_ENTERED("belum", "Belum diinput", "Laporannya sudah masuk, barisnya belum ada di sheet", Tone.BAD),
-    NOT_CARRIED("bawa", "Belum dibawa ke hari ini", "Masih BD kemarin, belum ditulis lagi di tanggal hari ini", Tone.WAIT),
-    NO_STOP("gantung", "BD STOP masih kosong", "Barisnya dari tanggal yang sudah lewat, statusnya masih CONTINUE", Tone.WAIT),
-    MISFIT("isi", "Salah isi", "KOMPONENT, CODE, atau posisi yang tidak cocok dengan problemnya", Tone.ASK),
-    EMPTY("kosong", "Isian kosong", "HM, lokasi, tindakan, atau man power di sheet belum diisi", Tone.ASK),
-    TIME("jam", "Jam berbeda", "Jam di sheet jauh berbeda dari laporannya", Tone.ASK),
-    DOUBLE("dobel", "Baris kembar", "Satu kejadian tertulis dua kali", Tone.ASK),
-    DATE("tanggal", "Salah ketik", "Tanggal, jam, atau HM di sheet yang tidak masuk akal", Tone.ASK),
-    UNSURE("ragu", "Belum dapat dipastikan", "Datanya belum cukup untuk disimpulkan", Tone.ASK);
+/** Jenis temuan Pantauan, urut seperti di website. [key] sama dengan yang dipakai server, [short] untuk hitungan di samping angkanya. */
+enum class FindingKind(val key: String, val title: String, val short: String, val help: String, val tone: Tone) {
+    NOT_ENTERED("belum", "Belum diinput", "belum diinput", "Laporannya sudah masuk, barisnya belum ada di sheet", Tone.BAD),
+    NOT_READY("ready", "Ready, belum di-RFU-kan", "Ready belum RFU", "Unitnya sudah Ready di grup, baris di sheet masih BD atau CONTINUE", Tone.READY),
+    TWICE_OPEN("ganda", "BD dobel, yang lama belum RFU", "BD dobel", "Baris yang lebih baru sudah RFU, baris lamanya belum. UPDATE UNIT tetap membaca unitnya BD", Tone.READY),
+    WRONG_READY("salah", "Salah Ready", "salah Ready", "Di sheet sudah RFU, padahal di grup unitnya masih BD", Tone.BAD),
+    NOT_CARRIED("bawa", "Belum dibawa ke hari ini", "belum dibawa", "Masih BD kemarin, belum ditulis lagi di tanggal hari ini", Tone.WAIT),
+    NO_STOP("gantung", "BD STOP masih kosong", "BD STOP kosong", "Barisnya dari tanggal yang sudah lewat, statusnya masih CONTINUE", Tone.WAIT),
+    MISFIT("isi", "Salah isi", "salah isi", "Unit, KOMPONENT, CODE, atau posisi yang tidak cocok dengan problemnya", Tone.ASK),
+    DATE("tanggal", "Tanggal, jam, atau HM janggal", "janggal", "Isian di sheet yang tidak masuk akal", Tone.ASK),
+    DOUBLE("dobel", "Baris kembar", "kembar", "Satu kejadian tertulis dua kali", Tone.ASK),
+    TIME("jam", "Jam berbeda", "jam berbeda", "Jam di sheet jauh berbeda dari laporannya", Tone.ASK),
+    EMPTY("kosong", "Isian kosong", "isian kosong", "HM, lokasi, tindakan, atau man power di sheet belum diisi", Tone.ASK),
+    SPELLING("ejaan", "Salah ketik biasa", "salah ketik", "Ejaannya saja, komponennya tetap benar. Boleh dilewati", Tone.ASK),
+    CARRY("lanjut", "Pendingan atau kejadian baru?", "pendingan?", "BD semalam belum Ready, lalu ada laporan atau baris lain untuk unit yang sama", Tone.WAIT),
+    MAYBE_READY("tanya", "BD yang sama?", "BD yang sama?", "Unitnya sudah RFU di sheet, tetapi masalah yang ditulis berbeda", Tone.ASK),
+    UNSURE("ragu", "Belum dapat dipastikan", "belum pasti", "Datanya belum cukup untuk disimpulkan", Tone.ASK);
 
     enum class Tone { BAD, READY, WAIT, ASK }
 
@@ -26,9 +28,41 @@ enum class FindingKind(val key: String, val title: String, val help: String, val
     /** Yang menunggu keputusan orang, bukan sekadar disalin. */
     val toDecide: Boolean get() = this == CARRY || this == MAYBE_READY || this == UNSURE
 
+    /** Di tengah kalimat: "1 Ready belum di-RFU-kan, 2 salah isi". */
+    val phrase: String
+        get() = when (this) {
+            NOT_READY -> "Ready belum di-RFU-kan"
+            TWICE_OPEN -> "BD dobel yang lama belum RFU"
+            NO_STOP -> title
+            DATE -> "tanggal atau jam janggal"
+            CARRY -> "mungkin pendingan"
+            MAYBE_READY -> "perlu dipastikan"
+            else -> title.replaceFirstChar(Char::lowercase)
+        }
+
     companion object {
+        /** Bila satu laporan punya beberapa temuan, yang ini yang disebut lebih dulu. */
+        private val URGENT = listOf(WRONG_READY, NOT_READY, CARRY, MAYBE_READY, NOT_ENTERED)
+        internal val urgency: Comparator<FindingKind> = compareBy { k -> URGENT.indexOf(k).let { if (it < 0) URGENT.size + k.ordinal else it } }
+
         fun of(key: String?): FindingKind? = entries.firstOrNull { it.key == key }
     }
+}
+
+/** Tempat sebuah temuan di Pantauan. */
+enum class FindingPlace {
+    /** Harus dibereskan: TANGGAL terbaru di sheet dan sehari sebelumnya. */
+    WORK,
+
+    /** Butuh keputusan pengguna. */
+    DECIDE,
+
+    /** Dilaporkan BD, tetapi di UPDATE UNIT unitnya STANDBY: pengguna yang memutuskan masuk atau tidak. */
+    STANDBY,
+    SPELLING,
+
+    /** Dari tanggal yang lebih lama: tetap bisa dibaca, tidak dihitung. */
+    OLD
 }
 
 /** Jawaban pengguna untuk satu temuan, seperti yang dimengerti server. */
@@ -51,6 +85,12 @@ enum class SheetAnswer(val key: String, val follow: Boolean = false) {
 
     /** Disimpan sebagai Temuan awal; pilihannya di [EarlyForm]. */
     EARLY("awal"),
+
+    /** Unit STANDBY tetap dimasukkan sebagai BD. */
+    OPERATING("operasi"),
+
+    /** RFU-nya dulu dinyatakan belum benar, ternyata memang Ready. */
+    READY_AFTER_ALL("rfu"),
     UNDO("urung")
 }
 
@@ -89,18 +129,43 @@ data class Finding(
     val messages: Int = 0,
     val trust: Trust? = null, val why: Why = Why(),
     /** Laporannya datang sesudah sheet terakhir dibaca: bila sudah diinput, temuannya hilang sendiri. */
-    val waiting: Boolean = false
+    val waiting: Boolean = false,
+    /** TANGGAL Base Control-nya, "27/12/2026"; kosong = website versi sebelumnya. */
+    val date: String = "",
+    /** Keterangan unit ini di UPDATE UNIT, "STANDBY WAITING PLAN"; null = beroperasi. */
+    val standby: String? = null
 ) {
     /** Laporan shift berikutnya sudah digabung server ke BD semalam, dan bisa dipisah lagi. */
     val joined: Boolean get() = kind == FindingKind.CARRY && id.startsWith("lanjut|sambung|")
+
+    /** Kunci baris RFU yang tadinya dinyatakan belum benar di daftar RFU; null = temuannya dari grup. */
+    val rfuKey: String? get() = if (id.startsWith("salah|xrfu|")) id.split('|').drop(3).joinToString("|").ifEmpty { null } else null
+
+    /** Yang belum tertulis di laporannya: "HM", "Lokasi", "Man power". */
+    val lacking: List<String> get() = notes.filter { it.endsWith(LACK) }.map { it.removeSuffix(LACK) }
+
+    /** Satu kalimat: apa yang salah, atau apa yang masih kurang. Selebihnya ada di rinciannya. */
+    val said: String
+        get() {
+            val lack = lacking.takeIf { it.isNotEmpty() && (kind == FindingKind.NOT_ENTERED || kind == FindingKind.NOT_READY) }?.let { "Belum ada: ${it.joinToString(", ")}" }
+            val own = notes.filter { !it.endsWith(LACK) }
+            val main = when {
+                standby != null -> "Di UPDATE UNIT unit ini $standby. Anda yang memutuskan masuk BD atau tidak"
+                kind == FindingKind.NOT_READY && row != null -> "Ready" + (report?.stop?.ifEmpty { null }?.let { " jam ${it.replace(':', '.')}" } ?: "") + " di grup, baris ${row.row} masih ${row.status}"
+                kind == FindingKind.EMPTY -> "Belum diisi: ${own.joinToString("; ")}"
+                kind == FindingKind.TWICE_OPEN -> own.joinToString(". ")
+                else -> own.firstOrNull().orEmpty()
+            }
+            return listOfNotNull(main.ifEmpty { null }, lack).joinToString(". ")
+        }
 
     /** Bisa disimpan sebagai Temuan awal: BD yang belum ada barisnya. */
     val canWait: Boolean get() = report != null && report.status != "RFU" && (kind == FindingKind.NOT_ENTERED || kind == FindingKind.UNSURE)
 
     /** Jawaban yang masuk akal untuk temuan ini, beserta tulisannya di tombol. */
     val answers: List<Pair<SheetAnswer, String>>
-        get() = when (kind) {
-            FindingKind.WRONG_READY -> listOf(SheetAnswer.FOLLOW to "Memang sudah Ready")
+        get() = if (standby != null) listOf(SheetAnswer.OPERATING to "Masukkan sebagai BD", SheetAnswer.DISMISS to "Tidak perlu, unit standby") else when (kind) {
+            FindingKind.WRONG_READY -> listOf((if (report == null && rfuKey != null) SheetAnswer.READY_AFTER_ALL else SheetAnswer.FOLLOW) to "Memang sudah Ready")
             FindingKind.MAYBE_READY -> listOf(SheetAnswer.SAME_FOLLOW to "Ya, sudah Ready", SheetAnswer.DISMISS to "Bukan, masih BD")
             FindingKind.NOT_READY -> listOf(SheetAnswer.FOLLOW to "Belum Ready, masih BD")
             FindingKind.CARRY -> if (joined) listOf(SheetAnswer.YES to "Ya, kejadian yang sama", SheetAnswer.SPLIT to "Bukan, BD baru") else listOf(SheetAnswer.DISMISS to "Bukan, kejadian baru")
@@ -108,6 +173,8 @@ data class Finding(
             FindingKind.MISFIT -> listOf(SheetAnswer.DISMISS to "Memang begitu")
             FindingKind.NOT_ENTERED -> if (maybe != null) listOf(SheetAnswer.SAME to "Sama dengan baris ${maybe.row}", SheetAnswer.DISMISS to "Tidak perlu") else listOf(SheetAnswer.DISMISS to "Tidak perlu diinput")
             FindingKind.TIME -> listOf(SheetAnswer.FOLLOW to "Pakai jam di sheet")
+            FindingKind.TWICE_OPEN -> listOf(SheetAnswer.DISMISS to "Yang lama masih BD")
+            FindingKind.SPELLING -> listOf(SheetAnswer.DISMISS to "Biarkan")
             FindingKind.EMPTY -> listOf(SheetAnswer.DISMISS to "Abaikan")
             else -> listOf(SheetAnswer.DISMISS to "Sudah benar")
         }
@@ -133,6 +200,10 @@ data class Finding(
     }
 
     fun cell(column: String, source: SheetSource): String = source.columns.indexOf(column).let { at -> if (at < 0) "" else copies.firstOrNull()?.cells?.getOrNull(at).orEmpty() }
+
+    private companion object {
+        const val LACK = " belum ada"
+    }
 }
 
 /** Dari mana barisnya dibaca, dan susunan kolomnya. */
@@ -216,7 +287,9 @@ data class SheetSetup(
     /** Kenapa sheetnya tidak bisa dibaca; kosong = tidak ada masalah. */
     val error: String,
     val bridgeMade: Boolean, val bridgeReadAt: Long, val pastedAt: Long,
-    val by: String, val changedAt: Long
+    val by: String, val changedAt: Long,
+    /** File UPDATE UNIT; linknya kosong = belum diisi, null = website versi sebelumnya. */
+    val units: UnitSource? = null
 ) {
     val readAt: Long get() = maxOf(bridgeReadAt, pastedAt)
 }
@@ -232,9 +305,35 @@ data class SheetCheck(
     /** CODE dan artinya, serta Major Component, menurut tab KETENTUAN. */
     val codes: List<Pair<String, String>>, val majors: List<String>,
     /** Null = website versi lama, yang belum punya Pantauan: tanpa Temuan awal dan chat asli. */
-    val watch: Watch? = null
+    val watch: Watch? = null,
+    /** TANGGAL terbaru yang dibuat di sheet; kosong = website versi sebelumnya, yang belum membaginya per tanggal. */
+    val newest: String = "",
+    /** Isi laporan UPDATE UNIT; null = website versi sebelumnya. */
+    val update: UnitUpdate? = null,
+    /** Semua salah ketik biasa; di [findings] hanya contohnya. */
+    val misspelled: Int = 0
 ) {
-    fun counts(): Map<FindingKind, Int> = findings.groupingBy { it.kind }.eachCount()
+    private val first: java.time.LocalDate? = SheetDate.of(newest)?.minusDays(1)
+
+    fun place(f: Finding): FindingPlace = when {
+        first != null && SheetDate.of(f.date)?.isBefore(first) == true -> FindingPlace.OLD
+        f.standby != null -> FindingPlace.STANDBY
+        f.kind == FindingKind.SPELLING -> FindingPlace.SPELLING
+        f.kind.toDecide -> FindingPlace.DECIDE
+        else -> FindingPlace.WORK
+    }
+
+    fun at(vararg places: FindingPlace): List<Finding> = findings.filter { place(it) in places }
+
+    /** Yang harus dibereskan, per tanggal Base Control. Tanggal terbaru dan kemarinnya selalu ada, juga bila sudah beres. */
+    fun days(): List<Pair<String, List<Finding>>> {
+        val work = at(FindingPlace.WORK)
+        if (first == null) return if (work.isEmpty()) emptyList() else listOf("" to work)
+        return (listOf(newest, SheetDate.text(first)) + work.map { it.date }).distinct().sortedWith(SheetDate.NEWEST_FIRST).map { d -> d to work.filter { it.date == d } }
+    }
+
+    /** Yang perlu dikerjakan atau diputuskan; sama dengan hitungan di website. */
+    fun counts(): Map<FindingKind, Int> = at(FindingPlace.WORK, FindingPlace.DECIDE).groupingBy { it.kind }.eachCount()
 
     /** Temuan awal yang masih menunggu, yang paling lama dulu. */
     val early: List<EarlyFinding> get() = watch?.early.orEmpty().filter { it.open }.sortedBy { it.since }
@@ -244,7 +343,14 @@ data class SheetCheck(
 
     /** Keadaan laporan di balik kiriman [sendId], satu tiap unit yang disebutnya. Kosong = tidak ada yang bisa dikatakan. */
     fun about(sendId: String): List<ReportState> = watch?.marks?.get(sendId).orEmpty().mapNotNull { m ->
-        ReportState.of(m, findings.filter { it.report?.no == m.no }.minByOrNull { it.kind.ordinal })
+        ReportState.of(m, findings.filter { it.report?.no == m.no && it.kind != FindingKind.SPELLING }.minWithOrNull(compareBy(FindingKind.urgency) { it.kind }), full = watch?.asked != null)
+    }.ifEmpty { listOfNotNull(watch?.other(sendId)) }
+
+    /** Masih ada yang harus dikerjakan untuk kiriman [sendId]? Null = website belum tahu, atau belum bisa memberi tahu. */
+    fun standing(sendId: String): Standing? {
+        if (watch?.asked == null) return null
+        val said = about(sendId).ifEmpty { return null }
+        return if (said.any { it.todo }) Standing.TO_DO else if (said.any { it.tone != ReportState.Tone.GOOD }) Standing.WAITING else Standing.DONE
     }
 
     companion object {
@@ -267,7 +373,7 @@ data class SheetCheck(
                 r.list("masih").mapNotNull { x -> (x as? Map<*, *>)?.let { SheetStill(it.text("unit"), it.long("baris").toInt(), it.text("bd_date"), it.text("problem")) } },
                 r.long("cocok").toInt(), r.long("diabaikan").toInt(),
                 choices.list("code").mapNotNull { c -> (c as? List<*>)?.let { (it.getOrNull(0) as? String)?.let { k -> k to (c.getOrNull(1) as? String).orEmpty() } } },
-                choices.list("komponen").filterIsInstance<String>(), if (root === whole) null else Watch.of(whole, r["awal"] as? Map<*, *>)
+                choices.list("komponen").filterIsInstance<String>(), if (root === whole) null else Watch.of(whole, r["awal"] as? Map<*, *>), r.text("terbaru"), UnitUpdate.of(r["uu"]), r.long("ejaan").toInt()
             )
         }
 
@@ -277,7 +383,7 @@ data class SheetCheck(
             val bridge = a["jembatan"] as? Map<*, *>
             return SheetSetup(
                 a.text("link"), a.text("id"), a.text("mode") != "tetap", a.text("tab"), a.text("bulan"), a.list("daftar").filterIsInstance<String>(), a.list("dibaca").filterIsInstance<String>(),
-                a.text("galat"), bridge?.get("ada") == true, bridge.long("baca"), a.long("tempel"), a.text("oleh"), a.long("diubah")
+                a.text("galat"), bridge?.get("ada") == true, bridge.long("baca"), a.long("tempel"), a.text("oleh"), a.long("diubah"), UnitSource.of(a["uu"])
             )
         }
 
@@ -307,7 +413,8 @@ data class SheetCheck(
                 m?.let { SheetMaybe(it.long("baris").toInt(), it.text("problem"), it.text("kunci")) },
                 o.list("catatan").filterIsInstance<String>(), o.long("sejak"),
                 o.list("saran").mapNotNull { x -> (x as? List<*>)?.let { (it.getOrNull(0) as? String)?.let { k -> k to ((x.getOrNull(1) as? Double)?.toInt() ?: 0) } } },
-                o.list("chat").mapNotNull(ChatQuote::of), o.long("pesan").toInt(), Trust.of(o["yakin"] as? String), Why.of(o["sebab"]), o["tunda"] == true
+                o.list("chat").mapNotNull(ChatQuote::of), o.long("pesan").toInt(), Trust.of(o["yakin"] as? String), Why.of(o["sebab"]), o["tunda"] == true, o.text("tgl"),
+                o.text("std").ifEmpty { null }
             )
         }
 

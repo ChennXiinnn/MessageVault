@@ -6,6 +6,7 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -26,14 +27,21 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.OpenInNew
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
@@ -41,6 +49,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
@@ -57,10 +66,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -74,6 +86,7 @@ import com.messagevault.app.AppContainer
 import com.messagevault.app.core.bd.BdJob
 import com.messagevault.app.core.bd.BdStatus
 import com.messagevault.app.core.send.SendTrouble
+import com.messagevault.app.core.sheet.AskedMessage
 import com.messagevault.app.core.sheet.ChatQuote
 import com.messagevault.app.core.sheet.EarlyEnd
 import com.messagevault.app.core.sheet.EarlyFinding
@@ -81,16 +94,22 @@ import com.messagevault.app.core.sheet.EarlyForm
 import com.messagevault.app.core.sheet.EarlyReply
 import com.messagevault.app.core.sheet.Finding
 import com.messagevault.app.core.sheet.FindingKind
+import com.messagevault.app.core.sheet.FindingPlace
+import com.messagevault.app.core.sheet.ReadyFilter
+import com.messagevault.app.core.sheet.ReportFilter
 import com.messagevault.app.core.sheet.SheetAnswer
 import com.messagevault.app.core.sheet.SheetCheck
 import com.messagevault.app.core.sheet.SheetCopies
+import com.messagevault.app.core.sheet.SheetDate
 import com.messagevault.app.core.sheet.SheetLine
 import com.messagevault.app.core.sheet.SheetPart
 import com.messagevault.app.core.sheet.SheetReply
 import com.messagevault.app.core.sheet.SheetSource
+import com.messagevault.app.core.sheet.SheetSpot
 import com.messagevault.app.core.sheet.SheetStill
 import com.messagevault.app.data.repo.KnowledgeStore
 import com.messagevault.app.data.sheet.ChatDoor
+import com.messagevault.app.data.sheet.SheetChecker
 import com.messagevault.app.data.sheet.SheetState
 import com.messagevault.app.service.SheetNotice
 import com.messagevault.app.service.WatchNotice
@@ -151,6 +170,9 @@ class SheetViewModel(private val container: AppContainer) : ViewModel() {
     val writeError = MutableStateFlow<String?>(null)
     private val _events = MutableSharedFlow<SheetEvent>(extraBufferCapacity = 8)
     val events: SharedFlow<SheetEvent> = _events.asSharedFlow()
+
+    /** RFU, semua laporan, pencarian, dan pesan yang belum pasti: dimuat hanya selama dibuka. */
+    val days = WatchDays(container, viewModelScope, busy) { _events.emit(it) }
 
     /** Saran komponen dari asisten, untuk laporan yang barisnya belum ada. */
     val advice: StateFlow<Map<String, List<MajorPick>>> = combine(state, container.knowledge.state) { s, k ->
@@ -245,6 +267,19 @@ class SheetViewModel(private val container: AppContainer) : ViewModel() {
         }
     }
 
+    /** Pesan itu di arsip HP ini, langsung di tempatnya. Bila pesannya tidak ada di sini: semua chat unitnya dari website. */
+    fun openQuote(q: ChatQuote, unit: String, no: String?, navigator: Navigator) = run("arsip") {
+        val place = container.chats.find(q)
+        if (place.conversationId != null && place.messageId != null) navigator.conversation(place.conversationId, place.messageId)
+        else if (unit.isNotEmpty()) openChat(unit, no)
+        else _events.emit(SheetEvent("Pesan ini tidak ada di arsip HP ini."))
+    }
+
+    fun copyText(label: String, text: String, said: String) {
+        container.app.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText(label, text))
+        _events.tryEmit(SheetEvent(said))
+    }
+
     fun undo(id: String) = run(id) { checker.undo(id).let { if (!it.ok) _events.emit(SheetEvent(it.text)) } }
 
     fun pick(f: Finding, major: String) = run(f.id) { checker.pick(f, "komponen", major)?.let { _events.emit(SheetEvent(it)) } }
@@ -323,33 +358,11 @@ internal fun openLink(context: Context, container: AppContainer, link: String): 
     false
 }
 
-/** Saringan di atas daftar. Yang [number] tampil sebagai angka besar, sama dengan di website; selebihnya tombol kecil di bawahnya. */
-private enum class SheetFilter(val label: String, val kinds: Set<FindingKind>, val number: Boolean) {
-    ALL("Total temuan", FindingKind.entries.toSet(), true),
-    NOT_ENTERED("Belum diinput", setOf(FindingKind.NOT_ENTERED), true),
-    EARLY("Temuan awal", emptySet(), true),
-    WRONG("Salah Ready", setOf(FindingKind.WRONG_READY), true),
-    EMPTY("Data kosong", setOf(FindingKind.EMPTY), true),
-    DECIDE("Perlu konfirmasi", FindingKind.entries.filter { it.toDecide }.toSet(), true),
-    NOT_READY("Belum di-Ready-kan", setOf(FindingKind.NOT_READY), false),
-    MISFIT("Salah isi", setOf(FindingKind.MISFIT), false),
-    OTHER("Lainnya", setOf(FindingKind.NOT_CARRIED, FindingKind.NO_STOP, FindingKind.TIME, FindingKind.DOUBLE, FindingKind.DATE), false);
-
-    fun count(findings: List<Finding>, early: List<EarlyFinding>): Int = findings.count { it.kind in kinds } + if (this == ALL || this == EARLY) early.size else 0
-}
-
-private fun PanelColors.of(f: SheetFilter): Color = when (f) {
-    SheetFilter.ALL -> ink
-    SheetFilter.NOT_ENTERED, SheetFilter.WRONG -> bd.lamp
-    SheetFilter.EARLY -> accent
-    SheetFilter.EMPTY -> continued.lamp
-    else -> running.lamp
-}
-
 /**
- * Pantauan: chat grup, laporan, dan Google Sheet Base Control yang saling dicocokkan. Tiap temuan membawa chat aslinya, alasannya, dan baris siap tempel;
- * yang belum bisa diinput menunggu di Temuan awal. [unit] = hanya temuan unit itu.
+ * Pantauan: chat grup, laporan, dan Google Sheet Base Control yang saling dicocokkan, dibagi menurut pekerjaannya. Yang harus dikerjakan hanya TANGGAL
+ * terbaru di sheet dan sehari sebelumnya; yang lebih lama tetap bisa dibaca di Semua. [unit] = hanya temuan unit itu.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun SheetScreen(navigator: Navigator, unit: String? = null) {
     val vm = vaultViewModel { SheetViewModel(it) }
@@ -361,8 +374,16 @@ fun SheetScreen(navigator: Navigator, unit: String? = null) {
     val context = LocalContext.current
     val snackbar = remember { SnackbarHostState() }
     val owner = LocalLifecycleOwner.current
-    var filter by rememberSaveable { mutableStateOf(SheetFilter.ALL) }
+    val list = rememberLazyListState()
+    var tab by rememberSaveable { mutableStateOf(WatchTab.WORK) }
+    var kind by rememberSaveable { mutableStateOf<FindingKind?>(null) }
     var opened by rememberSaveable { mutableStateOf<String?>(null) }
+    var folds by rememberSaveable { mutableStateOf(emptySet<String>()) }
+    var readyFilter by rememberSaveable { mutableStateOf(ReadyFilter.WORK) }
+    var reportFilter by rememberSaveable { mutableStateOf(ReportFilter.ALL) }
+    var update by rememberSaveable { mutableStateOf<String?>(null) }
+    var searching by rememberSaveable { mutableStateOf(false) }
+    var typed by rememberSaveable { mutableStateOf("") }
     var picking by remember { mutableStateOf<Finding?>(null) }
     var only by rememberSaveable(unit) { mutableStateOf(unit) }
     var saving by remember { mutableStateOf<Finding?>(null) }
@@ -372,8 +393,45 @@ fun SheetScreen(navigator: Navigator, unit: String? = null) {
     val chat by vm.chat.collectAsStateWithLifecycle()
     val asking by vm.asking.collectAsStateWithLifecycle()
     val writeError by vm.writeError.collectAsStateWithLifecycle()
-    val openGroup: (ChatQuote) -> Unit = { vm.openGroup(context, it) }
+    val ready by vm.days.ready.collectAsStateWithLifecycle()
+    val reports by vm.days.reports.collectAsStateWithLifecycle()
+    val asked by vm.days.asked.collectAsStateWithLifecycle()
+    val found by vm.days.search.collectAsStateWithLifecycle()
+    val open: (String) -> Unit = { link -> openLink(context, container, link) }
+    fun search(q: String) {
+        searching = true
+        typed = q
+        vm.days.find(q)
+    }
+    fun closeSearch() {
+        searching = false
+        typed = ""
+        vm.days.find("")
+    }
+    fun go(t: WatchTab) {
+        tab = t
+        kind = null
+        only = null
+        closeSearch()
+    }
+    fun fold(id: String) {
+        folds = if (id in folds) folds - id else folds + id
+    }
+    val act = remember(vm, navigator) {
+        DayActions(
+            openQuote = { q, u, no -> vm.openQuote(q, u, no, navigator) }, openLine = { l -> navigator.conversation(l.conversationId, l.messageId) }, openGroup = { vm.openGroup(context, it) }, allChat = { u, no -> vm.openChat(u, no) }, openLink = open,
+            showUnit = { u -> closeSearch(); only = u }, find = ::search
+        )
+    }
     LaunchedEffect(owner) { owner.repeatOnLifecycle(Lifecycle.State.STARTED) { vm.watch() } }
+    LaunchedEffect(owner, tab, state.access) { if (state.access == SheetState.Access.READY) owner.repeatOnLifecycle(Lifecycle.State.STARTED) { vm.days.follow(tab) } }
+    // Pindah bagian atau membuka satu unit dimulai dari atas. Kembali dari chat aslinya tidak menggulir apa-apa.
+    var place by rememberSaveable { mutableStateOf("") }
+    LaunchedEffect(tab, only, searching) {
+        val here = "$tab $only $searching"
+        if (place.isNotEmpty() && place != here) list.scrollToItem(0)
+        place = here
+    }
     LaunchedEffect(vm) {
         vm.events.collect { e ->
             snackbar.currentSnackbarData?.dismiss()
@@ -385,78 +443,77 @@ fun SheetScreen(navigator: Navigator, unit: String? = null) {
             }
         }
     }
+    BackHandler(enabled = searching || only != null && unit == null) { if (searching) closeSearch() else only = null }
     val check = state.check
+    val readable = state.access == SheetState.Access.READY && check != null && check.setup.readAt > 0
     VaultScaffold(
         title = "Pantauan", subtitle = if (state.access == SheetState.Access.READY) check?.source?.tab?.ifEmpty { null }?.let { "Tab $it" } else null, onBack = navigator::back, snackbarHostState = snackbar,
+        belowTopBar = if (!readable) null else ({
+            if (searching) SearchBox(typed, { typed = it; vm.days.find(it) }, ::closeSearch)
+            else if (only == null) Tabs(check!!, tab, ::go)
+        }),
         actions = {
+            if (readable && !searching) IconButton(onClick = { searching = true }, modifier = Modifier.testTag("sheet_cari")) { Icon(Icons.Rounded.Search, contentDescription = "Cari unit, masalah, atau nama") }
             if (state.access == SheetState.Access.READY) IconButton(onClick = { navigator.open(Routes.SHEET_SETUP) }, modifier = Modifier.testTag("sheet_atur")) { Icon(Icons.Outlined.Settings, contentDescription = "Pengaturan sheet") }
         }
     ) { padding ->
-        LazyColumn(Modifier.padding(padding).testTag("cek_sheet"), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 6.dp, bottom = 40.dp)) {
+        LazyColumn(Modifier.padding(padding).testTag("cek_sheet"), state = list, contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 6.dp, bottom = 40.dp)) {
             if (state.access == SheetState.Access.LOADING) return@LazyColumn
             if (state.access != SheetState.Access.READY) {
                 item(key = "belum") { NotYet(state.access, navigator) }
                 return@LazyColumn
             }
-            item(key = "keadaan") { StatusCard(state, "muat" in busy, vm::refresh, { navigator.open(Routes.SHEET_SETUP) }, navigator, onWrite = if (check?.watch != null) ({ writing = true }) else null) { link -> openLink(context, container, link) } }
-            if (check == null || check.setup.readAt == 0L) return@LazyColumn
-            val mine = check.findings.filter { only == null || it.unit == only }
-            val early = check.early.filter { only == null || it.unit == only }
-            val shown = mine.filter { it.kind in filter.kinds }
-            val earlyShown = if (filter == SheetFilter.ALL || filter == SheetFilter.EARLY) early else emptyList()
-            if (check.findings.isNotEmpty() || check.early.isNotEmpty() || check.watch != null) item(key = "saring") {
-                Column(Modifier.padding(top = 12.dp, bottom = 10.dp).testTag("angka"), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    for (row in SheetFilter.entries.filter { it.number }.chunked(3)) Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        for (f in row) NumberTile(f.label, f.count(mine, early), filter == f, LocalPanel.current.of(f), { filter = if (filter == f) SheetFilter.ALL else f }, Modifier.weight(1f).fillMaxHeight().testTag("saring_${f.name}"))
-                    }
-                    val small = SheetFilter.entries.filter { !it.number && (it.count(mine, early) > 0 || it == filter) }
-                    if (small.isNotEmpty() || only != null) Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        only?.let { u -> FilterPill("Hanya $u  ✕", null, true, { only = null }, Modifier.testTag("saring_unit")) }
-                        for (f in small) FilterPill(f.label, f.count(mine, early), filter == f, { filter = if (filter == f) SheetFilter.ALL else f }, Modifier.testTag("saring_${f.name}"))
-                    }
-                }
+            val status: @Composable () -> Unit = { StatusCard(state, "muat" in busy, vm::refresh, { navigator.open(Routes.SHEET_SETUP) }, navigator, open) }
+            if (check == null || check.setup.readAt == 0L) {
+                item(key = "keadaan") { status() }
+                return@LazyColumn
             }
-            if (shown.isEmpty() && earlyShown.isEmpty()) item(key = "kosong") {
-                Text(
-                    if (only != null) "Tidak ada temuan untuk $only." else if (filter == SheetFilter.EARLY) "Tidak ada yang sedang menunggu." else if (check.findings.isEmpty()) "Semua laporan sudah cocok dengan sheet." else "Tidak ada di bagian ini.",
-                    style = MaterialTheme.typography.bodyLarge, color = LocalPanel.current.ink2, modifier = Modifier.padding(horizontal = 2.dp, vertical = 18.dp)
+            val card: @Composable (Finding) -> Unit = { f ->
+                FindingCard(
+                    f, check, state.copies, f.id in busy, advice[f.id].orEmpty(), expanded = opened == f.id, onExpand = { opened = if (opened == f.id) null else f.id }, onCopy = { vm.copy(listOf(f)) },
+                    onAnswer = { a, label -> vm.answer(f, a, label) }, onPick = { vm.pick(f, it) }, onMore = { picking = f }, act = act, onEarly = if (f.canWait && f.standby == null && check.watch != null) ({ saving = f }) else null,
+                    onNotBd = if (f.kind == FindingKind.NOT_ENTERED && f.canWait && check.watch != null) ({ vm.notBd(f) }) else null
                 )
             }
-            if (earlyShown.isNotEmpty()) {
-                item(key = "judul-awal") {
-                    Column {
-                        SectionHeader("Temuan awal (${earlyShown.size})")
-                        Text("Belum bisa diinput: masih menunggu info dari mekanik atau GL. Tidak dihitung BD aktif.", style = MaterialTheme.typography.bodySmall, color = LocalPanel.current.ink2, modifier = Modifier.padding(start = 2.dp, bottom = 10.dp))
-                    }
-                }
-                items(earlyShown, key = { "awal-${it.no}" }) { e ->
-                    EarlyCard(e, check.source, e.no in busy, System.currentTimeMillis(), openGroup, { vm.openChat(e.unit, e.no) }, { editing = e }, { end -> if (end == EarlyEnd.BD) starting = e else vm.end(e, end) }) { link -> openLink(context, container, link) }
-                }
+            val early: @Composable (EarlyFinding) -> Unit = { e ->
+                EarlyCard(e, check.source, e.no in busy, System.currentTimeMillis(), act.openGroup, { vm.openChat(e.unit, e.no) }, { editing = e }, { end -> if (end == EarlyEnd.BD) starting = e else vm.end(e, end) }, open)
             }
-            for (kind in FindingKind.entries) {
-                val list = shown.filter { it.kind == kind }
-                if (list.isEmpty()) continue
-                item(key = "judul-${kind.name}") {
-                    Column {
-                        SectionHeader("${kind.title} (${list.size})")
-                        Text(kind.help, style = MaterialTheme.typography.bodySmall, color = LocalPanel.current.ink2, modifier = Modifier.padding(start = 2.dp, bottom = 10.dp))
-                        if (kind == FindingKind.NOT_ENTERED) Batches(check, state.copies, vm::copy)
+            val spot = SheetSpot(check.source.id, check.source.gid, check.source.letter, check.source.pasted)
+            val hits = found
+            val one = only
+            when {
+                searching -> if (hits != null) searchResults(hits, spot, act) else item(key = "cari-kosong") {
+                    Text("Tulis nomor unit, masalah, lokasi, atau nama. Yang dicari sheet Base Control dan chat grup.", style = MaterialTheme.typography.bodyMedium, color = LocalPanel.current.ink2, modifier = Modifier.padding(horizontal = 2.dp, vertical = 14.dp))
+                }
+                one != null -> {
+                    item(key = "satu-unit") {
+                        FlowRow(Modifier.padding(top = 4.dp, bottom = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            FilterPill("Hanya $one  ✕", null, true, { only = null }, Modifier.testTag("saring_unit"))
+                            if (check.newest.isNotEmpty()) FilterPill("Riwayat $one", null, false, { search(one) }, Modifier.testTag("riwayat_unit"))
+                        }
                     }
+                    val mine = check.findings.filter { it.unit == one }
+                    val waits = check.early.filter { it.unit == one }
+                    if (mine.isEmpty() && waits.isEmpty()) item(key = "kosong") { Quiet("Tidak ada temuan untuk $one.") }
+                    items(waits, key = { "awal-${it.no}" }) { early(it) }
+                    items(mine, key = { it.id }) { card(it) }
                 }
-                items(list, key = { it.id }) { f ->
-                    FindingCard(
-                        f, check, state.copies, f.id in busy, advice[f.id].orEmpty(), expanded = opened == f.id, onExpand = { opened = if (opened == f.id) null else f.id }, onCopy = { vm.copy(listOf(f)) },
-                        onAnswer = { a, label -> vm.answer(f, a, label) }, onPick = { vm.pick(f, it) }, onMore = { picking = f }, onOpenRow = { link -> openLink(context, container, link) },
-                        onOpenGroup = openGroup, onChat = { vm.openChat(f.unit, f.report?.no) }, onEarly = if (f.canWait && check.watch != null) ({ saving = f }) else null,
-                        onNotBd = if (f.kind == FindingKind.NOT_ENTERED && f.canWait && check.watch != null) ({ vm.notBd(f) }) else null
-                    )
+                tab == WatchTab.WORK -> {
+                    item(key = "keadaan") { status() }
+                    workTab(check, state.copies, kind, { kind = if (kind == it) null else it }, folds, ::fold, vm::copy, ::go, card)
                 }
-            }
-            if (filter == SheetFilter.ALL && check.still.isNotEmpty()) item(key = "masih") { StillDown(check.still) }
-            if (check.hidden > 0) item(key = "tersembunyi") {
-                Row(Modifier.fillMaxWidth().padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text("${check.hidden} temuan yang sudah Anda nyatakan benar tidak ditampilkan.", style = MaterialTheme.typography.bodySmall, color = LocalPanel.current.ink3, modifier = Modifier.weight(1f))
-                    PanelButton("Tampilkan lagi", { vm.undo("*") }, kind = ButtonKind.QUIET, compact = true, modifier = Modifier.testTag("sheet_munculkan"))
+                tab == WatchTab.READY -> readyTab(ready, check.findings, readyFilter, { readyFilter = it }, busy, act, vm.days::pickReady, vm.days::decide, vm.days::notReport)
+                tab == WatchTab.UPDATE -> updateTab(check.update, check.source, check.setup.units, check.setup.readAt, update, { update = it }, folds, ::fold, act, { vm.copyText("Daftar BD", it, "Daftar BD disalin. Tempel di WhatsApp.") }, { m -> only = m.unit }, SheetChecker.NEEDS_NEW)
+                tab == WatchTab.DECIDE -> decideTab(check, asked, busy, act, vm.days, card, early) { writing = true }
+                else -> {
+                    reportsTab(reports, check.newest, spot, reportFilter, { reportFilter = it }, busy, act, vm.days::pickReports, { vm.days.again(it.id, it.version) }, "bukan" in folds, { fold("bukan") })
+                    olderFindings(check, folds, ::fold, card)
+                    if (check.hidden > 0) item(key = "tersembunyi") {
+                        Row(Modifier.fillMaxWidth().padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Text("${check.hidden} temuan yang sudah Anda nyatakan benar tidak ditampilkan.", style = MaterialTheme.typography.bodySmall, color = LocalPanel.current.ink3, modifier = Modifier.weight(1f))
+                            PanelButton("Tampilkan lagi", { vm.undo("*") }, kind = ButtonKind.QUIET, compact = true, modifier = Modifier.testTag("sheet_munculkan"))
+                        }
+                    }
                 }
             }
         }
@@ -470,7 +527,7 @@ fun SheetScreen(navigator: Navigator, unit: String? = null) {
         writing = false
         vm.writeError.value = null
     }
-    chat?.let { ChatSheet(it, openGroup, { q -> vm.openArchive(q, navigator) }) { vm.chat.value = null } }
+    chat?.let { ChatSheet(it, act.openGroup, { q -> vm.openArchive(q, navigator) }) { vm.chat.value = null } }
     asking?.let { a ->
         AlertDialog(
             onDismissRequest = { vm.asking.value = null }, title = { Text("Kejadian yang sama?") }, text = { Text(a.same.question) },
@@ -488,6 +545,162 @@ fun SheetScreen(navigator: Navigator, unit: String? = null) {
             }
         )
     }
+}
+
+/** Bagian-bagiannya, dengan jumlah yang menunggu di tiap bagian. */
+@Composable
+private fun Tabs(check: SheetCheck, tab: WatchTab, onPick: (WatchTab) -> Unit) {
+    val work = check.at(FindingPlace.WORK)
+    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, top = 2.dp, bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        for (t in WatchTab.entries) {
+            val n = when (t) {
+                WatchTab.WORK -> work.size
+                WatchTab.READY -> work.count { it.kind == FindingKind.NOT_READY }
+                WatchTab.UPDATE -> check.update?.mistakes?.size ?: 0
+                WatchTab.DECIDE -> check.at(FindingPlace.DECIDE, FindingPlace.STANDBY).size + check.early.size + (check.watch?.fresh?.toCheck ?: 0)
+                WatchTab.ALL -> 0
+            }
+            FilterPill(t.label, n.takeIf { it > 0 }, t == tab, { onPick(t) }, Modifier.testTag("bagian_${t.name}"))
+        }
+    }
+}
+
+@Composable
+private fun SearchBox(value: String, onChange: (String) -> Unit, onClose: () -> Unit) {
+    val focus = remember { FocusRequester() }
+    OutlinedTextField(
+        value, { onChange(it.take(60)) }, singleLine = true, placeholder = { Text("Contoh 901, torque rod, nama mekanik") }, leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null) },
+        trailingIcon = { IconButton(onClick = onClose) { Icon(Icons.Rounded.Close, contentDescription = "Tutup pencarian") } }, shape = MaterialTheme.shapes.medium, keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+        modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 10.dp).focusRequester(focus).testTag("cari_pantauan")
+    )
+    // Dibuka dari tombol cari: langsung bisa mengetik. Dibuka dengan isi ("Riwayat DT-901"): hasilnya yang dilihat, bukan papan ketiknya.
+    LaunchedEffect(Unit) { if (value.isEmpty()) focus.requestFocus() }
+}
+
+@Composable
+private fun Quiet(text: String, tag: String = "tidak_ada") = Text(text, style = MaterialTheme.typography.bodyLarge, color = LocalPanel.current.ink2, modifier = Modifier.padding(horizontal = 2.dp, vertical = 16.dp).testTag(tag))
+
+/** Yang harus dibereskan, per tanggal Base Control: terbaru, lalu kemarin. */
+private fun LazyListScope.workTab(
+    check: SheetCheck, copies: SheetCopies, kind: FindingKind?, onKind: (FindingKind) -> Unit, folds: Set<String>, onFold: (String) -> Unit, onCopy: (List<Finding>) -> Unit, onGo: (WatchTab) -> Unit, card: @Composable (Finding) -> Unit
+) {
+    val days = check.days()
+    if (days.isEmpty()) item(key = "kosong") { Quiet("Semua laporan sudah cocok dengan sheet.") }
+    for ((date, all) in days) {
+        item(key = "tgl-$date") { DayHead(date, check.newest, all, kind, onKind) }
+        for (k in FindingKind.entries) {
+            val list = all.filter { it.kind == k && (kind == null || kind == k) }.ifEmpty { null } ?: continue
+            item(key = "judul-$date-${k.name}") {
+                Column {
+                    SectionHeader("${k.title} (${list.size})")
+                    Text(k.help, style = MaterialTheme.typography.bodySmall, color = LocalPanel.current.ink2, modifier = Modifier.padding(start = 2.dp, bottom = 10.dp))
+                    if (k == FindingKind.NOT_ENTERED) Batches(check, copies, date, onCopy)
+                }
+            }
+            val id = "banyak-$date-${k.name}"
+            val shown = if (id in folds || list.size <= MANY + 2) list else list.take(MANY)
+            items(shown, key = { it.id }) { card(it) }
+            if (shown.size < list.size) item(key = id) { PanelButton("Lihat ${list.size - shown.size} lagi", { onFold(id) }, kind = ButtonKind.OUTLINE, compact = true, modifier = Modifier.padding(bottom = 10.dp)) }
+        }
+    }
+    if (kind == null) {
+        findingsOf(check, FindingPlace.STANDBY, "Unit STANDBY", "Dilaporkan BD di grup, tetapi di UPDATE UNIT unitnya STANDBY. Anda yang memutuskan masuk BD atau tidak.", card)
+        val spelled = check.at(FindingPlace.SPELLING)
+        if (spelled.isNotEmpty()) {
+            item(key = "ejaan") { Fold("Salah ketik biasa", maxOf(check.misspelled, spelled.size), "ejaan" in folds, { onFold("ejaan") }, Modifier.testTag("lipat_ejaan")) }
+            if ("ejaan" in folds) items(spelled, key = { it.id }) { card(it) }
+        }
+    }
+    item(key = "kaki") {
+        val decide = check.at(FindingPlace.DECIDE).size + check.early.size + (check.watch?.fresh?.toCheck ?: 0)
+        val old = check.at(FindingPlace.OLD).size
+        Column(Modifier.padding(top = 10.dp)) {
+            if (decide > 0) PanelButton("$decide menunggu keputusan Anda", { onGo(WatchTab.DECIDE) }, kind = ButtonKind.QUIET, compact = true, modifier = Modifier.testTag("ke_putuskan"))
+            if (old > 0) PanelButton("$old temuan dari tanggal yang lebih lama", { onGo(WatchTab.ALL) }, kind = ButtonKind.QUIET, compact = true, modifier = Modifier.testTag("ke_lama"))
+        }
+    }
+    if (check.newest.isEmpty()) {
+        // Website sebelumnya belum punya bagian Semua, jadi yang ini tetap di sini.
+        if (check.still.isNotEmpty()) item(key = "masih") { StillDown(check.still) }
+    }
+}
+
+private const val MANY = 12
+
+private fun LazyListScope.findingsOf(check: SheetCheck, place: FindingPlace, title: String, help: String, card: @Composable (Finding) -> Unit) {
+    val list = check.at(place)
+    if (list.isEmpty()) return
+    item(key = "judul-${place.name}") {
+        Column {
+            SectionHeader("$title (${list.size})")
+            Text(help, style = MaterialTheme.typography.bodySmall, color = LocalPanel.current.ink2, modifier = Modifier.padding(start = 2.dp, bottom = 10.dp))
+        }
+    }
+    items(list, key = { it.id }) { card(it) }
+}
+
+/** "Minggu 27/12, terbaru di Base Control", dengan hitungan tiap jenisnya. Hitungannya sekaligus saringan. */
+@Composable
+private fun DayHead(date: String, newest: String, list: List<Finding>, kind: FindingKind?, onKind: (FindingKind) -> Unit) {
+    val panel = LocalPanel.current
+    Column(Modifier.padding(top = 14.dp).testTag("tanggal_${date.take(5)}")) {
+        if (date.isNotEmpty()) Row(verticalAlignment = Alignment.Bottom) {
+            Text(SheetDate.title(date), style = MaterialTheme.typography.titleLarge, color = panel.ink)
+            val name = if (date == newest) "terbaru di Base Control" else if (date == SheetDate.plus(newest, -1)) "kemarin" else "belum dibuat di sheet"
+            Text(name, style = MaterialTheme.typography.bodyMedium, color = panel.ink2, modifier = Modifier.padding(start = 9.dp, bottom = 2.dp))
+        }
+        if (list.isEmpty()) Text("Sudah beres semua.", style = MaterialTheme.typography.bodyLarge, color = panel.rfu.text, modifier = Modifier.padding(top = 4.dp, bottom = 6.dp).testTag("beres_${date.take(5)}"))
+        else Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            for (k in FindingKind.entries) list.count { it.kind == k }.takeIf { it > 0 }?.let { n -> FilterPill(k.short, n, kind == k, { onKind(k) }, Modifier.testTag("jenis_${k.key}_${date.take(5)}")) }
+        }
+    }
+}
+
+/** Yang butuh jawaban: pesan yang belum pasti, unit standby, BD yang sama atau bukan, dan temuan awal. */
+private fun LazyListScope.decideTab(check: SheetCheck, asked: List<AskedMessage>?, busy: Set<String>, act: DayActions, days: WatchDays, card: @Composable (Finding) -> Unit, early: @Composable (EarlyFinding) -> Unit, onWrite: () -> Unit) {
+    val waiting = check.watch?.fresh?.toCheck ?: 0
+    if (!asked.isNullOrEmpty()) {
+        item(key = "judul-tanya") {
+            Column {
+                SectionHeader("Pesan yang belum pasti (${asked.size})")
+                Text("Belum masuk BD aktif dan Rekap sampai dijawab.", style = MaterialTheme.typography.bodySmall, color = LocalPanel.current.ink2, modifier = Modifier.padding(start = 2.dp, bottom = 10.dp))
+            }
+        }
+        items(asked, key = { "tanya-${it.id}" }) { m -> AskedCard(m, m.id in busy, act, { q, a -> days.reply(m, q, a) }, { q, u -> days.replyUnit(m, q, u) }) { days.drop(m) } }
+    } else if (asked == null && waiting > 0) item(key = "tanya-website") { Quiet("$waiting pesan belum pasti. Jawab di menu Pantauan website, atau pasang website versi 30 Desember supaya bisa dijawab dari sini.", "tanya_website") }
+    findingsOf(check, FindingPlace.STANDBY, "Unit STANDBY", "Dilaporkan BD di grup, tetapi di UPDATE UNIT unitnya STANDBY. Tentukan masuk BD atau tidak.", card)
+    val decide = check.at(FindingPlace.DECIDE)
+    for (k in FindingKind.entries.filter { it.toDecide }) {
+        val list = decide.filter { it.kind == k }.ifEmpty { null } ?: continue
+        item(key = "judul-${k.name}") {
+            Column {
+                SectionHeader("${k.title} (${list.size})")
+                Text(k.help, style = MaterialTheme.typography.bodySmall, color = LocalPanel.current.ink2, modifier = Modifier.padding(start = 2.dp, bottom = 10.dp))
+            }
+        }
+        items(list, key = { it.id }) { card(it) }
+    }
+    if (check.watch != null) {
+        item(key = "judul-awal") {
+            Column {
+                SectionHeader(if (check.early.isEmpty()) "Temuan awal" else "Temuan awal (${check.early.size})")
+                Text("Belum bisa diinput: masih menunggu info dari mekanik atau GL. Tidak dihitung BD aktif.", style = MaterialTheme.typography.bodySmall, color = LocalPanel.current.ink2, modifier = Modifier.padding(start = 2.dp, bottom = 10.dp))
+                PanelButton("Tulis temuan awal", onWrite, kind = ButtonKind.OUTLINE, compact = true, modifier = Modifier.padding(bottom = 12.dp).testTag("sheet_tulis"))
+            }
+        }
+        items(check.early, key = { "awal-${it.no}" }) { early(it) }
+    }
+    if (decide.isEmpty() && check.early.isEmpty() && asked.isNullOrEmpty() && waiting == 0 && check.at(FindingPlace.STANDBY).isEmpty()) item(key = "kosong") { Quiet("Tidak ada yang menunggu keputusan Anda.") }
+}
+
+/** Temuan dari tanggal yang lebih lama, dan BD lama yang laporannya tidak ada di website. */
+private fun LazyListScope.olderFindings(check: SheetCheck, folds: Set<String>, onFold: (String) -> Unit, card: @Composable (Finding) -> Unit) {
+    val old = check.at(FindingPlace.OLD)
+    if (old.isNotEmpty()) {
+        item(key = "lama") { Fold("Temuan dari tanggal yang lebih lama", old.size, "lama" in folds, { onFold("lama") }, Modifier.padding(top = 6.dp).testTag("lipat_lama")) }
+        if ("lama" in folds) items(old, key = { it.id }) { card(it) }
+    }
+    if (check.still.isNotEmpty()) item(key = "masih") { StillDown(check.still) }
 }
 
 @Composable
@@ -516,18 +729,40 @@ private fun NotYet(access: SheetState.Access, navigator: Navigator) {
     }
 }
 
+/** Keadaan sumbernya. Selama semuanya terbaca cukup satu baris; kartu lengkapnya muncul hanya bila ada yang perlu dibereskan. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun StatusCard(state: SheetState, busy: Boolean, onRefresh: () -> Unit, onSetup: () -> Unit, navigator: Navigator, onWrite: (() -> Unit)?, onOpen: (String) -> Unit) {
+private fun StatusCard(state: SheetState, busy: Boolean, onRefresh: () -> Unit, onSetup: () -> Unit, navigator: Navigator, onOpen: (String) -> Unit) {
     val panel = LocalPanel.current
     val check = state.check
     val setup = check?.setup
     val line = state.line()
     val trouble = state.trouble
+    val stale = line != null && line.tone == SheetLine.Tone.WAIT && line.title.startsWith("Sheet")
+    if (check != null && setup != null && trouble == null && setup.readAt > 0 && setup.error.isEmpty() && !stale) {
+        Row(Modifier.fillMaxWidth().padding(start = 2.dp).testTag("sheet_keadaan"), verticalAlignment = Alignment.CenterVertically) {
+            Lamp(panel.rfu.lamp, size = 9.dp)
+            Spacer(Modifier.width(9.dp))
+            Column(Modifier.weight(1f)) {
+                Text("Sheet terbaca ${Format.clockDay(setup.readAt)}", style = MaterialTheme.typography.bodyMedium, color = panel.ink, modifier = Modifier.testTag("sheet_judul"))
+                Text(
+                    listOfNotNull("${check.matched} laporan sudah cocok", check.watch?.fresh?.chat?.takeIf { it > 0 }?.let { "chat terakhir ${Format.clockDay(it)}" }).joinToString(", ") + if (check.source.pasted) ", memakai baris yang ditempel" else "",
+                    style = MaterialTheme.typography.bodySmall, color = panel.ink2, modifier = Modifier.testTag("sheet_segar")
+                )
+            }
+            IconButton(onClick = onRefresh, enabled = !busy, modifier = Modifier.testTag("sheet_ulang")) { Icon(Icons.Rounded.Refresh, contentDescription = "Baca ulang sheet", tint = if (busy || state.loading) panel.ink3 else panel.ink2) }
+            check.source.takeUnless { it.pasted }?.link()?.let { link -> IconButton(onClick = { onOpen(link) }, modifier = Modifier.testTag("sheet_buka")) { Icon(Icons.AutoMirrored.Outlined.OpenInNew, contentDescription = "Buka sheet", tint = panel.ink2) } }
+        }
+        if (check.watch == null || check.newest.isEmpty()) Text(
+            if (check.watch == null) "Chat asli dan Temuan awal muncul sesudah websitenya diganti ke versi baru." else "RFU per tanggal, UPDATE UNIT, dan pencarian muncul sesudah websitenya diganti ke versi 30 Desember.",
+            style = MaterialTheme.typography.bodySmall, color = panel.ink3, modifier = Modifier.padding(start = 20.dp, top = 2.dp).testTag("sheet_website_lama")
+        )
+        return
+    }
     PanelCard(Modifier.testTag("sheet_keadaan")) {
         Column(Modifier.padding(15.dp)) {
             Row(verticalAlignment = Alignment.Top) {
-                Lamp(if (trouble != null) panel.continued.lamp else if (setup == null || setup.readAt == 0L) panel.ink3 else if (line != null && line.tone == SheetLine.Tone.WAIT && line.title.startsWith("Sheet")) panel.continued.lamp else panel.rfu.lamp, Modifier.padding(top = 6.dp), size = 11.dp, on = setup != null)
+                Lamp(if (trouble != null) panel.continued.lamp else if (setup == null || setup.readAt == 0L) panel.ink3 else if (stale) panel.continued.lamp else panel.rfu.lamp, Modifier.padding(top = 6.dp), size = 11.dp, on = setup != null)
                 Spacer(Modifier.width(13.dp))
                 Column(Modifier.weight(1f)) {
                     Text(
@@ -550,13 +785,7 @@ private fun StatusCard(state: SheetState, busy: Boolean, onRefresh: () -> Unit, 
                         else -> "${check!!.matched} laporan sudah cocok" + if (check.source.pasted) ", memakai baris yang ditempel di website." else "."
                     }
                     if (note != null) Text(note, style = MaterialTheme.typography.bodyMedium, color = panel.ink2, modifier = Modifier.padding(top = 3.dp))
-                    if (check != null && check.watch == null && check.setup.readAt > 0) Text(
-                        "Chat asli dan Temuan awal muncul sesudah websitenya diganti ke v291127.", style = MaterialTheme.typography.bodySmall, color = panel.ink3, modifier = Modifier.padding(top = 3.dp).testTag("sheet_website_lama")
-                    )
-                    check?.watch?.fresh?.let { f ->
-                        val said = listOfNotNull(f.chat.takeIf { it > 0 }?.let { "Chat grup terakhir ${Format.clockDay(it)}" }, f.toCheck.takeIf { it > 0 }?.let { "$it pesan belum pasti, jawab di menu Pantauan website" })
-                        if (said.isNotEmpty()) Text(said.joinToString(". ") + ".", style = MaterialTheme.typography.bodySmall, color = panel.ink3, modifier = Modifier.padding(top = 3.dp).testTag("sheet_segar"))
-                    }
+                    check?.watch?.fresh?.chat?.takeIf { it > 0 }?.let { Text("Chat grup terakhir ${Format.clockDay(it)}.", style = MaterialTheme.typography.bodySmall, color = panel.ink3, modifier = Modifier.padding(top = 3.dp).testTag("sheet_segar")) }
                 }
             }
             val link = check?.source?.takeUnless { it.pasted }?.link()
@@ -567,17 +796,16 @@ private fun StatusCard(state: SheetState, busy: Boolean, onRefresh: () -> Unit, 
                     else -> PanelButton(if (busy || state.loading) "Memeriksa…" else "Baca ulang", onRefresh, kind = ButtonKind.OUTLINE, compact = true, enabled = !busy, modifier = Modifier.testTag("sheet_ulang"))
                 }
                 if (link != null) PanelButton("Buka sheet", { onOpen(link) }, kind = ButtonKind.OUTLINE, compact = true, modifier = Modifier.testTag("sheet_buka"))
-                if (onWrite != null) PanelButton("Tulis temuan awal", onWrite, kind = ButtonKind.OUTLINE, compact = true, modifier = Modifier.testTag("sheet_tulis"))
             }
         }
     }
 }
 
-/** Beberapa laporan baru yang bisa ditempel sekaligus. */
+/** Beberapa laporan baru di [date] yang bisa ditempel sekaligus. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun Batches(check: SheetCheck, copies: SheetCopies, onCopy: (List<Finding>) -> Unit) {
-    val groups = remember(check, copies) { SheetCopies.batches(check, copies) }
+private fun Batches(check: SheetCheck, copies: SheetCopies, date: String, onCopy: (List<Finding>) -> Unit) {
+    val groups = remember(check, copies, date) { SheetCopies.batches(check, copies).filter { date.isEmpty() || it[0].date == date } }
     if (groups.isEmpty()) return
     FlowRow(Modifier.padding(bottom = 12.dp), horizontalArrangement = Arrangement.spacedBy(9.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         groups.forEachIndexed { i, g ->
@@ -586,67 +814,78 @@ private fun Batches(check: SheetCheck, copies: SheetCopies, onCopy: (List<Findin
     }
 }
 
+/** Satu temuan: apa yang salah dalam satu kalimat, pesan grup yang menjadi buktinya, dan tindakannya. Selebihnya di rinciannya. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun FindingCard(
     f: Finding, check: SheetCheck, copies: SheetCopies, busy: Boolean, picks: List<MajorPick>, expanded: Boolean, onExpand: () -> Unit, onCopy: () -> Unit, onAnswer: (SheetAnswer, String) -> Unit,
-    onPick: (String) -> Unit, onMore: () -> Unit, onOpenRow: (String) -> Unit, onOpenGroup: (ChatQuote) -> Unit, onChat: () -> Unit, onEarly: (() -> Unit)?, onNotBd: (() -> Unit)?
+    onPick: (String) -> Unit, onMore: () -> Unit, act: DayActions, onEarly: (() -> Unit)?, onNotBd: (() -> Unit)?
 ) {
     val panel = LocalPanel.current
     val copied = copies.marks[f.id]
-    PanelCard(Modifier.padding(bottom = 10.dp).testTag("temuan_${f.kind.key}_${f.unit}")) {
-        Column(Modifier.drawBehind { drawRect(panel.of(f.kind).lamp, size = size.copy(width = 3.dp.toPx())) }.padding(start = 16.dp, end = 14.dp, top = 13.dp, bottom = 8.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                UnitPlate(f.unit)
-                Spacer(Modifier.width(10.dp))
-                val status = BdStatus.entries.firstOrNull { it.name == f.status } ?: BdStatus.BD
-                StatusChip(panel.tone(BdJob.BREAKDOWN, status), f.status)
-                if (f.waiting) Text("menunggu sheet dibaca", style = MaterialTheme.typography.labelMedium, color = panel.ink3, modifier = Modifier.padding(start = 9.dp))
+    // Unit standby belum tentu masuk BD: yang ditampilkan keputusannya, bukan baris salinnya.
+    val rows = if (f.standby != null) emptyList() else f.copies
+    val decide = f.standby != null || f.kind.toDecide && rows.isEmpty()
+    val now = f.cell("komponen", check.source)
+    StripCard((if (f.standby != null) panel.running else panel.of(f.kind)).lamp, Modifier.testTag("temuan_${f.kind.key}_${f.unit}")) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            UnitPlate(f.unit)
+            Spacer(Modifier.width(10.dp))
+            val status = BdStatus.entries.firstOrNull { it.name == f.status } ?: BdStatus.BD
+            StatusChip(panel.tone(BdJob.BREAKDOWN, status), f.status)
+            Spacer(Modifier.width(8.dp))
+            if (check.newest.isNotEmpty() && f.date.isNotEmpty() && f.date != check.newest) Tag(f.date.take(5))
+            if (f.waiting) Text("menunggu sheet dibaca", style = MaterialTheme.typography.labelMedium, color = panel.ink3, modifier = Modifier.padding(start = 6.dp))
+        }
+        Text(f.problem.ifEmpty { "Masalahnya belum ditulis" }, style = MaterialTheme.typography.titleSmall, color = panel.ink, modifier = Modifier.padding(top = 8.dp))
+        Text(whenAndWhere(f, check.source), style = MaterialTheme.typography.bodySmall, color = panel.ink2)
+        val report = f.report
+        val latest = report?.latest
+        // Pendingan yang digabung: garis waktunya sudah menjelaskan semuanya, jadi kalimat panjangnya tidak diulang.
+        if (report != null && latest != null && (expanded || f.joined)) Timeline("${report.date.take(5)} ${dots(report.start)}", listOf(report.place, report.problem).filter { it.isNotEmpty() }.joinToString(" · "), latest, Modifier.padding(top = 5.dp))
+        if (latest == null || !f.joined) f.said.takeIf { it.isNotEmpty() }?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = panel.ink2, modifier = Modifier.padding(top = 6.dp)) }
+        val quote = f.quotes.firstOrNull()
+        when {
+            quote != null && !expanded -> ChatLineBox(quote, { act.openQuote(quote, f.unit, report?.no) }, Modifier.padding(top = 9.dp).testTag("pesan_${f.unit}"), more = f.messages - 1)
+            quote != null -> Quote(quote, f.unit, f.messages, act.openGroup, { act.allChat(f.unit, report?.no) }, Modifier.padding(top = 9.dp)) { act.openQuote(quote, f.unit, report?.no) }
+            check.watch != null && (f.kind == FindingKind.TWICE_OPEN || f.kind == FindingKind.WRONG_READY) -> PanelButton("Lihat chat ${f.unit}", { act.allChat(f.unit, null) }, kind = ButtonKind.QUIET, compact = true, modifier = Modifier.testTag("chat_${f.unit}"))
+        }
+        // Yang komponennya belum ada tidak bisa disalin utuh, jadi pilihannya langsung terlihat.
+        val pickNow = f.kind == FindingKind.NOT_ENTERED && f.standby == null
+        if (pickNow && now.isEmpty() && !expanded) Majors(f, check, picks, busy, onPick, onMore)
+        if (expanded) {
+            f.notes.drop(if (f.said.isEmpty()) 0 else 1).filter { it !in f.said }.forEach { Text("• $it", style = MaterialTheme.typography.bodyMedium, color = panel.ink2, modifier = Modifier.padding(top = 5.dp)) }
+            Reasons(f, startOpen = true, Modifier.padding(top = 4.dp))
+            f.copies.forEachIndexed { i, c ->
+                Spacer(Modifier.height(if (i == 0) 10.dp else 8.dp))
+                if (f.copies.size > 1) Text(c.date + if (c.shift.isEmpty()) "" else ", shift ${c.shift}", style = MaterialTheme.typography.labelMedium, color = panel.ink2, modifier = Modifier.padding(bottom = 4.dp))
+                Cells(f, i, check.source)
             }
-            Text(f.problem.ifEmpty { "Masalahnya belum ditulis" }, style = MaterialTheme.typography.titleSmall, color = panel.ink, modifier = Modifier.padding(top = 9.dp))
-            val report = f.report
-            val latest = report?.latest
-            // Dengan kabar terakhirnya, jam dan tempatnya sudah tertulis di garis waktunya.
-            if (latest == null) Text(whenAndWhere(f, check.source), style = MaterialTheme.typography.bodySmall, color = panel.ink2)
-            if (report != null && latest != null) Timeline("${report.date.take(5)} ${dots(report.start)}", listOf(report.place, report.problem).filter { it.isNotEmpty() }.joinToString(" · "), latest, Modifier.padding(top = 5.dp))
-            if (latest == null || !f.joined) f.notes.forEach { Text("• $it", style = MaterialTheme.typography.bodyMedium, color = panel.ink2, modifier = Modifier.padding(top = 5.dp)) }
-            f.quotes.firstOrNull()?.let { q -> Quote(q, f.unit, f.messages, onOpenGroup, onChat, Modifier.padding(top = 9.dp)) }
-            Reasons(f, startOpen = f.kind.toDecide, Modifier.padding(top = 4.dp))
-            // Yang menunggu keputusan dan tidak ada barisnya untuk disalin: jawabannya yang jadi tombol utama.
-            val decide = f.kind.toDecide && f.copies.isEmpty()
-            if (decide) FlowRow(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
-                f.answers.forEachIndexed { i, (a, label) ->
-                    PanelButton(label, { onAnswer(a, label) }, kind = if (i == 0) ButtonKind.PRIMARY else ButtonKind.OUTLINE, compact = true, enabled = !busy, modifier = Modifier.testTag("jawab_${f.unit}_${a.name}"))
-                }
-            }
-            if (f.copies.isNotEmpty()) {
-                Spacer(Modifier.height(10.dp))
-                f.copies.forEachIndexed { i, c ->
-                    if (f.copies.size > 1) Text(c.date + if (c.shift.isEmpty()) "" else ", shift ${c.shift}", style = MaterialTheme.typography.labelMedium, color = panel.ink2, modifier = Modifier.padding(top = if (i > 0) 8.dp else 0.dp, bottom = 4.dp))
-                    if (i == 0 || expanded) Cells(f, i, check.source)
-                }
-                if (f.copies.size > 1 && !expanded) PanelButton("Lihat ${f.copies.size} baris", onExpand, kind = ButtonKind.QUIET, compact = true)
-            }
-            if (f.kind == FindingKind.NOT_ENTERED) Majors(f, check, picks, busy, onPick, onMore)
-            if (f.copies.isNotEmpty()) Row(Modifier.padding(top = 11.dp), verticalAlignment = Alignment.CenterVertically) {
-                PanelButton(
-                    if (copied != null) "Salin lagi" else if (f.copies.size == 1) "Salin baris" else "Salin ${f.copies.size} baris", onCopy, icon = Icons.Outlined.ContentCopy, compact = true, enabled = !busy,
-                    kind = if (copied != null) ButtonKind.OUTLINE else ButtonKind.PRIMARY, modifier = Modifier.testTag("salin_${f.unit}")
+            if (pickNow) Majors(f, check, picks, busy, onPick, onMore)
+        }
+        if (decide) FlowRow(Modifier.padding(top = 9.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+            f.answers.forEachIndexed { i, (a, label) -> PanelButton(label, { onAnswer(a, label) }, kind = if (i == 0) ButtonKind.PRIMARY else ButtonKind.OUTLINE, compact = true, enabled = !busy, modifier = Modifier.testTag("jawab_${f.unit}_${a.name}")) }
+        }
+        if (rows.isNotEmpty()) Row(Modifier.padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+            PanelButton(
+                if (copied != null) "Salin lagi" else if (rows.size == 1) "Salin baris" else "Salin ${rows.size} baris", onCopy, icon = Icons.Outlined.ContentCopy, compact = true, enabled = !busy,
+                kind = if (copied != null) ButtonKind.OUTLINE else ButtonKind.PRIMARY, modifier = Modifier.testTag("salin_${f.unit}")
+            )
+            copies.shown(f, check)?.let { cell ->
+                Text(
+                    (if (copied != null) "Disalin ${Format.time(copied.at)}. Tempel di sel " else "tempel di sel ") + cell, style = MaterialTheme.typography.bodySmall, color = panel.ink2,
+                    modifier = Modifier.padding(start = 11.dp).testTag("sel_${f.unit}")
                 )
-                copies.shown(f, check)?.let { cell ->
-                    Text(
-                        (if (copied != null) "Disalin ${Format.time(copied.at)}. Tempel di sel " else "tempel di sel ") + cell, style = MaterialTheme.typography.bodySmall, color = panel.ink2,
-                        modifier = Modifier.padding(start = 11.dp).testTag("sel_${f.unit}")
-                    )
-                }
             }
-            if (onEarly != null) PanelButton("Temuan awal, tunggu info", onEarly, kind = ButtonKind.OUTLINE, compact = true, enabled = !busy, modifier = Modifier.padding(top = 9.dp).testTag("tunda_${f.unit}"))
-            FlowRow(Modifier.padding(top = 2.dp), verticalArrangement = Arrangement.Center) {
-                val link = f.row?.let { check.source.takeUnless { s -> s.pasted }?.link(check.source.letter + it.row) }
-                if (link != null) PanelButton("Buka baris ${f.row!!.row}", { onOpenRow(link) }, kind = ButtonKind.QUIET, compact = true)
-                if (onNotBd != null) PanelButton("Bukan BD", onNotBd, kind = ButtonKind.QUIET, compact = true, enabled = !busy, modifier = Modifier.testTag("bukan_${f.unit}"))
-                if (!decide) for ((a, label) in f.answers) PanelButton(label, { onAnswer(a, label) }, kind = ButtonKind.QUIET, compact = true, enabled = !busy, modifier = Modifier.testTag("jawab_${f.unit}_${a.name}"))
-            }
+        }
+        FlowRow(Modifier.padding(top = 2.dp), verticalArrangement = Arrangement.Center) {
+            val link = f.row?.let { check.source.takeUnless { s -> s.pasted }?.link(check.source.letter + it.row) }
+            if (link != null) PanelButton("Buka baris ${f.row!!.row}", { act.openLink(link) }, kind = ButtonKind.QUIET, compact = true)
+            if (!decide) for ((a, label) in f.answers) PanelButton(label, { onAnswer(a, label) }, kind = ButtonKind.QUIET, compact = true, enabled = !busy, modifier = Modifier.testTag("jawab_${f.unit}_${a.name}"))
+            if (onNotBd != null) PanelButton("Bukan BD", onNotBd, kind = ButtonKind.QUIET, compact = true, enabled = !busy, modifier = Modifier.testTag("bukan_${f.unit}"))
+            if (onEarly != null) PanelButton("Temuan awal, tunggu info", onEarly, kind = ButtonKind.QUIET, compact = true, enabled = !busy, modifier = Modifier.testTag("tunda_${f.unit}"))
+            if (expanded && check.newest.isNotEmpty()) PanelButton("Riwayat ${f.unit}", { act.find(f.unit) }, kind = ButtonKind.QUIET, compact = true)
+            PanelButton(if (expanded) "Tutup rincian" else "Rincian", onExpand, kind = ButtonKind.QUIET, compact = true, modifier = Modifier.testTag("rinci_${f.unit}"))
         }
     }
 }

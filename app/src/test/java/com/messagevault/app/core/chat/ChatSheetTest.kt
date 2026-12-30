@@ -45,7 +45,7 @@ class ChatSheetTest {
     @Test
     fun semuanyaDanSatuUnit() {
         val all = ask("cek sheet dong, ada yang salah?")
-        assertTrue(all.text, all.text.startsWith("Ada 11 yang perlu dibereskan di sheet: 1 salah Ready, 1 belum di-Ready-kan, 3 belum diinput"))
+        assertTrue(all.text, all.text.startsWith("Ada 11 yang perlu dibereskan di sheet: 3 belum diinput, 1 Ready belum di-RFU-kan, 1 salah Ready"))
         assertEquals(6, all.lines.size)
         assertEquals("Masih ada 5 lagi.", all.after)
         assertEquals(5, all.memory.rest.size)
@@ -77,7 +77,7 @@ class ChatSheetTest {
     @Test
     fun satuUnitDihubungkanDariTigaSumber() {
         val ready = watching("DT 908 di sheet sudah ready belum?")
-        assertTrue(ready.text, "belum di-Ready-kan, baris 8" in ready.text && "Sari Uji di Raja Hauling Uji jam 10.40 menulis \"DT 908 sudah ready pak\"" in ready.text && "barisnya masih CONTINUE" in ready.text)
+        assertTrue(ready.text, "Ready belum di-RFU-kan, baris 8" in ready.text && "Sari Uji di Raja Hauling Uji jam 10.40 menulis \"DT 908 sudah ready pak\"" in ready.text && "barisnya masih CONTINUE" in ready.text)
         assertTrue(ready.text, "belum pasti" in ready.text)
         assertEquals("Buka Pantauan DT-908", ready.chips.first())
         val wrong = watching("DT 903 di sheet bagaimana?")

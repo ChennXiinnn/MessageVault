@@ -21,7 +21,9 @@ import com.messagevault.app.core.bd.BdStory
 import com.messagevault.app.core.bd.BdUnitNotes
 import com.messagevault.app.core.bd.BdVerdict
 import com.messagevault.app.core.bd.BkPart
+import com.messagevault.app.core.sheet.ReportView
 import com.messagevault.app.core.sheet.SheetCheck
+import com.messagevault.app.core.sheet.SheetDate
 import com.messagevault.app.data.repo.BdBox
 import com.messagevault.app.data.repo.BdItem
 import com.messagevault.app.data.repo.BdRuleView
@@ -221,13 +223,22 @@ data class ReportsState(
     val ready: Set<Long> = emptySet(),
     val questions: List<BdItem> = emptyList(),
     val links: StoryLinks = emptyMap(),
-    val now: Long = System.currentTimeMillis()
+    val now: Long = System.currentTimeMillis(),
+    /** Bagian yang sedang dibuka; null = belum tersambung ke Pantauan yang tahu mana yang sudah beres, jadi tidak dibagi. */
+    val view: ReportView? = null,
+    /** Jumlah per bagian, hanya dari tanggal terbaru di sheet dan sehari sebelumnya untuk yang belum beres. */
+    val views: Map<ReportView, Int> = emptyMap(),
+    /** Yang belum beres dari tanggal yang lebih lama; dibuka bila diminta. */
+    val older: Int = 0
 ) {
     /** Nomor laporan atau pertanyaan yang paling akhir masuk; 0 = belum ada. */
     val newest: Long = box.groups.maxOfOrNull { g -> (g.check + g.pending + g.copied).maxOfOrNull { it.id } ?: 0L } ?: 0L
 }
 
 data class ReportSection(val date: LocalDate, val shift: BdShift, val open: List<BdItem>, val copied: List<BdItem>)
+
+/** Yang dipilih pengguna di halaman Cek laporan. */
+private data class ReportPick(val tab: BdTab, val query: String, val view: ReportView, val older: Boolean)
 
 fun minutes(): Flow<Long> = flow {
     while (true) {
@@ -243,6 +254,10 @@ class ReportsViewModel(private val container: AppContainer, followsHome: Boolean
 
     val tab = MutableStateFlow(BdTab.SEMUA)
     val query = MutableStateFlow("")
+    val view = MutableStateFlow(ReportView.OPEN)
+
+    /** Yang belum beres dari tanggal yang lebih lama ikut ditampilkan. */
+    val older = MutableStateFlow(false)
     val selected = MutableStateFlow<Set<Long>>(emptySet())
     val selecting = MutableStateFlow(false)
 
@@ -251,7 +266,11 @@ class ReportsViewModel(private val container: AppContainer, followsHome: Boolean
     /** Hasil Pantauan terakhir, supaya tiap laporan menulis sudah ada di baris berapa. Diperbarui sendiri selama halamannya terbuka. */
     val sheet: StateFlow<SheetCheck?> = container.sheet.followed().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
-    val state: StateFlow<ReportsState> = combine(bd.observeBox(), tab, query, minutes()) { box, tab, query, now ->
+    private val picks: Flow<ReportPick> = combine(tab, query, view, older) { t, q, v, o -> ReportPick(t, q, v, o) }
+
+    val state: StateFlow<ReportsState> = combine(bd.observeBox(), picks, sheet, minutes()) { box, pick, check, now ->
+        val tab = pick.tab
+        val query = pick.query
         val words = TextTools.normalizeKey(query).split(' ').filter { it.isNotBlank() }
         fun matches(item: BdItem): Boolean {
             if (words.isEmpty()) return true
@@ -259,23 +278,42 @@ class ReportsViewModel(private val container: AppContainer, followsHome: Boolean
             return words.all { it in body }
         }
         val all = box.groups.flatMap { it.check + it.pending + it.copied }
-        val found = all.filter(::matches)
+        val matching = all.filter(::matches)
         val zone = ZoneId.systemDefault()
+        // Dibagi hanya bila website bisa menyebut keadaan tiap laporan. Mencari selalu di semuanya.
+        val divided = check != null && check.newest.isNotEmpty() && check.watch?.asked != null
+        val view = if (!divided) null else if (words.isNotEmpty()) ReportView.ALL else pick.view
+        val newest = check?.let { SheetDate.of(it.newest) }
+        val place = if (!divided) emptyMap() else matching.filter { !it.needsCheck }.associate { it.id to ReportView.of(it.sent?.let { s -> check!!.standing(s.sendId) }, it.closed) }
+        fun late(item: BdItem) = place[item.id] == ReportView.OPEN && !ReportView.recent(item.shiftDate, newest)
+        val lateOnes = matching.count(::late)
+        fun inView(item: BdItem): Boolean = view == null || view == ReportView.ALL || place[item.id] == view && (view != ReportView.OPEN || pick.older || !late(item))
+        val found = matching.filter { it.needsCheck || inView(it) }
         ReportsState(
             box = box,
             tab = tab,
             query = query,
             // Terbaru di atas; di dalam satu shift juga, supaya laporan yang baru masuk langsung terlihat.
             sections = if (tab == BdTab.CEK) emptyList() else box.groups.mapNotNull { g ->
-                val open = g.pending.filter { tab.shows(it) && matches(it) }.sortedByDescending { it.sentAt }
-                val copied = g.copied.filter { tab.shows(it) && matches(it) }.sortedByDescending { it.sentAt }
-                ReportSection(g.date, g.shift, open, copied).takeIf { open.isNotEmpty() || copied.isNotEmpty() }
+                val open = g.pending.filter { tab.shows(it) && matches(it) && inView(it) }
+                val copied = g.copied.filter { tab.shows(it) && matches(it) && inView(it) }
+                // Yang disalin tetapi ternyata belum ada di sheet tetap belum beres; yang sudah beres cukup satu baris, disalin dari sini atau tidak.
+                val (cards, rows) = when (view) {
+                    ReportView.OPEN, ReportView.WAITING -> open + copied to emptyList()
+                    ReportView.DONE -> emptyList<BdItem>() to open + copied
+                    ReportView.ALL -> (open + copied).partition { place[it.id] != ReportView.DONE }
+                    null -> open to copied
+                }
+                ReportSection(g.date, g.shift, cards.sortedByDescending { it.sentAt }, rows.sortedByDescending { it.sentAt }).takeIf { cards.isNotEmpty() || rows.isNotEmpty() }
             },
             counts = BdTab.entries.associateWith { t -> found.count { t.shows(it) } },
             ready = found.filter { it.toCopy && tab.shows(it) }.map { it.id }.toSet(),
-            questions = if (tab == BdTab.SEMUA || tab == BdTab.CEK) found.filter { it.needsCheck }.sortedByDescending { it.sentAt } else emptyList(),
+            questions = if ((tab == BdTab.SEMUA || tab == BdTab.CEK) && view != ReportView.WAITING && view != ReportView.DONE) found.filter { it.needsCheck }.sortedByDescending { it.sentAt } else emptyList(),
             links = linksOf(BdStory.episodes(all.flatMap { it.records() }, zone)),
-            now = now
+            now = now,
+            view = view,
+            views = if (view == null) emptyMap() else ReportView.entries.associateWith { v -> if (v == ReportView.ALL) matching.size else place.values.count { it == v } - if (v == ReportView.OPEN) lateOnes else 0 },
+            older = if (view == ReportView.OPEN && !pick.older) lateOnes else 0
         )
     }.flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ReportsState())
 
@@ -286,6 +324,8 @@ class ReportsViewModel(private val container: AppContainer, followsHome: Boolean
                 val wanted = BdTab.entries.firstOrNull { it.name == name } ?: return@collect
                 container.pendingReportTab.value = null
                 selectTab(wanted)
+                // Yang diketuk di Beranda satu jenis laporan: ditampilkan semuanya, juga yang sudah beres.
+                if (wanted != BdTab.SEMUA && wanted != BdTab.CEK) view.value = ReportView.ALL
                 query.value = ""
             }
         }
@@ -294,6 +334,17 @@ class ReportsViewModel(private val container: AppContainer, followsHome: Boolean
     fun selectTab(value: BdTab) {
         tab.value = value
         stopSelecting()
+    }
+
+    fun selectView(value: ReportView) {
+        view.value = value
+        older.value = false
+        tab.value = BdTab.SEMUA
+        stopSelecting()
+    }
+
+    fun showOlder() {
+        older.value = true
     }
 
     fun toggle(id: Long) {

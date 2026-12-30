@@ -6,8 +6,12 @@ import com.messagevault.app.core.send.Outgoing
 import com.messagevault.app.core.send.SendTrouble
 import com.messagevault.app.core.send.ServerAddress
 import com.messagevault.app.core.send.SignInReply
+import com.messagevault.app.core.sheet.AskedMessage
 import com.messagevault.app.core.sheet.ChatQuote
 import com.messagevault.app.core.sheet.EarlyReply
+import com.messagevault.app.core.sheet.ReadyDay
+import com.messagevault.app.core.sheet.ReportDay
+import com.messagevault.app.core.sheet.SearchResult
 import com.messagevault.app.core.sheet.SheetCheck
 import com.messagevault.app.core.sheet.SheetDay
 import com.messagevault.app.core.sheet.SheetDayAnswer
@@ -117,6 +121,21 @@ class BaseControlClient(private val app: String) {
 
     /** Baris sheet yang berubah sejak [after], untuk dipelajari asisten. */
     suspend fun lessons(base: String, token: String, after: String?, peopleAt: Long): SheetReply<SheetLessons> = sheet(base, SheetProtocol.lessons(after, peopleAt), null, token, read = SheetLessons::parse)
+
+    // ------------------------------------------------------------------ Pantauan per tanggal
+
+    /** Baris RFU satu tanggal dengan pesan grup yang mengatakannya; [date] null = tanggal terbaru di sheet. */
+    suspend fun ready(base: String, token: String, date: String?): SheetReply<ReadyDay> = sheet(base, SheetProtocol.ready(date), null, token, read = ReadyDay::parse)
+
+    suspend fun reports(base: String, token: String, date: String?): SheetReply<ReportDay> = sheet(base, SheetProtocol.reports(date), null, token, read = ReportDay::parse)
+
+    suspend fun search(base: String, token: String, query: String): SheetReply<SearchResult> = sheet(base, SheetProtocol.search(query), null, token, read = SearchResult::parse)
+
+    /** Pesan grup yang belum pasti, jadi menunggu jawaban pengguna. */
+    suspend fun asked(base: String, token: String): SheetReply<List<AskedMessage>> = sheet(base, SheetProtocol.ASKED, null, token, read = AskedMessage::list)
+
+    /** Jawaban apa adanya, supaya pertanyaan berikutnya bisa dibaca. */
+    suspend fun reply(base: String, token: String, body: String): SheetReply<String> = sheet(base, SheetProtocol.REPLY, body, token) { it }
 
     // ------------------------------------------------------------------ menu Laporan: isi sheet
 

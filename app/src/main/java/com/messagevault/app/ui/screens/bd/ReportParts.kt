@@ -180,6 +180,8 @@ fun ReportCard(
     selected: Boolean = false,
     /** Kata Pantauan: sudah di sheet baris berapa, belum diinput, atau masih Temuan awal. */
     sheet: List<ReportState> = emptyList(),
+    /** Membuka baris siap tempelnya di Pantauan; menggantikan tombol Salin. */
+    onFix: (() -> Unit)? = null,
     onToggle: () -> Unit = {}
 ) {
     val panel = LocalPanel.current
@@ -216,7 +218,8 @@ fun ReportCard(
                 IconButton(onClick = onDelete, modifier = Modifier.size(46.dp).testTag("hapus_${item.id}")) {
                     Icon(Icons.Outlined.DeleteOutline, contentDescription = "Hapus laporan", tint = panel.ink3, modifier = Modifier.size(21.dp))
                 }
-                PanelButton("Salin", onCopy, kind = ButtonKind.QUIET, compact = true, modifier = Modifier.testTag("salin_${item.id}"))
+                if (onFix != null) PanelButton("Bereskan", onFix, kind = ButtonKind.QUIET, compact = true, modifier = Modifier.testTag("bereskan_${item.id}"))
+                else PanelButton("Salin", onCopy, kind = ButtonKind.QUIET, compact = true, modifier = Modifier.testTag("salin_${item.id}"))
             } else Spacer(Modifier.height(46.dp))
         }
     }
@@ -396,7 +399,7 @@ fun ReplyChoices(options: List<BdReplyLink>, onUnit: (String) -> Unit, modifier:
 /** Laporan yang sudah selesai, disalin dari sini atau dari alat Base Control: satu baris saja, tetap bisa dibuka atau disalin lagi. */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-fun CopiedRow(item: BdItem, onOpen: () -> Unit, onCopy: () -> Unit, modifier: Modifier = Modifier, selecting: Boolean = false, selected: Boolean = false, onToggle: () -> Unit = {}) {
+fun CopiedRow(item: BdItem, onOpen: () -> Unit, onCopy: () -> Unit, modifier: Modifier = Modifier, selecting: Boolean = false, selected: Boolean = false, sheet: List<ReportState> = emptyList(), onToggle: () -> Unit = {}) {
     val panel = LocalPanel.current
     val shape = MaterialTheme.shapes.large
     Row(
@@ -413,19 +416,20 @@ fun CopiedRow(item: BdItem, onOpen: () -> Unit, onCopy: () -> Unit, modifier: Mo
             Checkbox(checked = selected, onCheckedChange = { onToggle() }, modifier = Modifier.size(28.dp))
             Spacer(Modifier.width(8.dp))
         }
-        val sheet = item.sheets.firstOrNull()
-        UnitPlate(sheet?.value(BdPart.UNIT) ?: "UNIT ?", fontSize = 16.sp)
+        val first = item.sheets.firstOrNull()
+        UnitPlate(first?.value(BdPart.UNIT) ?: "UNIT ?", fontSize = 16.sp)
         if (item.sheets.size > 1) Text(" +${item.sheets.size - 1}", style = MaterialTheme.typography.labelLarge, color = panel.ink2)
         Spacer(Modifier.width(9.dp))
         Column(Modifier.weight(1f)) {
             Text(
-                listOfNotNull(sheet?.let { kindLabel(it.job, it.status) }, item.headline?.asHeadline()).joinToString(" · ").ifEmpty { item.text },
+                listOfNotNull(first?.let { kindLabel(it.job, it.status) }, item.headline?.asHeadline()).joinToString(" · ").ifEmpty { item.text },
                 style = MaterialTheme.typography.bodyMedium, color = panel.ink2, maxLines = 1, overflow = TextOverflow.Ellipsis
             )
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Rounded.Check, contentDescription = null, tint = panel.rfu.text, modifier = Modifier.size(14.dp))
                 Spacer(Modifier.width(4.dp))
-                Text(item.copiedAt?.takeIf { item.sent?.taken != true }?.let { "Disalin ${Format.time(it)}" } ?: item.sentNote().orEmpty(), style = MaterialTheme.typography.bodySmall, color = panel.ink3)
+                val said = sheet.map { it.text }.distinct().joinToString(", ").ifEmpty { null } ?: item.copiedAt?.takeIf { item.sent?.taken != true }?.let { "Disalin ${Format.time(it)}" } ?: item.sentNote().orEmpty()
+                Text(said, style = MaterialTheme.typography.bodySmall, color = panel.ink3, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.testTag("sheet_${item.id}"))
             }
         }
         IconButton(onClick = onCopy) { Icon(Icons.Outlined.ContentCopy, contentDescription = "Salin lagi", tint = panel.ink2, modifier = Modifier.size(20.dp)) }

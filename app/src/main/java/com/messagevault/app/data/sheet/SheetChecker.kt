@@ -6,6 +6,8 @@ import com.messagevault.app.core.Json
 import com.messagevault.app.core.send.SendLink
 import com.messagevault.app.core.send.SendRetry
 import com.messagevault.app.core.send.SendTrouble
+import com.messagevault.app.core.sheet.AskQuestion
+import com.messagevault.app.core.sheet.AskedMessage
 import com.messagevault.app.core.sheet.ChatQuote
 import com.messagevault.app.core.sheet.EarlyEnd
 import com.messagevault.app.core.sheet.EarlyFinding
@@ -13,6 +15,10 @@ import com.messagevault.app.core.sheet.EarlyForm
 import com.messagevault.app.core.sheet.EarlyReply
 import com.messagevault.app.core.sheet.Finding
 import com.messagevault.app.core.sheet.FindingKind
+import com.messagevault.app.core.sheet.ReadyDay
+import com.messagevault.app.core.sheet.ReadyRow
+import com.messagevault.app.core.sheet.ReportDay
+import com.messagevault.app.core.sheet.SearchResult
 import com.messagevault.app.core.sheet.SheetAnswer
 import com.messagevault.app.core.sheet.SheetCheck
 import com.messagevault.app.core.sheet.SheetCopies
@@ -320,6 +326,8 @@ class SheetChecker(
                         answer == SheetAnswer.YES -> "${finding.unit} dianggap kejadian yang sama."
                         answer == SheetAnswer.SPLIT -> "${finding.unit} dijadikan BD baru."
                         answer == SheetAnswer.EARLY -> "${finding.unit} disimpan di Temuan awal."
+                        answer == SheetAnswer.OPERATING -> "${finding.unit} dimasukkan ke Belum diinput."
+                        answer == SheetAnswer.READY_AFTER_ALL -> "${finding.unit} dipastikan Ready."
                         answer == SheetAnswer.DISMISS -> "${finding.unit} tidak ditampilkan lagi."
                         else -> "Laporannya mengikuti sheet."
                     },
@@ -376,6 +384,64 @@ class SheetChecker(
         return client.chat(link.address, link.token, unit, no)
     }
 
+    // ------------------------------------------------------------------ per tanggal, cari, dan pesan yang belum pasti
+
+    private suspend fun <T> ask(block: suspend (SendLink) -> SheetReply<T>): SheetReply<T> {
+        val link = ready() ?: return SheetReply.Failed(SendTrouble.OFFLINE, "Belum tersambung ke website")
+        return block(link).also { if (it is SheetReply.Failed && it.trouble == SendTrouble.EXPIRED) failed(it) }
+    }
+
+    /** Baris RFU satu tanggal dengan pesan grupnya; [date] null = tanggal terbaru di sheet. */
+    suspend fun ready(date: String?): SheetReply<ReadyDay> = ask { client.ready(it.address, it.token, date) }
+
+    suspend fun reports(date: String?): SheetReply<ReportDay> = ask { client.reports(it.address, it.token, date) }
+
+    suspend fun search(query: String): SheetReply<SearchResult> = ask { client.search(it.address, it.token, query) }
+
+    suspend fun asked(): SheetReply<List<AskedMessage>> = ask { client.asked(it.address, it.token) }
+
+    /** Keputusan satu baris RFU: 1 = memang Ready, -1 = belum Ready, 0 = dicabut. */
+    suspend fun decideReady(row: ReadyRow, ready: Int): SheetAnswered = when (val r = ask { client.answer(it.address, it.token, SheetProtocol.decideReady(row.id, row.unit, row.report, ready)) }) {
+        is SheetReply.Failed -> SheetAnswered(false, words(r))
+        is SheetReply.Ok -> {
+            scope.launch { refresh() }
+            SheetAnswered(true, row.unit + if (ready > 0) " dipastikan Ready." else if (ready < 0) " dinyatakan belum Ready. Barisnya ada di Kerjakan." else ": keputusannya dicabut.")
+        }
+    }
+
+    /** Hasil menjawab pesan yang belum pasti. [next] = masih ada pertanyaan lain untuk pesan yang sama. */
+    data class Replied(val ok: Boolean, val text: String, val next: AskedMessage? = null, /** Pesannya sudah berubah atau sudah tidak ada: daftarnya perlu dimuat lagi. */ val stale: Boolean = false)
+
+    private suspend fun reply(asked: AskedMessage, body: String, done: String): Replied = when (val r = ask { client.reply(it.address, it.token, body) }) {
+        is SheetReply.Failed -> Replied(false, words(r), stale = r.trouble == SendTrouble.REJECTED)
+        is SheetReply.Ok -> {
+            scope.launch { refresh() }
+            Replied(true, done, AskedMessage.left(asked, r.value))
+        }
+    }
+
+    suspend fun reply(asked: AskedMessage, question: AskQuestion, answer: Map<*, *>): Replied = reply(asked, SheetProtocol.reply(asked, question, answer), "${asked.unit.ifEmpty { "Pesannya" }} masuk ke daftar.")
+
+    /** Bukan laporan; bisa dimasukkan lagi dengan [again]. */
+    suspend fun drop(asked: AskedMessage): Replied = reply(asked, SheetProtocol.drop(asked.id, asked.version), "Dinyatakan bukan laporan.")
+
+    /** Pesan yang ternyata bukan laporan, atau dimasukkan lagi. */
+    suspend fun drop(id: String): SheetAnswered = kept(SheetProtocol.drop(id), "Dinyatakan bukan laporan.")
+
+    suspend fun again(id: String, version: Long? = null): SheetAnswered = kept(SheetProtocol.again(id, version), "Dimasukkan lagi sebagai laporan.")
+
+    private suspend fun kept(body: String, done: String): SheetAnswered = when (val r = ask { client.reply(it.address, it.token, body) }) {
+        is SheetReply.Failed -> SheetAnswered(false, words(r))
+        is SheetReply.Ok -> {
+            scope.launch { refresh() }
+            SheetAnswered(true, done)
+        }
+    }
+
+    /** Kenapa sebuah bagian Pantauan tidak bisa dimuat. Website lama menolak alamat yang belum dikenalnya, dengan 404 atau dengan 403. */
+    fun words(r: SheetReply.Failed): String =
+        if (r.trouble == SendTrouble.NOT_READY || r.trouble == SendTrouble.FORBIDDEN && live.value.check?.newest.isNullOrEmpty()) NEEDS_NEW else r.detail?.let { "$it." } ?: "${r.trouble.title}. ${r.trouble.help}"
+
     /** [id] dari [SheetAnswered.undo], atau "*" untuk memunculkan lagi semua yang pernah dinyatakan benar. */
     suspend fun undo(id: String): SheetAnswered {
         val link = ready() ?: return SheetAnswered(false, "Belum tersambung ke website.")
@@ -424,9 +490,9 @@ class SheetChecker(
     }
 
     /** Link dan tab disimpan di server, jadi website dan HP selalu membaca sheet yang sama. Null = tersimpan. */
-    suspend fun save(sheet: String, byMonth: Boolean, tab: String): String? {
+    suspend fun save(sheet: String, byMonth: Boolean, tab: String, units: String? = null): String? {
         val link = ready() ?: return "Belum tersambung ke website."
-        return when (val r = client.setup(link.address, link.token, SheetProtocol.setup(sheet, byMonth, tab))) {
+        return when (val r = client.setup(link.address, link.token, SheetProtocol.setup(sheet, byMonth, tab, units))) {
             is SheetReply.Ok -> {
                 live.update { l -> l.copy(check = l.check?.copy(setup = r.value), trouble = null, detail = null) }
                 scope.launch { refresh() }
@@ -499,6 +565,9 @@ class SheetChecker(
     }
 
     companion object {
+        /** Website yang terpasang belum punya halaman yang diminta. */
+        const val NEEDS_NEW = "Pasang dulu website versi 30 Desember atau sesudahnya. Yang terpasang sekarang belum bisa memberi ini."
+
         /** Awalan [SheetAnswered.undo] untuk keputusan yang diurungkan lewat riwayat keputusannya. */
         private const val DECISION = "keputusan:"
         private const val REFRESH_MS = 30_000L

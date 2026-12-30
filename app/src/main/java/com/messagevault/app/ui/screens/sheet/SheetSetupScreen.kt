@@ -95,9 +95,9 @@ class SheetSetupViewModel(private val container: AppContainer) : ViewModel() {
         }
     }
 
-    fun save(link: String, byMonth: Boolean, tab: String) = run {
+    fun save(link: String, byMonth: Boolean, tab: String, units: String?) = run {
         error.value = null
-        error.value = checker.save(link, byMonth, tab)
+        error.value = checker.save(link, byMonth, tab, units)
         if (error.value == null) _events.emit("Tersimpan. Berlaku juga di website.")
     }
 
@@ -141,12 +141,13 @@ fun SheetSetupScreen(navigator: Navigator) {
 }
 
 @Composable
-private fun LinkCard(setup: SheetSetup, busy: Boolean, error: String?, onSave: (String, Boolean, String) -> Unit) {
+private fun LinkCard(setup: SheetSetup, busy: Boolean, error: String?, onSave: (String, Boolean, String, String?) -> Unit) {
     val panel = LocalPanel.current
     val focus = LocalFocusManager.current
     var link by rememberSaveable(setup.link) { mutableStateOf(setup.link) }
     var byMonth by rememberSaveable(setup.byMonth) { mutableStateOf(setup.byMonth) }
     var tab by rememberSaveable(setup.tab) { mutableStateOf(setup.tab) }
+    var units by rememberSaveable(setup.units?.link) { mutableStateOf(setup.units?.link.orEmpty()) }
     PanelCard {
         Column(Modifier.padding(15.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text("Google Sheet yang dibaca", style = MaterialTheme.typography.titleMedium, color = panel.ink)
@@ -167,11 +168,16 @@ private fun LinkCard(setup: SheetSetup, busy: Boolean, error: String?, onSave: (
                 if (setup.tabs.isEmpty()) OutlinedTextField(tab, { tab = it }, label = { Text("Nama tab") }, placeholder = { Text("Contoh DESEMBER") }, singleLine = true, modifier = Modifier.fillMaxWidth().testTag("atur_tab"))
                 else TabPicker(setup.tabs, tab) { tab = it }
             }
+            if (setup.units != null) OutlinedTextField(
+                units, { units = it }, label = { Text("Link file UPDATE UNIT (boleh kosong)") }, placeholder = { Text("https://docs.google.com/spreadsheets/d/…") }, maxLines = 3,
+                supportingText = { Text("Yang dibaca hanya unit STANDBY, lokasi, dan pembagian laporannya.") }, modifier = Modifier.fillMaxWidth().testTag("atur_uu"),
+                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.None, autoCorrectEnabled = false, keyboardType = KeyboardType.Uri)
+            )
             PanelButton(
                 if (busy) "Menyimpan…" else "Simpan",
                 {
                     focus.clearFocus()
-                    onSave(link, byMonth, tab)
+                    onSave(link, byMonth, tab, units.takeIf { setup.units != null && it.trim() != setup.units.link })
                 },
                 enabled = !busy && link.isNotBlank() && (byMonth || tab.isNotBlank()), modifier = Modifier.fillMaxWidth().testTag("atur_simpan")
             )
@@ -238,6 +244,13 @@ private fun Bridge(setup: SheetSetup) {
                     else "Sheet ini tidak dibuka untuk umum, jadi yang membacanya skrip kecil di akun Google Anda. Dipasang sekali dari komputer: buka website, menu Pantauan, lalu Pengaturan.",
                     style = MaterialTheme.typography.bodyMedium, color = panel.ink2, modifier = Modifier.padding(top = 3.dp)
                 )
+                setup.units?.takeIf { it.link.isNotEmpty() && on }?.let { u ->
+                    Text(
+                        if (u.error.isNotEmpty()) "File UPDATE UNIT belum terbaca: ${u.error}." else if (u.oldBridge) "Kode jembatannya perlu diperbarui sekali supaya unit STANDBY terbaca. Caranya ada di website, menu Pantauan, lalu Pengaturan."
+                        else if (u.readAt > 0) "UPDATE UNIT terbaca ${Format.clockDay(u.readAt)}, ${u.standby} unit STANDBY." else "File UPDATE UNIT dibaca dalam beberapa menit.",
+                        style = MaterialTheme.typography.bodyMedium, color = if (u.error.isNotEmpty() || u.oldBridge) panel.continued.text else panel.ink2, modifier = Modifier.padding(top = 6.dp).testTag("atur_uu_keadaan")
+                    )
+                }
                 Text("Jembatannya hanya bisa membaca. Google Sheet tidak pernah ditulis dari website maupun HP.", style = MaterialTheme.typography.bodySmall, color = panel.ink3, modifier = Modifier.padding(top = 8.dp))
             }
         }
