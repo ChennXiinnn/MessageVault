@@ -1144,11 +1144,12 @@ class LayarBaruUiTest {
                 ketuk("kirim_sambung")
                 compose.waitUntil(15_000) { app.container.send.link.value?.sheet == true }
                 // Sesudah boleh, halamannya langsung terbuka dengan hasilnya. Website ini belum punya Pantauan: hasilnya tetap tampil, dan sebabnya ditulis.
-                tungguTag("temuan_salah_DT-903")
+                tungguTag("bagian_WORK")
                 tunggu("Sheet terbaca", sebagian = true)
                 tungguTag("sheet_website_lama")
-                compose.onAllNodesWithTag("grup_DT-903").assertCountEquals(0)
                 foto("46c-sheet-hasil")
+                gulirTag("cek_sheet", "temuan_salah_DT-903")
+                compose.onAllNodesWithTag("grup_DT-903").assertCountEquals(0)
                 // Baris disalin: 21 sel mulai kolom UNIT, sel rumus kosong, dan sel tujuannya tertulis.
                 gulirTag("cek_sheet", "salin_DT-910")
                 foto("46d-sheet-belum-diinput")

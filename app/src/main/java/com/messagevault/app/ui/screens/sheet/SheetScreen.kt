@@ -7,6 +7,7 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -30,6 +31,8 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
@@ -549,7 +552,8 @@ fun SheetScreen(navigator: Navigator, unit: String? = null) {
     }
 }
 
-/** Bagian-bagiannya, dengan jumlah yang menunggu di tiap bagian. */
+/** Bagian-bagiannya, dengan jumlah yang menunggu di tiap bagian. Yang dipilih digeser sampai terlihat utuh. */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun Tabs(check: SheetCheck, tab: WatchTab, onPick: (WatchTab) -> Unit) {
     val work = check.at(FindingPlace.WORK)
@@ -562,7 +566,9 @@ private fun Tabs(check: SheetCheck, tab: WatchTab, onPick: (WatchTab) -> Unit) {
                 WatchTab.DECIDE -> check.at(FindingPlace.DECIDE, FindingPlace.STANDBY).size + check.early.size + (check.watch?.fresh?.toCheck ?: 0)
                 WatchTab.ALL -> 0
             }
-            FilterPill(t.label, n.takeIf { it > 0 }, t == tab, { onPick(t) }, Modifier.testTag("bagian_${t.name}"))
+            val view = remember(t) { BringIntoViewRequester() }
+            LaunchedEffect(t == tab) { if (t == tab) view.bringIntoView() }
+            FilterPill(t.label, n.takeIf { it > 0 }, t == tab, { onPick(t) }, Modifier.bringIntoViewRequester(view).testTag("bagian_${t.name}"))
         }
     }
 }
@@ -755,10 +761,7 @@ private fun StatusCard(state: SheetState, busy: Boolean, onRefresh: () -> Unit, 
             IconButton(onClick = onRefresh, enabled = !busy, modifier = Modifier.testTag("sheet_ulang")) { Icon(Icons.Rounded.Refresh, contentDescription = "Baca ulang sheet", tint = if (busy || state.loading) panel.ink3 else panel.ink2) }
             check.source.takeUnless { it.pasted }?.link()?.let { link -> IconButton(onClick = { onOpen(link) }, modifier = Modifier.testTag("sheet_buka")) { Icon(Icons.AutoMirrored.Outlined.OpenInNew, contentDescription = "Buka sheet", tint = panel.ink2) } }
         }
-        if (check.watch == null || check.newest.isEmpty()) Text(
-            if (check.watch == null) "Chat asli dan Temuan awal muncul sesudah websitenya diganti ke versi baru." else "RFU per tanggal, UPDATE UNIT, dan pencarian muncul sesudah websitenya diganti ke versi 30 Desember.",
-            style = MaterialTheme.typography.bodySmall, color = panel.ink3, modifier = Modifier.padding(start = 20.dp, top = 2.dp).testTag("sheet_website_lama")
-        )
+        OldSite(check)
         return
     }
     PanelCard(Modifier.testTag("sheet_keadaan")) {
@@ -801,6 +804,17 @@ private fun StatusCard(state: SheetState, busy: Boolean, onRefresh: () -> Unit, 
             }
         }
     }
+    check?.takeIf { it.setup.readAt > 0 }?.let { OldSite(it) }
+}
+
+/** Websitenya belum versi terbaru: apa yang belum bisa tampil, dan sebabnya. */
+@Composable
+private fun OldSite(check: SheetCheck) {
+    val panel = LocalPanel.current
+    if (check.watch == null || check.newest.isEmpty()) Text(
+        if (check.watch == null) "Chat asli dan Temuan awal muncul sesudah websitenya diganti ke versi baru." else "RFU per tanggal, UPDATE UNIT, dan pencarian muncul sesudah websitenya diganti ke versi 30 Desember.",
+        style = MaterialTheme.typography.bodySmall, color = panel.ink3, modifier = Modifier.padding(start = 20.dp, top = 2.dp).testTag("sheet_website_lama")
+    )
 }
 
 /** Beberapa laporan baru di [date] yang bisa ditempel sekaligus. */
