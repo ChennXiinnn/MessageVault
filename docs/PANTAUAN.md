@@ -98,7 +98,7 @@ Asisten menghubungkan ketiganya dalam satu jawaban: "DT 901 di sheet sudah ready
 
 ## Syaratnya
 
-- Website laporan BD versi **30 Desember (v300324)** atau lebih baru untuk RFU per tanggal, UPDATE UNIT, Putuskan, Semua, pencarian, dan Cek laporan yang dibagi. Website v291127 sampai v292251 tetap jalan
+- Website laporan BD versi **30 Desember (v300702)** atau lebih baru untuk RFU per tanggal, UPDATE UNIT, Putuskan, Semua, pencarian, dan Cek laporan yang dibagi. Website v291127 sampai v292251 tetap jalan
   dengan Kerjakan, chat asli, dan Temuan awal; v271818 tanpa chat asli dan Temuan awal.
 - Jembatan sheet yang sudah dipasang di Google. Untuk unit STANDBY kodenya diperbarui sekali ke versi 3.
 - HP tersambung lewat *Kirim ke Base Control* dengan akun Base Control atau admin. Sambungan dari versi sebelum 3.2.0 perlu **masuk sekali lagi**, karena izinnya bertambah.
@@ -126,9 +126,9 @@ Pasangan tulisan yang dianggap sama artinya ("ban bocor" dan "tyre leak") dipela
 | `POST /api/bc/temuan/tulis` | Temuan awal yang ditulis sendiri |
 | `POST /api/bc/keputusan/urung` `{ id }` | mengurungkan satu keputusan |
 | `POST /api/bc/sheet/jawab` `{ id, jawab }` | `abai`, `ikut`, `sama`, `ya`, `pisah`, `awal`, `operasi` (unit STANDBY yang memang BD), `rfu` dengan `ya` 1, -1, atau 0, atau `urung` |
-| `GET /api/bc/rfu?tanggal=…` | baris RFU satu tanggal dengan pesan grupnya (sejak v300324) |
-| `GET /api/bc/semua?tanggal=…` | semua laporan grup satu tanggal shift (sejak v300324) |
-| `GET /api/bc/cari?q=…` | riwayat satu unit atau satu kata dari sheet dan chat (sejak v300324) |
+| `GET /api/bc/rfu?tanggal=…` | baris RFU satu tanggal dengan pesan grupnya (sejak v300702) |
+| `GET /api/bc/semua?tanggal=…` | semua laporan grup satu tanggal shift (sejak v300702) |
+| `GET /api/bc/cari?q=…` | riwayat satu unit atau satu kata dari sheet dan chat (sejak v300702) |
 | `GET /api/bc/kotak/cek`, `POST /api/bc/kotak/jawab` | pesan yang belum pasti dan jawabannya; `bukan` mengeluarkan pesan yang ternyata bukan laporan, `ulang` memasukkannya lagi |
 | `POST /api/bc/sheet/pilih` `{ no, komponen, code }` | mengganti komponen atau CODE yang disarankan |
 | `GET` dan `POST /api/bc/sheet/atur` | link dan tab |
