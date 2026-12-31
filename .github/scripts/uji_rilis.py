@@ -168,6 +168,17 @@ def ketuk(label, sama=True, bawah=False, detik=30):
     return n
 
 
+def baca_ulang():
+    """Membaca ulang sheet. Tombolnya gambar selama sheetnya baru terbaca (sejak 3.5.0), dan tulisan "Baca ulang" bila sudah lama atau di versi sebelumnya."""
+    batas = time.time() + 30
+    while not (n := cari("Baca ulang sheet") or cari("Baca ulang")):
+        if time.time() > batas:
+            raise Gagal(f"Tombol baca ulang tidak muncul dalam 30 detik. Layar: {ringkas()}")
+        time.sleep(1)
+    sh(f"input tap {n[0].cx} {n[0].cy}")
+    time.sleep(1.2)
+
+
 def usap(turun=True, jarak=0.38):
     y1, y2 = int(TINGGI * 0.70), int(TINGGI * (0.70 - jarak))
     if not turun:
@@ -1293,7 +1304,10 @@ def periksa_unit(kotak):
     ketuk("Tutup pencarian")
     time.sleep(1)
     kotak.ketik_sheet()
-    ketuk("Baca ulang sheet")
+    # Tombol baca ulangnya di paling atas, dan daftarnya mungkin masih tergulir.
+    gulir_ke("Cari unit, contoh 904", turun=False)
+    usap(turun=False)
+    baca_ulang()
     time.sleep(3)
     gulir_ke("CONTINUE (", sama=False)
     cek("Kejadian keduanya sekarang CONTINUE dengan nomor barisnya", gulir_ke("baris 18", sama=False), ringkas(600))
@@ -1341,13 +1355,13 @@ def periksa_sambungan_lama(antara, baru):
         # Website 30 Desember menulis jenis temuan yang belum dikenal versi lama: yang dikenal harus tetap terbaca.
         kotak.pasang_per_tanggal()
         buka("cek_sheet")
-        ketuk("Baca ulang")
+        baca_ulang()
         cek(f"Versi {lama[0]} tetap membaca website 30 Desember", gulir_ke("Belum diinput (", sama=False) and gulir_ke("DT-910"), ringkas(500))
         kembali()
         # Website 31 Desember menambahkan keadaan semua unit; versi lama membaca bagian yang dikenalnya.
         kotak.pasang_unit()
         buka("cek_sheet")
-        ketuk("Baca ulang")
+        baca_ulang()
         cek(f"Versi {lama[0]} tetap membaca website 31 Desember", gulir_ke("Belum diinput (", sama=False) and gulir_ke("DT-920"), ringkas(500))
         kembali()
         kotak.pasang_per_tanggal()
