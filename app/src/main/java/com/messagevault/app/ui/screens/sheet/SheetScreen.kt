@@ -442,7 +442,8 @@ fun SheetScreen(navigator: Navigator, unit: String? = null, home: (() -> Unit)? 
     val act = remember(vm, navigator) {
         DayActions(
             openQuote = { q, u, no -> vm.openQuote(q, u, no, navigator) }, openLine = { l -> navigator.conversation(l.conversationId, l.messageId) }, openGroup = { vm.openGroup(context, it) }, allChat = { u, no -> vm.openChat(u, no) }, openLink = open,
-            showUnit = { u -> closeSearch(); only = u }, find = ::search
+            // Rincian unitnya baru saja dibaca, jadi dilipat: riwayat dan chatnya langsung terlihat di bawah kartunya.
+            showUnit = { u -> closeSearch(); only = u }, find = { q -> openUnits = openUnits - q; search(q) }
         )
     }
     LaunchedEffect(owner) { owner.repeatOnLifecycle(Lifecycle.State.STARTED) { vm.watch() } }

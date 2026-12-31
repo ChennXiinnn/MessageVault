@@ -1,17 +1,40 @@
-# Pantauan (sejak 3.4.0, disusun ulang di 3.5.0; dulu bernama Cek sheet)
+# Cek laporan: keadaan semua unit (sejak 3.6.0; sebelumnya bernama Pantauan dan Cek sheet)
 
-Chat grup, laporan, dan **Google Sheet Base Control** saling dicocokkan per kejadian: unitnya, BD DATE, jam BD, HM, CODE, posisi, dan arti masalahnya, bukan kemiripan tulisannya. Yang tampil hanya yang
-perlu dilihat orang. Sheet itu acuannya; aplikasi dan website **tidak pernah menulis ke sheet**: yang kurang disalin, lalu Anda yang menempelnya.
+Satu menu untuk tahu keadaan tiap unit sekarang: **BD**, **CONTINUE**, **READY**, atau **STANDBY**. Chat grup, laporan, dan **Google Sheet Base Control** saling dicocokkan per kejadian: unitnya, BD DATE,
+jam BD, HM, CODE, posisi, dan arti masalahnya, bukan kemiripan tulisannya. **Sheet yang menentukan**; aplikasi dan website **tidak pernah menulis ke sheet**: yang kurang disalin, lalu Anda yang menempelnya.
 
-## Lima bagian, menurut pekerjaannya (sejak 3.5.0)
+## Semua unit (sejak 3.6.0)
+
+Semua unit di TANGGAL terbaru sheet dan sehari sebelumnya, satu kartu per unit.
+
+- **Barisnya sudah ada di sheet**: statusnya seperti di sheet. Unit yang sudah RFU di sana tidak ditulis BD lagi, walaupun pesan BD-nya masih ada di grup.
+- **Kejadiannya belum ada di sheet**: statusnya dari grup dan ditandai **belum diinput**, dengan baris siap tempelnya. Ini berlaku per kejadian, bukan per unit: DT 920 low power 7.00 yang sudah RFU 9.00,
+  lalu ban bocor 10.00, tampil sebagai *BD · belum diinput · ban bocor*, dan di bawahnya "Sebelumnya low power 7.00–9.00, READY di baris 2101".
+- **Laporan yang datang sesudah sheet terakhir dibaca** ditulis "menunggu sheet dibaca"; bila barisnya ternyata sudah diketik, tandanya hilang sendiri.
+- **STANDBY** untuk unit yang di UPDATE UNIT sedang standby dan dilaporkan BD di grup: masuk BD atau tidak, Anda yang memutuskan.
+
+| Kotak angka | Isinya |
+|---|---|
+| **Belum diinput** | Dilaporkan di grup, barisnya belum ada di sheet |
+| **Tinggal di-RFU-kan** | Di grup sudah Ready, di sheet belum; atau BD dobel yang baris lamanya masih terbuka |
+| **Perlu dipastikan** | Pesan yang belum pasti, RFU di sheet padahal grup menulis BD lagi, unit standby, pendingan semalam |
+| **BD**, **CONTINUE**, **READY** | Semua unit dengan keadaan itu |
+
+Kotak angkanya sekaligus saringan. Daftarnya urut: yang perlu dikerjakan, CONTINUE, BD, BD dari tanggal sebelumnya (dilipat), lalu READY. Kartu yang diketuk menampilkan semua kejadian unit itu, pesan grupnya,
+dan temuannya. Gambar kaca pembesar mencari unitnya lebih dulu; unit yang tidak ada berarti tidak tercatat BD di sheet maupun di grup.
+
+**Beranda, Asisten, pengingat, dan pemberitahuannya memakai hitungan yang sama**, dan hitungannya sama dengan di website, karena servernya yang menghitung. Dengan website versi sebelum 31 Desember, halamannya
+tetap bernama Pantauan dan Beranda menghitung dari pesan grup seperti dulu.
+
+## Bagian lainnya, menurut pekerjaannya (sejak 3.5.0)
 
 | Bagian | Isinya |
 |---|---|
-| **Kerjakan** | Yang harus dibereskan di **TANGGAL terbaru sheet dan sehari sebelumnya**, satu kartu per unit. Yang lebih lama tidak ditagih, tetapi tetap ada di Semua |
+| **Kerjakan** | Yang harus dibereskan di **TANGGAL terbaru sheet dan sehari sebelumnya**, satu kartu per unit. Yang lebih lama tidak ditagih, tetapi tetap ada di Semua laporan |
 | **RFU** | Tiap baris RFU per tanggal dengan pesan grup yang mengatakannya, supaya bisa dipastikan sebelum dipercaya |
 | **UPDATE UNIT** | Isi laporan itu bila halamannya disegarkan sekarang, unit yang akan keliru terbaca, dan daftar BD yang siap disalin ke WhatsApp |
 | **Putuskan** | Yang butuh jawaban Anda: pesan yang belum pasti, unit STANDBY, pendingan atau kejadian baru, dan Temuan awal |
-| **Semua** | Semua laporan grup per tanggal beserta barisnya di sheet, pesan yang Anda nyatakan bukan laporan, dan temuan dari tanggal yang lebih lama |
+| **Semua laporan** | Semua laporan grup per tanggal beserta barisnya di sheet, pesan yang Anda nyatakan bukan laporan, dan temuan dari tanggal yang lebih lama |
 
 Gambar kaca pembesar mencari riwayat satu unit, masalah, atau nama ("217", "torque rod") dari sheet, dari chat di website, dan dari arsip HP ini sekaligus, terbaru di atas.
 
@@ -39,12 +62,12 @@ RFU tidak menjadi temuan.
 - "Ada chatnya" = jamnya dekat dengan BD STOP. "Jamnya berbeda" = baca pesannya dulu. "Tanpa chat" = kabarnya mungkin lewat radio atau kertas.
 - Untuk yang tanpa chat, arsip HP ini ikut dicari: obrolan seperti "918 sudah jalan ya pak" tidak pernah dikirim ke website, tetapi tetap bisa jadi bukti di sini.
 - **Benar Ready** atau **Belum Ready** menyimpan keputusannya, dan bisa diurungkan. "Belum Ready" memunculkan barisnya di Kerjakan.
-- Di atasnya: unit yang di grup sudah Ready tetapi belum ada baris RFU-nya. **Bukan laporan** bila ternyata cuma obrolan; bisa dimasukkan lagi dari Semua.
+- Di atasnya: unit yang di grup sudah Ready tetapi belum ada baris RFU-nya. **Bukan laporan** bila ternyata cuma obrolan; bisa dimasukkan lagi dari Semua laporan.
 
 ### UPDATE UNIT
 
 Dihitung dari sheet Base Control dengan rumus yang sama dengan laporannya. **Akan keliru terbaca** menyebut unit yang perlu dibereskan dulu, dan TANGGAL yang lebih maju dari hari ini (selama ada, unit
-lain terbaca RFU). Unit STANDBY dan pembagian laporannya baru terbaca bila jembatan di Google sudah versi 3; caranya ditulis di website, Pantauan, Pengaturan.
+lain terbaca RFU). Unit STANDBY dan pembagian laporannya baru terbaca bila jembatan di Google sudah versi 3; caranya ditulis di website, Cek laporan, Pengaturan.
 
 ## Chat aslinya
 
@@ -66,39 +89,40 @@ Pilih yang ditunggu, siapa yang ditanya, dan jarak pengingatnya.
 
 ## Pemberitahuan
 
-- **06.30 dan 18.30**: ringkasan sebelum ganti shift, menyebut unit dan yang perlu dibereskan. Bisa dimatikan di pengaturan Pantauan.
+- **06.30 dan 18.30**: ringkasan sebelum ganti shift, menyebut unit dan yang perlu dibereskan. Bisa dimatikan di pengaturan Cek laporan.
 - Pengingat Temuan awal menurut jarak yang dipilih.
 - Salah Ready begitu ketahuan. Di layar kunci hanya jumlahnya yang terlihat.
 
 ## Memakainya
 
-1. **Lainnya → Pantauan** (paling atas), ⋮ di halaman Laporan, atau ketuk barisnya di Beranda. Isi sheetnya sendiri ada di menu [Laporan](LAPORAN_SHEET.md).
+1. **Cek laporan** di menu bawah, atau ketuk angka atau unitnya di Beranda. Isi sheetnya sendiri ada di menu [Laporan](LAPORAN_SHEET.md).
 2. **Salin baris**, lalu tempel di sel yang disebut (kolom UNIT). Sel berformula sengaja dikosongkan supaya rumusnya tidak tertimpa.
 3. Kalau temuannya keliru, jawab di kartunya. Jawabannya diingat dan bisa diurungkan.
 
-### Cek laporan hanya berisi yang belum beres (sejak 3.5.0)
+### Pesan grup hanya berisi yang belum beres (sejak 3.5.0; pindah ke tombol Pesan grup di 3.6.0)
 
-Laporan yang barisnya sudah benar di sheet pindah sendiri, jadi tidak perlu diperiksa lagi:
+Tombol **Pesan grup** di atas halamannya membuka laporan satu per satu seperti ditulis di grup ([PENYARING_BD.md](PENYARING_BD.md)). Laporan yang barisnya sudah benar di sheet pindah sendiri, jadi tidak perlu
+diperiksa lagi, dan statusnya mengikuti sheet:
 
 - **Belum beres**: belum ada di sheet, belum di-RFU-kan, atau menunggu jawaban Anda. Hanya dari tanggal terbaru di sheet dan sehari sebelumnya; yang lebih lama ada di tombol di bawahnya. **Bereskan**
-  membuka baris siap tempelnya di Pantauan.
+  membuka baris siap tempelnya di unit itu.
 - **Menunggu**: Temuan awal, menuju workshop, atau masih running.
 - **Sudah beres**: "Di sheet baris 2138", tidak perlu diinput, atau dinyatakan bukan laporan.
 - **Semua**: semuanya, dengan saringan jenisnya seperti dulu. Mencari selalu di semuanya.
 
 Pembagian ini perlu website versi 30 Desember. Dengan website sebelumnya halamannya tetap seperti dulu, dan tiap laporan tetap menulis keadaannya. Keadaannya diperbarui sendiri tiap menit selama halamannya
-terbuka. Lembar laporannya punya tombol ke Pantauan dan **Buka grup**.
+terbuka. Lembar laporannya punya tombol ke unitnya dan **Buka grup**.
 
 Asisten menghubungkan ketiganya dalam satu jawaban: "DT 901 di sheet sudah ready belum?", "DT 901 ini pendingan tadi malam atau bukan?", "temuan awal apa saja?".
 
 ## Link dan nama tab
 
-*Pantauan → Pengaturan*: tempel link sheet, lalu pilih **ikut bulan** (tab DESEMBER, JANUARI, dan seterusnya dicari sendiri) atau satu tab tetap. Link file UPDATE UNIT juga bisa diganti di sana (sejak
+*Cek laporan → Pengaturan*: tempel link sheet, lalu pilih **ikut bulan** (tab DESEMBER, JANUARI, dan seterusnya dicari sendiri) atau satu tab tetap. Link file UPDATE UNIT juga bisa diganti di sana (sejak
 3.5.0). Berlaku juga di website, karena disimpan di server.
 
 ## Syaratnya
 
-- Website laporan BD versi **30 Desember (v300702)** atau lebih baru untuk RFU per tanggal, UPDATE UNIT, Putuskan, Semua, pencarian, dan Cek laporan yang dibagi. Website v291127 sampai v292251 tetap jalan
+- Website laporan BD versi **31 Desember** atau lebih baru untuk Semua unit. Versi 30 Desember (v300702) cukup untuk RFU per tanggal, UPDATE UNIT, Putuskan, Semua laporan, pencarian, dan Pesan grup yang dibagi. Website v291127 sampai v292251 tetap jalan
   dengan Kerjakan, chat asli, dan Temuan awal; v271818 tanpa chat asli dan Temuan awal.
 - Jembatan sheet yang sudah dipasang di Google. Untuk unit STANDBY kodenya diperbarui sekali ke versi 3.
 - HP tersambung lewat *Kirim ke Base Control* dengan akun Base Control atau admin. Sambungan dari versi sebelum 3.2.0 perlu **masuk sekali lagi**, karena izinnya bertambah.
@@ -120,7 +144,7 @@ Pasangan tulisan yang dianggap sama artinya ("ban bocor" dan "tyre leak") dipela
 
 | Rute | Dipakai untuk |
 |---|---|
-| `GET /api/bc/pantau?hp=1` | hasil cek (`cek`), Temuan awal (`awal`), keputusan, dan kaitan laporan dengan pesannya (`laporan`). Website lama menjawab 404; yang dipakai lalu `GET /api/bc/sheet/cek` |
+| `GET /api/bc/pantau?hp=1` | hasil cek (`cek`), Temuan awal (`awal`), keputusan, dan kaitan laporan dengan pesannya (`laporan`), dan sejak 31 Desember keadaan tiap unit (`unit`). Website lama menjawab 404; yang dipakai lalu `GET /api/bc/sheet/cek` |
 | `GET /api/bc/chat?unit=…&no=…` | semua pesan grup untuk satu unit |
 | `POST /api/bc/temuan` `{ no, jadi, ditanya, alasan, ingat, jam, ke, paksa }` | menyimpan, mengubah, atau memutuskan Temuan awal. 409 dengan `ada` = unitnya masih punya BD yang sejalan |
 | `POST /api/bc/temuan/tulis` | Temuan awal yang ditulis sendiri |
@@ -137,5 +161,5 @@ Pasangan tulisan yang dianggap sama artinya ("ban bocor" dan "tyre leak") dipela
 
 Jawaban `POST /api/bc/kotak` juga membawa ringkasannya (`sheet`), jadi HP tahu ada yang berubah tanpa bertanya terus.
 
-Kodenya: `core/sheet` (bentuk data, salinan, belajar, kalimat pemberitahuan; tanpa Android), `data/sheet` (`SheetChecker`, `ChatFinder`, `SheetTeacher`), `service/ChatOpener` dan `service/WatchNotice`, `ui/screens/sheet`.
-Contoh jawaban servernya untuk tes ada di `app/src/sharedTest/resources/sheet` (data fiktif): `pantauan.json`, `rfu.json`, `semua.json`, `cari.json`, dan `tanya.json` dari website 30 Desember, `pantau.json` dari website v291127, `cek.json` dari website v271818.
+Kodenya: `core/sheet` (`UnitBoard` untuk keadaan unit; bentuk data, salinan, belajar, kalimat pemberitahuan; tanpa Android), `data/sheet` (`SheetChecker`, `ChatFinder`, `SheetTeacher`), `service/ChatOpener` dan `service/WatchNotice`, `ui/screens/sheet`.
+Contoh jawaban servernya untuk tes ada di `app/src/sharedTest/resources/sheet` (data fiktif): `pantauan.json`, `rfu.json`, `semua.json`, `cari.json`, dan `tanya.json` dari website 30 Desember, `unit*.json` dari website 31 Desember, `pantau.json` dari website v291127, `cek.json` dari website v271818.

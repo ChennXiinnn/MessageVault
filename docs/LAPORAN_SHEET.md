@@ -3,14 +3,14 @@
 Menu **Laporan** menampilkan isi **Google Sheet Base Control** untuk tanggal terbaru, urut dan lengkap seperti di sheet, dan berubah sendiri. Hanya untuk dilihat: aplikasi dan website
 **tidak pernah menulis ke sheet**.
 
-Halaman laporan dari grup WhatsApp yang dulu bernama *Laporan* sekarang **Cek laporan**, di sebelah kanan Asisten ([PENYARING_BD.md](PENYARING_BD.md)). *Pesan* dan *Pantauan* ada di
-**Lainnya**, paling atas; Pesan juga bisa dibuka dari gambar balon di Beranda, dan Pantauan dari ⋮ di halaman Laporan.
+Untuk keadaan tiap unit dan yang belum diinput, buka **Cek laporan** di sebelah kanan Asisten ([PANTAUAN.md](PANTAUAN.md)); laporan grupnya satu per satu ada di tombol **Pesan grup** di sana
+([PENYARING_BD.md](PENYARING_BD.md)). *Pesan* (arsip) ada di **Lainnya**, paling atas, dan di gambar balon di Beranda.
 
 ## Yang tampil
 
 - Hanya baris yang kolom **TANGGAL**-nya tanggal terbaru yang dibuat di sheet. Bukan mengikuti jam: selama belum ada unit di tanggal baru, tanggal sebelumnya tetap tampil, dan begitu
   tanggal baru ditulis, hanya baris itu yang tampil.
-- Unit yang **BD DATE**-nya lama ikut tampil bila barisnya bertanggal baru. BD kemarin yang belum ditulis lagi di tanggal baru tidak tampil di sini; itu ditunjukkan [Pantauan](PANTAUAN.md).
+- Unit yang **BD DATE**-nya lama ikut tampil bila barisnya bertanggal baru. BD kemarin yang belum ditulis lagi di tanggal baru tidak tampil di sini; itu ditunjukkan [Cek laporan](PANTAUAN.md).
 - Urutannya nomor baris di sheet, dan tidak bisa diubah.
 - **TOTAL BD** unit yang masih CONTINUE dihitung di HP, karena rumus di sheet menjadi minus sesudah tengah malam. Kolom lainnya apa adanya.
 - Baris di antaranya yang tidak ikut tampil karena TANGGAL atau UNIT-nya salah ketik disebut di atas daftarnya.
@@ -32,8 +32,8 @@ Control, biasanya kurang dari satu menit sesudah diketik. Halaman yang tidak ter
 
 ## Syaratnya
 
-- Website laporan BD versi 28 Desember 2026 atau lebih baru, dengan jembatan sheet yang sudah *Tersambung* (sama dengan Pantauan).
-- HP tersambung lewat *Kirim ke Base Control*. Sambungan yang sudah boleh membuka Pantauan (dulu Cek sheet) tidak perlu masuk lagi.
+- Website laporan BD versi 28 Desember 2026 atau lebih baru, dengan jembatan sheet yang sudah *Tersambung* (sama dengan Cek laporan).
+- HP tersambung lewat *Kirim ke Base Control*. Sambungan yang sudah boleh membuka Cek laporan (dulu Pantauan atau Cek sheet) tidak perlu masuk lagi.
 
 ## Keamanan
 

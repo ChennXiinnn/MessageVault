@@ -142,25 +142,27 @@ enum class Standing {
 data class ReportState(
     val unit: String, val text: String, val tone: Tone, val row: Int = 0,
     /** Ada yang harus dikerjakan atau dijawab. */
-    val todo: Boolean = tone == Tone.BAD
+    val todo: Boolean = tone == Tone.BAD,
+    /** Keadaannya menurut sheet; null = barisnya belum ada, atau masih ada yang belum cocok. Dipakai menggantikan status pesannya di daftar singkat. */
+    val status: UnitStatus? = null
 ) {
     enum class Tone { GOOD, WAIT, BAD }
 
     companion object {
         /** Jam di sheet selalu WITA. */
-        private fun clock(at: Long): String = java.time.Instant.ofEpochMilli(at).atOffset(java.time.ZoneOffset.ofHours(8)).let { "%02d.%02d".format(java.util.Locale.ROOT, it.hour, it.minute) }
+        private fun clock(at: Long): String = java.time.Instant.ofEpochMilli(at).atOffset(java.time.ZoneOffset.ofHours(8)).let { "%d.%02d".format(java.util.Locale.ROOT, it.hour, it.minute) }
 
         /** [full] = website-nya menyebut keadaan semua pesan, jadi laporan tanpa baris dan tanpa temuan memang tidak perlu diinput. */
         internal fun of(mark: ReportMark, found: Finding?, full: Boolean = false): ReportState? {
             val row = found?.row?.row ?: mark.row
             val at = if (row > 0) ", baris $row" else ""
-            fun state(text: String, tone: Tone, todo: Boolean = tone == Tone.BAD) = ReportState(mark.unit, text, tone, row, todo)
+            fun state(text: String, tone: Tone, todo: Boolean = tone == Tone.BAD, status: UnitStatus? = null) = ReportState(mark.unit, text, tone, row, todo, status)
             return when {
                 mark.early != null -> state(if (mark.early == EarlyWait.EARLY) mark.early.label else "Temuan awal, " + mark.early.label.replaceFirstChar(Char::lowercase), Tone.WAIT)
                 found == null -> when {
-                    row > 0 && mark.inSheet != null -> state(mark.inSheet.label + (if (mark.inSheet == UnitStatus.READY && mark.readyAt > 0) " ${clock(mark.readyAt)}" else "") + " di sheet, baris $row", Tone.GOOD)
+                    row > 0 && mark.inSheet != null -> state(mark.inSheet.label + (if (mark.inSheet == UnitStatus.READY && mark.readyAt > 0) " ${clock(mark.readyAt)}" else "") + " di sheet, baris $row", Tone.GOOD, status = mark.inSheet)
                     row > 0 -> state("Di sheet baris $row", Tone.GOOD)
-                    mark.inSheet == UnitStatus.READY -> state("Unitnya sudah READY" + (if (mark.readyAt > 0) " ${clock(mark.readyAt)}" else "") + " di sheet", Tone.GOOD)
+                    mark.inSheet == UnitStatus.READY -> state("Unitnya sudah READY" + (if (mark.readyAt > 0) " ${clock(mark.readyAt)}" else "") + " di sheet", Tone.GOOD, status = UnitStatus.READY)
                     mark.notDown == NotYetDown.DONE -> state("Selesai tanpa BD", Tone.GOOD)
                     mark.notDown != null -> state("${mark.notDown.label.replaceFirstChar(Char::uppercase)}, belum BD", Tone.WAIT)
                     mark.skipped -> state("Anda nyatakan tidak perlu", Tone.GOOD)

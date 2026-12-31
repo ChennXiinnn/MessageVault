@@ -48,6 +48,7 @@ import com.messagevault.app.core.bd.BdShift
 import com.messagevault.app.core.bd.BdStatus
 import com.messagevault.app.core.bd.BdStory
 import com.messagevault.app.core.reader.ReaderIssue
+import com.messagevault.app.core.sheet.ReportState
 import com.messagevault.app.core.sheet.UnitBoard
 import com.messagevault.app.core.sheet.UnitFilter
 import com.messagevault.app.data.repo.AssistantProgress
@@ -81,6 +82,7 @@ import com.messagevault.app.ui.screens.share.SharedSkillCard
 import com.messagevault.app.ui.screens.sheet.SheetStrip
 import com.messagevault.app.ui.screens.sheet.UnitCount
 import com.messagevault.app.ui.screens.sheet.UnitRow
+import com.messagevault.app.ui.screens.sheet.of
 import com.messagevault.app.ui.theme.LocalPanel
 import com.messagevault.app.ui.theme.PanelColors
 import com.messagevault.app.ui.theme.PlateNumber
@@ -115,6 +117,8 @@ data class HomeState(
     val board: UnitBoard? = null,
     val pending: Int = 0,
     val latest: List<BdItem> = emptyList(),
+    /** Kata sheet tentang tiap laporan di [latest]: pesan BD yang barisnya sudah RFU tidak ditulis BD lagi. */
+    val said: Map<Long, ReportState> = emptyMap(),
     val loaded: Boolean = false
 ) {
     /** Unit yang belum RFU, angka besar di jam shift. */
@@ -125,13 +129,14 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
     val actions = ReportActions(container)
 
     /** Diperbarui sendiri selama Beranda terbuka, jadi angkanya selalu sama dengan Cek laporan. */
-    private val board = container.sheet.followed().map { it.board }.onStart { emit(null) }.distinctUntilChanged()
+    private val sheet = container.sheet.followed().map { it.board to it.check }.onStart { emit(null to null) }.distinctUntilChanged()
 
-    val state: StateFlow<HomeState> = combine(container.bd.observeBox(), minutes(), board) { box, now, board ->
+    val state: StateFlow<HomeState> = combine(container.bd.observeBox(), minutes(), sheet) { box, now, (board, check) ->
         val zone = ZoneId.systemDefault()
         val clock = ShiftClock.at(now, zone)
         val here = box.groups.firstOrNull { it.date == clock.date && it.shift == clock.shift }
         val sure = here?.let { it.pending + it.copied }.orEmpty()
+        val latest = box.groups.flatMap { it.pending + it.copied }.sortedByDescending { it.sentAt }.take(4)
         HomeState(
             clock = clock,
             now = now,
@@ -148,7 +153,8 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
             open = box.openUnits,
             board = board,
             pending = box.pendingCount,
-            latest = box.groups.flatMap { it.pending + it.copied }.sortedByDescending { it.sentAt }.take(4),
+            latest = latest,
+            said = if (check == null) emptyMap() else latest.mapNotNull { x -> x.sent?.let { check.about(it.sendId).firstOrNull() }?.let { x.id to it } }.toMap(),
             loaded = box.loaded
         )
     }.flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), HomeState(ShiftClock.at(System.currentTimeMillis()), System.currentTimeMillis()))
@@ -234,7 +240,7 @@ fun HomeScreen(navigator: Navigator) {
             }
             if (state.latest.isNotEmpty()) {
                 item(key = "baru-judul") { SectionHeader("Laporan terbaru") }
-                items(state.latest, key = { "baru-${it.id}" }) { item -> LatestRow(item) { navigator.report(item.id) } }
+                items(state.latest, key = { "baru-${it.id}" }) { item -> LatestRow(item, state.said[item.id]) { navigator.report(item.id) } }
             }
             item(key = "asisten") {
                 Spacer(Modifier.height(14.dp))
@@ -338,9 +344,10 @@ private fun EmptyShift(reader: ReaderState?, navigator: Navigator) {
 }
 
 @Composable
-private fun LatestRow(item: BdItem, onClick: () -> Unit) {
+private fun LatestRow(item: BdItem, said: ReportState?, onClick: () -> Unit) {
     val panel = LocalPanel.current
     val sheet = item.sheets.firstOrNull()
+    val now = said?.status
     PanelCard(Modifier.padding(bottom = 9.dp).testTag("terbaru_${item.id}"), onClick = onClick) {
         Row(Modifier.padding(horizontal = 14.dp, vertical = 11.dp), verticalAlignment = Alignment.CenterVertically) {
             UnitPlate(item.effectiveUnits.firstOrNull()?.code ?: "UNIT ?", fontSize = 17.sp)
@@ -348,10 +355,16 @@ private fun LatestRow(item: BdItem, onClick: () -> Unit) {
             Column(Modifier.weight(1f)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     if (sheet != null) {
-                        val tone = panel.tone(sheet.job, sheet.status)
+                        val tone = if (now != null) panel.of(now) else panel.tone(sheet.job, sheet.status)
                         Lamp(tone.lamp, size = 8.dp)
                         Spacer(Modifier.width(7.dp))
-                        Text(kindLabel(sheet.job, sheet.status) + if (item.sheets.size > 1) ", ${item.sheets.size} unit" else "", style = MaterialTheme.typography.labelLarge, color = tone.text)
+                        Text(
+                            when {
+                                now != null -> said?.text.orEmpty()
+                                else -> kindLabel(sheet.job, sheet.status) + (if (item.sheets.size > 1) ", ${item.sheets.size} unit" else "") + (if (said?.todo == true) " · " + said.text.replaceFirstChar(Char::lowercase) else "")
+                            },
+                            style = MaterialTheme.typography.labelLarge, color = tone.text, maxLines = 1, overflow = TextOverflow.Ellipsis
+                        )
                     }
                 }
                 Text((item.headline ?: item.text).asHeadline(), style = MaterialTheme.typography.bodyMedium, color = panel.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)

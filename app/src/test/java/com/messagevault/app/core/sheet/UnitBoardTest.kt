@@ -158,7 +158,7 @@ class UnitBoardTest {
             val id = check.watch!!.marks.entries.first { (_, l) -> l.any { it.unit == unit } }.key
             return check.about(id).first { it.unit == unit }.text
         }
-        assertEquals("READY 09.00 di sheet, baris 11", said("DT-922"))
+        assertEquals("READY 9.00 di sheet, baris 11", said("DT-922"))
         assertEquals("CONTINUE di sheet, baris 12", said("DT-924"))
     }
 

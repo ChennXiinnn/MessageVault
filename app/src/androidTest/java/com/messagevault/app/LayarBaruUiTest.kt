@@ -1668,6 +1668,11 @@ class LayarBaruUiTest {
                 gulirTag("beranda", "belum_rfu_DT-920")
                 compose.onAllNodesWithTag("belum_rfu_DT-922").assertCountEquals(0)
                 foto("60b-beranda-belum-rfu")
+                // Pesan BD yang barisnya sudah RFU: daftar laporan terbaru menulis keadaan di sheet, bukan status pesannya.
+                val sudah = laporan("DT 922 BD lampu mati")!!.id
+                gulirTag("beranda", "terbaru_$sudah")
+                berisi("terbaru_$sudah", "READY 9.00 di sheet, baris 11")
+                foto("60e-laporan-terbaru")
                 gulirTag("beranda", "unit_saring_belum")
                 ketuk("unit_saring_belum")
 
@@ -1732,7 +1737,10 @@ class LayarBaruUiTest {
                 gulirTag("cek_sheet", "temuan_belum_DT-920")
                 gulirTag("cek_sheet", "unit_riwayat_DT-920")
                 ketuk("unit_riwayat_DT-920")
-                tungguTag("cari_chat")
+                // Rinciannya terlipat, jadi chatnya langsung di bawah kartu unitnya.
+                tungguTag("cari_pantauan")
+                hilang("unit_kejadian_DT-920")
+                gulirTag("cek_sheet", "cari_chat")
                 foto("63b-riwayat-unit")
                 compose.onNodeWithContentDescription("Tutup pencarian").performClick()
                 hilang("cari_pantauan")

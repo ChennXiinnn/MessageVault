@@ -1,4 +1,4 @@
-# Penyaring laporan BD (halaman Cek laporan)
+# Penyaring laporan BD (halaman Pesan grup di Cek laporan)
 
 Laporan breakdown, continue, RFU, service, dan greasing dari grup WhatsApp yang Anda pilih dikumpulkan dan **dipisah
 otomatis menurut jenisnya**, lalu disalin sekaligus ke alat Base Control. Info ritase, hauling, keselamatan,
@@ -24,8 +24,11 @@ belajar saat itu juga dari yang Anda betulkan: lihat [ASISTEN.md](ASISTEN.md).
 4. Di akhir shift: **Salin … laporan** → tempel di alat Base Control. Sesudahnya laporan pindah ke *Sudah disalin*. **Urungkan** membatalkannya.
 5. Ada yang salah masuk? Ketuk ikon hapus di kartunya (lihat di bawah).
 
+Sejak 3.6.0, bila HP tersambung ke website versi 31 Desember, menu Cek laporan terbuka di **keadaan semua unit** ([PANTAUAN.md](PANTAUAN.md)), dan halaman ini ada di tombol **Pesan grup** di atasnya. HP yang
+tidak tersambung tetap membuka halaman ini langsung.
+
 Bila HP tersambung ke website versi 30 Desember, halamannya dibagi menjadi **Belum beres · Menunggu · Sudah beres · Semua** (sejak 3.5.0): laporan yang barisnya sudah benar di Google Sheet pindah sendiri,
-jadi tidak perlu diperiksa lagi. Selengkapnya di [PANTAUAN.md](PANTAUAN.md#cek-laporan-hanya-berisi-yang-belum-beres-sejak-350).
+jadi tidak perlu diperiksa lagi. Selengkapnya di [PANTAUAN.md](PANTAUAN.md#pesan-grup-hanya-berisi-yang-belum-beres-sejak-350-pindah-ke-tombol-pesan-grup-di-360).
 
 Yang benar-benar meragukan ditanyakan sebagai kartu **Ini laporan?** atau **Unitnya yang mana?**, di atas daftar Cek laporan dan di halaman Asisten.
 
