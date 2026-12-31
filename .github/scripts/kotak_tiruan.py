@@ -34,6 +34,7 @@ class Kotak:
         self.ada_pantau = False  # True = server yang sudah punya Pantauan, lihat pasang_pantauan
         self.pantau = json.loads((CONTOH_SHEET / "pantau.json").read_text(encoding="utf-8"))
         self.per_tanggal = False  # True = website 30 Desember, lihat pasang_per_tanggal
+        self.semua_unit = False  # True = website 31 Desember, lihat pasang_unit
         self.tanya = {}  # id pesan -> pesan yang belum pasti
         self.bukan = {}  # id pesan -> yang dinyatakan bukan laporan
         self.jam_pesan = {}  # tulisan pesan -> jam notifikasinya di emulator
@@ -87,6 +88,21 @@ class Kotak:
             self.sheet = self.pantau["cek"]
             self.awal = {a["no"]: a for a in self.pantau["awal"]}
             self.tanya = {t["id"]: t for t in contoh("tanya")}
+
+    def pasang_unit(self):
+        """Websitenya diganti ke versi 31 Desember: juga keadaan semua unit (BD, CONTINUE, READY) dengan patokan sheet."""
+        with self._kunci:
+            self.ada_sheet = self.ada_pantau = self.per_tanggal = self.semua_unit = True
+            self.pantau = contoh("unit")
+            self.sheet = self.pantau["cek"]
+            self.awal = {}
+            self.tanya = {t["id"]: t for t in contoh("unit-tanya")}
+
+    def ketik_sheet(self):
+        """Base Control mengetik yang kurang di sheet: kejadian kedua DT-920, RFU DT-921, dan baris lama DT-933."""
+        with self._kunci:
+            self.pantau = contoh("unit-sesudah")
+            self.sheet = self.pantau["cek"]
 
     def dari_hp(self, o):
         """
@@ -192,6 +208,8 @@ class Kotak:
             return 200, {**contoh("semua"), "bukan": list(self.bukan.values())}
         if rute == "/api/bc/cari":
             q = urllib.parse.parse_qs(tanya).get("q", [""])[0]
+            if self.semua_unit and "920" in q:
+                return 200, contoh("unit-cari")
             return 200, contoh("cari") if "902" in q else {"q": q, "unit": [], "hasil": [], "hari": 14, "penuh": False}
         if rute == "/api/bc/kotak/cek":
             return 200, list(self.tanya.values())

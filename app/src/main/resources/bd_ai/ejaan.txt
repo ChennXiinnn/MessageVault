@@ -40,7 +40,7 @@ install=instaal insral instsl instlal instaling insatll istall
 check=chek cehck chechk checck cheek chck
 cleaning=clenaing claning clening clenaning cleaing celining cleanning kleaning
 clean=cleann clena cleam
-tightening=tigthening teghtening tigtening tithening tathening tigtining thigtening tightning tigten tightenning
+tightening=tigthening teghtening tigtening tithening tathening tigtining thigtening tightning tigten tightenning thigten thighten thightening thigting tigthen thighting
 retorque=retoque ritorque retourque retorqur retoqe retorq retorgue retroque retouqe retquowe retoq ritok retorqe retorqeu retoruqe retorge
 reposition=repositon
 welding=whelding weldinh belding welring wellding weding
@@ -64,7 +64,7 @@ transmisi=tranmisi transmissi transmsi transmii
 transmission=transmision transimition transmition
 perseneling=presneling prosneling persenelan persenelen pernseling persenling persenelin perseneleng
 clutch=clucth cluth clutcth cluct cluch cltuch
-differential=diferential diferenrtial differetial differentian diferental divrensial diferenstial differensial
+differential=diferential diferenrtial differetial differentian diferental divrensial diferenstial differensial difrential difrencial difrensial diferencial
 gardan=gerdan gardam
 propeller=propellar propeler propler propelar propeller profeller propoller properller
 interwheel=interwhell insterwheel interwhel
@@ -95,7 +95,7 @@ swivel=swipel swivell
 battery=battray battary bettray battry batray batery batterai battey bateri battere
 alternator=altenator alternatr alternaror alternator
 connector=conector connectro conektor connektor conecter
-wiring=whering wering wireing wireng woring wring wirring wairing wirinng
+wiring=whering wering wireing wireng woring wring wirring wairing wirinng weiring wiiring
 harness=hardhes harnes hardnes harner hernes harneest harnnes harnesss
 switch=swicth swict switct wswitch swicht swith
 sensor=sensr senosr sensur censor
@@ -122,7 +122,8 @@ sproket=sporcket seproket sprocet seprocket
 undercarriage=undercariage undercarige undercariagge
 roller=loller loler rollr rolller
 rolling=roling rollng
-bolt=boltt bolyt bolr bolth
+bolt=bold boltt bolyt bolr bolth
+bending=bendin bendeng
 nut=nutt
 nipple=niple neple nipel nippel nepel
 bracket=brakcet bracet breket brakket
@@ -142,7 +143,7 @@ lampu=lampuu lmpu
 speedometer=speedmeter spidemeter spedometer
 grease=graese gresee greese
 autolube=sutolube autoloop autolub
-packing=pakcing
+packing=pakcing pucking parkling
 elbow=ellbow elbo
 sleeve=sleve slevee
 missing=mising misssing
@@ -158,6 +159,8 @@ depan=depn
 berfungsi=befungsi berpungsi berfugsi
 abnormal=ubnormal abnomal apnormal
 error=erro eror errorr erorr
+spot=spott spoot
+hidrolik=hidrolic hidrolick hidraulik hidraulic hidroulik
 release=rilis relis relase realese
 hose=host hosse hsoe
 clamp=clam klam
@@ -219,7 +222,12 @@ ground test=groundtest grountes groundtes grountest
 ~\b(?:tor?[qgk]+u?e?|tog|tok|toq|troque|torgue|torq)\s*[-.]?\s*(?:ro[ao]?d|rud|rut|rot|roud|road|rad|ro[at]{1,2}|rood)\b	torque rod
 ~\b(?:tie|tye|tir|tai|tay)\s*[-.]?\s*(?:rood|rot|rodt|road|rud|rad)\b	tie rod
 ~\bdra(?:g|k|ck|gg|q|h)\s*[-.]?\s*l(?:i?nk|ing|ingk|ik)\b	drag link
-~\b(?:center|senter|sentre|centre|cnter|ceater|centr)\s*[-.]?\s*(?:bold|boltt|bol|bolr|bolth)\b	center bolt
+~\bhig\s*\/\s*low\b	high/low
+~\bhig\s+low\b	high low
+~\bs(?:af|a|f|ef)(?:e|a)?ty?\s+lin(?:k|g|gk|kg)\b	safety link
+~\b(pipa|pipe|oil|oli|dump|hyd|hydraulic|hidrolik|selang|fitting|radiator|fuel|steering|turbo|angin)\s+houses?\b	$1 hose
+~\bhouses?\s+(dump|hyd|hydraulic|hidrolik|oil|oli|fuel|radiator|boom|arm|bucket|breaker|steering|brake|angin|greas\w*|bocor|leak|pecah|broken|putus|lepas|rembes)\b	hose $1
+~\b(?:center|senter|sentre|centre|cnter|ceater|centr)\s*[-.]?\s*(?:bold|bolt|boltt|bol|bolr|bolth)\b	center bolt
 ~\bu\s*[-.]?\s*(?:bold|bol|boltt)\b	U bolt
 ~\bv\s*[-.]?\s*(?:bel|blet|bealt|balt)\b	V belt
 ~\bmua?r?d\s*[-.]?\s*(?:guard|gard|gruad)\b	mud guard

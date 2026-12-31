@@ -420,7 +420,7 @@ def saring(label):
 
 def bagian(label):
     """Mengetuk satu bagian di deretan teratas Pantauan atau Cek laporan (Kerjakan, RFU, Belum beres, ...); deretannya digeser bila belum terlihat."""
-    nama = ("Kerjakan", "RFU", "UPDATE UNIT", "Putuskan", "Semua", "Belum beres", "Menunggu", "Sudah beres")
+    nama = ("Semua unit", "Kerjakan", "RFU", "UPDATE UNIT", "Putuskan", "Semua laporan", "Pesan grup", "Semua", "Belum beres", "Menunggu", "Sudah beres")
     for geser in (None, (0.9, 0.2), (0.9, 0.2), (0.2, 0.9), (0.2, 0.9)):
         deret = [k.cy for k in layar() if k.text in nama and TINGGI * 0.08 < k.cy < TINGGI * 0.21]
         if not deret:
@@ -1080,7 +1080,7 @@ def periksa_sheet(kotak):
         cek("Pemberitahuan sheet membuka Pantauan", tunggu("Sheet terbaca", 40, sama=False) and cari("Pantauan"), ringkas(400))
     else:
         menu("Beranda")
-        n = gulir_ke("Pantauan sudah bisa di HP")
+        n = gulir_ke("Cek laporan dengan sheet sudah bisa di HP")
         foto("4-beranda-pantauan")
         sh(f"input tap {n.cx} {n.cy}")
         cek("Sambungan dari versi lama diminta masuk sekali lagi, dan sebabnya tertulis", tunggu("Masuk sekali lagi", 20) and cari("hanya boleh mengirim", False), ringkas(500))
@@ -1115,7 +1115,7 @@ def periksa_sheet(kotak):
     cek("Asisten tahu mana yang pendingan semalam", tanya_asisten("DT 901 ini pendingan tadi malam atau bukan?", "masih pendingan"), ringkas(600))
     foto("4e-asisten-pendingan")
     tutup_keyboard()
-    ketuk("Buka Pantauan DT-901", bawah=True)
+    ketuk("Buka Cek laporan DT-901", bawah=True)
     cek("Asisten membuka Pantauan untuk unit itu saja", tunggu("Hanya DT-901", 20, sama=False) and not cari("DT-910"), ringkas(500))
     foto("4e2-pantauan-satu-unit")
     kembali()
@@ -1265,6 +1265,53 @@ def periksa_laporan_sheet(kotak):
     foto("5g-cek-laporan-baris")
 
 
+def periksa_unit(kotak):
+    """
+    Permintaan pengguna 31/12: satu menu untuk keadaan semua unit, BD, CONTINUE, atau READY, yang cocok dengan sheet Base Control. Websitenya diganti ke
+    versi 31 Desember selagi aplikasinya terbuka: menu Cek laporan berganti sendiri, dan Beranda serta asisten memakai angka yang sama.
+    """
+    catat("== Semua unit ==")
+    kotak.pasang_unit()
+    menu("Cek laporan")
+    cek("Menu Cek laporan berganti sendiri menjadi daftar semua unit", tunggu("Cari unit, contoh 904", 110), ringkas(500))
+    foto("6-semua-unit")
+    cek("Yang harus dikerjakan paling atas", gulir_ke("Perlu dikerjakan (", sama=False), ringkas(500))
+    gulir_ke("DT-920")
+    cek("Sudah READY di sheet lalu BD lagi dengan masalah lain: disebut belum diinput, dengan kejadian sebelumnya", gulir_ke("Tyre Pos 5 Leak") and gulir_ke("Sebelumnya Low power, 7.00–9.00, READY di baris 9", sama=False), ringkas(600))
+    foto("6b-belum-diinput")
+    gulir_ke("DT-920", turun=False)
+    tombol = di_kartu("DT-920", "Salin baris")
+    sh(f"input tap {tombol.cx} {tombol.cy}")
+    cek("Barisnya tinggal disalin, dan selnya disebut", tunggu("DT-920 disalin. Tempel di sel D", 15, sama=False))
+    gulir_ke("Cari unit, contoh 904", turun=False)
+    ketuk("Cari unit, contoh 904")
+    time.sleep(1.5)
+    sh("input text '922'")
+    cek("Satu unit langsung ketemu, dan yang RFU di sheet disebut READY", tunggu("Ready 9.00, BD 8.00", 20, sama=False) and cari("READY") and not cari("BD"), ringkas(500))
+    tutup_keyboard()
+    foto("6c-cari-unit")
+    ketuk("Tutup pencarian")
+    time.sleep(1)
+    kotak.ketik_sheet()
+    ketuk("Baca ulang sheet")
+    time.sleep(3)
+    gulir_ke("CONTINUE (", sama=False)
+    cek("Kejadian keduanya sekarang CONTINUE dengan nomor barisnya", gulir_ke("baris 18", sama=False), ringkas(600))
+    foto("6d-sesudah-diketik")
+    tunggu_papan_klip()
+    menu("Beranda")
+    cek("Beranda memakai angka yang sama", gulir_ke("Belum diinput") and gulir_ke("Tinggal RFU") and gulir_ke("READY"), ringkas(500))
+    foto("6e-beranda")
+    menu("Asisten")
+    cek("Asisten menjawab dari sheet, bukan dari chat saja", tanya_asisten("DT 922 sudah ready belum?", "sudah RFU jam 9.00 di sheet"), ringkas(500))
+    tutup_keyboard()
+    menu("Cek laporan")
+    bagian("Pesan grup")
+    cek("Daftar pesan grup tetap ada, satu ketukan dari sana", tunggu("Cari laporan", 20), ringkas(300))
+    bagian("Semua unit")
+    cek("Dan kembali ke semua unit", tunggu("Cari unit, contoh 904", 20), ringkas(300))
+
+
 def periksa_sambungan_lama(antara, baru):
     """
     Keadaan HP pengguna: rilis sebelumnya sudah tersambung ke server, lalu versi baru dipasang di atasnya dan aplikasinya TIDAK dibuka. Laporan harus
@@ -1297,6 +1344,13 @@ def periksa_sambungan_lama(antara, baru):
         ketuk("Baca ulang")
         cek(f"Versi {lama[0]} tetap membaca website 30 Desember", gulir_ke("Belum diinput (", sama=False) and gulir_ke("DT-910"), ringkas(500))
         kembali()
+        # Website 31 Desember menambahkan keadaan semua unit; versi lama membaca bagian yang dikenalnya.
+        kotak.pasang_unit()
+        buka("cek_sheet")
+        ketuk("Baca ulang")
+        cek(f"Versi {lama[0]} tetap membaca website 31 Desember", gulir_ke("Belum diinput (", sama=False) and gulir_ke("DT-920"), ringkas(500))
+        kembali()
+        kotak.pasang_per_tanggal()
     else:
         kotak.pasang_per_tanggal()
     layar_mati()
@@ -1329,6 +1383,7 @@ def periksa_sambungan_lama(antara, baru):
     urutan = [periksa_laporan_sheet, periksa_sheet] if kotak.token_sheet else [periksa_sheet, periksa_laporan_sheet]
     for jalankan in urutan:
         jalankan(kotak)
+    periksa_unit(kotak)
     menu("Lainnya")
     tekan("Kirim ke Base Control", turun=False)
     tekan("Putuskan")

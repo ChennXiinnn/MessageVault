@@ -241,6 +241,17 @@ class BdFilterTest {
         assertEquals(BdVerdict.CEK, r.verdict)
         assertTrue(r.flags.contains("unit tidak tertulis"))
     }
+
+    /** Bagian unitnya disebut, tetapi kata kerusakannya tidak baku: paling sedikit ditanyakan, tidak hilang tanpa jejak. */
+    @Test fun kerusakanDenganKataTidakBakuTidakHilang() {
+        for (t in listOf("DT 901 gear 6 netral sendiri", "DT 901 ganti emergency stop", "DT 901 drak link bengkok", "DT 901 drag link bengkok",
+            "DT 901 penutup vesel tidak rapat", "DT 901 clutch slipping", "DT 901 spakboard belakang lh rapat di tyre", "EX 919 cleaning & painting"))
+            for (tail in listOf("", ", posisi km 9"))
+                assertTrue(t + tail, c(t + tail, at(3, 12, 9, 3)).verdict != BdVerdict.OBROLAN)
+        // Yang bukan laporan mekanik tetap tidak ikut.
+        for (t in listOf("DT 901 muat ore ke RNI", "DT 901 antri di timbangan", "DT 901 overspeed 45 km/jam, sudah di coaching", "DT 901 posisi km 9"))
+            assertEquals(t, BdVerdict.OBROLAN, c(t, at(3, 12, 9, 3)).verdict)
+    }
 }
 
 class BdCopyTest {

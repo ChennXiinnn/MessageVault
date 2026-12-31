@@ -74,6 +74,27 @@ class KotakTiruan : AutoCloseable {
         }
     private val perTanggal: Map<*, *> by lazy { Json.parse(berkas("pantauan")) as Map<*, *> }
 
+    /** True = website 31 Desember: juga keadaan semua unit (BD, CONTINUE, READY) dengan patokan sheet. */
+    @Volatile var adaUnit = false
+        set(ada) {
+            field = ada
+            if (ada) adaPerTanggal = true else isiSheet()
+        }
+
+    /** Dengan [adaUnit]: Base Control sudah mengetik yang kurang di sheet (kejadian kedua DT-920, RFU DT-921, baris lama DT-933), dan DT-925 memang BD lagi. */
+    @Volatile var sudahDiketik = false
+        set(sudah) {
+            field = sudah
+            versiSheet++
+            isiSheet()
+        }
+    private val unitSebelum: Map<*, *> by lazy { Json.parse(berkas("unit")) as Map<*, *> }
+    private val unitSesudah: Map<*, *> by lazy { Json.parse(berkas("unit-sesudah")) as Map<*, *> }
+
+    /** Unit yang keadaannya berubah karena jawaban, dan status baris sheet untuk laporan yang dikirim HP ini: "DT-922" → RFU jam sekian. */
+    private val unitBerubah = HashMap<String, Map<*, *>>()
+    val diSheet = HashMap<String, Pair<String, Long>>()
+
     /** Baris RFU yang sudah diputuskan: 1 = benar Ready, -1 = belum. */
     val yakin = HashMap<String, Int>()
 
@@ -123,12 +144,13 @@ class KotakTiruan : AutoCloseable {
         awal.clear()
         keputusan.clear()
         pengurung.clear()
+        unitBerubah.clear()
         ((dasar()["hasil"] as Map<*, *>)["temuan"] as List<*>).forEach { t -> (t as Map<*, *>).let { temuan[it["id"] as String] = it } }
         atur = dasar()["atur"] as Map<*, *>
         yakin.clear()
         tanya.clear()
         bukan.clear()
-        if (adaPerTanggal) (Json.parse(berkas("tanya")) as List<*>).forEach { t -> (t as Map<*, *>).let { tanya[it["id"] as String] = it } }
+        if (adaPerTanggal) (Json.parse(berkas(if (adaUnit) "unit-tanya" else "tanya")) as List<*>).forEach { t -> (t as Map<*, *>).let { tanya[it["id"] as String] = it } }
         if (adaPantau) {
             (isiPantau()["awal"] as List<*>).forEach { a -> (a as Map<*, *>).let { awal[it["no"] as String] = it } }
             (isiPantau()["keputusan"] as List<*>).forEach { k -> keputusan += (k as Map<*, *>).entries.associate { it.key as String to it.value } }
@@ -183,13 +205,21 @@ class KotakTiruan : AutoCloseable {
 
     private fun berkas(nama: String) = KotakTiruan::class.java.getResourceAsStream("/sheet/$nama.json")!!.use { it.readBytes().toString(Charsets.UTF_8) }
 
-    private fun isiPantau(): Map<*, *> = if (adaPerTanggal) perTanggal else pantau
+    private fun isiPantau(): Map<*, *> = if (adaUnit) (if (sudahDiketik) unitSesudah else unitSebelum) else if (adaPerTanggal) perTanggal else pantau
+
+    private fun unitDi(dari: Map<*, *>): List<Map<*, *>> = (((dari["cek"] as Map<*, *>)["hasil"] as Map<*, *>)["unit"] as List<*>).map { it as Map<*, *> }
+
+    /** Unit yang semua temuannya sudah dijawab tidak ditandai lagi. */
+    private fun keadaanUnit(): List<Map<*, *>> = unitDi(isiPantau()).map { x ->
+        val masih = (x["k"] as List<*>).any { k -> ((k as Map<*, *>)["x"] as? List<*>).orEmpty().any { it in temuan } }
+        unitBerubah[x["u"]] ?: if (masih) x else x - "f"
+    }
 
     private fun dasar(): Map<*, *> = if (adaPantau) isiPantau()["cek"] as Map<*, *> else cek
 
     private fun jumlah() = temuan.values.groupingBy { it["k"] as String }.eachCount()
 
-    private fun hasilCek() = mapOf("atur" to atur, "hasil" to (dasar()["hasil"] as Map<*, *>) + mapOf("temuan" to temuan.values.toList(), "diabaikan" to dibiarkan.size))
+    private fun hasilCek() = mapOf("atur" to atur, "hasil" to (dasar()["hasil"] as Map<*, *>) + mapOf("temuan" to temuan.values.toList(), "diabaikan" to dibiarkan.size) + if (adaUnit) mapOf("unit" to keadaanUnit()) else emptyMap())
 
     // ------------------------------------------------------------------ Pantauan
 
@@ -202,7 +232,7 @@ class KotakTiruan : AutoCloseable {
     /** Keadaan laporan yang dikirim HP ini, dikaitkan lewat pengenal pesannya. */
     private fun keadaan(): List<Any?> = isi.filterKeys { it !in batal }.mapNotNull { (id, m) ->
         val unit = Regex("\\b(DT|EX)[ -]?(\\d+)").find(m["teks"] as String)?.let { "${it.groupValues[1]}-${it.groupValues[2]}" } ?: return@mapNotNull null
-        listOf("WA-UJI-$unit", unit, m["status"], diBaris[unit] ?: 0, "", listOf(id))
+        listOf("WA-UJI-$unit", unit, m["status"], diBaris[unit] ?: 0, "", listOf(id)) + diSheet[unit]?.let { (status, rfu) -> listOf("", status, rfu) }.orEmpty()
     }
 
     private fun simpan(no: String, dari: Map<*, *>, o: Map<*, *>): String {
@@ -264,7 +294,7 @@ class KotakTiruan : AutoCloseable {
             "/api/bc/semua" -> 200 to Json.write((Json.parse(berkas("semua")) as Map<*, *>) + mapOf("bukan" to bukan.values.toList()))
             "/api/bc/cari" -> {
                 val q = java.net.URLDecoder.decode(p.jalur.substringAfter("q="), "UTF-8")
-                200 to if ("902" in q) berkas("cari") else Json.write(mapOf("q" to q, "unit" to emptyList<Any>(), "hasil" to emptyList<Any>(), "hari" to 14, "penuh" to false))
+                200 to if (adaUnit && "920" in q) berkas("unit-cari") else if (!adaUnit && "902" in q) berkas("cari") else Json.write(mapOf("q" to q, "unit" to emptyList<Any>(), "hasil" to emptyList<Any>(), "hari" to 14, "penuh" to false))
             }
             "/api/bc/kotak/cek" -> 200 to Json.write(tanya.values.toList())
             "/api/bc/kotak/jawab" -> {
@@ -333,6 +363,20 @@ class KotakTiruan : AutoCloseable {
                     catat(t["unit"], o["jawab"] as String, kata) {
                         awal.remove(no)
                         temuan[id] = t
+                    }
+                    return 200 to "{\"ok\":true}"
+                }
+                if (o["jawab"] == "lagi") {
+                    // Pesan sesudah RFU-nya dibaca ulang: menjadi kejadian baru yang belum diinput.
+                    val unit = t["unit"] as String
+                    val hasil = (unitSesudah["cek"] as Map<*, *>)["hasil"] as Map<*, *>
+                    val baru = (hasil["temuan"] as List<*>).map { it as Map<*, *> }.first { it["unit"] == unit }
+                    temuan[baru["id"] as String] = baru
+                    unitBerubah[unit] = unitDi(unitSesudah).first { it["u"] == unit }
+                    catat(unit, "lagi", "BD lagi") {
+                        temuan.remove(baru["id"])
+                        temuan[id] = t
+                        unitBerubah.remove(unit)
                     }
                     return 200 to "{\"ok\":true}"
                 }

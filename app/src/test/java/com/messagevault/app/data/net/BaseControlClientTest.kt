@@ -16,6 +16,7 @@ import com.messagevault.app.core.sheet.SheetDayAnswer
 import com.messagevault.app.core.sheet.SheetField
 import com.messagevault.app.core.sheet.SheetProtocol
 import com.messagevault.app.core.sheet.SheetReply
+import com.messagevault.app.core.sheet.UnitStatus
 import com.messagevault.app.send.KotakTiruan
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -204,6 +205,29 @@ class BaseControlClientTest {
         assertEquals(chat.id to listOf("DT-908"), dropped.id to dropped.units)
         assertTrue(client.reply(base, ok.token, SheetProtocol.again(dropped.id, dropped.version)) is SheetReply.Ok)
         assertEquals(1, (client.ready(base, ok.token, null) as SheetReply.Ok).value.waitingUnits.size)
+    }
+
+    /** Website 31 Desember: keadaan semua unit ikut di jawabannya, dan "BD lagi" menjadikan pesan sesudah RFU-nya kejadian baru. */
+    @Test
+    fun keadaanSemuaUnit() = runBlocking {
+        server.adaUnit = true
+        val ok = masuk()
+        val check = (client.check(base, ok.token) as SheetReply.Ok).value.check
+        val board = check.units!!.with((client.asked(base, ok.token) as SheetReply.Ok).value)
+        assertEquals(UnitStatus.READY to true, board.of("DT-925")!!.let { it.status to it.has(FindingKind.WRONG_READY) })
+        assertEquals(1, board.of("DT-926")!!.asked.size)
+        val again = check.findings.first { it.unit == "DT-925" }
+        assertTrue(client.answer(base, ok.token, SheetProtocol.answer(again, SheetAnswer.AGAIN)) is SheetReply.Ok)
+        assertEquals("lagi", server.permintaan.last().json["jawab"])
+        val after = (client.check(base, ok.token) as SheetReply.Ok).value.check
+        assertEquals(UnitStatus.BD to true, after.units!!.of("DT-925")!!.let { it.status to it.fromGroup })
+        assertEquals("barisnya siap disalin", FindingKind.NOT_ENTERED, after.findings.first { it.unit == "DT-925" }.kind)
+        // Bisa diurungkan, dan sesudah semuanya diketik di sheet keadaannya mengikuti sheet.
+        assertTrue(client.undoDecision(base, ok.token, after.watch!!.lastDecision("DT-925")!!.id) is SheetReply.Ok)
+        assertEquals(UnitStatus.READY, (client.check(base, ok.token) as SheetReply.Ok).value.check.units!!.of("DT-925")!!.status)
+        server.sudahDiketik = true
+        val typed = (client.check(base, ok.token) as SheetReply.Ok).value.check.units!!
+        assertEquals(listOf(UnitStatus.CONTINUE, UnitStatus.READY, UnitStatus.READY), listOf("DT-920", "DT-921", "DT-933").map { typed.of(it)!!.status })
     }
 
     /** MessageVault baru dengan website yang belum diperbarui: hasil Cek sheet-nya dipakai, dan tokennya tidak dianggap habis. */

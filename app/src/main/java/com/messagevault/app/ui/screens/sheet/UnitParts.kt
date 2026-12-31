@@ -203,7 +203,7 @@ private fun SearchDoor(onClick: () -> Unit) {
 /** Jumlah unit tiap keadaan, sekaligus saringannya. */
 @Composable
 private fun Counters(board: UnitBoard, filter: UnitFilter?, onFilter: (UnitFilter?) -> Unit) {
-    Column(Modifier.padding(top = 10.dp, bottom = 2.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(Modifier.padding(top = 10.dp, bottom = 2.dp).testTag("unit_angka_tiap_keadaan"), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         for (row in UnitFilter.shown.chunked(3)) Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             for (f in row) UnitCount(f, board.count(f), f == filter, Modifier.weight(1f).fillMaxHeight()) { onFilter(if (f == filter) null else f) }
         }
@@ -253,7 +253,7 @@ private fun UnitCard(u: UnitNow, found: List<Finding>, open: Boolean, onOpen: ((
     val ask = u.asked.firstOrNull()
     PanelCard(Modifier.padding(bottom = if (open) 7.dp else 9.dp).testTag("unit_${u.unit}")) {
         Column(Modifier.fillMaxWidth().drawBehind { drawRect(line, size = size.copy(width = 3.dp.toPx())) }) {
-            Column(Modifier.fillMaxWidth().then(if (onOpen == null) Modifier else Modifier.clickable(onClickLabel = if (open) "Tutup rinciannya" else "Buka rinciannya", onClick = onOpen)).padding(start = 16.dp, end = 11.dp, top = 11.dp, bottom = 10.dp)) {
+            Column(Modifier.fillMaxWidth().then(if (onOpen == null) Modifier else Modifier.clickable(onClickLabel = if (open) "Tutup rinciannya" else "Buka rinciannya", onClick = onOpen)).testTag("unit_rinci_${u.unit}").padding(start = 16.dp, end = 11.dp, top = 11.dp, bottom = 10.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Head(u, Modifier.weight(1f))
                     if (onOpen != null) Icon(if (open) Icons.Rounded.KeyboardArrowUp else Icons.Rounded.KeyboardArrowDown, contentDescription = null, tint = panel.ink3)
@@ -331,7 +331,7 @@ private fun Cases(u: UnitNow, on: UnitActions) {
                 if (c.closedRow > 0) Text("Unitnya sudah RFU ${UnitCase.dots(c.closedAt)} di baris ${c.closedRow} sesudah ini", style = MaterialTheme.typography.bodySmall, color = panel.continued.text)
                 val link = if (c.entered && !source.pasted) source.link(source.letter + c.row) else null
                 if (link != null || c.no.isNotEmpty()) FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    if (link != null) PanelButton("Buka baris ${c.row}", { on.act.openLink(link) }, kind = ButtonKind.QUIET, compact = true, modifier = Modifier.testTag("unit_buka_${c.row}"))
+                    if (link != null) PanelButton("Buka baris ${c.row}", { on.act.openLink(link) }, kind = ButtonKind.QUIET, compact = true, modifier = Modifier.testTag("unit_ke_baris_${c.row}"))
                     if (c.no.isNotEmpty()) PanelButton("Chat aslinya", { on.act.allChat(u.unit, c.no) }, kind = ButtonKind.QUIET, compact = true, modifier = Modifier.testTag("unit_chat_${u.unit}_${u.cases.indexOf(c)}"))
                 }
             }

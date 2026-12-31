@@ -33,6 +33,7 @@ import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextReplacement
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -1396,7 +1397,7 @@ class LayarBaruUiTest {
                 menu("asisten")
                 tanya("DT 908 di sheet sudah ready belum?", "Sari Uji di Raja Hauling Uji jam")
                 foto("48o-asisten-tiga-sumber")
-                ketukTeks("Buka Pantauan DT-908")
+                ketukTeks("Buka Cek laporan DT-908")
                 tungguTag("saring_unit")
                 kembali()
             }
@@ -1612,6 +1613,193 @@ class LayarBaruUiTest {
                 app.container.sender.clear()
                 app.container.knowledge.remove()
             }
+            server.close()
+            app.container.alerts.cancel()
+        }
+    }
+
+    /**
+     * "buatkan satu menu untuk cek seluruh laporan unit … biar cepat mengetahui kalau unit itu sudah ready atau belum, dan disesuaikan juga laporan di
+     * sheet base control": Cek laporan berisi keadaan semua unit dengan patokan sheet, dan Beranda serta asisten memakai angka yang sama.
+     */
+    @Test
+    fun chd_semuaUnit() {
+        izinkanPembaca()
+        runBlocking { app.container.settings.setBdAllGroups(true) }
+        val server = KotakTiruan().apply { adaUnit = true }
+        fun ketuk(tag: String) {
+            tungguTag(tag)
+            compose.onAllNodesWithTag(tag).onFirst().performSemanticsAction(SemanticsActions.OnClick)
+        }
+        fun hilang(tag: String) = compose.waitUntil(15_000) { compose.onAllNodesWithTag(tag).fetchSemanticsNodes().isEmpty() }
+        /** Tulisan itu ada di dalam yang bertanda [tag]. */
+        fun berisi(tag: String, isi: String) {
+            try {
+                compose.waitUntil(15_000) { compose.onAllNodes(hasTestTag(tag) and (hasText(isi, substring = true) or hasAnyDescendant(hasText(isi, substring = true))), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty() }
+            } catch (e: Throwable) {
+                foto("gagal-$tag")
+                throw AssertionError("$tag tidak berisi \"$isi\"", e)
+            }
+        }
+        fun papan(): String {
+            var isi = ""
+            InstrumentationRegistry.getInstrumentation().runOnMainSync { isi = app.getSystemService(android.content.ClipboardManager::class.java).primaryClip?.getItemAt(0)?.text?.toString().orEmpty() }
+            return isi
+        }
+        fun segarkan() = runBlocking { app.container.sheet.refresh() }
+        try {
+            assertEquals(null, runBlocking { app.container.sender.connect(server.alamat, "BC01", KotakTiruan.SANDI) })
+            // Grup menulis BD, sedangkan barisnya di sheet sudah RFU.
+            server.diBaris["DT-922"] = 11
+            server.diSheet["DT-922"] = "RFU" to 1_798_333_200_000L
+            kirimNotifikasi("raja", "Raja Hauling Uji", "Sari Uji", "DT 922 BD lampu mati di KM 9")
+            compose.waitUntil(30_000) { runBlocking { app.container.archive.liveGroup("Raja Hauling Uji") } != null }
+            compose.waitUntil(30_000) { "DT 922 BD lampu mati di KM 9" in server.teks() }
+            segarkan()
+            ActivityScenario.launch(MainActivity::class.java).use {
+                // Beranda: angkanya sama dengan Cek laporan, dan yang harus dikerjakan paling atas.
+                gulirTag("beranda", "beranda_angka")
+                berisi("unit_saring_belum", "2")
+                berisi("unit_saring_bd", "4")
+                berisi("unit_saring_cont", "5")
+                berisi("unit_saring_rfu", "4")
+                compose.waitUntil(10_000) { compose.onAllNodesWithContentDescription("9 unit belum RFU", substring = true).fetchSemanticsNodes().isNotEmpty() }
+                foto("60-beranda-angka-unit")
+                gulirTag("beranda", "belum_rfu_DT-920")
+                compose.onAllNodesWithTag("belum_rfu_DT-922").assertCountEquals(0)
+                foto("60b-beranda-belum-rfu")
+                gulirTag("beranda", "unit_saring_belum")
+                ketuk("unit_saring_belum")
+
+                // Langsung yang belum diinput: DT-920 sudah READY di sheet, lalu BD lagi dengan masalah lain.
+                tungguTag("cek_sheet")
+                gulirTag("cek_sheet", "unit_DT-920")
+                berisi("unit_DT-920", "belum diinput")
+                berisi("unit_DT-920", "Tyre Pos 5 Leak")
+                berisi("unit_sebelum_DT-920", "Low power, 7.00–9.00, READY di baris 9")
+                compose.onAllNodesWithTag("unit_DT-922").assertCountEquals(0)
+                foto("60c-belum-diinput")
+                gulirTag("cek_sheet", "unit_salin_DT-920")
+                ketuk("unit_salin_DT-920")
+                compose.waitUntil(10_000) { papan().startsWith("DT-920\t") && "Tyre Pos 5 Leak" in papan() }
+                berisi("unit_sel_DT-920", "Disalin")
+                foto("60d-disalin")
+
+                // Semua unit: yang harus dikerjakan, lalu CONTINUE, BD, BD lama, dan READY.
+                gulirTag("cek_sheet", "unit_semua")
+                ketuk("unit_semua")
+                gulirTag("cek_sheet", "unit_angka_tiap_keadaan")
+                foto("61-semua-unit")
+                gulirTag("cek_sheet", "unit_DT-921")
+                berisi("unit_DT-921", "CONTINUE")
+                berisi("unit_kenapa_DT-921", "di sheet belum RFU")
+                gulirTag("cek_sheet", "unit_DT-931")
+                berisi("unit_DT-931", "STANDBY")
+                berisi("unit_kenapa_DT-931", "Anda yang memutuskan")
+                foto("61b-tinggal-dirfukan-dan-standby")
+                gulirTag("cek_sheet", "unit_DT-924")
+                gulirTag("cek_sheet", "unit_lama")
+                compose.onAllNodesWithTag("unit_DT-923").assertCountEquals(0)
+                ketuk("unit_lama")
+                gulirTag("cek_sheet", "unit_DT-923")
+                berisi("unit_DT-923", "BD sejak 21/12 11.00")
+                gulirTag("cek_sheet", "unit_DT-922")
+                berisi("unit_DT-922", "READY")
+                berisi("unit_baris_DT-922", "Ready 9.00, BD 8.00")
+                foto("61c-bd-lama-dan-ready")
+
+                // Mencari satu unit: jawabannya langsung selagi diketik.
+                gulirTag("cek_sheet", "unit_cari")
+                ketuk("unit_cari")
+                tungguTag("cari_pantauan")
+                compose.onNodeWithTag("cari_pantauan").performTextInput("922")
+                tungguTag("unit_DT-922")
+                berisi("unit_DT-922", "READY")
+                foto("62-cari-unit")
+                compose.onNodeWithTag("cari_pantauan").performTextReplacement("935")
+                tungguTag("unit_tidak_ada")
+                berisi("unit_tidak_ada", "tidak tercatat BD")
+                foto("62b-unit-tidak-bd")
+                compose.onNodeWithContentDescription("Tutup pencarian").performClick()
+                hilang("cari_pantauan")
+
+                // Rinciannya: semua kejadian unit itu, temuannya, dan tombolnya.
+                gulirTag("cek_sheet", "unit_rinci_DT-920")
+                ketuk("unit_rinci_DT-920")
+                gulirTag("cek_sheet", "unit_kejadian_DT-920")
+                berisi("unit_kejadian_DT-920", "baris 9")
+                foto("63-rincian-unit")
+                gulirTag("cek_sheet", "temuan_belum_DT-920")
+                gulirTag("cek_sheet", "unit_riwayat_DT-920")
+                ketuk("unit_riwayat_DT-920")
+                tungguTag("cari_chat")
+                foto("63b-riwayat-unit")
+                compose.onNodeWithContentDescription("Tutup pencarian").performClick()
+                hilang("cari_pantauan")
+
+                // Pesan yang belum pasti dijawab di unitnya; "BD lagi" menjadikan kejadian baru yang belum diinput.
+                gulirTag("cek_sheet", "unit_jawab_DT-926")
+                ketuk("unit_jawab_DT-926")
+                gulirTag("cek_sheet", "tanya_DT-926_1")
+                foto("64-pesan-belum-pasti")
+                ketuk("tanya_DT-926_1")
+                compose.waitUntil(15_000) { server.permintaan.any { it.jalur == "/api/bc/kotak/jawab" } }
+                hilang("tanya_DT-926")
+                gulirTag("cek_sheet", "unit_rinci_DT-925")
+                berisi("unit_kenapa_DT-925", "grup menulis BD lagi")
+                ketuk("unit_rinci_DT-925")
+                gulirTag("cek_sheet", "jawab_DT-925_AGAIN")
+                ketuk("jawab_DT-925_AGAIN")
+                compose.waitUntil(15_000) { server.permintaan.any { it.jalur.startsWith("/api/bc/sheet/jawab") && "lagi" in it.isi } }
+                segarkan()
+                gulirTag("cek_sheet", "temuan_belum_DT-925")
+                foto("64b-bd-lagi")
+
+                // Base Control mengetik yang kurang di sheet: daftarnya mengikuti sendiri.
+                server.sudahDiketik = true
+                segarkan()
+                gulirTag("cek_sheet", "unit_DT-921")
+                berisi("unit_DT-921", "READY")
+                gulirTag("cek_sheet", "unit_saring_cont")
+                ketuk("unit_saring_cont")
+                gulirTag("cek_sheet", "unit_DT-920")
+                berisi("unit_DT-920", "CONTINUE")
+                compose.onAllNodesWithTag("unit_salin_DT-920").assertCountEquals(0)
+                foto("65-sesudah-diketik")
+
+                // Daftar pesan grup satu ketukan dari sana, dan pesannya menulis keadaan di sheet, bukan status pesannya.
+                compose.onNodeWithTag("bagian_PESAN").performScrollTo().performClick()
+                tungguTag("daftar_laporan")
+                ketuk("bagian_DONE")
+                val pesan = laporan("DT 922 BD lampu mati")!!.id
+                gulirTag("daftar_laporan", "laporan_$pesan")
+                tunggu("di sheet, baris 11", sebagian = true)
+                foto("66-pesan-grup")
+                ketuk("ke_semua_unit")
+                tungguTag("cek_sheet")
+
+                // Asisten: patokannya sama.
+                menu("asisten")
+                tanya("DT 922 sudah ready belum?", "Sudah. DT-922 sudah RFU jam 9.00 di sheet (baris 11)")
+                foto("67-asisten-status-unit")
+                ketukTeks("Buka Cek laporan DT-922")
+                tungguTag("unit_kejadian_DT-922")
+                foto("67b-satu-unit")
+                kembali()
+
+                // Lainnya: tidak ada lagi menu kedua untuk hal yang sama.
+                menu("lainnya")
+                tungguTag("lainnya")
+                gulirTag("lainnya", "buka_kirim")
+                compose.onAllNodesWithTag("buka_sheet").assertCountEquals(0)
+            }
+        } finally {
+            runBlocking {
+                app.container.sheet.clear()
+                app.container.sender.clear()
+                app.container.knowledge.remove()
+            }
+            app.container.showGroupMessages.value = false
             server.close()
             app.container.alerts.cancel()
         }

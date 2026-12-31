@@ -633,7 +633,9 @@ object BdFilter {
         }
         // Komponen dan kerusakannya tertulis ("ban dalam kempes"), walaupun katanya tidak ada di daftar masalah panduan.
         val damage = prepared.tokens.any { BdLexicon.Group.RUSAK in BdLexicon.groupsOf(it) }
-        val worded = damage && prepared.tokens.any { BdLexicon.Group.KOMPONEN in BdLexicon.groupsOf(it) }
+        val part = prepared.tokens.any { BdLexicon.Group.KOMPONEN in BdLexicon.groupsOf(it) }
+        val worded = damage && part
+        val work = prepared.tokens.any { BdLexicon.Group.KERJA in BdLexicon.groupsOf(it) }
         // "DT 901 di workshop": posisinya dicatat, tetapi bukan laporan, kecuali Anda mengajarkan sebaliknya.
         val positional = rule.number == 10 && hasUnit && BdUnitNotes.onlyPosition(lower, unitSpans(lower, unitPattern(input.extraUnitPrefixes)).map { it.second })
         val decided: BdVerdict = when {
@@ -658,7 +660,8 @@ object BdFilter {
                 positional -> BdVerdict.OBROLAN
                 explicit != null -> if (p >= 0.1f) BdVerdict.CEK else BdVerdict.OBROLAN
                 rule.verdict == BdVerdict.LAPORAN || worded -> if (p >= 0.2f) BdVerdict.CEK else BdVerdict.OBROLAN
-                else -> if (p >= 0.42f) BdVerdict.CEK else BdVerdict.OBROLAN
+                // "penutup vessel tidak rapat": bagian unitnya disebut, tetapi katanya tidak ada di daftar kerusakan. Ditanyakan, bukan dibuang diam-diam.
+                else -> if (p >= if (part) 0.15f else if (work) 0.3f else 0.42f) BdVerdict.CEK else BdVerdict.OBROLAN
             }
             (numberOnly != null || looseUnit != null) && p >= 0.5f -> BdVerdict.CEK
             rule.verdict == BdVerdict.CEK -> if (p >= 0.4f) BdVerdict.CEK else BdVerdict.OBROLAN
