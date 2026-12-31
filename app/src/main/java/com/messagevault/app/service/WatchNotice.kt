@@ -27,7 +27,7 @@ class ShiftCheckWorker(appContext: Context, params: WorkerParameters) : Coroutin
         try {
             if (container.settings.current().shiftCheckEnabled) container.sheet.latest(fresh = true)?.let(WatchText::shift)?.let { WatchNotice.shift(applicationContext, it) }
         } catch (e: Exception) {
-            container.diagnostics.recordError(System.currentTimeMillis(), "Ringkasan Pantauan gagal: ${e.javaClass.simpleName}")
+            container.diagnostics.recordError(System.currentTimeMillis(), "Ringkasan ganti shift gagal: ${e.javaClass.simpleName}")
         } finally {
             WorkScheduler.scheduleShiftCheck(applicationContext, ExistingWorkPolicy.APPEND_OR_REPLACE)
         }
@@ -81,7 +81,7 @@ object WatchNotice {
         if (!BdReminder.canPost(context)) return
         val manager = NotificationManagerCompat.from(context)
         manager.createNotificationChannel(
-            NotificationChannelCompat.Builder(CHANNEL_ID, NotificationManagerCompat.IMPORTANCE_HIGH).setName("Pantauan")
+            NotificationChannelCompat.Builder(CHANNEL_ID, NotificationManagerCompat.IMPORTANCE_HIGH).setName("Cek laporan")
                 .setDescription("Ringkasan sebelum ganti shift, dan temuan awal yang masih menunggu info").build()
         )
         val open = Intent(context, MainActivity::class.java).putExtra(BdReminder.EXTRA_OPEN_ROUTE, Routes.SHEET).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
@@ -90,7 +90,7 @@ object WatchNotice {
             id,
             builder().setContentTitle(title).setContentText(text).setStyle(NotificationCompat.BigTextStyle().bigText(long))
                 .setContentIntent(PendingIntent.getActivity(context, id, open, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT))
-                .setPublicVersion(builder().setContentTitle("Pantauan").setContentText(locked).build())
+                .setPublicVersion(builder().setContentTitle("Cek laporan").setContentText(locked).build())
                 .setAutoCancel(true).setVisibility(NotificationCompat.VISIBILITY_PRIVATE).setCategory(NotificationCompat.CATEGORY_REMINDER).build()
         )
     }

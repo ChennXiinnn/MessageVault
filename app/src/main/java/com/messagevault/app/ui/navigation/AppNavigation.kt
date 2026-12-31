@@ -32,6 +32,7 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.messagevault.app.AppContainer
 import com.messagevault.app.IncomingShare
+import com.messagevault.app.core.sheet.UnitFilter
 import com.messagevault.app.ui.common.Dock
 import com.messagevault.app.ui.common.DockItem
 import com.messagevault.app.ui.screens.activity.ActivityScreen
@@ -109,7 +110,7 @@ object Routes {
     const val PERMISSIONS = "permissions"
     /** Menu Laporan: isi Google Sheet untuk tanggal terbaru. */
     const val SHEET_BOOK = "laporan_sheet"
-    /** Menu Cek laporan: laporan dari grup WhatsApp. "bd" juga dipakai notifikasi pengingat. */
+    /** Menu Cek laporan: keadaan semua unit dengan patokan sheet, dan pesan laporan dari grup WhatsApp. "bd" juga dipakai notifikasi pengingat. */
     const val REPORTS = "bd"
     const val REPORT = "laporan/{id}"
     const val ASSISTANT = "asisten"
@@ -123,7 +124,7 @@ object Routes {
     const val SHARE_APP = "bagikan"
     /** Kirim ke Base Control; juga dibuka dari pemberitahuan "perlu masuk lagi". */
     const val SEND = "kirim"
-    /** Pantauan; juga dibuka dari pemberitahuan "Salah Ready", ringkasan ganti shift, dan pengingat Temuan awal. */
+    /** Halaman yang sama dengan menu Cek laporan, dibuka dari halaman lain: untuk satu unit, atau bila websitenya belum menghitung keadaan unit. */
     const val SHEET = "cek_sheet"
     const val SHEET_OF = "cek_sheet?unit={unit}"
     const val SHEET_SETUP = "cek_sheet_atur"
@@ -143,7 +144,7 @@ object Routes {
     fun conversation(id: Long, highlightMessageId: Long? = null) = "conversation/$id?highlight=${highlightMessageId ?: -1L}"
     fun report(id: Long) = "laporan/$id"
 
-    /** Pantauan, hanya temuan [unit]. */
+    /** Cek laporan, hanya [unit]. */
     fun sheet(unit: String) = "cek_sheet?unit=$unit"
     fun guide(id: String) = "guide/$id"
     fun statusDetail(id: Long) = "status/$id"
@@ -200,15 +201,33 @@ class Navigator(private val nav: NavHostController, private val container: AppCo
     /** Halaman yang tampil lagi begitu yang sekarang ditutup. */
     val previous: String? get() = nav.previousBackStackEntry?.destination?.route?.substringBefore('?')
 
-    /** Halaman Cek laporan dengan saringan tertentu (nama BdTab). [leave]: halaman yang sekarang sudah selesai, jadi ditutup dulu. */
+    /** Menu Cek laporan, daftar semua unit dengan [filter]. */
+    fun units(filter: UnitFilter? = null) {
+        container.pendingUnits.value = filter?.name.orEmpty()
+        container.showGroupMessages.value = false
+        openTopLevel(Routes.REPORTS)
+    }
+
+    /** Hasil mencocokkan chat grup dengan sheet: menu Cek laporan, atau halamannya sendiri bila websitenya versi sebelumnya. */
+    fun watch() = if (container.sheet.hasUnits) units() else open(Routes.SHEET)
+
+    /** Unit yang belum RFU: dengan patokan sheet bila sudah tersambung, selain itu menurut laporan grup di HP ini saja. */
+    fun down() = if (container.sheet.hasUnits) units(UnitFilter.DOWN) else open(Routes.BD_OPEN)
+
+    /** Daftar pesan grup di menu Cek laporan, dengan saringan tertentu (nama BdTab). [leave]: halaman yang sekarang sudah selesai, jadi ditutup dulu. */
     fun reports(tab: String, leave: Boolean = false) {
         container.pendingReportTab.value = tab
+        container.showGroupMessages.value = true
         if (leave) nav.popBackStack()
         openTopLevel(Routes.REPORTS)
     }
 
     /** Membuka tujuan apa pun: menu bawah lewat [openTopLevel], halaman lain lewat [open]. */
-    fun go(route: String) = if (route in topLevelRoutes) openTopLevel(route) else open(route)
+    fun go(route: String) = when (route) {
+        in topLevelRoutes -> openTopLevel(route)
+        Routes.SHEET -> watch()
+        else -> open(route)
+    }
 }
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -239,8 +258,11 @@ fun AppNavHost(container: AppContainer, startWithWelcome: Boolean) {
         val route = pendingRoute ?: return@LaunchedEffect
         // Selama layar selamat datang belum dilewati, permintaannya ditahan dulu.
         if (currentRoute == null || currentRoute == Routes.WELCOME) return@LaunchedEffect
+        // Aplikasinya mungkin baru saja hidup: hasil terakhir dari website dibuka dulu, supaya terbuka di menunya. Sesudah permintaannya
+        // dikosongkan, blok ini dimulai ulang, jadi tidak boleh ada yang ditunggu lagi.
+        if (route == Routes.SHEET) container.sheet.latest(fresh = false)
         container.pendingRoute.value = null
-        if (route == Routes.REPORTS) navigator.openTopLevel(Routes.REPORTS) else navigator.open(route)
+        navigator.go(route)
     }
 
     Scaffold(

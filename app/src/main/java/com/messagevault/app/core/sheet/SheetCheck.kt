@@ -91,6 +91,9 @@ enum class SheetAnswer(val key: String, val follow: Boolean = false) {
 
     /** RFU-nya dulu dinyatakan belum benar, ternyata memang Ready. */
     READY_AFTER_ALL("rfu"),
+
+    /** Di sheet sudah RFU, lalu unitnya BD lagi: pesan sesudahnya dijadikan BD baru, jadi belum diinput. */
+    AGAIN("lagi"),
     UNDO("urung")
 }
 
@@ -133,7 +136,9 @@ data class Finding(
     /** TANGGAL Base Control-nya, "27/12/2026"; kosong = website versi sebelumnya. */
     val date: String = "",
     /** Keterangan unit ini di UPDATE UNIT, "STANDBY WAITING PLAN"; null = beroperasi. */
-    val standby: String? = null
+    val standby: String? = null,
+    /** Website-nya sudah mengerti [SheetAnswer.AGAIN]. */
+    val again: Boolean = false
 ) {
     /** Laporan shift berikutnya sudah digabung server ke BD semalam, dan bisa dipisah lagi. */
     val joined: Boolean get() = kind == FindingKind.CARRY && id.startsWith("lanjut|sambung|")
@@ -165,7 +170,8 @@ data class Finding(
     /** Jawaban yang masuk akal untuk temuan ini, beserta tulisannya di tombol. */
     val answers: List<Pair<SheetAnswer, String>>
         get() = if (standby != null) listOf(SheetAnswer.OPERATING to "Masukkan sebagai BD", SheetAnswer.DISMISS to "Tidak perlu, unit standby") else when (kind) {
-            FindingKind.WRONG_READY -> listOf((if (report == null && rfuKey != null) SheetAnswer.READY_AFTER_ALL else SheetAnswer.FOLLOW) to "Memang sudah Ready")
+            FindingKind.WRONG_READY -> if (report == null && rfuKey != null) listOf(SheetAnswer.READY_AFTER_ALL to "Memang sudah Ready")
+                else listOfNotNull(SheetAnswer.FOLLOW to "Memang sudah Ready", (SheetAnswer.AGAIN to "BD lagi, belum diinput").takeIf { again })
             FindingKind.MAYBE_READY -> listOf(SheetAnswer.SAME_FOLLOW to "Ya, sudah Ready", SheetAnswer.DISMISS to "Bukan, masih BD")
             FindingKind.NOT_READY -> listOf(SheetAnswer.FOLLOW to "Belum Ready, masih BD")
             FindingKind.CARRY -> if (joined) listOf(SheetAnswer.YES to "Ya, kejadian yang sama", SheetAnswer.SPLIT to "Bukan, BD baru") else listOf(SheetAnswer.DISMISS to "Bukan, kejadian baru")
@@ -311,7 +317,9 @@ data class SheetCheck(
     /** Isi laporan UPDATE UNIT; null = website versi sebelumnya. */
     val update: UnitUpdate? = null,
     /** Semua salah ketik biasa; di [findings] hanya contohnya. */
-    val misspelled: Int = 0
+    val misspelled: Int = 0,
+    /** Keadaan semua unit; null = website versi sebelumnya. */
+    val units: UnitBoard? = null
 ) {
     private val first: java.time.LocalDate? = SheetDate.of(newest)?.minusDays(1)
 
@@ -363,17 +371,19 @@ data class SheetCheck(
             val r = root["hasil"] as? Map<*, *> ?: return null
             val s = r["sumber"] as? Map<*, *> ?: return null
             val choices = r["pilihan"] as? Map<*, *>
+            val board = UnitBoard.of(r)
+            val again = board != null
             return SheetCheck(
                 setup, r.long("t"),
                 SheetSource(
                     s.text("id"), s.text("tab"), (s["gid"] as? Double)?.toLong(), s.text("huruf").ifEmpty { "D" }, s.long("akhir").toInt(),
                     s.list("rumus").mapNotNull { (it as? Double)?.toInt() }, s.list("kolom").map { it as? String ?: "" }, s["tempel"] == true
                 ),
-                r.list("temuan").mapNotNull(::finding),
+                r.list("temuan").mapNotNull { finding(it, again) },
                 r.list("masih").mapNotNull { x -> (x as? Map<*, *>)?.let { SheetStill(it.text("unit"), it.long("baris").toInt(), it.text("bd_date"), it.text("problem")) } },
                 r.long("cocok").toInt(), r.long("diabaikan").toInt(),
                 choices.list("code").mapNotNull { c -> (c as? List<*>)?.let { (it.getOrNull(0) as? String)?.let { k -> k to (c.getOrNull(1) as? String).orEmpty() } } },
-                choices.list("komponen").filterIsInstance<String>(), if (root === whole) null else Watch.of(whole, r["awal"] as? Map<*, *>), r.text("terbaru"), UnitUpdate.of(r["uu"]), r.long("ejaan").toInt()
+                choices.list("komponen").filterIsInstance<String>(), if (root === whole) null else Watch.of(whole, r["awal"] as? Map<*, *>), r.text("terbaru"), UnitUpdate.of(r["uu"]), r.long("ejaan").toInt(), board
             )
         }
 
@@ -387,7 +397,7 @@ data class SheetCheck(
             )
         }
 
-        private fun finding(v: Any?): Finding? {
+        private fun finding(v: Any?, again: Boolean): Finding? {
             val o = v as? Map<*, *> ?: return null
             // Jenis baru dari server yang lebih baru: dilewati, bukan ditampilkan salah.
             val kind = FindingKind.of(o["k"] as? String) ?: return null
@@ -414,7 +424,7 @@ data class SheetCheck(
                 o.list("catatan").filterIsInstance<String>(), o.long("sejak"),
                 o.list("saran").mapNotNull { x -> (x as? List<*>)?.let { (it.getOrNull(0) as? String)?.let { k -> k to ((x.getOrNull(1) as? Double)?.toInt() ?: 0) } } },
                 o.list("chat").mapNotNull(ChatQuote::of), o.long("pesan").toInt(), Trust.of(o["yakin"] as? String), Why.of(o["sebab"]), o["tunda"] == true, o.text("tgl"),
-                o.text("std").ifEmpty { null }
+                o.text("std").ifEmpty { null }, again
             )
         }
 

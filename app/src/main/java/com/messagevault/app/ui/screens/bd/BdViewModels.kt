@@ -46,8 +46,10 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -264,7 +266,7 @@ class ReportsViewModel(private val container: AppContainer, followsHome: Boolean
     val reader: StateFlow<ReaderState?> = container.reader.state.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     /** Hasil Pantauan terakhir, supaya tiap laporan menulis sudah ada di baris berapa. Diperbarui sendiri selama halamannya terbuka. */
-    val sheet: StateFlow<SheetCheck?> = container.sheet.followed().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+    val sheet: StateFlow<SheetCheck?> = container.sheet.followed().map { it.check }.distinctUntilChanged().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     private val picks: Flow<ReportPick> = combine(tab, query, view, older) { t, q, v, o -> ReportPick(t, q, v, o) }
 
@@ -473,7 +475,7 @@ class ReportSheetViewModel(private val container: AppContainer, private val item
     val actions = ReportActions(container)
 
     /** Hasil Pantauan terakhir untuk laporan ini. */
-    val sheet: StateFlow<SheetCheck?> = container.sheet.followed().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+    val sheet: StateFlow<SheetCheck?> = container.sheet.followed().map { it.check }.distinctUntilChanged().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     fun openGroup(context: Context, item: BdItem) {
         container.saveScope.launch {

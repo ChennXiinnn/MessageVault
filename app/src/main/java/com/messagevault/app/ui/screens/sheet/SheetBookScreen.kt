@@ -466,7 +466,7 @@ private fun Menu(navigator: Navigator, link: String?, onReadAgain: () -> Unit, o
                 open = false
                 action()
             }
-            DropdownMenuItem(text = { Text("Pantauan") }, leadingIcon = { Icon(Icons.AutoMirrored.Outlined.FactCheck, contentDescription = null) }, onClick = pick { navigator.open(Routes.SHEET) })
+            DropdownMenuItem(text = { Text("Cek laporan") }, leadingIcon = { Icon(Icons.AutoMirrored.Outlined.FactCheck, contentDescription = null) }, onClick = pick(navigator::watch))
             if (link != null) DropdownMenuItem(text = { Text("Buka Google Sheet") }, onClick = pick { onOpen(link) })
             DropdownMenuItem(text = { Text("Baca ulang sheet") }, onClick = pick(onReadAgain))
             DropdownMenuItem(text = { Text("Link dan nama tab") }, onClick = pick { navigator.open(Routes.SHEET_SETUP) })
@@ -492,7 +492,7 @@ private fun Waiting(book: SheetBookState, navigator: Navigator, onNewest: () -> 
                 setup == null -> "Mengambil isi sheet…" to "Sebentar, isinya diambil dari website."
                 setup.id.isEmpty() && setup.pastedAt == 0L -> "Link sheet belum diisi" to "Tempel link Google Sheet Base Control di pengaturan."
                 setup.error.isNotEmpty() -> setup.error to "Periksa link dan nama tabnya di pengaturan."
-                setup.readAt == 0L -> "Jembatannya belum dipasang" to "Sheet ini tidak dibuka untuk umum, jadi yang membacanya skrip kecil di akun Google Anda. Dipasang sekali dari komputer: buka website, menu Pantauan, lalu Pengaturan."
+                setup.readAt == 0L -> "Jembatannya belum dipasang" to "Sheet ini tidak dibuka untuk umum, jadi yang membacanya skrip kecil di akun Google Anda. Dipasang sekali dari komputer: buka website, menu Cek laporan, lalu Pengaturan."
                 else -> "Belum ada unit di sheet" to "Baris yang ada TANGGAL dan UNIT-nya langsung tampil di sini."
             }
             Text(title, style = MaterialTheme.typography.titleMedium, color = panel.ink)

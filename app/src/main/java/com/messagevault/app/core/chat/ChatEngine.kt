@@ -47,6 +47,8 @@ class ChatEngine(private val phrases: ChatPhrases = ChatPhrases(), private val j
     private fun withSheet(typed: String, r: ChatReply, f: ChatFacts): ChatReply {
         if (f.sheet == null || r.text.isEmpty() || r.action != null || r.talk || !r.understood || r.memory.pending != null || r.chips.any { it.startsWith(ChatSheet.OPEN) }) return r
         val unit = ChatQuery.of(ChatWords.read(typed, f.prefixes), f).units.singleOrNull() ?: return r
+        // Jawaban status sudah menyebut barisnya dan apa yang masih kurang.
+        if (f.board?.of(unit)?.case != null && (" sheet" in r.text || "UPDATE UNIT" in r.text)) return r.copy(chips = (listOf("${ChatSheet.OPEN} $unit") + r.chips).take(3))
         val aside = ChatSheet.aside(unit, f) ?: return r
         return r.copy(after = listOfNotNull(r.after, aside).joinToString(" "), chips = (listOf("${ChatSheet.OPEN} $unit") + r.chips).take(3))
     }
@@ -72,7 +74,11 @@ class ChatEngine(private val phrases: ChatPhrases = ChatPhrases(), private val j
             return r.copy(action = r.action ?: ChatAction.Phrase(m.unclear, chosen))
         }
         val clean = m.copy(pending = null, unclear = null, offered = emptyList())
-        PAGES[typed.lowercase().trimEnd('.', '?', '!').removePrefix("tolong ")]?.let { return ChatReply("Saya buka halamannya.", action = ChatAction.Open(it), memory = clean) }
+        PAGES[typed.lowercase().trimEnd('.', '?', '!').removePrefix("tolong ")]?.let { page ->
+            // Sesudah tersambung ke website, Cek laporan berisi keadaan semua unit; pesan grupnya satu bagian di dalamnya.
+            val all = page == ChatAction.Page.REPORTS && f.sheet != null && "pesan" !in typed.lowercase()
+            return ChatReply("Saya buka halamannya.", action = ChatAction.Open(if (all) ChatAction.Page.SHEET else page), memory = clean)
+        }
         ChatSheet.OPEN_UNIT.matchEntire(typed.lowercase().trim())?.let { return ChatReply("Saya buka halamannya.", action = ChatAction.Open(ChatAction.Page.SHEET, it.groupValues[1].uppercase()), memory = clean) }
         if (m.draft != null && (typed.equals(ChatDraft.COPY, ignoreCase = true) || text.matches(COPY_IT))) return ChatReply("Sudah disalin, tinggal ditempel di WhatsApp.", action = ChatAction.CopyText(m.draft), memory = clean)
         teachReply(typed, clean, f)?.let { return it }
@@ -729,7 +735,7 @@ class ChatEngine(private val phrases: ChatPhrases = ChatPhrases(), private val j
             "kegunaan", "definisi", "iya", "sih", "dong", "pak", "tolong", "coba", "mau", "tanya", "kah", "untuk", "adalah", "ini"
         )
         private val PAGES = mapOf(
-            "buka pembaca" to ChatAction.Page.READER, "buka cek laporan" to ChatAction.Page.REPORTS, "buka laporan" to ChatAction.Page.SHEET_BOOK, "buka pengetahuan" to ChatAction.Page.KNOWLEDGE, "lihat yang dipelajari" to ChatAction.Page.LEARNED, "yang sudah dipelajari" to ChatAction.Page.LEARNED,
+            "buka pembaca" to ChatAction.Page.READER, "buka cek laporan" to ChatAction.Page.REPORTS, "buka pesan grup" to ChatAction.Page.REPORTS, "buka laporan" to ChatAction.Page.SHEET_BOOK, "buka pengetahuan" to ChatAction.Page.KNOWLEDGE, "lihat yang dipelajari" to ChatAction.Page.LEARNED, "yang sudah dipelajari" to ChatAction.Page.LEARNED,
             "cara membukanya" to ChatAction.Page.HIDDEN, "bagikan aplikasi" to ChatAction.Page.SHARE, "buka pengaturan laporan" to ChatAction.Page.REPORT_SETTINGS, "buka perkembangan" to ChatAction.Page.PROGRESS,
             "buka posisi unit" to ChatAction.Page.UNITS, "buka posisi dan hm" to ChatAction.Page.UNITS, "buka daftar posisi" to ChatAction.Page.UNITS,
             "buka pantauan" to ChatAction.Page.SHEET, "buka cek sheet" to ChatAction.Page.SHEET, "buka temuan awal" to ChatAction.Page.SHEET, "buka sheet" to ChatAction.Page.SHEET_BOOK, "buka isi sheet" to ChatAction.Page.SHEET_BOOK, "buka laporan sheet" to ChatAction.Page.SHEET_BOOK,

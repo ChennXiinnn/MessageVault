@@ -120,7 +120,11 @@ data class ReportMark(
     /** Belum dihitung BD: menuju workshop, masih running, atau selesai tanpa BD. */
     val notDown: NotYetDown? = null,
     /** Pengguna menyatakan tidak perlu diinput. */
-    val skipped: Boolean = false
+    val skipped: Boolean = false,
+    /** Status barisnya di sheet; null = belum ada barisnya, atau website versi sebelumnya. Tanpa baris tetapi READY = unitnya sudah RFU di baris lain. */
+    val inSheet: UnitStatus? = null,
+    /** Waktu RFU di sheet; 0 = belum RFU. */
+    val readyAt: Long = 0
 )
 
 /** Apakah masih ada yang harus dikerjakan pengguna untuk satu pesan. */
@@ -143,6 +147,9 @@ data class ReportState(
     enum class Tone { GOOD, WAIT, BAD }
 
     companion object {
+        /** Jam di sheet selalu WITA. */
+        private fun clock(at: Long): String = java.time.Instant.ofEpochMilli(at).atOffset(java.time.ZoneOffset.ofHours(8)).let { "%02d.%02d".format(java.util.Locale.ROOT, it.hour, it.minute) }
+
         /** [full] = website-nya menyebut keadaan semua pesan, jadi laporan tanpa baris dan tanpa temuan memang tidak perlu diinput. */
         internal fun of(mark: ReportMark, found: Finding?, full: Boolean = false): ReportState? {
             val row = found?.row?.row ?: mark.row
@@ -151,7 +158,9 @@ data class ReportState(
             return when {
                 mark.early != null -> state(if (mark.early == EarlyWait.EARLY) mark.early.label else "Temuan awal, " + mark.early.label.replaceFirstChar(Char::lowercase), Tone.WAIT)
                 found == null -> when {
+                    row > 0 && mark.inSheet != null -> state(mark.inSheet.label + (if (mark.inSheet == UnitStatus.READY && mark.readyAt > 0) " ${clock(mark.readyAt)}" else "") + " di sheet, baris $row", Tone.GOOD)
                     row > 0 -> state("Di sheet baris $row", Tone.GOOD)
+                    mark.inSheet == UnitStatus.READY -> state("Unitnya sudah READY" + (if (mark.readyAt > 0) " ${clock(mark.readyAt)}" else "") + " di sheet", Tone.GOOD)
                     mark.notDown == NotYetDown.DONE -> state("Selesai tanpa BD", Tone.GOOD)
                     mark.notDown != null -> state("${mark.notDown.label.replaceFirstChar(Char::uppercase)}, belum BD", Tone.WAIT)
                     mark.skipped -> state("Anda nyatakan tidak perlu", Tone.GOOD)
@@ -202,7 +211,7 @@ data class Watch(
             val marks = HashMap<String, MutableList<ReportMark>>()
             root.list("laporan").forEach { x ->
                 val l = x as? List<*> ?: return@forEach
-                val mark = ReportMark(l.getOrNull(0) as? String ?: return@forEach, l.getOrNull(1) as? String ?: "", l.getOrNull(2) as? String ?: "", (l.getOrNull(3) as? Double)?.toInt() ?: 0, EarlyWait.of(l.getOrNull(4) as? String), NotYetDown.of(l.getOrNull(6) as? String), l.getOrNull(6) == "ABAI")
+                val mark = ReportMark(l.getOrNull(0) as? String ?: return@forEach, l.getOrNull(1) as? String ?: "", l.getOrNull(2) as? String ?: "", (l.getOrNull(3) as? Double)?.toInt() ?: 0, EarlyWait.of(l.getOrNull(4) as? String), NotYetDown.of(l.getOrNull(6) as? String), l.getOrNull(6) == "ABAI", UnitStatus.of(l.getOrNull(7) as? String), (l.getOrNull(8) as? Double)?.toLong() ?: 0L)
                 (l.getOrNull(5) as? List<*>)?.forEach { id -> if (id is String) marks.getOrPut(id) { ArrayList(1) } += mark }
             }
             return Watch(

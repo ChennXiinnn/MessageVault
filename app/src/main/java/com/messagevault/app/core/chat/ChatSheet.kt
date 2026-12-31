@@ -13,7 +13,7 @@ import java.time.Instant
 import java.time.ZoneId
 
 /**
- * Pertanyaan tentang Google Sheet Base Control dan Pantauan: "apa yang belum diinput?", "DT 901 sudah di-Ready-kan di sheet belum?", "DT 901 ini pendingan
+ * Pertanyaan tentang Google Sheet Base Control dan hasil Cek laporan: "apa yang belum diinput?", "DT 901 sudah di-Ready-kan di sheet belum?", "DT 901 ini pendingan
  * tadi malam bukan?", "temuan awal apa saja?". Dijawab dari hasil yang sama dengan halamannya (chat grup, laporan, dan sheet yang saling dicocokkan),
  * tidak pernah dikira-kira.
  */
@@ -40,7 +40,7 @@ class ChatSheet internal constructor(private val f: ChatFacts, typed: String, pr
             else -> return null
         }
         val check = f.sheet ?: return ChatReply(
-            "Saya belum bisa melihat Google Sheet Base Control. Buka Pantauan dulu, nanti di sana tertulis apa yang perlu disambungkan.", chips = listOf(OPEN), memory = m
+            "Saya belum bisa melihat Google Sheet Base Control. Ketuk Buka Cek sheet, di sana tertulis apa yang perlu disambungkan.", chips = listOf(LINK), memory = m
         )
         if (check.setup.readAt == 0L) return ChatReply("Google Sheet-nya belum pernah terbaca. ${check.setup.error.ifEmpty { "Jembatannya belum dipasang di website" }}.", chips = listOf(OPEN), memory = m)
         val read = "Sheet terakhir terbaca ${clock(check.setup.readAt)}."
@@ -94,12 +94,14 @@ class ChatSheet internal constructor(private val f: ChatFacts, typed: String, pr
                 )
             }
             waits.isNotEmpty() -> ChatReply(waits.joinToString(" ") { told(it) }, chips = chips, memory = memory)
+            // Keadaan unitnya, sama dengan menu Cek laporan.
+            !asked && q.units.all { check.units?.of(it)?.case != null } -> ChatReply(q.units.joinToString(" ") { u -> ChatBoard.tell(check.units!!.of(u)!!, check.units, f.now, f.zone) } + " $read", chips = listOf(if (q.units.size == 1) "$OPEN ${q.units.first()}" else OPEN), memory = memory)
             still.isNotEmpty() -> ChatReply("$name masih BD di sheet, baris ${still.joinToString(", ") { it.row.toString() }}: ${still.first().problem}.${if (asked) " Mulainya ${still.first().since.take(5)}, jadi memang pendingan." else ""} $read", chips = chips, memory = memory)
             marks.isNotEmpty() -> ChatReply(
                 "$name sudah cocok: laporannya ada di sheet baris ${marks.joinToString(", ") { it.row.toString() }}, ${marks.joinToString(", ") { if (it.status == "RFU") "sudah RFU" else "masih ${it.status}" }}.${if (asked) " Tidak ada pendingan yang belum dibereskan." else ""} $read", chips = chips, memory = memory
             )
             f.sure.any { it.unit in q.units } -> ChatReply("$name tidak ada masalah di sheet: laporannya sudah cocok. $read", chips = chips, memory = memory)
-            else -> ChatReply("Tidak ada catatan tentang $name, di laporan maupun di hasil Pantauan. $read", chips = chips, memory = memory)
+            else -> ChatReply("Tidak ada catatan tentang $name, di laporan maupun di sheet. $read", chips = chips, memory = memory)
         }
     }
 
@@ -147,9 +149,9 @@ class ChatSheet internal constructor(private val f: ChatFacts, typed: String, pr
          */
         internal fun aside(unit: String, f: ChatFacts): String? {
             val check = f.sheet?.takeIf { it.setup.readAt > 0 } ?: return null
-            check.early.firstOrNull { it.unit == unit }?.let { return "Di Pantauan: temuan awal, ${it.title.replaceFirstChar(Char::lowercase)} sejak ${clock(it.since, f.now, f.zone)}." }
+            check.early.firstOrNull { it.unit == unit }?.let { return "Di Cek laporan: temuan awal, ${it.title.replaceFirstChar(Char::lowercase)} sejak ${clock(it.since, f.now, f.zone)}." }
             val found = check.findings.filter { it.unit == unit && !it.waiting }.ifEmpty { return null }
-            return "Di Pantauan: " + found.take(2).joinToString("; ") { x -> x.kind.phrase + (x.row?.let { ", baris ${it.row}" } ?: "") } + "."
+            return "Di Cek laporan: " + found.take(2).joinToString("; ") { x -> x.kind.phrase + (x.row?.let { ", baris ${it.row}" } ?: "") } + "."
         }
 
         private fun clock(at: Long, now: Long, zone: ZoneId): String {
@@ -158,10 +160,13 @@ class ChatSheet internal constructor(private val f: ChatFacts, typed: String, pr
             return (if (t.toLocalDate() == day) "" else "%02d/%02d ".format(t.dayOfMonth, t.monthValue)) + "%02d.%02d".format(t.hour, t.minute)
         }
 
-        internal const val OPEN = "Buka Pantauan"
+        internal const val OPEN = "Buka Cek laporan"
 
-        /** "Buka Pantauan DT-903": langsung ke temuan unit itu. */
-        internal val OPEN_UNIT = Regex("buka pantauan ([a-z]+(?:-[a-z]+)*-\\d+)")
+        /** HP ini belum tersambung ke website: halamannya berisi cara menyambungkannya. */
+        internal const val LINK = "Buka Cek sheet"
+
+        /** "Buka Cek laporan DT-903": langsung ke unit itu. */
+        internal val OPEN_UNIT = Regex("buka (?:cek laporan|pantauan) ([a-z]+(?:-[a-z]+)*-\\d+)")
         private const val SHOWN = 6
 
         /** Termasuk tulisan yang sering keliru: "speedsheet", "spredsheet", "sprehed". */

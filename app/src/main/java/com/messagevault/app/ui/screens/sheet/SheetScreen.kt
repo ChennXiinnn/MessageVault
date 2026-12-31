@@ -110,6 +110,7 @@ import com.messagevault.app.core.sheet.SheetReply
 import com.messagevault.app.core.sheet.SheetSource
 import com.messagevault.app.core.sheet.SheetSpot
 import com.messagevault.app.core.sheet.SheetStill
+import com.messagevault.app.core.sheet.UnitFilter
 import com.messagevault.app.data.repo.KnowledgeStore
 import com.messagevault.app.data.sheet.ChatDoor
 import com.messagevault.app.data.sheet.SheetChecker
@@ -334,7 +335,7 @@ fun SheetState.summary(): String = when (access) {
     SheetState.Access.LOADING -> ""
     SheetState.Access.NOT_LINKED -> "Sambungkan dulu ke website"
     SheetState.Access.NOT_ALLOWED -> "Masuk sekali lagi untuk membukanya"
-    SheetState.Access.NOT_SUPPORTED -> "Websitenya belum versi yang punya Pantauan"
+    SheetState.Access.NOT_SUPPORTED -> "Websitenya belum versi yang bisa mencocokkan sheet"
     SheetState.Access.READY -> line()?.let { if (it.tone == SheetLine.Tone.GOOD) "${it.title}. ${it.text}" else it.title.removePrefix(SheetLine.PREFIX) } ?: "Chat grup, laporan, dan Google Sheet dicocokkan"
 }
 
@@ -362,12 +363,15 @@ internal fun openLink(context: Context, container: AppContainer, link: String): 
 }
 
 /**
- * Pantauan: chat grup, laporan, dan Google Sheet Base Control yang saling dicocokkan, dibagi menurut pekerjaannya. Yang harus dikerjakan hanya TANGGAL
- * terbaru di sheet dan sehari sebelumnya; yang lebih lama tetap bisa dibaca di Semua. [unit] = hanya temuan unit itu.
+ * Cek laporan: keadaan semua unit (BD, CONTINUE, READY) dengan patokan Google Sheet Base Control, lalu bagian-bagian menurut pekerjaannya. Yang harus
+ * dikerjakan hanya TANGGAL terbaru di sheet dan sehari sebelumnya; yang lebih lama tetap bisa dibaca di Semua laporan.
+ *
+ * [unit] = hanya unit itu. [home] = halaman ini menu bawahnya sendiri, dan [home] membuka daftar pesan grup di HP ini. Dengan website versi sebelumnya,
+ * yang belum menghitung keadaan unit, isinya Pantauan seperti dulu.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun SheetScreen(navigator: Navigator, unit: String? = null) {
+fun SheetScreen(navigator: Navigator, unit: String? = null, home: (() -> Unit)? = null) {
     val vm = vaultViewModel { SheetViewModel(it) }
     val state by vm.state.collectAsStateWithLifecycle()
     val busy by vm.busy.collectAsStateWithLifecycle()
@@ -378,7 +382,9 @@ fun SheetScreen(navigator: Navigator, unit: String? = null) {
     val snackbar = remember { SnackbarHostState() }
     val owner = LocalLifecycleOwner.current
     val list = rememberLazyListState()
-    var tab by rememberSaveable { mutableStateOf(WatchTab.WORK) }
+    var picked by rememberSaveable { mutableStateOf(WatchTab.UNITS) }
+    var unitFilter by rememberSaveable { mutableStateOf<UnitFilter?>(null) }
+    var openUnits by rememberSaveable { mutableStateOf(emptySet<String>()) }
     var kind by rememberSaveable { mutableStateOf<FindingKind?>(null) }
     var opened by rememberSaveable { mutableStateOf<String?>(null) }
     var folds by rememberSaveable { mutableStateOf(emptySet<String>()) }
@@ -398,9 +404,12 @@ fun SheetScreen(navigator: Navigator, unit: String? = null) {
     val writeError by vm.writeError.collectAsStateWithLifecycle()
     val ready by vm.days.ready.collectAsStateWithLifecycle()
     val reports by vm.days.reports.collectAsStateWithLifecycle()
-    val asked by vm.days.asked.collectAsStateWithLifecycle()
     val found by vm.days.search.collectAsStateWithLifecycle()
     val open: (String) -> Unit = { link -> openLink(context, container, link) }
+    val check = state.check
+    val asked = state.asked
+    val board = state.board
+    val tab = if (picked == WatchTab.UNITS && check != null && board == null) WatchTab.WORK else picked
     fun search(q: String) {
         searching = true
         typed = q
@@ -411,11 +420,21 @@ fun SheetScreen(navigator: Navigator, unit: String? = null) {
         typed = ""
         vm.days.find("")
     }
-    fun go(t: WatchTab) {
-        tab = t
+    fun go(t: WatchTab, filter: UnitFilter? = null) {
+        picked = t
+        unitFilter = filter
         kind = null
         only = null
         closeSearch()
+    }
+    // Angka yang diketuk di Beranda membuka daftarnya, dengan saringan yang sama.
+    if (home != null) LaunchedEffect(container) {
+        container.pendingUnits.collect { name ->
+            if (name != null) {
+                container.pendingUnits.value = null
+                go(WatchTab.UNITS, UnitFilter.entries.firstOrNull { it.name == name })
+            }
+        }
     }
     fun fold(id: String) {
         folds = if (id in folds) folds - id else folds + id
@@ -430,8 +449,8 @@ fun SheetScreen(navigator: Navigator, unit: String? = null) {
     LaunchedEffect(owner, tab, state.access) { if (state.access == SheetState.Access.READY) owner.repeatOnLifecycle(Lifecycle.State.STARTED) { vm.days.follow(tab) } }
     // Pindah bagian atau membuka satu unit dimulai dari atas. Kembali dari chat aslinya tidak menggulir apa-apa.
     var place by rememberSaveable { mutableStateOf("") }
-    LaunchedEffect(tab, only, searching) {
-        val here = "$tab $only $searching"
+    LaunchedEffect(tab, only, searching, unitFilter) {
+        val here = "$tab $only $searching $unitFilter"
         if (place.isNotEmpty() && place != here) list.scrollToItem(0)
         place = here
     }
@@ -447,14 +466,19 @@ fun SheetScreen(navigator: Navigator, unit: String? = null) {
         }
     }
     BackHandler(enabled = searching || only != null && unit == null) { if (searching) closeSearch() else only = null }
-    val check = state.check
     val readable = state.access == SheetState.Access.READY && check != null && check.setup.readAt > 0
     VaultScaffold(
-        title = "Pantauan", subtitle = if (state.access == SheetState.Access.READY) check?.source?.tab?.ifEmpty { null }?.let { "Tab $it" } else null, onBack = navigator::back, snackbarHostState = snackbar,
-        belowTopBar = if (!readable) null else ({
-            if (searching) SearchBox(typed, { typed = it; vm.days.find(it) }, ::closeSearch)
-            else if (only == null) Tabs(check!!, tab, ::go)
-        }),
+        title = if (home == null && check != null && check.units == null) "Pantauan" else "Cek laporan", subtitle = if (state.access == SheetState.Access.READY) check?.source?.tab?.ifEmpty { null }?.let { "Tab $it" } else null,
+        onBack = if (home != null) null else navigator::back, topLevel = home != null, snackbarHostState = snackbar,
+        belowTopBar = when {
+            readable -> ({
+                if (searching) SearchBox(typed, { typed = it; vm.days.find(it) }, ::closeSearch)
+                else if (only == null) Tabs(check!!, tab, board != null, home) { go(it) }
+            })
+            // Hasilnya belum ada: daftar pesan grup tetap bisa dibuka.
+            home != null -> ({ Row(Modifier.padding(start = 16.dp, end = 16.dp, top = 2.dp, bottom = 8.dp)) { FilterPill("Pesan grup", null, false, home, Modifier.testTag("bagian_PESAN")) } })
+            else -> null
+        },
         actions = {
             if (readable && !searching) IconButton(onClick = { searching = true }, modifier = Modifier.testTag("sheet_cari")) { Icon(Icons.Rounded.Search, contentDescription = "Cari unit, masalah, atau nama") }
             if (state.access == SheetState.Access.READY) IconButton(onClick = { navigator.open(Routes.SHEET_SETUP) }, modifier = Modifier.testTag("sheet_atur")) { Icon(Icons.Outlined.Settings, contentDescription = "Pengaturan sheet") }
@@ -484,9 +508,16 @@ fun SheetScreen(navigator: Navigator, unit: String? = null) {
             val spot = SheetSpot(check.source.id, check.source.gid, check.source.letter, check.source.pasted)
             val hits = found
             val one = only
+            val on = UnitActions(
+                check, state.copies, busy, act, System.currentTimeMillis(), openUnits, { u -> openUnits = if (u in openUnits) openUnits - u else openUnits + u }, vm::copy, card
+            ) { m -> AskedCard(m, m.id in busy, act, { q, a -> vm.days.reply(m, q, a) }, { q, u -> vm.days.replyUnit(m, q, u) }) { vm.days.drop(m) } }
             when {
-                searching -> if (hits != null) searchResults(hits, spot, act) else item(key = "cari-kosong") {
-                    Text("Tulis nomor unit, masalah, lokasi, atau nama. Yang dicari sheet Base Control dan chat grup.", style = MaterialTheme.typography.bodyMedium, color = LocalPanel.current.ink2, modifier = Modifier.padding(horizontal = 2.dp, vertical = 14.dp))
+                searching -> {
+                    // Keadaan unitnya sekarang langsung muncul selagi diketik; riwayat dan chatnya menyusul dari website.
+                    if (board != null && typed.isNotBlank()) unitHits(board, typed, on)
+                    if (hits != null) searchResults(hits, spot, act) else if (board == null || typed.isBlank()) item(key = "cari-kosong") {
+                        Text("Tulis nomor unit, masalah, lokasi, atau nama. Yang dicari sheet Base Control dan chat grup.", style = MaterialTheme.typography.bodyMedium, color = LocalPanel.current.ink2, modifier = Modifier.padding(horizontal = 2.dp, vertical = 14.dp))
+                    }
                 }
                 one != null -> {
                     item(key = "satu-unit") {
@@ -497,9 +528,17 @@ fun SheetScreen(navigator: Navigator, unit: String? = null) {
                     }
                     val mine = check.findings.filter { it.unit == one }
                     val waits = check.early.filter { it.unit == one }
-                    if (mine.isEmpty() && waits.isEmpty()) item(key = "kosong") { Quiet("Tidak ada temuan untuk $one.") }
+                    val now = board?.of(one)
                     items(waits, key = { "awal-${it.no}" }) { early(it) }
-                    items(mine, key = { it.id }) { card(it) }
+                    if (now != null) units(listOf(now), on, alwaysOpen = true)
+                    else {
+                        if (mine.isEmpty() && waits.isEmpty()) item(key = "kosong") { Quiet(if (board == null) "Tidak ada temuan untuk $one." else "$one tidak tercatat BD di sheet maupun di grup, pada tanggal terbaru dan kemarinnya.") }
+                        items(mine, key = { it.id }) { card(it) }
+                    }
+                }
+                tab == WatchTab.UNITS -> {
+                    item(key = "keadaan") { status() }
+                    if (board != null) unitsTab(board, unitFilter, { unitFilter = it }, folds, ::fold, on, { searching = true }) { Batches(check, state.copies, "", vm::copy) }
                 }
                 tab == WatchTab.WORK -> {
                     item(key = "keadaan") { status() }
@@ -555,11 +594,13 @@ fun SheetScreen(navigator: Navigator, unit: String? = null) {
 /** Bagian-bagiannya, dengan jumlah yang menunggu di tiap bagian. Yang dipilih digeser sampai terlihat utuh. */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun Tabs(check: SheetCheck, tab: WatchTab, onPick: (WatchTab) -> Unit) {
+private fun Tabs(check: SheetCheck, tab: WatchTab, units: Boolean, onMessages: (() -> Unit)?, onPick: (WatchTab) -> Unit) {
     val work = check.at(FindingPlace.WORK)
     Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, top = 2.dp, bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         for (t in WatchTab.entries) {
+            if (t == WatchTab.UNITS && !units) continue
             val n = when (t) {
+                WatchTab.UNITS -> 0
                 WatchTab.WORK -> work.size
                 WatchTab.READY -> work.count { it.kind == FindingKind.NOT_READY }
                 WatchTab.UPDATE -> check.update?.mistakes?.size ?: 0
@@ -570,6 +611,8 @@ private fun Tabs(check: SheetCheck, tab: WatchTab, onPick: (WatchTab) -> Unit) {
             LaunchedEffect(t == tab) { if (t == tab) view.bringIntoView() }
             FilterPill(t.label, n.takeIf { it > 0 }, t == tab, { onPick(t) }, Modifier.bringIntoViewRequester(view).testTag("bagian_${t.name}"))
         }
+        // Pesan laporan yang dibaca HP ini, satu kartu satu pesan: untuk menyalin, menghapus, dan mengajari asisten.
+        if (onMessages != null) FilterPill("Pesan grup", null, false, onMessages, Modifier.testTag("bagian_PESAN"))
     }
 }
 
@@ -675,7 +718,7 @@ private fun LazyListScope.decideTab(check: SheetCheck, asked: List<AskedMessage>
             }
         }
         items(asked, key = { "tanya-${it.id}" }) { m -> AskedCard(m, m.id in busy, act, { q, a -> days.reply(m, q, a) }, { q, u -> days.replyUnit(m, q, u) }) { days.drop(m) } }
-    } else if (asked == null && waiting > 0) item(key = "tanya-website") { Quiet("$waiting pesan belum pasti. Jawab di menu Pantauan website, atau pasang website versi 30 Desember supaya bisa dijawab dari sini.", "tanya_website") }
+    } else if (asked == null && waiting > 0) item(key = "tanya-website") { Quiet("$waiting pesan belum pasti. Jawab di website, atau pasang website versi 30 Desember supaya bisa dijawab dari sini.", "tanya_website") }
     findingsOf(check, FindingPlace.STANDBY, "Unit STANDBY", "Dilaporkan BD di grup, tetapi di UPDATE UNIT unitnya STANDBY. Tentukan masuk BD atau tidak.", card)
     val decide = check.at(FindingPlace.DECIDE)
     for (k in FindingKind.entries.filter { it.toDecide }) {
@@ -719,7 +762,7 @@ private fun NotYet(access: SheetState.Access, navigator: Navigator) {
             Text(
                 when (access) {
                     SheetState.Access.NOT_LINKED -> "Sambungkan dulu ke website"
-                    SheetState.Access.NOT_SUPPORTED -> "Websitenya belum punya Pantauan"
+                    SheetState.Access.NOT_SUPPORTED -> "Websitenya belum bisa mencocokkan sheet"
                     else -> "Masuk sekali lagi"
                 },
                 style = MaterialTheme.typography.titleMedium, color = panel.ink
@@ -785,7 +828,7 @@ private fun StatusCard(state: SheetState, busy: Boolean, onRefresh: () -> Unit, 
                         trouble != null -> (state.detail?.let { "$it. " } ?: "${trouble.help} ") + if (state.checkedAt > 0) "Yang tampil hasil ${Format.clockDay(state.checkedAt)}." else ""
                         setup == null -> null
                         setup.id.isEmpty() && setup.pastedAt == 0L -> "Tempel link Google Sheet Base Control di pengaturan."
-                        setup.readAt == 0L && setup.error.isEmpty() -> "Sheet ini tidak dibuka untuk umum, jadi yang membacanya skrip kecil di akun Google Anda. Dipasang sekali dari komputer: buka website, menu Pantauan, lalu Pengaturan."
+                        setup.readAt == 0L && setup.error.isEmpty() -> "Sheet ini tidak dibuka untuk umum, jadi yang membacanya skrip kecil di akun Google Anda. Dipasang sekali dari komputer: buka website, menu Cek laporan, lalu Pengaturan."
                         line?.tone == SheetLine.Tone.WAIT && line.title == "Sheet belum terbaca lagi" -> line.text
                         else -> "${check!!.matched} laporan sudah cocok" + if (check.source.pasted) ", memakai baris yang ditempel di website." else "."
                     }
@@ -1040,18 +1083,19 @@ private fun StillDown(list: List<SheetStill>) {
     }
 }
 
-/** Di Beranda: hanya tampil bila ada yang perlu dibereskan, atau perlu masuk lagi supaya Pantauan terbuka. */
+/** Di Beranda: hanya tampil bila ada yang perlu dibereskan, atau perlu masuk lagi supaya hasil dari website terbaca. */
 @Composable
 fun SheetStrip(navigator: Navigator, modifier: Modifier = Modifier) {
     val container = LocalAppContainer.current
     val state by remember { container.sheet.state }.collectAsStateWithLifecycle(SheetState())
     val panel = LocalPanel.current
     val line = when (state.access) {
-        SheetState.Access.READY -> state.line()?.takeIf { it.tone != SheetLine.Tone.GOOD }
-        SheetState.Access.NOT_ALLOWED -> SheetLine("Pantauan sudah bisa di HP", "Masuk sekali lagi supaya HP ini boleh membaca hasilnya.", SheetLine.Tone.OFF)
+        // Jumlah yang harus dikerjakan sudah ada di kotak angka Beranda; yang ditulis di sini hanya bila sheetnya tidak terbaca.
+        SheetState.Access.READY -> state.line()?.takeIf { it.tone != SheetLine.Tone.GOOD && (state.board == null || !it.title.startsWith(SheetLine.PREFIX)) }
+        SheetState.Access.NOT_ALLOWED -> SheetLine("Cek laporan dengan sheet sudah bisa di HP", "Masuk sekali lagi supaya HP ini boleh membaca hasilnya.", SheetLine.Tone.OFF)
         else -> null
     } ?: return
-    PanelCard(modifier.testTag("beranda_sheet"), highlighted = line.tone == SheetLine.Tone.BAD, onClick = { navigator.open(Routes.SHEET) }) {
+    PanelCard(modifier.testTag("beranda_sheet"), highlighted = line.tone == SheetLine.Tone.BAD, onClick = navigator::watch) {
         Row(Modifier.padding(horizontal = 14.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
             Lamp(panel.of(line.tone).lamp, size = 11.dp)
             Spacer(Modifier.width(13.dp))

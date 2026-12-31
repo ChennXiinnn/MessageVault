@@ -61,10 +61,12 @@ import com.messagevault.app.core.bd.BdStory
 import com.messagevault.app.core.sheet.ReportView
 import com.messagevault.app.data.repo.BdItem
 import com.messagevault.app.data.repo.BdRuleView
+import com.messagevault.app.data.sheet.SheetState
 import com.messagevault.app.service.ReaderState
 import com.messagevault.app.ui.common.ButtonKind
 import com.messagevault.app.ui.common.FilterPill
 import com.messagevault.app.ui.common.Format
+import com.messagevault.app.ui.common.LocalAppContainer
 import com.messagevault.app.ui.common.PanelButton
 import com.messagevault.app.ui.common.PanelCard
 import com.messagevault.app.ui.common.StatusChip
@@ -75,6 +77,7 @@ import com.messagevault.app.ui.common.vaultViewModel
 import com.messagevault.app.ui.navigation.Navigator
 import com.messagevault.app.ui.navigation.Routes
 import com.messagevault.app.ui.screens.reader.ReaderStrip
+import com.messagevault.app.ui.screens.sheet.SheetScreen
 import com.messagevault.app.ui.theme.LocalPanel
 import com.messagevault.app.ui.theme.PlateNumber
 import kotlinx.coroutines.awaitCancellation
@@ -119,8 +122,27 @@ fun MessageEvents(events: SharedFlow<String>, snackbar: SnackbarHostState) {
     LaunchedEffect(events) { events.collectLatest { snackbar.showSnackbar(it) } }
 }
 
+/**
+ * Menu Cek laporan. Tersambung ke website: keadaan semua unit dengan patokan sheet, dan daftar pesan grup satu ketukan dari sana. Belum tersambung, atau
+ * websitenya belum menghitung keadaan unit: hanya daftar pesan grupnya.
+ */
 @Composable
 fun ReportsScreen(navigator: Navigator) {
+    val container = LocalAppContainer.current
+    val sheet by remember { container.sheet.state }.collectAsStateWithLifecycle(SheetState())
+    val messages by container.showGroupMessages.collectAsStateWithLifecycle()
+    val linked = when (sheet.access) {
+        SheetState.Access.READY -> sheet.check?.units != null || sheet.check == null
+        SheetState.Access.LOADING -> true
+        else -> false
+    }
+    if (linked && !messages) SheetScreen(navigator, home = { container.showGroupMessages.value = true })
+    else ReportMessages(navigator, if (linked) ({ container.showGroupMessages.value = false }) else null)
+}
+
+/** Pesan laporan yang dibaca HP ini, satu kartu satu pesan. [onUnits] = kembali ke daftar semua unit. */
+@Composable
+private fun ReportMessages(navigator: Navigator, onUnits: (() -> Unit)?) {
     val vm = vaultViewModel { ReportsViewModel(it, followsHome = true) }
     val state by vm.state.collectAsStateWithLifecycle()
     val tab by vm.tab.collectAsStateWithLifecycle()
@@ -163,7 +185,7 @@ fun ReportsScreen(navigator: Navigator) {
 
     val box = state.box
     VaultScaffold(
-        title = "Cek laporan",
+        title = if (onUnits == null) "Cek laporan" else "Pesan grup",
         subtitle = when {
             !box.loaded -> null
             state.view != null -> state.views[ReportView.OPEN]?.takeIf { it > 0 }?.let { "$it belum beres di sheet" } ?: "Semua sudah beres di sheet"
@@ -179,7 +201,7 @@ fun ReportsScreen(navigator: Navigator) {
                 vm.query.value = ""
                 searching = false
             }
-            state.view?.let { v -> if (query.isBlank()) Views(state, v, vm::selectView) }
+            state.view?.let { v -> if (query.isBlank()) Views(state, v, onUnits, vm::selectView) } ?: onUnits?.let { UnitsPill(it) }
             // Yang belum beres tinggal sedikit, jadi tidak perlu disaring lagi menurut jenisnya.
             if (state.view == null || state.view == ReportView.ALL || state.view == ReportView.DONE || tab != BdTab.SEMUA) Pills(state, tab, vm::selectTab) { navigator.open(Routes.BD_FILTERED) }
         },
@@ -212,7 +234,7 @@ fun ReportsScreen(navigator: Navigator) {
                     }
                     items(section.open, key = { "l-${it.id}" }) { item ->
                         val states = item.sent?.let { sheet?.about(it.sendId) }.orEmpty()
-                        // Sudah di website dan masih ada yang harus dikerjakan: baris siap tempelnya ada di Pantauan unit itu.
+                        // Sudah di website dan masih ada yang harus dikerjakan: baris siap tempelnya ada di unitnya.
                         val fix = states.firstOrNull { it.todo && it.unit.isNotEmpty() }?.unit
                         ReportCard(
                             item, state.links, now, onOpen = { navigator.report(item.id) }, onCopy = { vm.actions.copy(setOf(item.id)) }, onDelete = { deleteIds = setOf(item.id) },
@@ -281,17 +303,22 @@ private fun LazyListScope.questions(state: ReportsState, tab: BdTab, vm: Reports
 
 /** Belum beres, menunggu, sudah beres di sheet, atau semuanya. */
 @Composable
-private fun Views(state: ReportsState, view: ReportView, onSelect: (ReportView) -> Unit) {
+private fun Views(state: ReportsState, view: ReportView, onUnits: (() -> Unit)?, onSelect: (ReportView) -> Unit) {
     Row(
         Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, top = 2.dp, bottom = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
+        if (onUnits != null) FilterPill("Semua unit", null, false, onUnits, Modifier.testTag("ke_semua_unit"))
         for (v in ReportView.entries) {
             val count = state.views[v] ?: 0
             if (v != ReportView.WAITING || count > 0 || view == v) FilterPill(v.label, count, v == view, { onSelect(v) }, Modifier.testTag("bagian_${v.name}"))
         }
     }
 }
+
+/** Hasil dari website belum lengkap, jadi pesannya belum bisa dibagi: jalan kembali ke semua unit tetap ada. */
+@Composable
+private fun UnitsPill(onUnits: () -> Unit) = Row(Modifier.padding(start = 16.dp, end = 16.dp, top = 2.dp, bottom = 8.dp)) { FilterPill("Semua unit", null, false, onUnits, Modifier.testTag("ke_semua_unit")) }
 
 @Composable
 private fun Pills(state: ReportsState, tab: BdTab, onSelect: (BdTab) -> Unit, onFiltered: () -> Unit) {
@@ -333,7 +360,7 @@ private fun Menu(navigator: Navigator, onSelect: () -> Unit) {
                 action()
             }
             DropdownMenuItem(text = { Text("Pilih beberapa") }, onClick = pick(onSelect))
-            DropdownMenuItem(text = { Text("Unit belum RFU") }, onClick = pick { navigator.open(Routes.BD_OPEN) })
+            DropdownMenuItem(text = { Text("Unit belum RFU") }, onClick = pick(navigator::down))
             DropdownMenuItem(text = { Text("Ambil pesan lama") }, onClick = pick { navigator.open(Routes.INTAKE) })
             DropdownMenuItem(text = { Text("Pesan yang disaring") }, onClick = pick { navigator.open(Routes.BD_FILTERED) })
             DropdownMenuItem(text = { Text("Kirim ke Base Control") }, onClick = pick { navigator.open(Routes.SEND) })
@@ -590,7 +617,7 @@ fun BdOpenScreen(navigator: Navigator) {
             items(open, key = { it.unit }) { e -> OpenUnitCard(e, state.now, { navigator.report(e.last.itemId) }, Modifier.padding(bottom = 10.dp)) }
             item {
                 Text(
-                    "Dihitung dari laporan di grup pada shift ini dan shift sebelumnya. RFU yang dikirim sesudahnya menutup unitnya; laporan greasing dan inspeksi tidak.",
+                    "Menurut laporan di grup saja, belum dicocokkan dengan sheet: shift ini dan shift sebelumnya. RFU yang dikirim sesudahnya menutup unitnya; laporan greasing dan inspeksi tidak.",
                     style = MaterialTheme.typography.bodySmall, color = panel.ink3, modifier = Modifier.padding(start = 2.dp, top = 6.dp)
                 )
             }

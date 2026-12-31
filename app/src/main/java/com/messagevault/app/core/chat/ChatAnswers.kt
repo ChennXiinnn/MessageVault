@@ -15,6 +15,11 @@ import com.messagevault.app.core.bd.BdStory
 import com.messagevault.app.core.bd.BdText
 import com.messagevault.app.core.bd.BdTokens
 import com.messagevault.app.core.bd.BkName
+import com.messagevault.app.core.chat.ChatBoard.item
+import com.messagevault.app.core.sheet.SheetDate
+import com.messagevault.app.core.sheet.UnitBoard
+import com.messagevault.app.core.sheet.UnitNow
+import com.messagevault.app.core.sheet.UnitStatus
 import java.time.Instant
 import java.util.Locale
 
@@ -67,7 +72,7 @@ internal class ChatAnswers(private val f: ChatFacts, private val q: ChatQuery, p
             else -> r.problem ?: r.waiting?.let { "menunggu $it" } ?: r.action
         } ?: r.text.replace('\n', ' ').take(70)
         val time = r.finish?.takeIf { r.status == BdStatus.RFU }?.let { "selesai $it" } ?: r.start?.let { "mulai $it" } ?: "dikirim ${clock(r.sentAt)}"
-        return ChatLine(r.unit ?: "Unit ?", main.replace('\n', ' ') + " · $time, ${day(r.sentAt)}", r.status, r.itemId)
+        return ChatLine(r.unit ?: "Unit ?", main.replace('\n', ' ') + " · $time, ${day(r.sentAt)}", r.status, r.itemId.takeIf { it > 0 })
     }
 
     private fun line(e: BdEpisode): ChatLine = ChatLine(
@@ -76,7 +81,7 @@ internal class ChatAnswers(private val f: ChatFacts, private val q: ChatQuery, p
             e.why, e.waiting?.takeIf { e.problem != null }?.let { "menunggu $it" },
             if (e.open) "sejak ${clock(e.startedAt)}, ${day(e.startedAt)} (${span(e.duration(now))})" else "${span(e.duration(now))}, RFU ${clock(e.endedAt!!)} ${day(e.endedAt)}"
         ).joinToString(" · "),
-        e.status, e.last.itemId
+        e.status, e.item
     )
 
     /** Untuk jawaban yang rentangnya lebih panjang daripada isi arsip. */
@@ -115,6 +120,9 @@ internal class ChatAnswers(private val f: ChatFacts, private val q: ChatQuery, p
     /** Masih berlangsung sekarang, jadi ikut dihitung walau mulainya sebelum rentangnya. */
     private fun ChatRange.current() = all || from == null || BdFilter.currentShift(now, zone).first.let { d -> (from <= d) && (to == null || to >= d) }
 
+    /** "hari ini" dan "dari kemarin sampai sekarang": yang dijawab keadaan sekarang. Rentang yang lebih lama tidak ada di papannya. */
+    private fun ChatRange.nowOn(b: UnitBoard): Boolean = from != null && current() && SheetDate.of(b.newest)?.let { from >= it.minusDays(1) } == true
+
     private fun count(s: String): Int = s.toIntOrNull() ?: NUMBERS[s] ?: 0
 
     /** BD 2x: unit yang BD dua kali atau lebih di hari itu (tanggal shift). */
@@ -132,13 +140,13 @@ internal class ChatAnswers(private val f: ChatFacts, private val q: ChatQuery, p
             val again = if (oneDay) emptyList() else starts.groupBy { it.unit }.entries.filter { it.value.size >= times }.sortedByDescending { it.value.size }
             return say(
                 "Tidak ada unit yang $what (${range.label})." + (if (again.isNotEmpty()) " Yang berulang di hari berbeda:" else if (oneDay && starts.isNotEmpty()) " ${starts.map { it.unit }.distinct().size} unit BD sekali." else ""),
-                again.map { (u, list) -> ChatLine(u, "${list.size} kali · " + list.sortedBy { it.startedAt }.joinToString("; ") { "${lower(it.why)} ${day(it.startedAt)}" }, null, list.maxBy { it.startedAt }.last.itemId) },
+                again.map { (u, list) -> ChatLine(u, "${list.size} kali · " + list.sortedBy { it.startedAt }.joinToString("; ") { "${lower(it.why)} ${day(it.startedAt)}" }, null, list.maxBy { it.startedAt }.item) },
                 listOf("Unit BD di atas 2 jam", "Rekap shift ini"), after = since(range), range = range
             )
         }
         return say(
             "${many.map { it.key.first }.distinct().size} unit $what (${range.label}):",
-            many.map { (k, list) -> ChatLine(k.first, (if (oneDay) "" else "${ChatTime.date(k.second)} · ") + "${list.size} kali · " + list.sortedBy { it.startedAt }.joinToString("; ") { "${lower(it.why)} ${hours(it)}" }, list.maxBy { it.startedAt }.status, list.maxBy { it.startedAt }.last.itemId) },
+            many.map { (k, list) -> ChatLine(k.first, (if (oneDay) "" else "${ChatTime.date(k.second)} · ") + "${list.size} kali · " + list.sortedBy { it.startedAt }.joinToString("; ") { "${lower(it.why)} ${hours(it)}" }, list.maxBy { it.startedAt }.status, list.maxBy { it.startedAt }.item) },
             listOf("Buatkan laporan BD ${times}x", "Unit BD di atas 2 jam"), after = since(range), range = range
         )
     }
@@ -186,14 +194,14 @@ internal class ChatAnswers(private val f: ChatFacts, private val q: ChatQuery, p
         val list = q.units.map { u -> u to breakdowns.filter { it.unit == u && f.touching(it, range) } }.sortedByDescending { it.second.size }
         val (first, second) = list
         val head = if (first.second.isEmpty()) "Tidak satu pun tercatat BD" else if (first.second.size == second.second.size) "Sama, ${first.second.size} kali BD" else "${first.first} lebih sering, ${first.second.size} kali BD"
-        return say("$head (${range.label}).", list.map { (u, e) -> ChatLine(u, "${e.size} kali" + (if (e.isEmpty()) "" else " · " + e.map { lower(it.why) }.distinct().take(3).joinToString("; ") + " · total ${span(e.sumOf { it.duration(now) })}"), null, e.firstOrNull()?.last?.itemId) }, units = q.units, range = range)
+        return say("$head (${range.label}).", list.map { (u, e) -> ChatLine(u, "${e.size} kali" + (if (e.isEmpty()) "" else " · " + e.map { lower(it.why) }.distinct().take(3).joinToString("; ") + " · total ${span(e.sumOf { it.duration(now) })}"), null, e.firstOrNull()?.item) }, units = q.units, range = range)
     }
 
     /** "RFU tapi tidak ada BD-nya": laporan awalnya tidak pernah masuk, jadi jam mulainya perlu ditanyakan. */
     private fun withoutBd(low: String): ChatReply? {
         if (q.units.isNotEmpty() || !Regex("\\b(?:rfu|ready)\\b.*\\b(?:tidak|tdk|tanpa|belum|gak|ga|nggak)\\b.{0,14}\\b(?:bd|breakdown)").containsMatchIn(low)) return null
         val range = q.range ?: ChatRange.ALL
-        val list = f.episodes.filter { e -> !e.open && e.job == BdJob.BREAKDOWN && range.has(e.last) && e.events.none { it.status == BdStatus.BD || it.status == BdStatus.CONTINUE } }.sortedByDescending { it.last.sentAt }
+        val list = f.episodes.filter { e -> !e.open && e.job == BdJob.BREAKDOWN && e.item != null && range.has(e.last) && e.events.none { it.status == BdStatus.BD || it.status == BdStatus.CONTINUE } }.sortedByDescending { it.last.sentAt }
         if (list.isEmpty()) return say("Tidak ada. Semua RFU (${range.label}) punya laporan BD-nya.", range = range, units = emptyList())
         return say("${list.size} RFU tanpa laporan BD (${range.label}):", list.map { line(it.last) }, after = "Laporan BD-nya tidak pernah masuk ke sini, jadi jam mulainya perlu ditanyakan.", range = range)
     }
@@ -222,13 +230,15 @@ internal class ChatAnswers(private val f: ChatFacts, private val q: ChatQuery, p
     fun open(): ChatReply = stopped().let { if (q.range == null) it.copy(memory = it.memory.copy(range = null)) else it }
 
     private fun stopped(): ChatReply {
-        val wide = q.range != null && q.range!!.label != "shift ini"
+        val board = f.board
+        val wide = q.range != null && q.range!!.label != "shift ini" && (board == null || !q.range!!.nowOn(board))
         val base = if (wide) f.episodes.filter { it.open && (q.range!!.all || f.touching(it, q.range!!)) }.sortedBy { it.startedAt } else f.open
         // "kondisi lapangan aman?": kata yang tidak pernah ada di laporan bukan saringan.
         val words = q.words.filter(::searchable)
         val filter = words.isNotEmpty() || q.person != null
         val list = base.filter { e -> !filter || e.events.any { r -> f.body(r).let { body -> words.all { it in body } && (q.person?.split(' ')?.all { it in body } ?: true) } } }
         val names = list.map { it.unit }.toSet()
+        if (board != null && !wide) return onBoard(board, list, if (!filter) "" else " untuk $asked")
         // Kabar terakhirnya sudah lewat dua shift: disebut terpisah, karena bisa jadi RFU-nya tidak pernah ditulis di grup.
         val old = if (wide || filter) emptyList() else f.episodes.filter { it.open && it.unit !in names && now - it.last.sentAt <= 3 * DAY }.sortedBy { it.startedAt }
         val oldNote = if (old.isEmpty()) null else "${old.size} unit lain kabar BD terakhirnya sudah lebih dari dua shift lalu tanpa RFU: ${old.take(6).joinToString(", ") { it.unit }}."
@@ -242,6 +252,25 @@ internal class ChatAnswers(private val f: ChatFacts, private val q: ChatQuery, p
         val text = if (list.size == 1) "Tinggal satu yang belum RFU$scope: ${first.unit}, ${lower(first.why)}, sudah ${span(first.duration(now))}."
         else "${list.size} unit belum RFU$scope. Yang paling lama ${first.unit}, sudah ${span(first.duration(now))}."
         return say(text, list.map(::line), listOf("${first.unit} kenapa?", "Unit yang menunggu part", "Rekap shift ini"), after = oldNote)
+    }
+
+    /** Unit yang belum RFU menurut sheet dan grup. Yang baru di atas: BD lama dibawa terus dari tanggal ke tanggal, jadi jarang dicari. */
+    private fun onBoard(b: UnitBoard, list: List<BdEpisode>, scope: String): ChatReply {
+        // "unit BD hari ini": yang sudah RFU hari ini juga disebut.
+        val done = if (q.range == null || scope.isNotEmpty()) emptyList() else breakdowns.filter { !it.open && f.touching(it, q.range!!) }.map { it.unit }.distinct().filter { u -> list.none { it.unit == u } }
+        val read = (if (done.isEmpty()) "" else "Yang sudah RFU ${q.range!!.label}: ${done.joinToString(", ")}. ") + "Menurut sheet yang terbaca ${clock(f.sheet!!.setup.readAt)} dan laporan grup sesudahnya."
+        if (list.isEmpty()) return say("Tidak ada unit yang masih BD$scope, di sheet maupun di grup.", chips = listOf("Apa saja yang RFU hari ini?", "Rekap shift ini"), after = read, units = emptyList())
+        if (list.size == 1) return say(b.of(list[0].unit)?.let { ChatBoard.tell(it, b, now, zone) }.orEmpty().let { "Tinggal satu yang belum RFU$scope. $it" }, list.map(::line), listOf("${list[0].unit} kenapa?", "Rekap shift ini"), after = read)
+        val units = list.mapNotNull { b.of(it.unit) }
+        val going = units.count { it.status == UnitStatus.CONTINUE }
+        val missing = units.count { it.fromGroup }
+        val (old, recent) = list.partition { e -> b.of(e.unit)?.let(b::old) == true }
+        val sorted = recent.sortedWith(compareByDescending<BdEpisode> { b.of(it.unit)?.fromGroup == true }.thenByDescending { it.startedAt }) + old
+        return say(
+            "${list.size} unit belum RFU$scope: ${list.size - going} BD" + (if (going > 0) " dan $going CONTINUE" else "") + "." + (if (missing > 0) " $missing di antaranya belum diinput di sheet." else "") +
+                (if (old.isNotEmpty() && recent.isNotEmpty()) " ${old.size} di antaranya BD lama, saya taruh di bawah." else ""),
+            sorted.map(::line), listOfNotNull("${sorted.first().unit} kenapa?", "Apa yang belum diinput?".takeIf { missing > 0 }, "Unit yang menunggu part", "Unit yang paling lama BD").take(3), after = read
+        )
     }
 
     /** "unit yang sudah lama tidak service": service terakhir tiap unit menurut laporan yang tersimpan. */
@@ -284,7 +313,7 @@ internal class ChatAnswers(private val f: ChatFacts, private val q: ChatQuery, p
         val list = f.open.filter { it.waiting != null }.ifEmpty { f.episodes.filter { it.open && it.waiting != null } }
         if (list.isEmpty()) return say("Tidak ada unit yang tertulis menunggu part.", chips = listOf("Unit apa yang masih BD?"))
         return say(
-            "${list.size} unit menunggu part:", list.map { ChatLine(it.unit, "menunggu ${it.waiting}" + (it.problem?.let { p -> " · ${lower(p)}" } ?: "") + " · ${span(it.duration(now))}", it.status, it.last.itemId) },
+            "${list.size} unit menunggu part:", list.map { ChatLine(it.unit, "menunggu ${it.waiting}" + (it.problem?.let { p -> " · ${lower(p)}" } ?: "") + " · ${span(it.duration(now))}", it.status, it.item) },
             listOf("${list.first().unit} kenapa?", "Unit yang paling lama BD")
         )
     }
@@ -292,6 +321,9 @@ internal class ChatAnswers(private val f: ChatFacts, private val q: ChatQuery, p
     // ------------------------------------------------------------------ satu unit
 
     private enum class Aspect { SEBAB, PELAPOR, MULAI, MEKANIK, LOKASI, HM, LAMA, SELESAI, RIWAYAT, TINDAKAN, TUNGGU, CERITA }
+
+    /** Yang jawabannya status unitnya, bukan isian laporannya. */
+    private val STATE = setOf(Aspect.CERITA, Aspect.SEBAB, Aspect.SELESAI, Aspect.LAMA, Aspect.MULAI)
 
     private fun aspect(): Aspect {
         val t = q.text
@@ -318,6 +350,22 @@ internal class ChatAnswers(private val f: ChatFacts, private val q: ChatQuery, p
         val lines = ArrayList<ChatLine>()
         for (u in units.take(3)) {
             val own = f.sure.filter { it.unit == u }.let { list -> q.range?.takeIf { !it.all }?.let { r -> list.filter(r::has).ifEmpty { list } } ?: list }
+            // Statusnya dari sheet dan grup sekaligus, sama dengan yang tampil di Cek laporan.
+            val board = f.board
+            val here = board?.of(u)?.takeIf { it.case != null }
+            if (board != null && here != null && (own.isEmpty() || a in STATE)) {
+                val lead = if (a in STATE) "" else onlyInSheet(u, here, a)
+                texts += lead + ChatBoard.tell(here, board, now, zone, if (a == Aspect.SELESAI) ChatBoard.Ask.READY else if (a == Aspect.LAMA) ChatBoard.Ask.SPAN else ChatBoard.Ask.STATE) +
+                    (f.episodes.firstOrNull { it.unit == u && it.open }?.let { e -> listOfNotNull(e.waiting?.let { "Menunggu $it." }, e.mechanic?.let { "Yang mengerjakan ${it.replace('\n', ' ')}." }).joinToString("") { " $it" } } ?: "")
+                lines += ChatBoard.lines(here, board, own)
+                continue
+            }
+            // Tidak ada di sheet tanggal terbaru dan kemarinnya, dan kabar grupnya sudah lebih lama dari itu: bukan BD lagi, walaupun Ready-nya tidak pernah ditulis.
+            if (board != null && here == null && a in STATE && own.none { it.sentAt > f.sheet!!.at }) {
+                texts += "$u tidak tercatat BD di sheet maupun di grup pada ${days(board)}." + (own.firstOrNull()?.let { " Laporan grup terakhirnya ${line(it).detail}." } ?: "")
+                lines += own.take(3).map(::line)
+                continue
+            }
             if (own.isEmpty()) {
                 texts += missing(u)
                 continue
@@ -327,11 +375,25 @@ internal class ChatAnswers(private val f: ChatFacts, private val q: ChatQuery, p
             lines += own.map(::line)
         }
         val first = units.first()
-        val known = f.sure.any { it.unit == first }
+        val known = f.sure.any { it.unit == first } || f.board?.of(first) != null
         val chips = if (!known) listOf("Unit apa yang masih BD?") else listOfNotNull(
             "Siapa mekaniknya?".takeIf { a != Aspect.MEKANIK }, "Sudah berapa lama?".takeIf { a != Aspect.LAMA }, "Komponen untuk $first?".takeIf { f.components != null }, "Riwayat $first".takeIf { a != Aspect.RIWAYAT }
         ).take(3)
         return say(texts.joinToString("\n"), if (a == Aspect.CERITA || a == Aspect.RIWAYAT || units.size > 1) lines.distinct() else lines.take(1), chips, units = units)
+    }
+
+    private fun days(b: UnitBoard): String = listOf(SheetDate.plus(b.newest, -1).take(5), b.newest.take(5)).joinToString(" dan ")
+
+    /** Unitnya hanya ada di sheet, tidak pernah dilaporkan di grup: apa yang bisa dijawab dari barisnya. */
+    private fun onlyInSheet(u: String, now: UnitNow, a: Aspect): String {
+        val c = now.case ?: return ""
+        return when (a) {
+            Aspect.LOKASI -> if (c.place.isEmpty()) "Lokasi $u tidak tertulis. " else "$u di ${c.place}, menurut sheet. "
+            Aspect.HM -> if (c.hm.isEmpty()) "HM $u tidak tertulis. " else "HM $u ${c.hm}, menurut sheet. "
+            Aspect.MEKANIK -> "Nama mekanik $u tidak ada di laporan grup. "
+            Aspect.PELAPOR -> "$u tidak dilaporkan di grup yang dibaca HP ini. "
+            else -> ""
+        }
     }
 
     /** Unit yang belum pernah dilaporkan di HP ini: apa yang diketahui dari daftar unit dan log. */
@@ -413,20 +475,22 @@ internal class ChatAnswers(private val f: ChatFacts, private val q: ChatQuery, p
     fun recap(): ChatReply {
         val range = q.range ?: ChatTime.shiftNow(now, zone)
         if (range.shift == null || range.from != range.to) return overview(range)
-        val r = BdRecap.of(f.all, range.from!!, range.shift, zone)
+        val r = BdRecap.of(f.all, range.from!!, range.shift, zone, f.episodes)
         if (r.total == 0) {
             val before = range.before()
             return say("Belum ada laporan untuk ${range.label}.", chips = listOfNotNull("Rekap shift sebelumnya".takeIf { before != null }, "Unit apa yang masih BD?"), range = range)
         }
         val counts = BdCategory.entries.mapNotNull { c -> r.counts[c]?.takeIf { it > 0 }?.let { "${c.label} $it" } }.joinToString(", ")
         val head = "${range.label.replaceFirstChar { it.uppercase() }}, ${BdReader.dateText(r.date)}: ${r.total} laporan ($counts)."
-        val openText = when (r.open.size) {
+        val open = r.open
+        val board = f.board?.takeIf { BdFilter.currentShift(now, zone) == r.date to r.shift }
+        val openText = if (board != null) (if (board.down.isEmpty()) "Sekarang tidak ada unit yang BD, di sheet maupun di grup." else "Sekarang ${board.down.size} unit belum RFU menurut sheet dan grup.") else when (open.size) {
             0 -> "Semua yang BD sudah RFU."
             1 -> "Satu unit belum RFU."
-            else -> "${r.open.size} unit belum RFU."
+            else -> "${open.size} unit belum RFU."
         }
         return say(
-            "$head $openText" + (r.averageRepairMs?.let { " Rata-rata perbaikannya ${span(it)}." } ?: ""), r.open.map(::line) + r.closed.map(::line),
+            "$head $openText" + (r.averageRepairMs?.let { " Rata-rata perbaikannya ${span(it)}." } ?: ""), open.map(::line) + r.closed.map(::line),
             listOfNotNull("Salin rekapnya".takeIf { q.types.isEmpty() }, "Rekap shift sebelumnya", "Laporan yang belum lengkap"), after = if (r.check > 0) "${r.check} pesan masih perlu dicek." else null, range = range
         )
     }
@@ -434,7 +498,7 @@ internal class ChatAnswers(private val f: ChatFacts, private val q: ChatQuery, p
     /** Teks rekap yang siap ditempel ke grup. */
     fun recapText(): String? {
         val range = (q.range ?: m.range)?.takeIf { it.shift != null && it.from == it.to } ?: ChatTime.shiftNow(now, zone)
-        val r = BdRecap.of(f.all, range.from!!, range.shift!!, zone)
+        val r = BdRecap.of(f.all, range.from!!, range.shift!!, zone, f.episodes)
         return if (r.total == 0) null else r.text(now, zone)
     }
 
@@ -470,6 +534,14 @@ internal class ChatAnswers(private val f: ChatFacts, private val q: ChatQuery, p
         val latest = q.text.has("terbaru", "terakhir") && !content && q.category == null
         // Jumlah atau daftar tanpa waktu dijawab untuk shift ini; pencarian kata untuk semua laporan.
         val range = q.range ?: m.range?.takeIf { it.all } ?: if (content || latest || q.limit != null) ChatRange.ALL else ChatTime.shiftNow(now, zone)
+        // Yang ditanyakan unitnya, bukan laporannya: statusnya menurut sheet, sama dengan Cek laporan.
+        val b = f.board
+        if (b != null && !content && q.limit == null && !q.text.has("laporan")) when (q.category) {
+            BdCategory.RFU -> readied(b, range)?.let { return it }
+            BdCategory.BD, BdCategory.CONTINUE -> if (q.range == null || q.range!!.nowOn(b)) return if (q.category == BdCategory.BD) open() else going(b)
+            else if (q.category == BdCategory.BD) downIn(b, range)?.let { return it }
+            else -> Unit
+        }
         val found = f.sure.filter(range::has).filter { matches(it) }.let { list -> q.limit?.let(list::take) ?: if (latest) list.take(5) else list }
         val what = listOfNotNull(q.category?.let { if (it == BdCategory.BD) "laporan BD" else it.label }, asked.takeIf { it.isNotEmpty() }?.let { "yang menyebut $it" }).joinToString(" ").ifEmpty { "laporan" }
         if (found.isEmpty()) {
@@ -496,6 +568,45 @@ internal class ChatAnswers(private val f: ChatFacts, private val q: ChatQuery, p
             else -> "Ada ${found.size} $what (${range.label})" + (if (units.size < found.size && units.isNotEmpty()) ", dari ${units.size} unit" else "") + ":"
         }
         return say(head, found.map(::line), listOfNotNull(units.firstOrNull()?.let { "$it kenapa?" }, "Kerusakan yang paling sering".takeIf { found.size > 5 }, "Salin semua laporan".takeIf { found.any { r -> !r.copied } && !content }), after = since(range), range = range)
+    }
+
+    private fun going(b: UnitBoard): ChatReply {
+        val list = f.open.filter { it.status == BdStatus.CONTINUE }.sortedByDescending { it.startedAt }
+        val read = "Menurut sheet yang terbaca ${clock(f.sheet!!.setup.readAt)} dan laporan grup sesudahnya."
+        return if (list.isEmpty()) say("Tidak ada unit yang CONTINUE.", chips = listOf("Unit apa yang masih BD?"), after = read, units = emptyList())
+        else say("${list.size} unit CONTINUE dari ${b.down.size} yang belum RFU:", list.map(::line), listOf("${list.first().unit} kenapa?", "Unit apa yang masih BD?"), after = read)
+    }
+
+    /** "unit yang BD hari ini": semua kejadiannya, yang belum RFU dulu. Null = lebih lama dari dua tanggal terbaru di sheet. */
+    private fun downIn(b: UnitBoard, range: ChatRange): ChatReply? {
+        val newest = SheetDate.of(b.newest) ?: return null
+        if (range.from == null || range.from < newest.minusDays(1)) return null
+        val list = breakdowns.filter { f.touching(it, range) }.sortedWith(compareBy<BdEpisode> { !it.open }.thenByDescending { it.startedAt })
+        if (list.isEmpty()) return null
+        val open = list.count { it.open }
+        val units = list.map { it.unit }.distinct().size
+        return say(
+            "$units unit BD (${range.label})" + (if (units < list.size) ", ${list.size} kejadian" else "") + ". " + (if (open == 0) "Semuanya sudah RFU." else if (open == list.size) "Belum ada yang RFU." else "$open belum RFU, ${list.size - open} sudah."),
+            list.map(::line), listOf("${list.first().unit} kenapa?", "Apa saja yang RFU hari ini?"), after = "Menurut sheet yang terbaca ${clock(f.sheet!!.setup.readAt)} dan laporan grup.", range = range
+        )
+    }
+
+    /** "apa saja yang RFU hari ini": yang sudah RFU di sheet, dan yang sudah Ready di grup tetapi barisnya belum di-RFU-kan. Null = di luar dua tanggal terbarunya. */
+    private fun readied(b: UnitBoard, range: ChatRange): ChatReply? {
+        val newest = SheetDate.of(b.newest) ?: return null
+        val from = range.from?.takeIf { it >= newest.minusDays(1) } ?: return null
+        fun inside(at: Long) = at > 0 && BdFilter.currentShift(at, zone).let { (d, s) -> d >= from && (range.to == null || d <= range.to) && (range.shift == null || s == range.shift) }
+        val done = b.units.flatMap { u -> u.cases.filter { it.status == UnitStatus.READY && !it.onlyReady && inside(it.until) && !ChatBoard.jobOf(it.code).isScheduled }.map { u to it } }.sortedByDescending { it.second.until }
+        val waiting = b.units.filter { u -> u.cases.any { it.said == UnitStatus.READY && inside(it.saidAt) } }.map { it.unit }
+        val also = if (waiting.isEmpty()) null else "Di grup juga sudah Ready, tetapi barisnya belum di-RFU-kan: ${waiting.joinToString(", ")}."
+        val read = "Menurut sheet yang terbaca ${clock(f.sheet!!.setup.readAt)}."
+        if (done.isEmpty()) return say("Belum ada yang RFU di sheet (${range.label}).", chips = listOf("Unit apa yang masih BD?"), after = listOfNotNull(also, read).joinToString(" "), range = range, units = waiting)
+        val units = done.map { it.first.unit }.distinct()
+        return say(
+            "Ada ${done.size} RFU di sheet (${range.label})" + (if (units.size < done.size) ", dari ${units.size} unit" else "") + ":",
+            done.map { (u, c) -> ChatLine(u.unit, listOf(lower(c.problem).ifEmpty { "problem belum ditulis" }, c.hoursText(b.newest), if (c.entered) "baris ${c.row}" else "belum diinput").joinToString(" · "), BdStatus.RFU, ChatBoard.itemOf(c, f.sure.filter { it.unit == u.unit })) },
+            listOf("${units.first()} kenapa?", "Unit apa yang masih BD?"), after = listOfNotNull(also, read).joinToString(" "), range = range
+        )
     }
 
     fun incomplete(): ChatReply {
@@ -576,7 +687,7 @@ internal class ChatAnswers(private val f: ChatFacts, private val q: ChatQuery, p
         if (repeat.isEmpty()) return say("Belum ada unit yang BD lebih dari sekali (${range.label}). ${list.size} unit masing-masing sekali BD.", chips = listOf("Kerusakan yang paling sering", "Unit yang paling lama BD"), after = since(range), range = range)
         return say(
             "${top.key} paling sering BD, ${top.value.size} kali (${range.label})." + (if (repeat.size > 1) " Yang lebih dari sekali:" else ""),
-            repeat.map { (u, e) -> ChatLine(u, "${e.size} kali · " + e.mapNotNull { it.problem }.distinct().take(3).joinToString("; ") { lower(it) }.ifEmpty { "problem tidak tertulis" }, null, e.first().last.itemId) },
+            repeat.map { (u, e) -> ChatLine(u, "${e.size} kali · " + e.mapNotNull { it.problem }.distinct().take(3).joinToString("; ") { lower(it) }.ifEmpty { "problem tidak tertulis" }, null, e.first().item) },
             listOf("Riwayat ${top.key}", "Kerusakan yang paling sering"), after = since(range), range = range
         )
     }

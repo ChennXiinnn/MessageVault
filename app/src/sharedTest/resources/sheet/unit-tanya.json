@@ -1,0 +1,39 @@
+[
+ {
+  "id": "mv-da321f9717e3bd96f7ba4a982d10693d",
+  "versi": 1798338305000,
+  "waktu": 1798338300000,
+  "pengirim": "Tono Uji",
+  "grup": "Grup Driver Uji",
+  "teks": "DT 926 ban bocor pos 3",
+  "asli": "",
+  "sebab": [
+   {
+    "i": 0,
+    "u": "DT-926",
+    "st": "BD",
+    "p": "Tyre Pos 3 Leak",
+    "q": "sama",
+    "t": "DT-926 masih tercatat BD sejak 27/12 jam 8.25 (\"Hub roda panas\"). BD yang sama?",
+    "bd": "WA-20261227-HP-05",
+    "o": [
+     {
+      "t": "Ya, sama",
+      "j": {
+       "sama": 1,
+       "bd": "WA-20261227-HP-05"
+      }
+     },
+     {
+      "t": "Bukan, BD baru",
+      "j": {
+       "sama": 0,
+       "bd": "WA-20261227-HP-05"
+      }
+     }
+    ]
+   }
+  ],
+  "masuk": []
+ }
+]

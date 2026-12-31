@@ -48,6 +48,8 @@ import com.messagevault.app.core.bd.BdShift
 import com.messagevault.app.core.bd.BdStatus
 import com.messagevault.app.core.bd.BdStory
 import com.messagevault.app.core.reader.ReaderIssue
+import com.messagevault.app.core.sheet.UnitBoard
+import com.messagevault.app.core.sheet.UnitFilter
 import com.messagevault.app.data.repo.AssistantProgress
 import com.messagevault.app.data.repo.BdItem
 import com.messagevault.app.data.settings.AppSettings
@@ -77,6 +79,8 @@ import com.messagevault.app.ui.screens.reader.ReaderStrip
 import com.messagevault.app.ui.screens.send.SendStrip
 import com.messagevault.app.ui.screens.share.SharedSkillCard
 import com.messagevault.app.ui.screens.sheet.SheetStrip
+import com.messagevault.app.ui.screens.sheet.UnitCount
+import com.messagevault.app.ui.screens.sheet.UnitRow
 import com.messagevault.app.ui.theme.LocalPanel
 import com.messagevault.app.ui.theme.PanelColors
 import com.messagevault.app.ui.theme.PlateNumber
@@ -88,7 +92,10 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -104,15 +111,23 @@ data class HomeState(
     val total: Int = 0,
     val marks: List<ShiftMark> = emptyList(),
     val open: List<BdEpisode> = emptyList(),
+    /** Keadaan semua unit dengan patokan sheet; menggantikan [open] dan [counts], yang hanya dari laporan grup di HP ini. Null = belum tersambung. */
+    val board: UnitBoard? = null,
     val pending: Int = 0,
     val latest: List<BdItem> = emptyList(),
     val loaded: Boolean = false
-)
+) {
+    /** Unit yang belum RFU, angka besar di jam shift. */
+    val down: Int get() = board?.down?.size ?: open.size
+}
 
 class HomeViewModel(private val container: AppContainer) : ViewModel() {
     val actions = ReportActions(container)
 
-    val state: StateFlow<HomeState> = combine(container.bd.observeBox(), minutes()) { box, now ->
+    /** Diperbarui sendiri selama Beranda terbuka, jadi angkanya selalu sama dengan Cek laporan. */
+    private val board = container.sheet.followed().map { it.board }.onStart { emit(null) }.distinctUntilChanged()
+
+    val state: StateFlow<HomeState> = combine(container.bd.observeBox(), minutes(), board) { box, now, board ->
         val zone = ZoneId.systemDefault()
         val clock = ShiftClock.at(now, zone)
         val here = box.groups.firstOrNull { it.date == clock.date && it.shift == clock.shift }
@@ -131,6 +146,7 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
                 ShiftMark(event ?: minute(r.sentAt).coerceIn(0, 719), r.category)
             },
             open = box.openUnits,
+            board = board,
             pending = box.pendingCount,
             latest = box.groups.flatMap { it.pending + it.copied }.sortedByDescending { it.sentAt }.take(4),
             loaded = box.loaded
@@ -193,7 +209,7 @@ fun HomeScreen(navigator: Navigator) {
                 SheetStrip(navigator, Modifier.padding(top = 9.dp))
             }
             item(key = "jam") { Dial(state, navigator) }
-            item(key = "jumlah") { Tiles(state, navigator) }
+            item(key = "jumlah") { state.board?.let { UnitTiles(it, navigator) } ?: Tiles(state, navigator) }
             item(key = "salin") {
                 Spacer(Modifier.height(12.dp))
                 when {
@@ -201,7 +217,14 @@ fun HomeScreen(navigator: Navigator) {
                     state.loaded && state.total == 0 && reader?.report?.ok == true -> EmptyShift(reader, navigator)
                 }
             }
-            if (state.open.isNotEmpty()) {
+            val board = state.board
+            if (board != null) {
+                val first = board.first()
+                if (state.down > 0) item(key = "terbuka-judul") {
+                    SectionHeader("Unit belum RFU") { PanelButton("Semua ${state.down}", navigator::down, kind = ButtonKind.QUIET, compact = true, modifier = Modifier.testTag("beranda_semua_unit")) }
+                }
+                items(first.take(SHOWN_OPEN), key = { "unit-${it.unit}" }) { u -> UnitRow(u, board.newest, state.now, Modifier.padding(bottom = 9.dp)) { navigator.open(Routes.sheet(u.unit)) } }
+            } else if (state.open.isNotEmpty()) {
                 item(key = "terbuka-judul") {
                     SectionHeader("Unit belum RFU") {
                         if (state.open.size > SHOWN_OPEN) PanelButton("Semua ${state.open.size}", { navigator.open(Routes.BD_OPEN) }, kind = ButtonKind.QUIET, compact = true)
@@ -242,7 +265,7 @@ private fun SetupCard(navigator: Navigator, permission: Boolean) {
 @Composable
 private fun Dial(state: HomeState, navigator: Navigator) {
     val panel = LocalPanel.current
-    val open = state.open.size
+    val open = state.down
     val shift = if (state.clock.shift == BdShift.DAY) "Shift 1" else "Shift 2"
     Box(Modifier.fillMaxWidth().padding(top = 16.dp, bottom = 14.dp), contentAlignment = Alignment.Center) {
         ShiftDial(
@@ -254,7 +277,7 @@ private fun Dial(state: HomeState, navigator: Navigator) {
             description = "$shift berjalan, sisa ${state.clock.left}. $open unit belum RFU, ${state.total} laporan.",
             modifier = Modifier.widthIn(max = 330.dp).fillMaxWidth(0.84f).testTag("jam_shift"),
             valueColor = if (open > 0) panel.ink else panel.rfu.text,
-            onClick = { navigator.open(Routes.BD_OPEN) }
+            onClick = navigator::down
         )
     }
 }
@@ -265,6 +288,16 @@ private fun Tiles(state: HomeState, navigator: Navigator) {
     Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
         for (row in rows) Row(horizontalArrangement = Arrangement.spacedBy(9.dp)) {
             for (tab in row) Tile(tab, tab.category?.let { state.counts[it] ?: 0 } ?: state.check, Modifier.weight(1f)) { navigator.reports(tab.name) }
+        }
+    }
+}
+
+/** Angka yang sama dengan Cek laporan; diketuk membuka unitnya. */
+@Composable
+private fun UnitTiles(board: UnitBoard, navigator: Navigator) {
+    Column(Modifier.testTag("beranda_angka"), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+        for (row in UnitFilter.shown.chunked(3)) Row(horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+            for (f in row) UnitCount(f, board.count(f), false, Modifier.weight(1f)) { navigator.units(f) }
         }
     }
 }

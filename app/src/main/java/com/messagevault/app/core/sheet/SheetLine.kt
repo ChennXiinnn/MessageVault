@@ -1,6 +1,6 @@
 package com.messagevault.app.core.sheet
 
-/** Keadaan Pantauan dalam satu baris, untuk Beranda dan menu Lainnya. */
+/** Hasil mencocokkan laporan dengan sheet dalam satu baris, untuk Beranda dan menu Lainnya. */
 data class SheetLine(val title: String, val text: String, val tone: Tone) {
     enum class Tone { GOOD, WAIT, BAD, OFF }
 
@@ -9,7 +9,7 @@ data class SheetLine(val title: String, val text: String, val tone: Tone) {
         const val STALE_MS = 30 * 60_000L
 
         /** Awal [title] bila ada yang perlu dibereskan. */
-        const val PREFIX = "Pantauan: "
+        const val PREFIX = "Cek laporan: "
 
         private val SHORT = listOf(
             FindingKind.WRONG_READY to "salah Ready", FindingKind.CARRY to "mungkin pendingan", FindingKind.MAYBE_READY to "perlu dipastikan", FindingKind.NOT_READY to "Ready belum di-RFU-kan", FindingKind.TWICE_OPEN to "BD dobel",

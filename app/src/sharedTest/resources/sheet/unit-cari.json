@@ -1,0 +1,67 @@
+{
+ "q": "920",
+ "unit": [
+  "DT-920"
+ ],
+ "hasil": [
+  {
+   "j": "chat",
+   "w": 1798336920000,
+   "id": "mv-613a7b6919d4b2361c98010443891e2b",
+   "g": "Grup Driver Uji",
+   "p": "Rudi Uji",
+   "t": "DT 920 ban bocor pos 5, km 14",
+   "st": "BD",
+   "tempat": "masuk",
+   "u": [
+    "DT-920"
+   ]
+  },
+  {
+   "j": "chat",
+   "w": 1798333500000,
+   "id": "mv-c1d12f929aeb043b4addc94a4e2a1162",
+   "g": "Raja Hauling Uji",
+   "p": "Sari Uji",
+   "t": "DT 920 ready",
+   "st": "RFU",
+   "tempat": "masuk",
+   "u": [
+    "DT-920"
+   ]
+  },
+  {
+   "j": "chat",
+   "w": 1798326120000,
+   "id": "mv-a31b1bba5641a1ea908aa06c105ae472",
+   "g": "Grup Driver Uji",
+   "p": "Rudi Uji",
+   "t": "DT 920 BD low power, posisi km 14",
+   "st": "BD",
+   "tempat": "masuk",
+   "u": [
+    "DT-920"
+   ]
+  },
+  {
+   "j": "sheet",
+   "w": 1798326000000,
+   "u": "DT-920",
+   "tab": "1ContohC/DESEMBER",
+   "b": 9,
+   "tgl": "27/12/2026",
+   "m": "7:00",
+   "s": "9:00",
+   "bd": "",
+   "st": "RFU",
+   "p": "Low power",
+   "tin": "Repair",
+   "l": "Workshop",
+   "k": "ENGINE",
+   "c": "B0",
+   "mp": "Andi Uji"
+  }
+ ],
+ "hari": 14,
+ "penuh": false
+}

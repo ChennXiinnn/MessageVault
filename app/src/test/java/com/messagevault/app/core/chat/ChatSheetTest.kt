@@ -31,7 +31,7 @@ class ChatSheetTest {
             val r = ask(q)
             assertTrue("$q -> ${r.text}", r.text.startsWith("Ada 3 yang belum diinput."))
             assertEquals(q, listOf("DT-910", "DT-904", "DT-911"), plates(r))
-            assertTrue(q, "Buka Pantauan" in r.chips)
+            assertTrue(q, "Buka Cek laporan" in r.chips)
         }
     }
 
@@ -56,7 +56,9 @@ class ChatSheetTest {
 
     @Test
     fun tidakDikarang() {
-        assertTrue(ask("apa yang belum diinput?", sheet = null).text.startsWith("Saya belum bisa melihat Google Sheet"))
+        val unlinked = ask("apa yang belum diinput?", sheet = null)
+        assertTrue(unlinked.text.startsWith("Saya belum bisa melihat Google Sheet"))
+        assertEquals("halamannya berisi cara menyambungkannya", ChatAction.Open(ChatAction.Page.SHEET), ask(unlinked.chips.single(), sheet = null).action)
         val never = check.copy(setup = check.setup.copy(bridgeReadAt = 0))
         assertTrue(ask("cek sheet", never).text.contains("belum pernah terbaca"))
         assertTrue(ask("apa yang belum diinput?", check.copy(findings = emptyList())).text.startsWith("Tidak ada yang belum diinput."))
@@ -79,7 +81,7 @@ class ChatSheetTest {
         val ready = watching("DT 908 di sheet sudah ready belum?")
         assertTrue(ready.text, "Ready belum di-RFU-kan, baris 8" in ready.text && "Sari Uji di Raja Hauling Uji jam 10.40 menulis \"DT 908 sudah ready pak\"" in ready.text && "barisnya masih CONTINUE" in ready.text)
         assertTrue(ready.text, "belum pasti" in ready.text)
-        assertEquals("Buka Pantauan DT-908", ready.chips.first())
+        assertEquals("Buka Cek laporan DT-908", ready.chips.first())
         val wrong = watching("DT 903 di sheet bagaimana?")
         assertTrue(wrong.text, "Di sheet sudah RFU jam 10.15, tetapi Budi Uji di Grup Workshop Uji jam 11.00 menulis \"DT 903 masih dikerjakan\"" in wrong.text)
         val missing = watching("DT 910 sudah diinput belum?")
@@ -118,26 +120,27 @@ class ChatSheetTest {
     fun jawabanBiasaMenyebutBedanyaDenganSheet() {
         val record = records.last().copy(sentAt = watch.at - 3_600_000)
         val r = watching("DT 903 sudah ready belum?", listOf(record))
-        assertTrue(r.text + " | " + r.after, "Di Pantauan: salah Ready, baris 5" in r.after.orEmpty())
-        assertEquals("Buka Pantauan DT-903", r.chips.first())
-        assertEquals(ChatAction.Open(ChatAction.Page.SHEET, "DT-903"), watching("Buka Pantauan DT-903").action)
+        assertTrue(r.text + " | " + r.after, "Di Cek laporan: salah Ready, baris 5" in r.after.orEmpty())
+        assertEquals("Buka Cek laporan DT-903", r.chips.first())
+        for (q in listOf("Buka Cek laporan DT-903", "buka pantauan DT-903")) assertEquals(ChatAction.Open(ChatAction.Page.SHEET, "DT-903"), watching(q).action)
         // Yang cocok tidak ditambah apa-apa, dan tanpa sambungan ke website jawabannya tetap seperti dulu.
-        assertFalse("Pantauan" in watching("DT 906 sudah ready belum?", listOf(record.copy(unit = "DT-906"))).after.orEmpty())
-        assertFalse("Pantauan" in ask("DT 903 sudah ready belum?", sheet = null).after.orEmpty())
+        assertFalse("Cek laporan" in watching("DT 906 sudah ready belum?", listOf(record.copy(unit = "DT-906"))).after.orEmpty())
+        assertFalse("Cek laporan" in ask("DT 903 sudah ready belum?", sheet = null).after.orEmpty())
     }
 
     /** Menu Laporan berisi Google Sheet, Cek laporan berisi laporan dari grup: asistennya tidak boleh menukar keduanya. */
     @Test
     fun membukaMenuYangBenar() {
         for ((q, page) in listOf(
-            "buka laporan" to ChatAction.Page.SHEET_BOOK, "tolong buka laporan" to ChatAction.Page.SHEET_BOOK, "Buka sheet" to ChatAction.Page.SHEET_BOOK, "Buka Cek laporan" to ChatAction.Page.REPORTS,
+            "buka laporan" to ChatAction.Page.SHEET_BOOK, "tolong buka laporan" to ChatAction.Page.SHEET_BOOK, "Buka sheet" to ChatAction.Page.SHEET_BOOK, "Buka Cek laporan" to ChatAction.Page.SHEET, "buka pesan grup" to ChatAction.Page.REPORTS,
             "buka cek sheet" to ChatAction.Page.SHEET, "buka pantauan" to ChatAction.Page.SHEET, "buka temuan awal" to ChatAction.Page.SHEET, "buka pesan" to ChatAction.Page.MESSAGES
         )) assertEquals(q, ChatAction.Open(page), ask(q).action)
+        assertEquals("belum tersambung: isinya daftar pesan grup", ChatAction.Open(ChatAction.Page.REPORTS), ask("Buka Cek laporan", sheet = null).action)
         val beda = ask("apa bedanya laporan dan cek laporan").text
-        assertTrue(beda, beda.startsWith("Laporan berisi baris Google Sheet") && "Cek laporan berisi BD" in beda)
-        for (q in listOf("menu pesan di mana?", "kenapa menu pesan hilang", "menu cek sheet dimana", "menu pantauan di mana")) assertTrue(q, ask(q).text.startsWith("Pesan dan Pantauan ada di Lainnya"))
+        assertTrue(beda, beda.startsWith("Laporan berisi baris Google Sheet") && "Cek laporan berisi keadaan tiap unit" in beda)
+        for (q in listOf("menu pesan di mana?", "kenapa menu pesan hilang", "menu cek sheet dimana", "menu pantauan di mana")) assertTrue(q, ask(q).text.startsWith("Pesan ada di Lainnya, paling atas"))
         val menu = ask("menunya apa saja").text
-        for (x in listOf("Beranda", "Laporan: isi Google Sheet", "Asisten", "Cek laporan: BD", "Lainnya: pesan WhatsApp, pantauan")) assertTrue(x, x in menu)
+        for (x in listOf("Beranda", "Laporan: isi Google Sheet", "Asisten", "Cek laporan: semua unit", "Lainnya: pesan WhatsApp, pembaca grup")) assertTrue(x, x in menu)
         assertTrue(ask("cara edit laporan").chips.contains("Buka Cek laporan"))
     }
 }

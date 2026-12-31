@@ -37,7 +37,7 @@ object SheetNotice {
                 .setContentText(found.first().notes.firstOrNull() ?: "Di sheet sudah RFU, di grup masih BD")
                 .setStyle(NotificationCompat.BigTextStyle().bigText(found.joinToString("\n") { f -> "${f.unit}, baris ${f.row?.row}: ${f.notes.firstOrNull() ?: "di sheet sudah RFU, di grup masih BD"}" }))
                 .setContentIntent(PendingIntent.getActivity(context, NOTIFICATION_ID, open, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT))
-                .setPublicVersion(builder().setContentTitle("Pantauan").setContentText("${found.size} unit perlu dicek").build())
+                .setPublicVersion(builder().setContentTitle("Cek laporan").setContentText("${found.size} unit perlu dicek").build())
                 .setAutoCancel(true).setVisibility(NotificationCompat.VISIBILITY_PRIVATE).setCategory(NotificationCompat.CATEGORY_STATUS).build()
         )
     }

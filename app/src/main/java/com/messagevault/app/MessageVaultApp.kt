@@ -84,7 +84,7 @@ class MessageVaultApp : Application() {
         })
         WorkScheduler.schedulePeriodic(this)
         WorkScheduler.scheduleLearning(this)
-        // Ringkasan Pantauan menjelang ganti shift; tidak berbuat apa-apa selama belum tersambung ke website.
+        // Ringkasan menjelang ganti shift; tidak berbuat apa-apa selama belum tersambung ke website.
         WorkScheduler.scheduleShiftCheck(this, ExistingWorkPolicy.KEEP)
         // Yang baru dibetulkan pengguna dipelajari saat itu juga, tidak menunggu malam.
         container.appScope.launch { container.assistant.learnFromCorrections() }
@@ -192,7 +192,7 @@ class AppContainer(val app: MessageVaultApp) {
         }
     }
 
-    /** Pantauan: chat grup, laporan, dan Google Sheet Base Control yang saling dicocokkan di server; asisten belajar dari baris-baris sheetnya. */
+    /** Keadaan semua unit: chat grup, laporan, dan Google Sheet Base Control yang saling dicocokkan di server; asisten belajar dari baris-baris sheetnya. */
     val sheet: SheetChecker by lazy {
         SheetChecker(app, send, server, knowledge, crypto, appScope).apply {
             onWrongReady = { found -> SheetNotice.show(app, found) }
@@ -202,7 +202,7 @@ class AppContainer(val app: MessageVaultApp) {
         }
     }
 
-    /** Dari pesan yang dikutip di Pantauan ke chat aslinya: di arsip HP ini, atau langsung ke grupnya di WhatsApp. */
+    /** Dari pesan yang dikutip di Cek laporan ke chat aslinya: di arsip HP ini, atau langsung ke grupnya di WhatsApp. */
     val chats: ChatFinder by lazy { ChatFinder(app, archive, database.bdDao(), send) { appLock.allowExternalTrip() } }
 
     /** Menu Laporan: isi Google Sheet untuk tanggal terbaru, hanya dilihat. */
@@ -268,8 +268,14 @@ class AppContainer(val app: MessageVaultApp) {
     /** Halaman yang diminta dibuka dari notifikasi (mis. pengingat Kotak Laporan BD). */
     val pendingRoute = MutableStateFlow<String?>(null)
 
-    /** Saringan halaman Cek laporan yang dipilih dari Beranda (nama BdTab). */
+    /** Saringan daftar pesan grup yang dipilih dari Beranda (nama BdTab). */
     val pendingReportTab = MutableStateFlow<String?>(null)
+
+    /** Saringan daftar semua unit di Cek laporan yang dipilih dari halaman lain (nama UnitFilter; kosong = semuanya). */
+    val pendingUnits = MutableStateFlow<String?>(null)
+
+    /** Menu Cek laporan sedang menampilkan daftar pesan grupnya, bukan daftar semua unit. */
+    val showGroupMessages = MutableStateFlow(false)
 
     /** Hapus seluruh arsip secara permanen + ganti kunci enkripsi. */
     suspend fun wipeEverything() = withContext(Dispatchers.IO) {

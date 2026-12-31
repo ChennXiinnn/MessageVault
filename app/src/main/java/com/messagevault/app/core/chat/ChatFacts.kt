@@ -18,6 +18,7 @@ import com.messagevault.app.core.bd.BdUnitBook
 import com.messagevault.app.core.bd.BdVerdict
 import com.messagevault.app.core.bd.BkPlace
 import com.messagevault.app.core.sheet.SheetCheck
+import com.messagevault.app.core.sheet.UnitBoard
 import java.time.ZoneId
 import java.util.Locale
 
@@ -54,7 +55,9 @@ class ChatFacts(
     /** Model bahasa bawaan bisa dipakai di HP ini: obrolan bebas dan permintaan menulis dikerjakan olehnya. */
     val brain: Boolean = false,
     /** Hasil Cek sheet terakhir; null = HP ini belum boleh membukanya. */
-    val sheet: SheetCheck? = null
+    val sheet: SheetCheck? = null,
+    /** Hanya jenis unit ini yang dibicarakan; kosong = semua. */
+    private val types: Set<String> = emptySet()
 ) {
     /** Tempat yang dikenal: dari Base Control, dan yang pernah disebut di grup. */
     val places: BdPlaces by lazy { known ?: BdPlaces(knowledge?.places.orEmpty() + book.units.flatMap { it.places }.map { it.text }.distinct().map { BkPlace(it, 2, BdKnowledge.placeKey(it)) }) }
@@ -63,8 +66,13 @@ class ChatFacts(
     val sure: List<BdRecord> = all.filter { !it.check }
     val checks: List<BdRecord> = all.filter { it.check }
     val units: Set<String> by lazy { all.mapNotNull { it.unit }.toSet() }
-    val episodes: List<BdEpisode> by lazy { BdStory.episodes(all, zone) }
-    val open: List<BdEpisode> by lazy { BdStory.openNow(all, now, zone) }
+
+    /** Keadaan semua unit dengan patokan sheet, sama dengan menu Cek laporan. Null = belum tersambung, sheetnya belum terbaca, atau website versi sebelumnya. */
+    val board: UnitBoard? by lazy { sheet?.takeIf { it.setup.readAt > 0 }?.units?.let { b -> if (types.isEmpty()) b else b.copy(units = b.units.filter { isType(it.unit, types) }) } }
+    val episodes: List<BdEpisode> by lazy { BdStory.episodes(all, zone).let { l -> board?.let { ChatBoard.episodes(l, it, now, zone) } ?: l } }
+
+    /** Unit yang belum RFU, yang paling lama dulu. */
+    val open: List<BdEpisode> by lazy { board?.let { ChatBoard.open(it, episodes, now, zone) } ?: BdStory.openNow(all, now, zone) }
     val oldest: BdRecord? get() = all.lastOrNull()
 
     fun body(r: BdRecord): Set<String> = bodies.of(r)
@@ -74,7 +82,7 @@ class ChatFacts(
 
     /** Fakta yang sama, hanya untuk jenis unit itu: "exa yang masih BD". */
     fun only(types: Set<String>): ChatFacts = ChatFacts(
-        all.filter { isType(it.unit, types) }, now, zone, filtered, knowledge, components, self, reader, prefixes, bodies, book, places, me, taught, brain, sheet
+        all.filter { isType(it.unit, types) }, now, zone, filtered, knowledge, components, self, reader, prefixes, bodies, book, places, me, taught, brain, sheet, types
     )
 
     /** Nama yang pernah tertulis sebagai mekanik atau pengirim, per kata. */
@@ -239,7 +247,7 @@ sealed interface ChatAction {
     /** Mengingat tentang pengguna: nama, panggilan asisten, atau catatan. */
     data class Remember(val me: ChatMe, val what: String) : ChatAction
 
-    /** [unit] hanya untuk [Page.SHEET]: langsung ke temuan unit itu. */
+    /** [unit] hanya untuk [Page.SHEET]: langsung ke unit itu. */
     data class Open(val page: Page, val unit: String? = null) : ChatAction
     data object Undo : ChatAction
     data object Clear : ChatAction

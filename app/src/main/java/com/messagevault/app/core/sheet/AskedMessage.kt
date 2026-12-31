@@ -17,6 +17,10 @@ data class AskedMessage(val id: String, val version: Long, val quote: ChatQuote,
     val unit: String get() = questions.firstOrNull { it.unit.isNotEmpty() }?.unit.orEmpty()
     val status: String get() = questions.firstOrNull { it.status.isNotEmpty() }?.status.orEmpty()
 
+    /** Unit yang ditanyakan. "929 ready" yang pilihannya hanya EX-929 dihitung milik EX-929. */
+    val units: List<String>
+        get() = questions.mapNotNull { q -> q.unit.ifEmpty { if (q.asksUnit && q.choices.size == 1) ((q.choices[0].answer["unit"] as? List<*>)?.singleOrNull() as? String).orEmpty() else "" }.ifEmpty { null } }.distinct()
+
     companion object {
         /** Null = bukan daftar pertanyaan. */
         fun list(text: String): List<AskedMessage>? = (runCatching { Json.parse(text) }.getOrNull() as? List<*>)?.mapNotNull { x ->

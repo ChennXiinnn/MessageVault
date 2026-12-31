@@ -98,6 +98,7 @@ import com.messagevault.app.ui.common.tone
 import com.messagevault.app.ui.common.vaultViewModel
 import com.messagevault.app.ui.navigation.Navigator
 import com.messagevault.app.ui.navigation.Routes
+import com.messagevault.app.ui.screens.bd.BdTab
 import com.messagevault.app.ui.theme.LocalPanel
 import java.time.Instant
 import java.time.LocalDate
@@ -158,7 +159,17 @@ fun AssistantScreen(navigator: Navigator) {
 
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { vm.opened() }
     // Yang meminta membuka halaman pekerjaan di belakang layar; berpindah halaman hanya boleh di utas tampilan.
-    LaunchedEffect(vm) { vm.open.collect { withContext(Dispatchers.Main.immediate) { navigator.go(if (it.page == ChatAction.Page.SHEET && it.unit != null) Routes.sheet(it.unit) else routeOf(it.page)) } } }
+    LaunchedEffect(vm) {
+        vm.open.collect {
+            withContext(Dispatchers.Main.immediate) {
+                when {
+                    it.page == ChatAction.Page.SHEET && it.unit != null -> navigator.open(Routes.sheet(it.unit))
+                    it.page == ChatAction.Page.REPORTS -> navigator.reports(BdTab.SEMUA.name)
+                    else -> navigator.go(routeOf(it.page))
+                }
+            }
+        }
+    }
     FollowChat(list, shown, busy, typing, writing?.length ?: 0)
 
     val reader = around?.first

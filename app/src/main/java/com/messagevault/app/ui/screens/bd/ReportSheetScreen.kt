@@ -172,9 +172,9 @@ fun ReportSheetScreen(itemId: Long, navigator: Navigator) {
                                 val tone = panel.of(s.tone)
                                 Lamp(tone.lamp, size = 9.dp)
                                 Text((if (states.size > 1) "${s.unit}: " else "") + s.text, style = MaterialTheme.typography.bodyMedium, color = tone.text, modifier = Modifier.weight(1f).padding(start = 9.dp))
-                                // Yang sudah beres tidak punya apa-apa di Pantauan: dibuka barisnya di Google Sheet.
+                                // Yang sudah beres tidak punya apa-apa yang perlu dilihat: dibuka barisnya di Google Sheet.
                                 val row = check?.source?.takeUnless { it.pasted || s.row == 0 }?.let { it.link(it.letter + s.row) }
-                                if (check?.concerns(s.unit) == true) PanelButton("Buka Pantauan", { navigator.open(Routes.sheet(s.unit)) }, kind = ButtonKind.QUIET, compact = true, modifier = Modifier.testTag("pantau_${s.unit}"))
+                                if (check?.concerns(s.unit) == true) PanelButton("Buka ${s.unit}", { navigator.open(Routes.sheet(s.unit)) }, kind = ButtonKind.QUIET, compact = true, modifier = Modifier.testTag("pantau_${s.unit}"))
                                 else if (row != null) PanelButton("Buka baris ${s.row}", { openLink(context, container, row) }, kind = ButtonKind.QUIET, compact = true, modifier = Modifier.testTag("baris_${s.unit}"))
                             }
                         }

@@ -210,10 +210,10 @@ class SheetTest {
         val now = 10_000_000L
         fun line(counts: Map<FindingKind, Int>?, readAt: Long = now - 60_000, error: String = "") = SheetLine.of(counts, "DESEMBER", readAt, error, now) { "03.47" }
         assertEquals(SheetLine("Sheet sudah cocok", "Tab DESEMBER terbaca 03.47.", SheetLine.Tone.GOOD), line(emptyMap()))
-        assertEquals("Pantauan: 3 belum diinput", line(mapOf(FindingKind.NOT_ENTERED to 3))!!.title)
+        assertEquals("Cek laporan: 3 belum diinput", line(mapOf(FindingKind.NOT_ENTERED to 3))!!.title)
         val all = line(check.counts())!!
-        assertEquals("Pantauan: 1 salah Ready, 1 Ready belum di-RFU-kan, dan 9 lagi" to SheetLine.Tone.BAD, all.title to all.tone)
-        assertEquals("Pantauan: 2 lainnya", line(mapOf(FindingKind.DOUBLE to 1, FindingKind.DATE to 1))!!.title)
+        assertEquals("Cek laporan: 1 salah Ready, 1 Ready belum di-RFU-kan, dan 9 lagi" to SheetLine.Tone.BAD, all.title to all.tone)
+        assertEquals("Cek laporan: 2 lainnya", line(mapOf(FindingKind.DOUBLE to 1, FindingKind.DATE to 1))!!.title)
         assertEquals("Sheet belum terbaca lagi", line(emptyMap(), readAt = now - 40 * 60_000)!!.title)
         assertEquals("Tab JANUARI belum ada. Terakhir 03.47.", line(emptyMap(), error = "Tab JANUARI belum ada")!!.text)
         assertNull(line(emptyMap(), readAt = 0))

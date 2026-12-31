@@ -87,7 +87,7 @@ import com.messagevault.app.ui.common.UnitPlate
 import com.messagevault.app.ui.common.tone
 import com.messagevault.app.ui.theme.LocalPanel
 
-/** Yang bisa dibuka dari tiap bagian Pantauan. */
+/** Yang bisa dibuka dari tiap bagian Cek laporan. */
 internal class DayActions(
     /** Pesan itu di arsip HP ini; bila tidak ada, semua chat unitnya. */
     val openQuote: (ChatQuote, String, String?) -> Unit, val openLine: (ArchiveLine) -> Unit, val openGroup: (ChatQuote) -> Unit,
@@ -346,7 +346,7 @@ internal fun LazyListScope.updateTab(
             for (r in shown) FilterPill(r.label, u.down.count { it.report == r.key }, r.key == report, { onReport(r.key) }, Modifier.testTag("uu_lap_${r.key}"))
         }
     } else if (file != null && (file.oldBridge || file.error.isNotEmpty())) item(key = "uu-file") {
-        Note(if (file.error.isNotEmpty()) "File UPDATE UNIT belum terbaca: ${file.error}." else "Unit STANDBY dan pembagian laporannya belum terbaca. Perbarui kode jembatannya sekali dari komputer: website, menu Pantauan, Pengaturan.", Modifier.padding(top = 10.dp), LocalPanel.current.continued.text)
+        Note(if (file.error.isNotEmpty()) "File UPDATE UNIT belum terbaca: ${file.error}." else "Unit STANDBY dan pembagian laporannya belum terbaca. Perbarui kode jembatannya sekali dari komputer: website, menu Cek laporan, Pengaturan.", Modifier.padding(top = 10.dp), LocalPanel.current.continued.text)
     }
     val groups = u.groups(report)
     if (groups.isEmpty()) item(key = "uu-kosong") { Note("Tidak ada unit BD di laporan ini.", Modifier.padding(horizontal = 2.dp, vertical = 16.dp)) }

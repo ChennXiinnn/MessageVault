@@ -223,10 +223,10 @@ data class BdRecap(
     }.trimEnd()
 
     companion object {
-        fun of(events: List<BdRecord>, date: LocalDate, shift: BdShift, zone: ZoneId): BdRecap {
+        /** [episodes] = kejadiannya bila sudah dicocokkan dengan sheet; selain itu dirangkai dari [events] saja. */
+        fun of(events: List<BdRecord>, date: LocalDate, shift: BdShift, zone: ZoneId, episodes: List<BdEpisode> = BdStory.episodes(events, zone)): BdRecap {
             val own = events.filter { it.shiftDate == date && it.shift == shift }
             val sure = own.filter { !it.check }
-            val episodes = BdStory.episodes(events, zone)
             val touched = sure.map { it.itemId }.toSet()
             val here = episodes.filter { e -> e.events.any { it.itemId in touched } }
             val closed = here.filter { !it.open && it.job == BdJob.BREAKDOWN && it.last.itemId in touched }

@@ -28,6 +28,7 @@ import com.messagevault.app.core.sheet.SheetProtocol
 import com.messagevault.app.core.sheet.SheetPulse
 import com.messagevault.app.core.sheet.SheetReply
 import com.messagevault.app.core.sheet.SheetSnapshot
+import com.messagevault.app.core.sheet.UnitBoard
 import com.messagevault.app.data.net.BaseControlClient
 import com.messagevault.app.data.repo.KnowledgeStore
 import com.messagevault.app.data.send.SendStore
@@ -68,8 +69,13 @@ data class SheetState(
     val copies: SheetCopies = SheetCopies(),
     val pulse: SheetPulse? = null,
     /** Terakhir kali belajar dari sheet. */
-    val learnedAt: Long = 0
+    val learnedAt: Long = 0,
+    /** Pesan grup yang belum pasti; null = belum dimuat, atau websitenya belum bisa. */
+    val asked: List<AskedMessage>? = null
 ) {
+    /** Keadaan semua unit dengan patokan sheet; null = belum tersambung, sheetnya belum terbaca, atau website versi sebelumnya. */
+    val board: UnitBoard? by lazy { check?.takeIf { access == Access.READY && it.setup.readAt > 0 }?.units?.with(asked) }
+
     enum class Access {
         LOADING,
 
@@ -154,11 +160,17 @@ class SheetChecker(
     private val live = MutableStateFlow(Live())
     private val watchers = AtomicInteger()
 
-    val state: Flow<SheetState> = combine(send.loaded, send.link, kept, live) { loaded, link, k, l ->
+    /** Pesan grup yang belum pasti menurut website; null = belum dimuat, atau websitenya belum bisa. */
+    private val questions = MutableStateFlow<List<AskedMessage>?>(null)
+
+    val state: Flow<SheetState> = combine(send.loaded, send.link, kept, live, questions) { loaded, link, k, l, q ->
         val access = SheetState.Access.of(loaded, link)
         if (access != SheetState.Access.READY) SheetState(access)
-        else SheetState(access, l.check, if (l.check == null) 0 else k.at, l.loading, l.trouble ?: link?.trouble?.takeIf { it.retry == SendRetry.SIGN_IN }, l.detail, k.copies, l.pulse, k.learnedAt)
+        else SheetState(access, l.check, if (l.check == null) 0 else k.at, l.loading, l.trouble ?: link?.trouble?.takeIf { it.retry == SendRetry.SIGN_IN }, l.detail, k.copies, l.pulse, k.learnedAt, q)
     }.distinctUntilChanged()
+
+    /** Website-nya sudah menghitung keadaan semua unit, jadi Cek laporan berisi itu. False juga selama hasil terakhirnya belum dibuka; lihat [latest]. */
+    val hasUnits: Boolean get() = live.value.check?.units != null
 
     /** Sambungan yang boleh membuka Cek sheet; sekaligus membuka hasil terakhir yang tersimpan. */
     private suspend fun ready(): SendLink? {
@@ -167,6 +179,7 @@ class SheetChecker(
         val link = send.link.value?.takeIf { it.sheet && it.trouble?.retry != SendRetry.SIGN_IN } ?: return null
         if (kept.value.address != link.address) {
             live.value = Live()
+            questions.value = null
             keep { Kept(link.address) }
         }
         return link
@@ -234,6 +247,8 @@ class SheetChecker(
                 when (val r = client.check(link.address, link.token)) {
                     is SheetReply.Ok -> {
                         take(r.value)
+                        // Yang belum pasti ikut di unitnya. Bila tidak ada yang ditanyakan, tidak perlu diminta.
+                        if (r.value.check.units != null) loadAsked(r.value.check.watch?.fresh?.toCheck ?: 0)
                         true
                     }
                     is SheetReply.Failed -> {
@@ -267,11 +282,11 @@ class SheetChecker(
     }.onStart { watchers.incrementAndGet() }.onCompletion { watchers.decrementAndGet() }
 
     /**
-     * Hasil terakhir, diperbarui sendiri selama dikumpulkan: dipakai halaman Cek laporan dan lembar satu laporan. Tanpa ini "Di sheet baris 12" baru
+     * Hasil terakhir, diperbarui sendiri selama dikumpulkan: dipakai Beranda, daftar pesan grup, dan lembar satu laporan. Tanpa ini "Di sheet baris 12" baru
      * muncul sesudah Pantauan dibuka, karena jumlah temuannya bisa tetap sama walau satu barisnya baru diketik.
      */
-    fun followed(): Flow<SheetCheck?> = channelFlow {
-        launch { state.map { it.check }.distinctUntilChanged().collect { send(it) } }
+    fun followed(): Flow<SheetState> = channelFlow {
+        launch { state.collect { send(it) } }
         while (true) {
             if (ready() != null && now() - kept.value.at > ASK_GAP_MS) refresh()
             delay(FOLLOW_MS)
@@ -325,13 +340,14 @@ class SheetChecker(
                         answer == SheetAnswer.SAME -> "${finding.unit} dianggap BD yang sama dengan baris ${finding.maybe?.row}."
                         answer == SheetAnswer.YES -> "${finding.unit} dianggap kejadian yang sama."
                         answer == SheetAnswer.SPLIT -> "${finding.unit} dijadikan BD baru."
+                        answer == SheetAnswer.AGAIN -> "${finding.unit} dijadikan BD baru, belum diinput."
                         answer == SheetAnswer.EARLY -> "${finding.unit} disimpan di Temuan awal."
                         answer == SheetAnswer.OPERATING -> "${finding.unit} dimasukkan ke Belum diinput."
                         answer == SheetAnswer.READY_AFTER_ALL -> "${finding.unit} dipastikan Ready."
                         answer == SheetAnswer.DISMISS -> "${finding.unit} tidak ditampilkan lagi."
                         else -> "Laporannya mengikuti sheet."
                     },
-                    finding.undoId(answer) ?: if (answer == SheetAnswer.EARLY || answer == SheetAnswer.SPLIT) DECISION + finding.unit else null
+                    finding.undoId(answer) ?: if (answer == SheetAnswer.EARLY || answer == SheetAnswer.SPLIT || answer == SheetAnswer.AGAIN) DECISION + finding.unit else null
                 )
             }
         }
@@ -398,7 +414,11 @@ class SheetChecker(
 
     suspend fun search(query: String): SheetReply<SearchResult> = ask { client.search(it.address, it.token, query) }
 
-    suspend fun asked(): SheetReply<List<AskedMessage>> = ask { client.asked(it.address, it.token) }
+    /** Memuat ulang pesan yang belum pasti. [waiting] = jumlahnya menurut website; 0 = tidak ada, jadi tidak perlu ditanyakan. */
+    suspend fun loadAsked(waiting: Int? = null) {
+        if (waiting == 0) questions.value = emptyList()
+        else (ask { client.asked(it.address, it.token) } as? SheetReply.Ok)?.let { questions.value = it.value }
+    }
 
     /** Keputusan satu baris RFU: 1 = memang Ready, -1 = belum Ready, 0 = dicabut. */
     suspend fun decideReady(row: ReadyRow, ready: Int): SheetAnswered = when (val r = ask { client.answer(it.address, it.token, SheetProtocol.decideReady(row.id, row.unit, row.report, ready)) }) {
@@ -416,7 +436,9 @@ class SheetChecker(
         is SheetReply.Failed -> Replied(false, words(r), stale = r.trouble == SendTrouble.REJECTED)
         is SheetReply.Ok -> {
             scope.launch { refresh() }
-            Replied(true, done, AskedMessage.left(asked, r.value))
+            val next = AskedMessage.left(asked, r.value)
+            questions.update { l -> l?.mapNotNull { if (it.id == asked.id) next else it } }
+            Replied(true, done, next)
         }
     }
 
@@ -561,6 +583,7 @@ class SheetChecker(
         withContext(Dispatchers.IO) { file.delete() }
         kept.value = Kept()
         live.value = Live()
+        questions.value = null
         opened = true
     }
 

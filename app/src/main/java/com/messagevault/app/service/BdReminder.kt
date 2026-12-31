@@ -18,6 +18,7 @@ import com.messagevault.app.MainActivity
 import com.messagevault.app.MessageVaultApp
 import com.messagevault.app.R
 import com.messagevault.app.core.bd.BdSchedule
+import com.messagevault.app.core.sheet.UnitFilter
 
 /**
  * Pengingat 06.30 & 18.30 (opsional, bawaan mati): "5 laporan belum disalin, 2 unit BD belum ada RFU".
@@ -31,7 +32,9 @@ class BdReminderWorker(appContext: Context, params: WorkerParameters) : Coroutin
         if (!container.settings.current().bdRemindersEnabled) return Result.success()
         try {
             val counts = container.bd.reminderCounts()
-            BdReminder.show(applicationContext, BdSchedule.message(counts.pending, counts.check, counts.openUnits))
+            // Unit yang sudah RFU di sheet tidak diingatkan lagi walaupun Ready-nya tidak pernah ditulis di grup.
+            val board = container.sheet.latest(fresh = true)?.takeIf { it.setup.readAt > 0 }?.units
+            BdReminder.show(applicationContext, BdSchedule.message(counts.pending, counts.check, counts.openUnits, board?.count(UnitFilter.NOT_ENTERED), board?.count(UnitFilter.TO_CLOSE) ?: 0))
         } catch (e: Exception) {
             container.diagnostics.recordError(System.currentTimeMillis(), "Pengingat BD gagal: ${e.javaClass.simpleName}")
         } finally {

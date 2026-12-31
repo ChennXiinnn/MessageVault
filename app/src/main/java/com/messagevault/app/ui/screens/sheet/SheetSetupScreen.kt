@@ -241,12 +241,12 @@ private fun Bridge(setup: SheetSetup) {
                 Text(if (setup.error.isNotEmpty()) setup.error else if (on) "Tersambung" else if (setup.bridgeMade) "Menunggu jembatannya dijalankan" else "Belum dipasang", style = MaterialTheme.typography.titleSmall, color = panel.ink)
                 Text(
                     if (on) "Terakhir terbaca ${Format.clockDay(setup.bridgeReadAt)}. Perubahan di sheet sampai di sini dalam satu atau dua menit."
-                    else "Sheet ini tidak dibuka untuk umum, jadi yang membacanya skrip kecil di akun Google Anda. Dipasang sekali dari komputer: buka website, menu Pantauan, lalu Pengaturan.",
+                    else "Sheet ini tidak dibuka untuk umum, jadi yang membacanya skrip kecil di akun Google Anda. Dipasang sekali dari komputer: buka website, menu Cek laporan, lalu Pengaturan.",
                     style = MaterialTheme.typography.bodyMedium, color = panel.ink2, modifier = Modifier.padding(top = 3.dp)
                 )
                 setup.units?.takeIf { it.link.isNotEmpty() && on }?.let { u ->
                     Text(
-                        if (u.error.isNotEmpty()) "File UPDATE UNIT belum terbaca: ${u.error}." else if (u.oldBridge) "Kode jembatannya perlu diperbarui sekali supaya unit STANDBY terbaca. Caranya ada di website, menu Pantauan, lalu Pengaturan."
+                        if (u.error.isNotEmpty()) "File UPDATE UNIT belum terbaca: ${u.error}." else if (u.oldBridge) "Kode jembatannya perlu diperbarui sekali supaya unit STANDBY terbaca. Caranya ada di website, menu Cek laporan, lalu Pengaturan."
                         else if (u.readAt > 0) "UPDATE UNIT terbaca ${Format.clockDay(u.readAt)}, ${u.standby} unit STANDBY." else "File UPDATE UNIT dibaca dalam beberapa menit.",
                         style = MaterialTheme.typography.bodyMedium, color = if (u.error.isNotEmpty() || u.oldBridge) panel.continued.text else panel.ink2, modifier = Modifier.padding(top = 6.dp).testTag("atur_uu_keadaan")
                     )

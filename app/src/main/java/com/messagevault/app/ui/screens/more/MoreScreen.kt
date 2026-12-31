@@ -107,8 +107,11 @@ fun MoreScreen(navigator: Navigator) {
             item {
                 Group {
                     Entry(Icons.Outlined.ChatBubbleOutline, "Pesan", s.stats.totalMessages.let { n -> if (n > 0) "${Format.number(n)} pesan WhatsApp tersimpan" else "Pesan WhatsApp yang tersimpan" }, "buka_pesan") { navigator.open(Routes.MESSAGES) }
-                    Line()
-                    Entry(Icons.AutoMirrored.Outlined.FactCheck, "Pantauan", s.sheet.summary(), "buka_sheet") { navigator.open(Routes.SHEET) }
+                    // Sesudah tersambung ke website yang menghitung keadaan unit, isinya sudah ada di menu Cek laporan.
+                    if (s.sheet.check?.units == null) {
+                        Line()
+                        Entry(Icons.AutoMirrored.Outlined.FactCheck, "Pantauan", s.sheet.summary(), "buka_sheet") { navigator.open(Routes.SHEET) }
+                    }
                 }
                 Spacer(Modifier.height(12.dp))
             }

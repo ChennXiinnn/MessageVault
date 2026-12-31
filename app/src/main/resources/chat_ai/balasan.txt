@@ -900,7 +900,7 @@ notif-wa
 fitur-aplikasi
 ? fitur aplikasi ini apa saja | aplikasi ini bisa apa saja | apa saja fitur aplikasi ini | apa saja isi aplikasi ini | aplikasi ini untuk apa | fungsi aplikasi ini apa | menunya apa saja | halaman beranda isinya apa | halaman laporan isinya apa | halaman lainnya isinya apa
 ! aplikasi | aplikasinya | fitur | fiturnya | menunya | messagevault | halaman
-= Ada lima halaman. Beranda: keadaan shift sekarang. Laporan: isi Google Sheet untuk tanggal terbaru, bisa disaring seperti di sheet. Asisten: tempat bertanya ini. Cek laporan: BD, continue, RFU, service, dan greasing dari grup, siap disalin. Lainnya: pesan WhatsApp, pantauan, pembaca grup, kirim ke Base Control, posisi dan HM unit, media, penonton Status, cadangan, dan pengaturan.
+= Ada lima halaman. Beranda: keadaan shift sekarang. Laporan: isi Google Sheet untuk tanggal terbaru, bisa disaring seperti di sheet. Asisten: tempat bertanya ini. Cek laporan: semua unit dengan keadaannya sekarang, BD, CONTINUE, atau READY, yang belum diinput, dan pesan laporan dari grup. Lainnya: pesan WhatsApp, pembaca grup, kirim ke Base Control, posisi dan HM unit, media, penonton Status, cadangan, dan pengaturan.
 + Kamu bisa apa saja?
 
 untung-aplikasi
@@ -917,19 +917,19 @@ cara-pakai
 beda-halaman
 ? apa bedanya halaman laporan sama halaman pesan | beda laporan dan pesan | kenapa di pesan ada tapi di laporan tidak ada
 ! halaman | pesan
-= Laporan berisi baris Google Sheet untuk tanggal terbaru. Cek laporan berisi BD, continue, RFU, service, dan greasing yang saya pilah dari grup. Pesan, di menu Lainnya, berisi semua pesan WhatsApp yang tersimpan, termasuk obrolan biasa. Yang saya anggap bukan laporan ada di menu titik tiga halaman Cek laporan, Pesan yang disaring.
+= Laporan berisi baris Google Sheet untuk tanggal terbaru. Cek laporan berisi keadaan tiap unit, dan pesan laporan yang saya pilah dari grup. Pesan, di menu Lainnya, berisi semua pesan WhatsApp yang tersimpan, termasuk obrolan biasa. Yang saya anggap bukan laporan ada di Cek laporan, Pesan grup, menu titik tiga, Pesan yang disaring.
 
 beda-cek-laporan
 ? apa bedanya laporan dan cek laporan | beda laporan sama cek laporan | bedanya menu laporan dengan cek laporan | cek laporan itu apa | menu cek laporan untuk apa | menu laporan isinya apa | menu laporan itu apa
 ! menu | cek
-= Laporan berisi baris Google Sheet untuk tanggal terbaru yang dibuat di sana: urutannya sama, bisa disaring per kolom, dan hanya dilihat. Cek laporan berisi BD, continue, RFU, service, dan greasing yang saya pilah dari grup WhatsApp, untuk diperiksa dan disalin.
+= Laporan berisi baris Google Sheet untuk tanggal terbaru yang dibuat di sana: urutannya sama, bisa disaring per kolom, dan hanya dilihat. Cek laporan berisi keadaan tiap unit sekarang, BD, CONTINUE, atau READY, hasil mencocokkan chat grup dengan sheet itu: yang belum diinput dan yang tinggal di-RFU-kan ada paling atas, siap disalin.
 + Buka laporan | Buka Cek laporan
 
 letak-pesan
 ? menu pesan di mana | menu pesan kok hilang | menu pesan pindah ke mana | dimana menu pesan | kenapa menu pesan tidak ada | menu cek sheet di mana | dimana menu cek sheet | cek sheet pindah ke mana | menu cek sheet kok hilang | menu pantauan di mana | dimana menu pantauan | temuan awal ada di menu mana
 ! menu | pindah
-= Pesan dan Pantauan ada di Lainnya, paling atas. Pantauan dulu bernama Cek sheet, dan Temuan awal ada di dalamnya. Pesan juga bisa dibuka dari Beranda lewat gambar balon di kanan atas, dan Pantauan dari menu titik tiga di halaman Laporan.
-+ Buka Pesan | Buka Pantauan
+= Pesan ada di Lainnya, paling atas, dan bisa dibuka dari Beranda lewat gambar balon di kanan atas. Cek sheet dan Pantauan sekarang jadi satu dengan Cek laporan di menu bawah, dan Temuan awal ada di bagian Putuskan.
++ Buka Pesan | Buka Cek laporan
 
 cari-laporan
 ? cara cari laporan lama | bisa cari pesan lama tidak | cara mencari laporan | cari laporan dimana | cara menemukan laporan lama | dimana mencari pesan lama | cara cari pesan lama
@@ -939,7 +939,7 @@ cari-laporan
 kembalikan
 ? cara balikin laporan yang terhapus | cara mengembalikan laporan yang dihapus | laporan terhapus bisa dikembalikan tidak | tidak sengaja hapus laporan | salah hapus laporan
 ! laporan | laporannya
-= Bisa. Kalau baru saja, ketuk Urungkan. Kalau sudah lama, buka Cek laporan, menu titik tiga, Pesan yang disaring, lalu pilih "Anda hapus". Di sana ada tombol Kembalikan.
+= Bisa. Kalau baru saja, ketuk Urungkan. Kalau sudah lama, buka Cek laporan, Pesan grup, menu titik tiga, Pesan yang disaring, lalu pilih "Anda hapus". Di sana ada tombol Kembalikan.
 + Buka Cek laporan
 
 hapus-arsip

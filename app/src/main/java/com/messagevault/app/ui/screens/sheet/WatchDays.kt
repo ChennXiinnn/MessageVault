@@ -21,8 +21,11 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-/** Bagian Pantauan, dibagi menurut pekerjaannya supaya cepat selesai. */
+/** Bagian Cek laporan: keadaan semua unit dulu, lalu dibagi menurut pekerjaannya supaya cepat selesai. */
 enum class WatchTab(val label: String) {
+    /** Satu baris satu unit: BD, CONTINUE, atau READY, dengan patokan sheet. */
+    UNITS("Semua unit"),
+
     /** Yang harus dibereskan di tanggal terbaru sheet dan sehari sebelumnya. */
     WORK("Kerjakan"),
 
@@ -36,7 +39,7 @@ enum class WatchTab(val label: String) {
     DECIDE("Putuskan"),
 
     /** Semua laporan per tanggal, dan temuan yang lebih lama. */
-    ALL("Semua")
+    ALL("Semua laporan")
 }
 
 /** Baris RFU satu tanggal. [here] = kabar Ready yang hanya ada di arsip HP ini, per baris. */
@@ -47,15 +50,13 @@ data class ReportsView(val wanted: String? = null, val day: ReportDay? = null, v
 /** Hasil pencarian. [here] = pesan di arsip HP ini yang tidak ada di website. */
 data class SearchView(val query: String, val result: SearchResult? = null, val here: List<ArchiveLine> = emptyList(), val loading: Boolean = true, val error: String? = null)
 
-/** Bagian Pantauan yang dimuat menurut tanggalnya, hanya selama dibuka: RFU, semua laporan, pencarian, dan pesan yang belum pasti. */
+/** Bagian Cek laporan yang dimuat menurut tanggalnya, hanya selama dibuka: RFU, semua laporan, dan pencarian. */
 class WatchDays(private val container: AppContainer, private val scope: CoroutineScope, private val busy: MutableStateFlow<Set<String>>, private val say: suspend (SheetEvent) -> Unit) {
     private val checker: SheetChecker = container.sheet
     val ready = MutableStateFlow(ReadyView())
     val reports = MutableStateFlow(ReportsView())
     val search = MutableStateFlow<SearchView?>(null)
 
-    /** Null = belum dimuat, atau websitenya belum bisa. */
-    val asked = MutableStateFlow<List<AskedMessage>?>(null)
     private var searching: Job? = null
 
     /** Selama dikumpulkan, isi bagian yang terbuka mengikuti website. */
@@ -64,7 +65,7 @@ class WatchDays(private val container: AppContainer, private val scope: Coroutin
             when (tab) {
                 WatchTab.READY -> loadReady()
                 WatchTab.ALL -> loadReports()
-                WatchTab.DECIDE -> loadAsked()
+                WatchTab.DECIDE -> checker.loadAsked()
                 else -> return
             }
             delay(REFRESH_MS)
@@ -116,11 +117,6 @@ class WatchDays(private val container: AppContainer, private val scope: Coroutin
         }
     }
 
-    private suspend fun loadAsked() {
-        val r = checker.asked()
-        if (r is SheetReply.Ok) asked.value = r.value
-    }
-
     /** Kosong = pencariannya ditutup. */
     fun find(query: String) {
         searching?.cancel()
@@ -166,7 +162,7 @@ class WatchDays(private val container: AppContainer, private val scope: Coroutin
     fun notReport(messageId: String) = run(messageId) {
         val r = checker.drop(messageId)
         if (r.ok) loadReady()
-        say(SheetEvent(r.text + if (r.ok) " Bisa dimasukkan lagi dari Semua." else ""))
+        say(SheetEvent(r.text + if (r.ok) " Bisa dimasukkan lagi dari Semua laporan." else ""))
     }
 
     fun again(id: String, version: Long) = run(id) {
@@ -175,16 +171,15 @@ class WatchDays(private val container: AppContainer, private val scope: Coroutin
         say(SheetEvent(r.text))
     }
 
-    fun reply(m: AskedMessage, q: AskQuestion, answer: Map<*, *>) = run(m.id) { settle(m, checker.reply(m, q, answer)) }
+    fun reply(m: AskedMessage, q: AskQuestion, answer: Map<*, *>) = run(m.id) { settle(checker.reply(m, q, answer)) }
 
     fun replyUnit(m: AskedMessage, q: AskQuestion, unit: String) = reply(m, q, SheetProtocol.unitAnswer(unitCode(unit)))
 
-    fun drop(m: AskedMessage) = run(m.id) { settle(m, checker.drop(m)) }
+    fun drop(m: AskedMessage) = run(m.id) { settle(checker.drop(m)) }
 
-    private suspend fun settle(m: AskedMessage, r: SheetChecker.Replied) {
-        if (r.ok) asked.update { l -> l?.mapNotNull { if (it.id == m.id) r.next else it } }
+    private suspend fun settle(r: SheetChecker.Replied) {
         if (r.next == null) say(SheetEvent(r.text))
-        if (r.stale) loadAsked()
+        if (r.stale) checker.loadAsked()
     }
 
     private companion object {
