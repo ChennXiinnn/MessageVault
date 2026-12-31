@@ -259,6 +259,9 @@ class PantauanTest {
         val here = listOf(ArchiveLine(9, 5, "Raja Hauling Uji", "Sari Uji", "902 lagi cuci dulu ya", chat[0].at + 600_000), ArchiveLine(8, 5, "Raja Hauling Uji", "Sari Uji", "DT 902 ready, ban sudah diganti", chat[0].at))
         assertEquals("yang sudah ada di website tidak ditulis dua kali", listOf(9L), ReadyTalk.onlyHere(here, r.found).map { it.messageId })
         assertEquals("/api/bc/cari?q=torque+rod", SheetProtocol.search(" torque rod "))
+        // Hasilnya bisa dari bulan lalu: tabnya ikut dibaca, dengan atau tanpa tanda berkasnya di depan.
+        fun hit(extra: String) = SearchResult.parse("""{"q":"902","unit":["DT-902"],"hasil":[{"j":"sheet","w":1,"u":"DT-902","b":7,"tgl":"31/12/2026"$extra}],"hari":14}""")!!.found.single() as Found.InSheet
+        assertEquals(listOf("" to false, "DESEMBER" to false, "DESEMBER" to false, "DESEMBER" to true), listOf("", ""","tab":"DESEMBER"""", ""","tab":"1ContohC/DESEMBER"""", ""","tab":"DESEMBER","h":1""").map { hit(it).let { x -> x.tab to x.gone } })
     }
 
     @Test

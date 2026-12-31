@@ -11,7 +11,7 @@ Semua unit di TANGGAL terbaru sheet dan sehari sebelumnya, satu kartu per unit.
 - **Kejadiannya belum ada di sheet**: statusnya dari grup dan ditandai **belum diinput**, dengan baris siap tempelnya. Ini berlaku per kejadian, bukan per unit: DT 920 low power 7.00 yang sudah RFU 9.00,
   lalu ban bocor 10.00, tampil sebagai *BD · belum diinput · ban bocor*, dan di bawahnya "Sebelumnya low power 7.00–9.00, READY di baris 2101".
 - **Laporan yang datang sesudah sheet terakhir dibaca** ditulis "menunggu sheet dibaca"; bila barisnya ternyata sudah diketik, tandanya hilang sendiri.
-- **Awal bulan**: baris kemarin ada di tab bulan lalu. Barisnya disebut dengan nama tabnya ("baris 212 tab DESEMBER") dan tautannya membuka tab itu; baris baru ditempel di tab bulan ini.
+- **Awal bulan**: baris kemarin ada di tab bulan lalu. Barisnya disebut dengan nama tabnya ("baris 212 tab DESEMBER") dan tautannya membuka tab itu, juga bila bulan barunya memakai berkas sheet yang baru; baris baru ditempel di tab bulan ini. Baris yang tabnya sudah dikosongkan atau dihapus tetap disebut tetapi tidak diberi tautan, begitu juga laporan bulan lalu yang hanya diketahui nomor barisnya.
 - **STANDBY** untuk unit yang di UPDATE UNIT sedang standby dan dilaporkan BD di grup: masuk BD atau tidak, Anda yang memutuskan.
 
 | Kotak angka | Isinya |

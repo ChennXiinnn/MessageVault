@@ -78,6 +78,7 @@ import com.messagevault.app.core.bd.BdVerdict
 import com.messagevault.app.core.bd.BkAdvice
 import com.messagevault.app.core.bd.BkName
 import com.messagevault.app.core.bd.BkPart
+import com.messagevault.app.core.sheet.SheetDate
 import com.messagevault.app.data.repo.BdItem
 import com.messagevault.app.ui.common.ButtonKind
 import com.messagevault.app.ui.common.FilterPill
@@ -173,7 +174,7 @@ fun ReportSheetScreen(itemId: Long, navigator: Navigator) {
                                 Lamp(tone.lamp, size = 9.dp)
                                 Text((if (states.size > 1) "${s.unit}: " else "") + s.text, style = MaterialTheme.typography.bodyMedium, color = tone.text, modifier = Modifier.weight(1f).padding(start = 9.dp))
                                 // Yang sudah beres tidak punya apa-apa yang perlu dilihat: dibuka barisnya di Google Sheet.
-                                val row = check?.source?.takeUnless { it.pasted || s.row == 0 }?.let { it.link(it.letter + s.row) }
+                                val row = check?.link(s.unit, s.row, SheetDate.text(item.shiftDate))
                                 if (check?.concerns(s.unit) == true) PanelButton("Buka ${s.unit}", { navigator.open(Routes.sheet(s.unit)) }, kind = ButtonKind.QUIET, compact = true, modifier = Modifier.testTag("pantau_${s.unit}"))
                                 else if (row != null) PanelButton("Buka baris ${s.row}", { openLink(context, container, row) }, kind = ButtonKind.QUIET, compact = true, modifier = Modifier.testTag("baris_${s.unit}"))
                             }

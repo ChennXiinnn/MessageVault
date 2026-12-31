@@ -212,7 +212,7 @@ internal fun EarlyCard(
                 PanelButton("Ubah", onEdit, kind = ButtonKind.OUTLINE, compact = true, enabled = !busy, modifier = Modifier.testTag("ubah_${e.unit}"))
                 PanelButton("Unit aman", { onEnd(EarlyEnd.FINE) }, kind = ButtonKind.QUIET, compact = true, enabled = !busy, modifier = Modifier.testTag("putus_${e.unit}_FINE"))
                 PanelButton("Bukan BD", { onEnd(EarlyEnd.NOT_BD) }, kind = ButtonKind.QUIET, compact = true, enabled = !busy, modifier = Modifier.testTag("putus_${e.unit}_NOT_BD"))
-                e.row?.let { r -> source.takeUnless { it.pasted }?.link(source.letter + r.row, r.tab)?.let { link -> PanelButton("Buka baris ${r.row}", { onOpenRow(link) }, kind = ButtonKind.QUIET, compact = true) } }
+                e.row?.let { r -> source.link(r.row, r.tab, r.gone)?.let { link -> PanelButton("Buka baris ${r.row}", { onOpenRow(link) }, kind = ButtonKind.QUIET, compact = true) } }
             }
         }
     }

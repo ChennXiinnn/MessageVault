@@ -42,7 +42,9 @@ data class UnitCase(
     /** Laporannya datang sesudah sheet terakhir dibaca: bila sudah diinput, tandanya hilang sendiri. */
     val waiting: Boolean,
     /** Tab barisnya bila bukan tab terbaru: di awal bulan, baris kemarin ada di tab bulan lalu. */
-    val tab: String = ""
+    val tab: String = "",
+    /** Barisnya sudah tidak ada di sheet, karena tabnya dikosongkan atau dihapus sesudah ganti bulan. */
+    val gone: Boolean = false
 ) {
     val entered: Boolean get() = row > 0
 
@@ -73,7 +75,7 @@ data class UnitCase(
             val closed = o.list("t")
             return UnitCase(
                 UnitStatus.of(o["s"] as? String) ?: return null, o.long("r").toInt(), o.text("d"), o.text("m"), o.text("z"), o.text("bd"), o.text("h"), o.long("a"), o.long("b"), o.text("p"), o.text("l"), o.text("c"), o.text("hm"), o.text("no"),
-                UnitStatus.of(o["gs"] as? String), o.long("gw"), o.list("x").filterIsInstance<String>(), (closed.getOrNull(0) as? Double)?.toInt() ?: 0, closed.getOrNull(1) as? String ?: "", o.long("kira") > 0, o.long("hanya") > 0, o.long("tunda") > 0, o.text("tb")
+                UnitStatus.of(o["gs"] as? String), o.long("gw"), o.list("x").filterIsInstance<String>(), (closed.getOrNull(0) as? Double)?.toInt() ?: 0, closed.getOrNull(1) as? String ?: "", o.long("kira") > 0, o.long("hanya") > 0, o.long("tunda") > 0, o.text("tb"), o.long("hl") > 0
             )
         }
 

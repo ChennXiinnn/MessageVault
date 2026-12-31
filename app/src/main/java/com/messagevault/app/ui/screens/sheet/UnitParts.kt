@@ -329,7 +329,7 @@ private fun Cases(u: UnitNow, on: UnitActions) {
                 c.detail(on.check.newest, on.now).takeIf { it.isNotEmpty() }?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = panel.ink2) }
                 if (c.said != null && c.saidAt > 0) Text("Grup: ${if (c.said == UnitStatus.READY) "Ready" else "BD lagi"} ${Format.clockDay(c.saidAt)}", style = MaterialTheme.typography.bodySmall, color = panel.continued.text)
                 if (c.closedRow > 0) Text("Unitnya sudah RFU ${UnitCase.dots(c.closedAt)} di baris ${c.closedRow} sesudah ini", style = MaterialTheme.typography.bodySmall, color = panel.continued.text)
-                val link = if (c.entered && !source.pasted) source.link(source.letter + c.row, c.tab) else null
+                val link = source.link(c.row, c.tab, c.gone)
                 if (link != null || c.no.isNotEmpty()) FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     if (link != null) PanelButton("Buka ${c.where}", { on.act.openLink(link) }, kind = ButtonKind.QUIET, compact = true, modifier = Modifier.testTag("unit_ke_baris_${c.row}"))
                     if (c.no.isNotEmpty()) PanelButton("Chat aslinya", { on.act.allChat(u.unit, c.no) }, kind = ButtonKind.QUIET, compact = true, modifier = Modifier.testTag("unit_chat_${u.unit}_${u.cases.indexOf(c)}"))

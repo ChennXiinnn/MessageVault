@@ -108,7 +108,6 @@ import com.messagevault.app.core.sheet.SheetLine
 import com.messagevault.app.core.sheet.SheetPart
 import com.messagevault.app.core.sheet.SheetReply
 import com.messagevault.app.core.sheet.SheetSource
-import com.messagevault.app.core.sheet.SheetSpot
 import com.messagevault.app.core.sheet.SheetStill
 import com.messagevault.app.core.sheet.UnitFilter
 import com.messagevault.app.data.repo.KnowledgeStore
@@ -506,7 +505,6 @@ fun SheetScreen(navigator: Navigator, unit: String? = null, home: (() -> Unit)? 
             val early: @Composable (EarlyFinding) -> Unit = { e ->
                 EarlyCard(e, check.source, e.no in busy, System.currentTimeMillis(), act.openGroup, { vm.openChat(e.unit, e.no) }, { editing = e }, { end -> if (end == EarlyEnd.BD) starting = e else vm.end(e, end) }, open)
             }
-            val spot = SheetSpot(check.source.id, check.source.gid, check.source.letter, check.source.pasted)
             val hits = found
             val one = only
             val on = UnitActions(
@@ -516,7 +514,7 @@ fun SheetScreen(navigator: Navigator, unit: String? = null, home: (() -> Unit)? 
                 searching -> {
                     // Keadaan unitnya sekarang langsung muncul selagi diketik; riwayat dan chatnya menyusul dari website.
                     if (board != null && typed.isNotBlank()) unitHits(board, typed, on)
-                    if (hits != null) searchResults(hits, spot, act) else if (board == null || typed.isBlank()) item(key = "cari-kosong") {
+                    if (hits != null) searchResults(hits, check.source, act) else if (board == null || typed.isBlank()) item(key = "cari-kosong") {
                         Text("Tulis nomor unit, masalah, lokasi, atau nama. Yang dicari sheet Base Control dan chat grup.", style = MaterialTheme.typography.bodyMedium, color = LocalPanel.current.ink2, modifier = Modifier.padding(horizontal = 2.dp, vertical = 14.dp))
                     }
                 }
@@ -551,7 +549,7 @@ fun SheetScreen(navigator: Navigator, unit: String? = null, home: (() -> Unit)? 
                 tab == WatchTab.UPDATE -> updateTab(check.update, check.source, check.setup.units, check.setup.readAt, update, { update = it }, folds, ::fold, act, { vm.copyText("Daftar BD", it, "Daftar BD disalin. Tempel di WhatsApp.") }, { m -> only = m.unit }, SheetChecker.NEEDS_NEW)
                 tab == WatchTab.DECIDE -> decideTab(check, asked, busy, act, vm.days, card, early) { writing = true }
                 else -> {
-                    reportsTab(reports, check.newest, spot, reportFilter, { reportFilter = it }, busy, act, vm.days::pickReports, { vm.days.again(it.id, it.version) }, "bukan" in folds, { fold("bukan") })
+                    reportsTab(reports, check.newest, check.source, reportFilter, { reportFilter = it }, busy, act, vm.days::pickReports, { vm.days.again(it.id, it.version) }, "bukan" in folds, { fold("bukan") })
                     olderFindings(check, folds, ::fold, card)
                     if (check.hidden > 0) item(key = "tersembunyi") {
                         Row(Modifier.fillMaxWidth().padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically) {

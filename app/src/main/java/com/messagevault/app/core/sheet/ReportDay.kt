@@ -71,7 +71,9 @@ sealed interface Found {
     val at: Long
 
     data class InSheet(
-        override val at: Long, val unit: String, val row: Int, val date: String, val since: String, val start: String, val stop: String, val status: String, val problem: String, val action: String, val place: String, val major: String, val code: String, val people: String
+        override val at: Long, val unit: String, val row: Int, val date: String, val since: String, val start: String, val stop: String, val status: String, val problem: String, val action: String, val place: String, val major: String, val code: String, val people: String,
+        /** Tab barisnya: hasil pencarian bisa dari bulan lalu. */
+        val tab: String = "", val gone: Boolean = false
     ) : Found {
         val line: String
             get() = listOf(
@@ -96,7 +98,7 @@ data class SearchResult(val query: String, val units: List<String>, val found: L
                 o.list("hasil").mapNotNull { x ->
                     val h = x as? Map<*, *> ?: return@mapNotNull null
                     if (h["j"] == "chat") ChatQuote.of(mapOf("id" to h["id"], "w" to h["w"], "g" to h["g"], "p" to h["p"], "t" to h["t"], "s" to h["st"]))?.let { Found.InChat(it, h.list("u").filterIsInstance<String>(), h.text("tempat")) }
-                    else Found.InSheet(h.long("w"), h.text("u"), h.long("b").toInt(), h.text("tgl"), h.text("bd"), h.text("m"), h.text("s"), h.text("st"), h.text("p"), h.text("tin"), h.text("l"), h.text("k"), h.text("c"), h.text("mp"))
+                    else Found.InSheet(h.long("w"), h.text("u"), h.long("b").toInt(), h.text("tgl"), h.text("bd"), h.text("m"), h.text("s"), h.text("st"), h.text("p"), h.text("tin"), h.text("l"), h.text("k"), h.text("c"), h.text("mp"), h.text("tab").substringAfterLast('/'), h.long("h") > 0)
                 }, o["penuh"] == true
             )
         }

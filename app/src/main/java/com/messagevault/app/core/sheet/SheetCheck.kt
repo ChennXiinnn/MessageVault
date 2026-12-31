@@ -110,7 +110,9 @@ data class SheetRow(
     val row: Int, val unit: String, val date: String, val start: String, val stop: String, val status: String, val problem: String, val code: String = "", val major: String = "", val place: String = "",
     val hm: String = "", val bdDate: String = "", val hours: String = "",
     /** Tab tempat barisnya, "DESEMBER"; kosong = tidak disebut. */
-    val tab: String = ""
+    val tab: String = "",
+    /** Barisnya sudah tidak ada di sheet: tabnya dikosongkan atau dihapus sesudah ganti bulan. */
+    val gone: Boolean = false
 )
 
 /** Satu baris siap tempel, mulai kolom UNIT; sel kolom rumus kosong. [row] = baris yang ditimpa, null = baris baru. */
@@ -237,7 +239,9 @@ data class SheetSource(
     /** Barisnya ditempel sendiri di website, bukan dibaca jembatan. */
     val pasted: Boolean,
     /** Tab lain yang juga dibaca, beserta nomornya. Di awal bulan, baris bulan lalu ada di tabnya sendiri. */
-    val others: Map<String, Long> = emptyMap()
+    val others: Map<String, Long> = emptyMap(),
+    /** Berkas untuk tab di [others], bila bukan berkas yang sekarang: bulan baru bisa memakai berkas sheet yang baru. */
+    val files: Map<String, String> = emptyMap()
 ) {
     /** [tab] bila bukan tab terbaru; null = barisnya di tab terbaru. */
     fun other(tab: String?): String? = tab?.takeIf { it in others }
@@ -246,11 +250,18 @@ data class SheetSource(
     fun name(cell: String, tab: String?): String = cell + (other(tab)?.let { " tab $it" } ?: "")
 
     /** Alamat satu sel di Google Sheet; membukanya memilih sel itu. */
-    fun link(cell: String? = null, tab: String? = null): String? =
-        if (id.isEmpty()) null else "https://docs.google.com/spreadsheets/d/$id/edit" + ((other(tab)?.let(others::get) ?: gid)?.let { "#gid=$it" + if (cell != null) "&range=${cell.substringBefore(' ')}" else "" }).orEmpty()
+    fun link(cell: String? = null, tab: String? = null): String? {
+        val old = other(tab)
+        return if (id.isEmpty()) null else "https://docs.google.com/spreadsheets/d/${old?.let(files::get) ?: id}/edit" + ((old?.let(others::get) ?: gid)?.let { "#gid=$it" + if (cell != null) "&range=${cell.substringBefore(' ')}" else "" }).orEmpty()
+    }
 
-    /** Tautan ke baris [row]; null = tidak bisa dibuka (barisnya ditempel sendiri). */
-    fun link(row: SheetRow?): String? = if (row == null || pasted) null else link(letter + row.row, row.tab)
+    /** Tautan ke satu baris; null = tidak bisa dibuka, karena barisnya ditempel sendiri di website atau sudah tidak ada di sheet. */
+    fun link(row: Int, tab: String, gone: Boolean): String? = if (row <= 0 || gone || pasted) null else link(letter + row, tab)
+
+    fun link(row: SheetRow?): String? = row?.let { link(it.row, it.tab, it.gone) }
+
+    /** Baris yang hanya diketahui nomornya, dari laporan bertanggal [date]. Bulan lalu tabnya lain, jadi hanya yang sebulan dengan [newest] yang pasti di tab ini. */
+    fun link(row: Int, date: String, newest: String): String? = if (others.isEmpty() || date.drop(3) == newest.drop(3)) link(row, "", false) else null
 
     /** "Buka baris 5", atau "Buka baris 5 tab DESEMBER". */
     fun title(row: SheetRow): String = name("baris ${row.row}", row.tab)
@@ -374,6 +385,12 @@ data class SheetCheck(
     /** Ada temuan atau Temuan awal untuk [unit], jadi ada yang bisa dilihat di Pantauan. */
     fun concerns(unit: String): Boolean = findings.any { it.unit == unit } || early.any { it.unit == unit }
 
+    /** Tautan ke baris [row] milik laporan [unit] bertanggal [date]. Laporan hanya mencatat nomor barisnya; tabnya dilihat dari kejadian unitnya. */
+    fun link(unit: String, row: Int, date: String): String? {
+        val case = units?.of(unit)?.cases?.firstOrNull { it.row == row && row > 0 } ?: return source.link(row, date, newest)
+        return source.link(case.row, case.tab, case.gone)
+    }
+
     /** Keadaan laporan di balik kiriman [sendId], satu tiap unit yang disebutnya. Kosong = tidak ada yang bisa dikatakan. */
     fun about(sendId: String): List<ReportState> = watch?.marks?.get(sendId).orEmpty().mapNotNull { m ->
         ReportState.of(m, findings.filter { it.report?.no == m.no && it.kind != FindingKind.SPELLING }.minWithOrNull(compareBy(FindingKind.urgency) { it.kind }), full = watch?.asked != null)
@@ -403,7 +420,8 @@ data class SheetCheck(
                 SheetSource(
                     s.text("id"), s.text("tab"), (s["gid"] as? Double)?.toLong(), s.text("huruf").ifEmpty { "D" }, s.long("akhir").toInt(),
                     s.list("rumus").mapNotNull { (it as? Double)?.toInt() }, s.list("kolom").map { it as? String ?: "" }, s["tempel"] == true,
-                    (s["lain"] as? Map<*, *>).orEmpty().entries.mapNotNull { (k, v) -> (v as? Double)?.let { k.toString() to it.toLong() } }.toMap()
+                    (s["lain"] as? Map<*, *>).orEmpty().entries.mapNotNull { (k, v) -> (v as? Double)?.let { k.toString() to it.toLong() } }.toMap(),
+                    (s["berkas"] as? Map<*, *>).orEmpty().entries.mapNotNull { (k, v) -> (v as? String)?.takeIf { it.isNotEmpty() }?.let { k.toString() to it } }.toMap()
                 ),
                 r.list("temuan").mapNotNull { finding(it, again) },
                 r.list("masih").mapNotNull { x -> (x as? Map<*, *>)?.let { SheetStill(it.text("unit"), it.long("baris").toInt(), it.text("bd_date"), it.text("problem")) } },
@@ -441,7 +459,7 @@ data class SheetCheck(
                 r?.let {
                     SheetRow(
                         it.long("baris").toInt(), it.text("unit"), it.text("tanggal"), it.text("mulai"), it.text("selesai"), it.text("status"), it.text("problem"), it.text("code"), it.text("komponen"),
-                        it.text("posisi"), it.text("hm"), it.text("bd_date"), it.text("hours"), it.text("tab").substringAfterLast('/')
+                        it.text("posisi"), it.text("hm"), it.text("bd_date"), it.text("hours"), it.text("tab").substringAfterLast('/'), it.long("h") > 0
                     )
                 },
                 (o["ubah"] as? Map<*, *>).orEmpty().entries.associate { (k, x) -> k.toString() to words(x) },

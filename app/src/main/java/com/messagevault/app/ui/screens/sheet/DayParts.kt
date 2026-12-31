@@ -354,12 +354,12 @@ internal fun LazyListScope.updateTab(
         // Yang sudah lebih dari seminggu jarang berubah, jadi dilipat dulu.
         val open = (name in folded) == name.startsWith("Lebih")
         item(key = "uu-g-$name") { Fold(name, list.size, open, { onFold(name) }, Modifier.padding(top = 8.dp)) }
-        if (open) items(list, key = { "uu-${it.unit}" }) { x -> DownRow(x, u.tab, source, act) }
+        if (open) items(list, key = { "uu-${it.unit}" }) { x -> DownRow(x, u, source, act) }
     }
 }
 
 @Composable
-private fun DownRow(x: UnitDown, tab: String, source: SheetSource, act: DayActions) {
+private fun DownRow(x: UnitDown, u: UnitUpdate, source: SheetSource, act: DayActions) {
     val panel = LocalPanel.current
     PanelCard(Modifier.padding(bottom = 7.dp).testTag("uu_${x.unit}"), onClick = { act.find(x.unit) }) {
         Row(Modifier.padding(start = 13.dp, end = 5.dp, top = 9.dp, bottom = 9.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -368,7 +368,7 @@ private fun DownRow(x: UnitDown, tab: String, source: SheetSource, act: DayActio
                 Text(x.problem.ifEmpty { "Problem belum ditulis" }, style = MaterialTheme.typography.bodyMedium, color = panel.ink, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 Text(x.line, style = MaterialTheme.typography.bodySmall, color = panel.ink2)
             }
-            x.open.firstOrNull()?.let { row -> source.takeUnless { it.pasted }?.link(source.letter + row, tab)?.let { link -> PanelButton("baris $row", { act.openLink(link) }, kind = ButtonKind.QUIET, compact = true) } }
+            x.open.firstOrNull()?.let { row -> source.link(row, u.tab, u.gone)?.let { link -> PanelButton("baris $row", { act.openLink(link) }, kind = ButtonKind.QUIET, compact = true) } }
         }
     }
 }
@@ -411,7 +411,7 @@ internal fun AskedCard(m: AskedMessage, busy: Boolean, act: DayActions, onAnswer
 
 // ------------------------------------------------------------------ semua laporan satu tanggal
 
-internal fun LazyListScope.reportsTab(v: ReportsView, newest: String, spot: SheetSpot, filter: ReportFilter, onFilter: (ReportFilter) -> Unit, busy: Set<String>, act: DayActions, onDate: (String) -> Unit, onAgain: (DroppedMessage) -> Unit, dropped: Boolean, onDropped: () -> Unit) {
+internal fun LazyListScope.reportsTab(v: ReportsView, newest: String, source: SheetSource, filter: ReportFilter, onFilter: (ReportFilter) -> Unit, busy: Set<String>, act: DayActions, onDate: (String) -> Unit, onAgain: (DroppedMessage) -> Unit, dropped: Boolean, onDropped: () -> Unit) {
     val d = v.day
     if (d == null) {
         item(key = "sm-muat") { Loading(v.error) }
@@ -431,7 +431,7 @@ internal fun LazyListScope.reportsTab(v: ReportsView, newest: String, spot: Shee
     }
     val shown = d.reports.filter { filter.shows(it) }
     if (shown.isEmpty()) item(key = "sm-kosong") { Note(if (d.reports.isEmpty()) "Belum ada laporan di tanggal ini." else "Tidak ada di bagian ini.", Modifier.padding(horizontal = 2.dp, vertical = 14.dp)) }
-    items(shown, key = { "sm-${it.no}" }) { r -> GroupReportCard(r, spot, act) }
+    items(shown, key = { "sm-${it.no}" }) { r -> GroupReportCard(r, source.link(r.row, d.date, newest), act) }
     if (d.dropped.isNotEmpty()) {
         item(key = "sm-bukan") { Fold("Anda nyatakan bukan laporan", d.dropped.size, dropped, onDropped, Modifier.testTag("lipat_bukan")) }
         if (dropped) items(d.dropped, key = { "sm-b-${it.id}" }) { x ->
@@ -445,7 +445,7 @@ internal fun LazyListScope.reportsTab(v: ReportsView, newest: String, spot: Shee
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun GroupReportCard(r: GroupReport, spot: SheetSpot, act: DayActions) {
+private fun GroupReportCard(r: GroupReport, link: String?, act: DayActions) {
     val panel = LocalPanel.current
     StripCard(if (r.row > 0) panel.rfu.lamp else if (r.notDown != null) panel.running.lamp else panel.bd.lamp, Modifier.testTag("lap_${r.unit}")) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -462,7 +462,7 @@ private fun GroupReportCard(r: GroupReport, spot: SheetSpot, act: DayActions) {
         FlowRow(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
             PanelButton("Semua chat", { act.allChat(r.unit, r.no) }, kind = ButtonKind.QUIET, compact = true)
             PanelButton("Riwayat ${r.unit}", { act.find(r.unit) }, kind = ButtonKind.QUIET, compact = true)
-            spot.link(r.row)?.let { link -> PanelButton("Buka baris ${r.row}", { act.openLink(link) }, kind = ButtonKind.QUIET, compact = true) }
+            if (link != null) PanelButton("Buka baris ${r.row}", { act.openLink(link) }, kind = ButtonKind.QUIET, compact = true)
         }
     }
 }
@@ -470,7 +470,7 @@ private fun GroupReportCard(r: GroupReport, spot: SheetSpot, act: DayActions) {
 // ------------------------------------------------------------------ hasil pencarian
 
 /** Riwayat satu unit atau satu kata: baris sheet, pesan di website, dan pesan yang hanya ada di arsip HP ini, terbaru dulu. */
-internal fun LazyListScope.searchResults(v: SearchView, spot: SheetSpot, act: DayActions) {
+internal fun LazyListScope.searchResults(v: SearchView, source: SheetSource, act: DayActions) {
     val lines = (v.result?.found.orEmpty() + v.here.map { Found.InChat(it.quote, emptyList(), "", onlyHere = true) }).sortedByDescending { it.at }
     val chats = lines.count { it is Found.InChat }
     item(key = "cari-ringkas") {
@@ -496,16 +496,16 @@ internal fun LazyListScope.searchResults(v: SearchView, spot: SheetSpot, act: Da
                     x.quote, { places[x.quote]?.let(act.openLine) ?: act.openQuote(x.quote, x.units.firstOrNull().orEmpty(), null) }, Modifier.padding(bottom = 8.dp).testTag("cari_chat"),
                     label = if (x.onlyHere) "Hanya di arsip HP ini" else if (x.state == "bukan") "Dinyatakan bukan laporan" else if (x.state == "cek") "Menunggu jawaban Anda" else null
                 )
-                is Found.InSheet -> SheetHit(x, one, spot, act)
+                is Found.InSheet -> SheetHit(x, one, source, act)
             }
         }
     }
 }
 
 @Composable
-private fun SheetHit(x: Found.InSheet, one: Boolean, spot: SheetSpot, act: DayActions) {
+private fun SheetHit(x: Found.InSheet, one: Boolean, source: SheetSource, act: DayActions) {
     val panel = LocalPanel.current
-    val link = spot.link(x.row)
+    val link = source.link(x.row, x.tab, x.gone)
     PanelCard(Modifier.padding(bottom = 8.dp).testTag("cari_sheet"), onClick = link?.let { l -> { act.openLink(l) } }) {
         Column(Modifier.padding(horizontal = 13.dp, vertical = 10.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -515,7 +515,7 @@ private fun SheetHit(x: Found.InSheet, one: Boolean, spot: SheetSpot, act: DayAc
                 }
                 StateChip(x.status)
                 Spacer(Modifier.weight(1f))
-                Text("sheet baris ${x.row}", style = MaterialTheme.typography.labelLarge, color = if (link != null) panel.accentText else panel.ink2)
+                Text("sheet " + source.name("baris ${x.row}", x.tab), style = MaterialTheme.typography.labelLarge, color = if (link != null) panel.accentText else panel.ink2)
             }
             Text(x.problem.ifEmpty { "Problem belum ditulis" }, style = MaterialTheme.typography.bodyMedium, color = panel.ink, modifier = Modifier.padding(top = 6.dp))
             Text(x.line, style = MaterialTheme.typography.bodySmall, color = panel.ink2)

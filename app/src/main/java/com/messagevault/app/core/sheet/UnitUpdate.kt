@@ -48,7 +48,7 @@ data class DateAhead(val row: Int, val date: String, val unit: String)
  * Isi laporan UPDATE UNIT bila disegarkan sekarang, dihitung server dari sheet Base Control dengan cara yang sama seperti rumusnya. Laporannya sendiri
  * tidak dibuka dan tidak diubah.
  */
-data class UnitUpdate(val date: String, val down: List<UnitDown>, val ready: Int, val mistakes: List<UnitMistake>, val ahead: List<DateAhead>, /** Yang utama dulu. */ val reports: List<UnitReport> = emptyList(), /** Tab barisnya, "DESEMBER". */ val tab: String = "") {
+data class UnitUpdate(val date: String, val down: List<UnitDown>, val ready: Int, val mistakes: List<UnitMistake>, val ahead: List<DateAhead>, /** Yang utama dulu. */ val reports: List<UnitReport> = emptyList(), /** Tab barisnya, "DESEMBER". */ val tab: String = "", /** Barisnya sudah tidak ada di sheet. */ val gone: Boolean = false) {
     /** Pembagian laporannya sudah terbaca dari file UPDATE UNIT. */
     val divided: Boolean get() = reports.isNotEmpty() && down.any { it.report != null }
 
@@ -87,7 +87,7 @@ data class UnitUpdate(val date: String, val down: List<UnitDown>, val ready: Int
                 o.long("rfu").toInt(),
                 o.list("perlu").mapNotNull { x -> (x as? List<*>)?.let { l -> UnitMistake(l.getOrNull(0) as? String ?: return@mapNotNull null, l.getOrNull(1) as? String ?: "", FindingKind.of(l.getOrNull(2) as? String), l.getOrNull(3) as? String ?: "") } },
                 o.list("maju").mapNotNull { x -> (x as? List<*>)?.let { l -> DateAhead((l.getOrNull(0) as? Double)?.toInt() ?: return@mapNotNull null, l.getOrNull(1) as? String ?: "", l.getOrNull(2) as? String ?: "") } },
-                o.list("lap").mapNotNull { x -> (x as? List<*>)?.let { l -> UnitReport(l.getOrNull(0) as? String ?: return@mapNotNull null, l.getOrNull(1) as? String ?: "") } }, o.text("tab")
+                o.list("lap").mapNotNull { x -> (x as? List<*>)?.let { l -> UnitReport(l.getOrNull(0) as? String ?: return@mapNotNull null, l.getOrNull(1) as? String ?: "") } }, o.text("tab"), o.long("h") > 0
             )
         }
 

@@ -79,7 +79,7 @@ data class EarlyForm(val wait: EarlyWait = EarlyWait.EARLY, val asked: String = 
 }
 
 /** Barisnya ternyata sudah diketik di sheet. */
-data class EarlyRow(val row: Int, val date: String, val start: String, val status: String, val problem: String, val tab: String = "")
+data class EarlyRow(val row: Int, val date: String, val start: String, val status: String, val problem: String, val tab: String = "", val gone: Boolean = false)
 
 /**
  * Laporan yang belum bisa diinput karena masih menunggu info mekanik atau GL. Tidak dihitung BD aktif dan tidak ikut baris salin sampai diputuskan;
@@ -102,7 +102,7 @@ data class EarlyFinding(
                 no, o.text("unit"), wait, o.text("nama"), o["buka"] == true && wait != null, o.text("ditanya"), o.text("alasan"), o.long("sejak"), o.long("ingat").toInt(), o.long("ingat_lagi"), o.text("tanggal"),
                 o.text("shift"), o.text("jam"), o.text("hm"), o.text("posisi"), o.text("problem"),
                 o.text("teks").ifBlank { null }?.let { ChatQuote(o.list("pesan").filterIsInstance<String>().firstOrNull().orEmpty(), o.long("waktu"), o.text("pengirim"), o.text("grup"), "", it) }, LatestNews.of(o["kini"]),
-                (rows?.get(no) as? Map<*, *>)?.let { EarlyRow(it.long("baris").toInt(), it.text("tanggal"), it.text("mulai"), it.text("status"), it.text("problem"), it.text("tab")) }
+                (rows?.get(no) as? Map<*, *>)?.let { EarlyRow(it.long("baris").toInt(), it.text("tanggal"), it.text("mulai"), it.text("status"), it.text("problem"), it.text("tab"), it.long("h") > 0) }
             )
         }
     }

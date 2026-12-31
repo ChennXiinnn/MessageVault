@@ -201,6 +201,38 @@ class UnitBoardTest {
         assertNull("sampel 27/12 hanya punya satu tab", check.source.other("DESEMBER"))
     }
 
+    /** Bulan baru bisa memakai berkas baru, dan tab lamanya bisa dikosongkan atau dihapus: baris lamanya tidak boleh dibuka di tempat yang salah. */
+    @Test
+    fun barisBulanLaluDibukaDiTempatnya() {
+        val text = file("unit-pagi")
+        val now = "1ContohContohContohContohContohContohContoh1"
+        val old = "2BerkasLamaBerkasLamaBerkasLamaBerkasLama2"
+        assertEquals("sampelnya masih berbentuk sama", 1, Regex("\"lain\": \\{\\s*\"DESEMBER\": 77\\s*\\}").findAll(text).count())
+        // Berkas baru: baris Desember tetap di berkas lama, yang lain di berkas yang sekarang.
+        val moved = SheetCheck.parse(text.replace(Regex("(\"lain\": \\{\\s*\"DESEMBER\": 77\\s*\\})"), "$1, \"berkas\": {\"DESEMBER\": \"$old\"}"))!!
+        val row = moved.findings.single { it.unit == "DT-935" }.row!!
+        assertEquals("https://docs.google.com/spreadsheets/d/$old/edit#gid=77&range=D4", moved.source.link(row))
+        assertEquals("https://docs.google.com/spreadsheets/d/$now/edit#gid=88&range=D5", moved.source.link("D5"))
+        val before = one("DT-938", moved.units!!).before!!
+        assertEquals("https://docs.google.com/spreadsheets/d/$old/edit#gid=77&range=D7", moved.source.link(before.row, before.tab, before.gone))
+        // Tabnya dikosongkan atau dihapus: barisnya tetap disebut, tetapi tidak bisa dibuka.
+        val emptied = SheetCheck.parse(text.replace("\"tb\": \"DESEMBER\"", "\"tb\": \"DESEMBER\", \"hl\": 1").replace("\"tab\": \"1ContohC/DESEMBER\"", "\"tab\": \"1ContohC/DESEMBER\", \"h\": 1"))!!
+        val gone = one("DT-938", emptied.units!!).before!!
+        assertEquals("baris 7 tab DESEMBER", gone.where)
+        assertTrue(gone.gone)
+        assertNull(emptied.source.link(gone.row, gone.tab, gone.gone))
+        assertNull(emptied.source.link(emptied.findings.single { it.unit == "DT-935" }.row))
+        assertNotNull("baris tab terbaru tetap bisa dibuka", one("DT-936", emptied.units!!).case!!.let { emptied.source.link(it.row, it.tab, it.gone) })
+        // Laporan hanya mencatat nomor barisnya: tabnya dilihat dari kejadian unitnya, dan yang tidak pasti tidak diberi tautan.
+        val day = SheetCheck.parse(text)!!
+        assertTrue(day.link("DT-935", 4, "31/12/2026")!!.endsWith("#gid=77&range=D4"))
+        assertTrue(day.link("DT-936", 4, "01/01/2027")!!.endsWith("#gid=88&range=D4"))
+        assertNull("baris bulan lalu yang tidak ada di daftar unit", day.link("DT-901", 9, "30/12/2026"))
+        assertTrue(day.link("DT-901", 9, "01/01/2027")!!.endsWith("#gid=88&range=D9"))
+        assertNull(day.link("DT-901", 0, "01/01/2027"))
+        assertTrue("satu tab saja: semua barisnya pasti", check.link("DT-901", 9, "01/11/2026")!!.endsWith("&range=D9"))
+    }
+
     @Test
     fun websiteSebelumnyaBelumPunyaKeadaanUnit() {
         for (name in listOf("cek", "pantau", "pantauan")) assertNull(name, SheetCheck.parse(file(name))!!.units)
