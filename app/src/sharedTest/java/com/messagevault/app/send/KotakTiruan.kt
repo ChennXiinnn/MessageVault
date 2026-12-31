@@ -88,6 +88,15 @@ class KotakTiruan : AutoCloseable {
             versiSheet++
             isiSheet()
         }
+
+    /** Dengan [adaUnit]: pagi pertama bulan baru, baris kemarin ada di tab bulan lalu dan BD semalam sudah Ready di grup. */
+    @Volatile var pagiBulanBaru = false
+        set(pagi) {
+            field = pagi
+            versiSheet++
+            isiSheet()
+        }
+    private val unitPagi: Map<*, *> by lazy { Json.parse(berkas("unit-pagi")) as Map<*, *> }
     private val unitSebelum: Map<*, *> by lazy { Json.parse(berkas("unit")) as Map<*, *> }
     private val unitSesudah: Map<*, *> by lazy { Json.parse(berkas("unit-sesudah")) as Map<*, *> }
 
@@ -205,7 +214,7 @@ class KotakTiruan : AutoCloseable {
 
     private fun berkas(nama: String) = KotakTiruan::class.java.getResourceAsStream("/sheet/$nama.json")!!.use { it.readBytes().toString(Charsets.UTF_8) }
 
-    private fun isiPantau(): Map<*, *> = if (adaUnit) (if (sudahDiketik) unitSesudah else unitSebelum) else if (adaPerTanggal) perTanggal else pantau
+    private fun isiPantau(): Map<*, *> = if (adaUnit) (if (pagiBulanBaru) unitPagi else if (sudahDiketik) unitSesudah else unitSebelum) else if (adaPerTanggal) perTanggal else pantau
 
     private fun unitDi(dari: Map<*, *>): List<Map<*, *>> = (((dari["cek"] as Map<*, *>)["hasil"] as Map<*, *>)["unit"] as List<*>).map { it as Map<*, *> }
 

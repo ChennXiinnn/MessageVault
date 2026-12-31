@@ -11,12 +11,13 @@ Semua unit di TANGGAL terbaru sheet dan sehari sebelumnya, satu kartu per unit.
 - **Kejadiannya belum ada di sheet**: statusnya dari grup dan ditandai **belum diinput**, dengan baris siap tempelnya. Ini berlaku per kejadian, bukan per unit: DT 920 low power 7.00 yang sudah RFU 9.00,
   lalu ban bocor 10.00, tampil sebagai *BD · belum diinput · ban bocor*, dan di bawahnya "Sebelumnya low power 7.00–9.00, READY di baris 2101".
 - **Laporan yang datang sesudah sheet terakhir dibaca** ditulis "menunggu sheet dibaca"; bila barisnya ternyata sudah diketik, tandanya hilang sendiri.
+- **Awal bulan**: baris kemarin ada di tab bulan lalu. Barisnya disebut dengan nama tabnya ("baris 212 tab DESEMBER") dan tautannya membuka tab itu; baris baru ditempel di tab bulan ini.
 - **STANDBY** untuk unit yang di UPDATE UNIT sedang standby dan dilaporkan BD di grup: masuk BD atau tidak, Anda yang memutuskan.
 
 | Kotak angka | Isinya |
 |---|---|
 | **Belum diinput** | Dilaporkan di grup, barisnya belum ada di sheet |
-| **Tinggal di-RFU-kan** | Di grup sudah Ready, di sheet belum; atau BD dobel yang baris lamanya masih terbuka |
+| **Tinggal di-RFU-kan** | Di grup sudah Ready, di sheet belum; BD semalam yang pagi ini sudah Ready, tinggal baris hari ininya; atau BD dobel yang baris lamanya masih terbuka |
 | **Perlu dipastikan** | Pesan yang belum pasti, RFU di sheet padahal grup menulis BD lagi, unit standby, pendingan semalam |
 | **BD**, **CONTINUE**, **READY** | Semua unit dengan keadaan itu |
 
@@ -48,7 +49,7 @@ Angka tiap jenis sekaligus saringannya. Tiap kartu menulis apa yang kurang dalam
 | **Salah Ready** | Di sheet sudah RFU, padahal sesudah jam itu grup masih mengabarkan unitnya BD atau CONTINUE. HP juga memberi notifikasi |
 | **Ready, belum di-RFU-kan** | Unitnya sudah Ready menurut grup, barisnya masih BD atau CONTINUE |
 | **Belum diinput** | Laporannya ada di grup, barisnya belum ada di sheet |
-| **Belum dibawa ke hari ini** | Unit yang masih BD belum punya baris lanjutan di tanggal baru |
+| **Belum dibawa ke hari ini** | Unit yang masih BD belum punya baris lanjutan di tanggal baru. Bila di grup sudah Ready, baris salinnya langsung berisi jam 7.00 sampai jam Ready-nya |
 | **Salah isi** | KOMPONENT, CODE, atau posisi yang tidak cocok dengan problemnya; salah ketik yang membuat komponennya salah ("Baut TogRoad" di WHEEL & HUB); ban di unit yang memakai track |
 | **Isian kosong**, **BD STOP masih kosong** | HM, lokasi, tindakan, man power, atau jam stop belum ditulis |
 | **Tanggal, jam, atau HM janggal**, **jam berbeda**, **baris kembar** | Perlu dilihat, tidak perlu buru-buru |

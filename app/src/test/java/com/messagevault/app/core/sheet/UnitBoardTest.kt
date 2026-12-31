@@ -97,15 +97,17 @@ class UnitBoardTest {
 
     @Test
     fun hitungannyaSamaDenganWebsite() {
-        val n = (((com.messagevault.app.core.Json.parse(file("unit")) as Map<*, *>)["cek"] as Map<*, *>)["hasil"] as Map<*, *>)["unitn"] as Map<*, *>
-        fun site(key: String) = (n[key] as Double).toInt()
-        val plain = check.units!!
-        assertEquals(
-            listOf("belum", "siap", "pasti", "bd", "cont", "rfu").map(::site),
-            listOf(UnitFilter.NOT_ENTERED, UnitFilter.TO_CLOSE, UnitFilter.TO_DECIDE, UnitFilter.BD, UnitFilter.CONTINUE, UnitFilter.READY).map(plain::count)
-        )
-        assertEquals("angka di Beranda = BD + CONTINUE", site("bd") + site("cont"), plain.down.size)
-        assertEquals("pesan yang belum pasti menambah yang perlu dipastikan", site("pasti") + 1, board.count(UnitFilter.TO_DECIDE))
+        for (name in listOf("unit", "unit-sesudah", "unit-pagi")) {
+            val n = (((com.messagevault.app.core.Json.parse(file(name)) as Map<*, *>)["cek"] as Map<*, *>)["hasil"] as Map<*, *>)["unitn"] as Map<*, *>
+            fun site(key: String) = (n[key] as Double).toInt()
+            val plain = SheetCheck.parse(file(name))!!.units!!
+            assertEquals(
+                name, listOf("belum", "siap", "pasti", "bd", "cont", "rfu").map(::site),
+                listOf(UnitFilter.NOT_ENTERED, UnitFilter.TO_CLOSE, UnitFilter.TO_DECIDE, UnitFilter.BD, UnitFilter.CONTINUE, UnitFilter.READY).map(plain::count)
+            )
+            assertEquals("angka di Beranda = BD + CONTINUE", site("bd") + site("cont"), plain.down.size)
+        }
+        assertEquals("pesan yang belum pasti menambah yang perlu dipastikan", check.units!!.count(UnitFilter.TO_DECIDE) + 1, board.count(UnitFilter.TO_DECIDE))
         assertEquals("semua kotak angka", 6, UnitFilter.shown.size)
     }
 
@@ -160,6 +162,43 @@ class UnitBoardTest {
         }
         assertEquals("READY 9.00 di sheet, baris 11", said("DT-922"))
         assertEquals("CONTINUE di sheet, baris 12", said("DT-924"))
+    }
+
+    /** Pagi pertama bulan baru: BD semalam yang di grup sudah Ready langsung disebut, dan baris bulan lalu dibuka di tabnya sendiri. */
+    @Test
+    fun pagiPertamaBulanBaru() {
+        val day = SheetCheck.parse(file("unit-pagi"))!!
+        val b = day.units!!
+        val u = one("DT-935", b)
+        assertEquals("statusnya tetap menurut sheet", UnitStatus.BD, u.status)
+        assertEquals("Di grup sudah Ready 07.40, baris hari ini belum ada", u.why(b.newest, ::clock))
+        assertTrue(u.overnight && UnitFilter.TO_CLOSE.takes(u) && !UnitFilter.TO_DECIDE.takes(u))
+        val f = day.findings.single { it.unit == "DT-935" }
+        assertEquals("Di grup sudah Ready jam 7.40. Baris 4 benar sampai 7.00, tinggal baris 01/01 jam 7.00 sampai 7.40. Belum ada: Tindakan mekanik, Man power", f.said)
+        assertEquals(listOf(SheetAnswer.FOLLOW to "Belum Ready, masih BD"), f.answers)
+        assertEquals("Ready belum di-RFU-kan", f.phrase)
+        assertEquals("pesan Ready-nya yang disebut lebih dulu", "DT 935 ready", f.quotes.first().text)
+        assertEquals(listOf("DT-935", "31/12/2026", "20:00", "7:00", "7:40"), f.copies.single().cells.let { listOf(it[0], it[2], it[3], it[4], it[5]) })
+        // Baris baru masuk ke tab bulan ini, baris yang sudah ada dibuka di tab bulan lalu.
+        assertEquals("D5", SheetCopies().cell(f, day))
+        assertTrue(day.source.link("D5")!!.endsWith("#gid=88&range=D5"))
+        assertTrue(day.source.link(f.row)!!.endsWith("#gid=77&range=D4"))
+        assertEquals("baris 4 tab DESEMBER", day.source.title(f.row!!))
+        val fix = f.copy(kind = FindingKind.NOT_READY)
+        assertEquals("D4 tab DESEMBER", SheetCopies().cell(fix, day))
+        assertTrue("nama tabnya tidak ikut di alamat selnya", day.source.link(SheetCopies().cell(fix, day), f.row.tab)!!.endsWith("#gid=77&range=D4"))
+        assertEquals(ReportState.Tone.WAIT to "Di sheet belum Ready, baris 4", day.about(f.quotes.first().id).single().let { it.tone to it.text })
+        assertEquals("JANUARI", day.update!!.tab)
+        // Yang memang masih BD tetap "belum dibawa", tidak ikut "tinggal di-RFU-kan".
+        val still = one("DT-937", b)
+        assertEquals("Masih BD kemarin, belum ditulis di 01/01", still.why(b.newest, ::clock))
+        assertTrue(!still.overnight && UnitFilter.TO_DECIDE.takes(still) && !UnitFilter.TO_CLOSE.takes(still))
+        assertEquals(0L, day.findings.single { it.unit == "DT-937" }.readyAt)
+        // Baris di tab terbaru disebut tanpa nama tabnya.
+        assertEquals("baris 4", one("DT-936", b).case!!.where)
+        assertEquals("baris 7 tab DESEMBER", one("DT-938", b).before!!.where)
+        assertTrue(one("DT-938", b).fromGroup)
+        assertNull("sampel 27/12 hanya punya satu tab", check.source.other("DESEMBER"))
     }
 
     @Test

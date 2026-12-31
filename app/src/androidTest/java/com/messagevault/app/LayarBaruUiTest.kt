@@ -1795,6 +1795,22 @@ class LayarBaruUiTest {
                 foto("67b-satu-unit")
                 kembali()
 
+                // Pagi pertama bulan baru: BD semalam yang di grup sudah Ready tinggal disalin, dan baris bulan lalu disebut dengan tabnya.
+                server.pagiBulanBaru = true
+                segarkan()
+                menu("beranda")
+                gulirTag("beranda", "unit_saring_siap")
+                ketuk("unit_saring_siap")
+                gulirTag("cek_sheet", "unit_DT-935")
+                berisi("unit_kenapa_DT-935", "baris hari ini belum ada")
+                berisi("unit_baris_DT-935", "baris 4 tab DESEMBER")
+                compose.onAllNodesWithTag("unit_DT-937").assertCountEquals(0)
+                gulirTag("cek_sheet", "unit_salin_DT-935")
+                ketuk("unit_salin_DT-935")
+                compose.waitUntil(10_000) { papan().startsWith("DT-935\t") && "7:40" in papan() }
+                berisi("unit_sel_DT-935", "D5")
+                foto("68-pagi-bulan-baru")
+
                 // Lainnya: tidak ada lagi menu kedua untuk hal yang sama.
                 menu("lainnya")
                 tungguTag("lainnya")

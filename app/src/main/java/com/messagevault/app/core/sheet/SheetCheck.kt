@@ -108,7 +108,9 @@ data class SheetReport(
 /** Baris di sheet yang dibandingkan. */
 data class SheetRow(
     val row: Int, val unit: String, val date: String, val start: String, val stop: String, val status: String, val problem: String, val code: String = "", val major: String = "", val place: String = "",
-    val hm: String = "", val bdDate: String = "", val hours: String = ""
+    val hm: String = "", val bdDate: String = "", val hours: String = "",
+    /** Tab tempat barisnya, "DESEMBER"; kosong = tidak disebut. */
+    val tab: String = ""
 )
 
 /** Satu baris siap tempel, mulai kolom UNIT; sel kolom rumus kosong. [row] = baris yang ditimpa, null = baris baru. */
@@ -138,8 +140,16 @@ data class Finding(
     /** Keterangan unit ini di UPDATE UNIT, "STANDBY WAITING PLAN"; null = beroperasi. */
     val standby: String? = null,
     /** Website-nya sudah mengerti [SheetAnswer.AGAIN]. */
-    val again: Boolean = false
+    val again: Boolean = false,
+    /** BD semalam yang di grup sudah Ready sesudah jam 7: waktu Ready-nya. Barisnya kemarin sudah benar, yang kurang baris hari ini. 0 = bukan. */
+    val readyAt: Long = 0
 ) {
+    /** Di tengah kalimat: "Ready belum di-RFU-kan". */
+    val phrase: String get() = if (readyAt > 0) FindingKind.NOT_READY.phrase else kind.phrase
+
+    /** Di grup sudah Ready, di sheet belum: di barisnya sendiri, atau baris hari ininya belum dibuat. */
+    val notClosed: Boolean get() = kind == FindingKind.NOT_READY || readyAt > 0
+
     /** Laporan shift berikutnya sudah digabung server ke BD semalam, dan bisa dipisah lagi. */
     val joined: Boolean get() = kind == FindingKind.CARRY && id.startsWith("lanjut|sambung|")
 
@@ -152,7 +162,7 @@ data class Finding(
     /** Satu kalimat: apa yang salah, atau apa yang masih kurang. Selebihnya ada di rinciannya. */
     val said: String
         get() {
-            val lack = lacking.takeIf { it.isNotEmpty() && (kind == FindingKind.NOT_ENTERED || kind == FindingKind.NOT_READY) }?.let { "Belum ada: ${it.joinToString(", ")}" }
+            val lack = lacking.takeIf { it.isNotEmpty() && (kind == FindingKind.NOT_ENTERED || notClosed) }?.let { "Belum ada: ${it.joinToString(", ")}" }
             val own = notes.filter { !it.endsWith(LACK) }
             val main = when {
                 standby != null -> "Di UPDATE UNIT unit ini $standby. Anda yang memutuskan masuk BD atau tidak"
@@ -174,6 +184,7 @@ data class Finding(
                 else listOfNotNull(SheetAnswer.FOLLOW to "Memang sudah Ready", (SheetAnswer.AGAIN to "BD lagi, belum diinput").takeIf { again })
             FindingKind.MAYBE_READY -> listOf(SheetAnswer.SAME_FOLLOW to "Ya, sudah Ready", SheetAnswer.DISMISS to "Bukan, masih BD")
             FindingKind.NOT_READY -> listOf(SheetAnswer.FOLLOW to "Belum Ready, masih BD")
+            FindingKind.NOT_CARRIED -> listOf(if (readyAt > 0) SheetAnswer.FOLLOW to "Belum Ready, masih BD" else SheetAnswer.DISMISS to "Sudah benar")
             FindingKind.CARRY -> if (joined) listOf(SheetAnswer.YES to "Ya, kejadian yang sama", SheetAnswer.SPLIT to "Bukan, BD baru") else listOf(SheetAnswer.DISMISS to "Bukan, kejadian baru")
             FindingKind.UNSURE -> if (id.startsWith("ragu|siap|")) listOf(SheetAnswer.FOLLOW to "Belum Ready, masih BD", SheetAnswer.DISMISS to "Abaikan") else listOf(SheetAnswer.DISMISS to "Abaikan")
             FindingKind.MISFIT -> listOf(SheetAnswer.DISMISS to "Memang begitu")
@@ -224,11 +235,25 @@ data class SheetSource(
     /** Nama kolom mulai UNIT; kosong = kolom rumus yang dilewati. */
     val columns: List<String>,
     /** Barisnya ditempel sendiri di website, bukan dibaca jembatan. */
-    val pasted: Boolean
+    val pasted: Boolean,
+    /** Tab lain yang juga dibaca, beserta nomornya. Di awal bulan, baris bulan lalu ada di tabnya sendiri. */
+    val others: Map<String, Long> = emptyMap()
 ) {
+    /** [tab] bila bukan tab terbaru; null = barisnya di tab terbaru. */
+    fun other(tab: String?): String? = tab?.takeIf { it in others }
+
+    /** Nama sel untuk ditempeli: "D5", atau "D5 tab DESEMBER" bila bukan di tab terbaru. */
+    fun name(cell: String, tab: String?): String = cell + (other(tab)?.let { " tab $it" } ?: "")
+
     /** Alamat satu sel di Google Sheet; membukanya memilih sel itu. */
-    fun link(cell: String? = null): String? =
-        if (id.isEmpty()) null else "https://docs.google.com/spreadsheets/d/$id/edit" + (gid?.let { "#gid=$it" + if (cell != null) "&range=$cell" else "" }).orEmpty()
+    fun link(cell: String? = null, tab: String? = null): String? =
+        if (id.isEmpty()) null else "https://docs.google.com/spreadsheets/d/$id/edit" + ((other(tab)?.let(others::get) ?: gid)?.let { "#gid=$it" + if (cell != null) "&range=${cell.substringBefore(' ')}" else "" }).orEmpty()
+
+    /** Tautan ke baris [row]; null = tidak bisa dibuka (barisnya ditempel sendiri). */
+    fun link(row: SheetRow?): String? = if (row == null || pasted) null else link(letter + row.row, row.tab)
+
+    /** "Buka baris 5", atau "Buka baris 5 tab DESEMBER". */
+    fun title(row: SheetRow): String = name("baris ${row.row}", row.tab)
 
     /**
      * Potongan yang ditempel satu per satu bila barisnya berisi rumus: kelompok kolom yang bersebelahan tanpa kolom rumus. Menempel sebaris penuh
@@ -377,7 +402,8 @@ data class SheetCheck(
                 setup, r.long("t"),
                 SheetSource(
                     s.text("id"), s.text("tab"), (s["gid"] as? Double)?.toLong(), s.text("huruf").ifEmpty { "D" }, s.long("akhir").toInt(),
-                    s.list("rumus").mapNotNull { (it as? Double)?.toInt() }, s.list("kolom").map { it as? String ?: "" }, s["tempel"] == true
+                    s.list("rumus").mapNotNull { (it as? Double)?.toInt() }, s.list("kolom").map { it as? String ?: "" }, s["tempel"] == true,
+                    (s["lain"] as? Map<*, *>).orEmpty().entries.mapNotNull { (k, v) -> (v as? Double)?.let { k.toString() to it.toLong() } }.toMap()
                 ),
                 r.list("temuan").mapNotNull { finding(it, again) },
                 r.list("masih").mapNotNull { x -> (x as? Map<*, *>)?.let { SheetStill(it.text("unit"), it.long("baris").toInt(), it.text("bd_date"), it.text("problem")) } },
@@ -415,7 +441,7 @@ data class SheetCheck(
                 r?.let {
                     SheetRow(
                         it.long("baris").toInt(), it.text("unit"), it.text("tanggal"), it.text("mulai"), it.text("selesai"), it.text("status"), it.text("problem"), it.text("code"), it.text("komponen"),
-                        it.text("posisi"), it.text("hm"), it.text("bd_date"), it.text("hours")
+                        it.text("posisi"), it.text("hm"), it.text("bd_date"), it.text("hours"), it.text("tab").substringAfterLast('/')
                     )
                 },
                 (o["ubah"] as? Map<*, *>).orEmpty().entries.associate { (k, x) -> k.toString() to words(x) },
@@ -424,7 +450,7 @@ data class SheetCheck(
                 o.list("catatan").filterIsInstance<String>(), o.long("sejak"),
                 o.list("saran").mapNotNull { x -> (x as? List<*>)?.let { (it.getOrNull(0) as? String)?.let { k -> k to ((x.getOrNull(1) as? Double)?.toInt() ?: 0) } } },
                 o.list("chat").mapNotNull(ChatQuote::of), o.long("pesan").toInt(), Trust.of(o["yakin"] as? String), Why.of(o["sebab"]), o["tunda"] == true, o.text("tgl"),
-                o.text("std").ifEmpty { null }, again
+                o.text("std").ifEmpty { null }, again, if (kind == FindingKind.NOT_CARRIED) o.long("siap") else 0L
             )
         }
 

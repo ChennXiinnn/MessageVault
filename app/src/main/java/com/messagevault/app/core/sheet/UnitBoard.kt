@@ -40,9 +40,14 @@ data class UnitCase(
     /** Hanya ada kabar Ready di grup, tanpa BD di mana pun. */
     val onlyReady: Boolean,
     /** Laporannya datang sesudah sheet terakhir dibaca: bila sudah diinput, tandanya hilang sendiri. */
-    val waiting: Boolean
+    val waiting: Boolean,
+    /** Tab barisnya bila bukan tab terbaru: di awal bulan, baris kemarin ada di tab bulan lalu. */
+    val tab: String = ""
 ) {
     val entered: Boolean get() = row > 0
+
+    /** "baris 12", atau "baris 12 tab DESEMBER". */
+    val where: String get() = "baris $row" + if (tab.isEmpty()) "" else " tab $tab"
 
     /** Sudah berapa lama BD pada [now], "2 j 15 m"; null = sudah RFU atau mulainya tidak diketahui. */
     fun span(now: Long): String? = if (status == UnitStatus.READY || from <= 0L) null else BdStory.duration(maxOf(0L, now - from))
@@ -68,7 +73,7 @@ data class UnitCase(
             val closed = o.list("t")
             return UnitCase(
                 UnitStatus.of(o["s"] as? String) ?: return null, o.long("r").toInt(), o.text("d"), o.text("m"), o.text("z"), o.text("bd"), o.text("h"), o.long("a"), o.long("b"), o.text("p"), o.text("l"), o.text("c"), o.text("hm"), o.text("no"),
-                UnitStatus.of(o["gs"] as? String), o.long("gw"), o.list("x").filterIsInstance<String>(), (closed.getOrNull(0) as? Double)?.toInt() ?: 0, closed.getOrNull(1) as? String ?: "", o.long("kira") > 0, o.long("hanya") > 0, o.long("tunda") > 0
+                UnitStatus.of(o["gs"] as? String), o.long("gw"), o.list("x").filterIsInstance<String>(), (closed.getOrNull(0) as? Double)?.toInt() ?: 0, closed.getOrNull(1) as? String ?: "", o.long("kira") > 0, o.long("hanya") > 0, o.long("tunda") > 0, o.text("tb")
             )
         }
 
@@ -85,8 +90,8 @@ enum class UnitFilter(val key: String, val label: String, val short: String = la
 
     fun takes(u: UnitNow): Boolean = when (this) {
         NOT_ENTERED -> u.has(FindingKind.NOT_ENTERED) && u.standby == null
-        TO_CLOSE -> u.has(FindingKind.NOT_READY) || u.has(FindingKind.TWICE_OPEN)
-        TO_DECIDE -> u.asked.isNotEmpty() || DECIDE.any(u::has) || u.standby != null && u.has(FindingKind.NOT_ENTERED)
+        TO_CLOSE -> u.has(FindingKind.NOT_READY) || u.has(FindingKind.TWICE_OPEN) || u.overnight
+        TO_DECIDE -> u.asked.isNotEmpty() || DECIDE.any { u.has(it) && !(it == FindingKind.NOT_CARRIED && u.overnight) } || u.standby != null && u.has(FindingKind.NOT_ENTERED)
         BD -> u.status == UnitStatus.BD
         CONTINUE -> u.status == UnitStatus.CONTINUE
         READY -> u.status == UnitStatus.READY
@@ -116,7 +121,9 @@ data class UnitNow(
     val standby: String?,
     val section: String, val flags: Set<FindingKind>, val cases: List<UnitCase>,
     /** Pesan grup yang masih ditanyakan. */
-    val asked: List<AskedMessage> = emptyList()
+    val asked: List<AskedMessage> = emptyList(),
+    /** BD semalam yang di grup sudah Ready sesudah jam 7: barisnya kemarin sudah benar, yang kurang baris hari ini yang sudah RFU. */
+    val overnight: Boolean = false
 ) {
     val case: UnitCase? get() = cases.getOrNull(main) ?: cases.firstOrNull()
 
@@ -136,7 +143,7 @@ data class UnitNow(
             c.stop.isEmpty() -> ""
             else -> "Ready " + (if (c.date.isNotEmpty() && c.date != newest) c.date.take(5) + " " else "") + UnitCase.dots(c.stop) + if (c.start.isNotEmpty() && c.since.isEmpty()) ", BD ${UnitCase.dots(c.start)}" else ""
         }
-        return listOfNotNull(time, if (status == UnitStatus.READY) null else c.span(now), c.place, if (c.entered) "baris ${c.row}" else if (c.waiting) UnitCase.WAITING else null).filter { it.isNotEmpty() }.joinToString(" · ")
+        return listOfNotNull(time, if (status == UnitStatus.READY) null else c.span(now), c.place, if (c.entered) c.where else if (c.waiting) UnitCase.WAITING else null).filter { it.isNotEmpty() }.joinToString(" · ")
     }
 
     /** Ada yang harus dikerjakan atau dijawab. */
@@ -146,12 +153,13 @@ data class UnitNow(
     fun why(newest: String, clock: (Long) -> String): String? {
         val out = ArrayList<String>()
         if (standby != null && has(FindingKind.NOT_ENTERED)) out += "Di UPDATE UNIT unit ini $standby. Masuk BD atau tidak, Anda yang memutuskan"
-        if (has(FindingKind.NOT_READY)) out += "Di grup sudah Ready" + (cases.firstOrNull { it.said == UnitStatus.READY }?.let { " " + clock(it.saidAt) } ?: "") + ", di sheet belum RFU"
+        val ready = cases.firstOrNull { it.said == UnitStatus.READY }?.let { " " + clock(it.saidAt) } ?: ""
+        if (has(FindingKind.NOT_READY)) out += "Di grup sudah Ready$ready, di sheet belum RFU"
         if (has(FindingKind.TWICE_OPEN)) out += "Baris yang lebih baru sudah RFU, baris lamanya belum"
         if (has(FindingKind.WRONG_READY)) out += "Di sheet sudah RFU, tetapi grup menulis BD lagi" + (cases.firstOrNull { it.said == UnitStatus.BD }?.let { " " + clock(it.saidAt) } ?: "")
         if (has(FindingKind.MAYBE_READY)) out += "Di sheet sudah RFU, grup juga menulis masalah lain di jam yang sama"
         if (has(FindingKind.CARRY)) out += "Mungkin pendingan BD semalam"
-        if (has(FindingKind.NOT_CARRIED)) out += "Masih BD kemarin, belum ditulis di ${newest.take(5)}"
+        if (overnight) out += "Di grup sudah Ready$ready, baris hari ini belum ada" else if (has(FindingKind.NOT_CARRIED)) out += "Masih BD kemarin, belum ditulis di ${newest.take(5)}"
         if (has(FindingKind.NO_STOP)) out += "BD STOP masih kosong di tanggal yang sudah lewat"
         if (has(FindingKind.UNSURE) && !has(FindingKind.NOT_READY)) out += if (case?.onlyReady == true) "Ada kabar Ready di grup, tetapi BD-nya tidak ada di grup maupun di sheet" else "Belum dapat dipastikan dari data yang ada"
         return out.joinToString(". ").ifEmpty { null }
@@ -162,7 +170,8 @@ data class UnitNow(
             val o = v as? Map<*, *> ?: return null
             return UnitNow(
                 o.text("u").ifEmpty { return null }, UnitStatus.of(o["s"] as? String) ?: return null, o.long("g") > 0, o.long("i").toInt(), o.long("w"), o.text("std").ifEmpty { null }, o.text("sek"),
-                o.list("f").mapNotNull { FindingKind.of(it as? String) }.toSet(), o.list("k").mapNotNull(UnitCase::of)
+                o.list("f").mapNotNull { FindingKind.of(it as? String) }.toSet(), o.list("k").mapNotNull(UnitCase::of),
+                overnight = o.long("pg") > 0
             )
         }
     }

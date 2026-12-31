@@ -211,7 +211,7 @@ internal fun LazyListScope.readyTab(
                 Text("Barisnya masih BD, belum ditulis, atau pesannya bukan laporan.", style = MaterialTheme.typography.bodySmall, color = LocalPanel.current.ink2, modifier = Modifier.padding(start = 2.dp, bottom = 10.dp))
             }
         }
-        items(waiting, key = { "rfu-belum-${it.first}" }) { (unit, news) -> WaitingCard(unit, news, findings.firstOrNull { it.unit == unit && (it.kind == FindingKind.NOT_READY || it.kind == FindingKind.UNSURE || it.kind == FindingKind.NOT_ENTERED && it.status == "RFU") }, busy, act, onNotReport) }
+        items(waiting, key = { "rfu-belum-${it.first}" }) { (unit, news) -> WaitingCard(unit, news, findings.firstOrNull { it.unit == unit && (it.notClosed || it.kind == FindingKind.UNSURE || it.kind == FindingKind.NOT_ENTERED && it.status == "RFU") }, busy, act, onNotReport) }
     }
     item(key = "rfu-saring") {
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(top = 6.dp, bottom = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -354,12 +354,12 @@ internal fun LazyListScope.updateTab(
         // Yang sudah lebih dari seminggu jarang berubah, jadi dilipat dulu.
         val open = (name in folded) == name.startsWith("Lebih")
         item(key = "uu-g-$name") { Fold(name, list.size, open, { onFold(name) }, Modifier.padding(top = 8.dp)) }
-        if (open) items(list, key = { "uu-${it.unit}" }) { x -> DownRow(x, source, act) }
+        if (open) items(list, key = { "uu-${it.unit}" }) { x -> DownRow(x, u.tab, source, act) }
     }
 }
 
 @Composable
-private fun DownRow(x: UnitDown, source: SheetSource, act: DayActions) {
+private fun DownRow(x: UnitDown, tab: String, source: SheetSource, act: DayActions) {
     val panel = LocalPanel.current
     PanelCard(Modifier.padding(bottom = 7.dp).testTag("uu_${x.unit}"), onClick = { act.find(x.unit) }) {
         Row(Modifier.padding(start = 13.dp, end = 5.dp, top = 9.dp, bottom = 9.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -368,7 +368,7 @@ private fun DownRow(x: UnitDown, source: SheetSource, act: DayActions) {
                 Text(x.problem.ifEmpty { "Problem belum ditulis" }, style = MaterialTheme.typography.bodyMedium, color = panel.ink, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 Text(x.line, style = MaterialTheme.typography.bodySmall, color = panel.ink2)
             }
-            x.open.firstOrNull()?.let { row -> source.takeUnless { it.pasted }?.link(source.letter + row)?.let { link -> PanelButton("baris $row", { act.openLink(link) }, kind = ButtonKind.QUIET, compact = true) } }
+            x.open.firstOrNull()?.let { row -> source.takeUnless { it.pasted }?.link(source.letter + row, tab)?.let { link -> PanelButton("baris $row", { act.openLink(link) }, kind = ButtonKind.QUIET, compact = true) } }
         }
     }
 }

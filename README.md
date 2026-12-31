@@ -56,7 +56,7 @@ laporan, dan **Asisten** yang membaca isi laporan, menjawab pertanyaan, dan bela
 aplikasi menulis penyebabnya beserta tombol perbaikannya. Membaca dan memilahnya berjalan di HP, tanpa layanan AI di internet.
 
 > **Status jujur (versi 3.6.0)**
-> - **Tes otomatis lolos di GitHub Actions**: 490 unit test (termasuk 26 contoh uji dari dokumen Base Control dan 428 soal ujian AI) dan 76 uji
+> - **Tes otomatis lolos di GitHub Actions**: 492 unit test (termasuk 26 contoh uji dari dokumen Base Control dan 428 soal ujian AI) dan 76 uji
 >   di **emulator Android 14** (Room + Keystore asli, migrasi database, semua layar baru, dan notifikasi grup sungguhan dari aplikasi
 >   pengirim tiruan).
 > - **Pembaruan dari 1.3.0 lewat 3.5.0 ke 3.6.0 diuji di emulator Android 14, 15, dan 16**: data dan pengaturan lama tetap ada, dan laporan grup masuk sendiri

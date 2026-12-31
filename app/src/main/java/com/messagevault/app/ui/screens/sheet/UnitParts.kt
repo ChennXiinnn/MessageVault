@@ -266,7 +266,7 @@ private fun UnitCard(u: UnitNow, found: List<Finding>, open: Boolean, onOpen: ((
                 // Kejadian sebelumnya: "low power 7.00–9.00 sudah READY", supaya jelas yang sekarang memang kejadian lain.
                 val before = u.before
                 if (!open && before != null && c != null && (!c.entered || u.status != UnitStatus.READY)) Text(
-                    "Sebelumnya ${before.problem.ifEmpty { "tanpa keterangan" }}, ${before.hoursText(newest)}, ${before.status.label} di baris ${before.row}", style = MaterialTheme.typography.bodySmall, color = panel.ink2,
+                    "Sebelumnya ${before.problem.ifEmpty { "tanpa keterangan" }}, ${before.hoursText(newest)}, ${before.status.label} di ${before.where}", style = MaterialTheme.typography.bodySmall, color = panel.ink2,
                     maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 5.dp).testTag("unit_sebelum_${u.unit}")
                 )
             }
@@ -276,7 +276,7 @@ private fun UnitCard(u: UnitNow, found: List<Finding>, open: Boolean, onOpen: ((
                     Spacer(Modifier.width(10.dp))
                     PanelButton("Jawab", { onOpen?.invoke() }, kind = if (c == null) ButtonKind.PRIMARY else ButtonKind.OUTLINE, compact = true, modifier = Modifier.testTag("unit_jawab_${u.unit}"))
                 }
-                found.filter { it.kind in COPY && it.standby == null && it.copies.isNotEmpty() }.forEachIndexed { i, f -> CopyRow(u, f, if (i == 0) "" else "_$i", on) }
+                found.filter { (it.kind in COPY || it.notClosed) && it.standby == null && it.copies.isNotEmpty() }.forEachIndexed { i, f -> CopyRow(u, f, if (i == 0) "" else "_$i", on) }
             }
         }
     }
@@ -322,16 +322,16 @@ private fun Cases(u: UnitNow, on: UnitActions) {
             for (c in u.cases) Column {
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(7.dp), verticalArrangement = Arrangement.spacedBy(5.dp), itemVerticalAlignment = Alignment.CenterVertically) {
                     StatusChip(panel.of(c.status), c.status.label)
-                    if (c.entered) Text("baris ${c.row}", style = MaterialTheme.typography.labelLarge, color = panel.ink2)
+                    if (c.entered) Text(c.where, style = MaterialTheme.typography.labelLarge, color = panel.ink2)
                     else Mark(if (c.onlyReady) "hanya di grup" else "belum diinput", if (c.onlyReady) panel.running else panel.check)
                 }
                 Text(c.problem.ifEmpty { "Masalahnya belum ditulis" }, style = MaterialTheme.typography.bodyLarge, color = panel.ink, modifier = Modifier.padding(top = 5.dp))
                 c.detail(on.check.newest, on.now).takeIf { it.isNotEmpty() }?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = panel.ink2) }
                 if (c.said != null && c.saidAt > 0) Text("Grup: ${if (c.said == UnitStatus.READY) "Ready" else "BD lagi"} ${Format.clockDay(c.saidAt)}", style = MaterialTheme.typography.bodySmall, color = panel.continued.text)
                 if (c.closedRow > 0) Text("Unitnya sudah RFU ${UnitCase.dots(c.closedAt)} di baris ${c.closedRow} sesudah ini", style = MaterialTheme.typography.bodySmall, color = panel.continued.text)
-                val link = if (c.entered && !source.pasted) source.link(source.letter + c.row) else null
+                val link = if (c.entered && !source.pasted) source.link(source.letter + c.row, c.tab) else null
                 if (link != null || c.no.isNotEmpty()) FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    if (link != null) PanelButton("Buka baris ${c.row}", { on.act.openLink(link) }, kind = ButtonKind.QUIET, compact = true, modifier = Modifier.testTag("unit_ke_baris_${c.row}"))
+                    if (link != null) PanelButton("Buka ${c.where}", { on.act.openLink(link) }, kind = ButtonKind.QUIET, compact = true, modifier = Modifier.testTag("unit_ke_baris_${c.row}"))
                     if (c.no.isNotEmpty()) PanelButton("Chat aslinya", { on.act.allChat(u.unit, c.no) }, kind = ButtonKind.QUIET, compact = true, modifier = Modifier.testTag("unit_chat_${u.unit}_${u.cases.indexOf(c)}"))
                 }
             }
@@ -360,7 +360,7 @@ internal fun UnitRow(u: UnitNow, newest: String, now: Long, modifier: Modifier =
                     Lamp(panel.of(u.status).lamp, size = 8.dp)
                     Spacer(Modifier.width(7.dp))
                     Text(
-                        listOfNotNull(u.status?.label, if (u.fromGroup) "belum diinput" else if (u.has(FindingKind.NOT_READY)) "sudah Ready di grup" else null, c?.span(now)).joinToString(" · "),
+                        listOfNotNull(u.status?.label, if (u.fromGroup) "belum diinput" else if (u.has(FindingKind.NOT_READY) || u.overnight) "sudah Ready di grup" else null, c?.span(now)).joinToString(" · "),
                         style = MaterialTheme.typography.labelLarge, color = panel.of(u.status).text, maxLines = 1, overflow = TextOverflow.Ellipsis
                     )
                 }

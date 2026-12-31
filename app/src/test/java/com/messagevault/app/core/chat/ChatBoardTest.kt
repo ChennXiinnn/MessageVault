@@ -135,4 +135,16 @@ class ChatBoardTest {
         assertFalse("yang sudah RFU di sheet tidak ditulis masih BD", r.lines.any { it.title == "DT-922" && it.status == BdStatus.BD })
         assertTrue(ask("unit yang continue").text.startsWith("5 unit CONTINUE dari 9 yang belum RFU"))
     }
+
+    /** BD semalam yang di grup sudah Ready pagi ini, di hari pertama bulan baru. */
+    @Test
+    fun bdSemalamYangSudahReadyPagiIni() {
+        val day = SheetCheck.parse(javaClass.getResourceAsStream("/sheet/unit-pagi.json")!!.use { it.readBytes().toString(Charsets.UTF_8) })!!
+        fun said(q: String) = engine.reply(q, ChatMemory(), ChatFacts(emptyList(), day.at + 60_000, zone, sheet = day))
+        val r = said("DT 935 sudah ready belum?").text
+        assertTrue(r, r.startsWith("Belum. DT-935 masih BD di sheet (baris 4 tab DESEMBER): \"Low power\" di KM 14, sejak 20.00 kemarin"))
+        assertTrue(r, r.endsWith("Di grup sudah ditulis Ready jam 07.40 hari ini, jadi tinggal dibuat baris hari ininya."))
+        val list = said("apa yang belum di-ready-kan di sheet?")
+        assertEquals(list.text, listOf("DT-935"), list.lines.map { it.title })
+    }
 }

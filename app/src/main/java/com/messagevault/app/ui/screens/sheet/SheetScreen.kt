@@ -300,7 +300,7 @@ class SheetViewModel(private val container: AppContainer) : ViewModel() {
         val check = s.check ?: return@run
         val first = findings.first()
         val cell = s.copies.shown(first, check)
-        val row = cell?.dropWhile { it.isLetter() }?.toIntOrNull()
+        val row = cell?.substringBefore(' ')?.dropWhile { it.isLetter() }?.toIntOrNull()
         if (row != null && row in check.source.formulaRows) {
             pieces.value = SheetPieces(first, row, check.source.parts(first.copies.first(), row))
             return@run
@@ -308,7 +308,7 @@ class SheetViewModel(private val container: AppContainer) : ViewModel() {
         clip(SheetCopies.text(findings))
         checker.copied(findings)
         val rows = findings.sumOf { it.copies.size }
-        _events.emit(SheetEvent((if (rows == 1) first.unit else "$rows baris") + " disalin." + (cell?.let { " Tempel di sel $it." } ?: ""), link = check.source.takeUnless { it.pasted }?.link(cell)))
+        _events.emit(SheetEvent((if (rows == 1) first.unit else "$rows baris") + " disalin." + (cell?.let { " Tempel di sel $it." } ?: ""), link = check.source.takeUnless { it.pasted }?.link(cell, first.row?.tab.takeUnless { first.kind.newRow })))
     }
 
     fun copyPart(part: SheetPart) = clip(part.text)
@@ -603,7 +603,7 @@ private fun Tabs(check: SheetCheck, tab: WatchTab, units: Boolean, onMessages: (
             val n = when (t) {
                 WatchTab.UNITS -> 0
                 WatchTab.WORK -> work.size
-                WatchTab.READY -> work.count { it.kind == FindingKind.NOT_READY }
+                WatchTab.READY -> work.count { it.notClosed }
                 WatchTab.UPDATE -> check.update?.mistakes?.size ?: 0
                 WatchTab.DECIDE -> check.at(FindingPlace.DECIDE, FindingPlace.STANDBY).size + check.early.size + (check.watch?.fresh?.toCheck ?: 0)
                 WatchTab.ALL -> 0
@@ -939,8 +939,8 @@ private fun FindingCard(
             }
         }
         FlowRow(Modifier.padding(top = 2.dp), verticalArrangement = Arrangement.Center) {
-            val link = f.row?.let { check.source.takeUnless { s -> s.pasted }?.link(check.source.letter + it.row) }
-            if (link != null) PanelButton("Buka baris ${f.row!!.row}", { act.openLink(link) }, kind = ButtonKind.QUIET, compact = true)
+            val link = check.source.link(f.row)
+            if (link != null) PanelButton("Buka ${check.source.title(f.row!!)}", { act.openLink(link) }, kind = ButtonKind.QUIET, compact = true)
             if (!decide) for ((a, label) in f.answers) PanelButton(label, { onAnswer(a, label) }, kind = ButtonKind.QUIET, compact = true, enabled = !busy, modifier = Modifier.testTag("jawab_${f.unit}_${a.name}"))
             if (onNotBd != null) PanelButton("Bukan BD", onNotBd, kind = ButtonKind.QUIET, compact = true, enabled = !busy, modifier = Modifier.testTag("bukan_${f.unit}"))
             if (onEarly != null) PanelButton("Temuan awal, tunggu info", onEarly, kind = ButtonKind.QUIET, compact = true, enabled = !busy, modifier = Modifier.testTag("tunda_${f.unit}"))
@@ -954,7 +954,7 @@ private fun whenAndWhere(f: Finding, source: SheetSource): String {
     val l = f.report?.takeIf { f.kind != FindingKind.EMPTY && f.kind != FindingKind.MISFIT }
     val r = f.row
     fun clock(from: String, to: String) = if (from.isNotEmpty()) from.replace(':', '.') + (if (to.isNotEmpty()) "–" + to.replace(':', '.') else "") else if (to.isNotEmpty()) "Ready " + to.replace(':', '.') else ""
-    val parts = if (l != null) listOf(l.date.take(5), clock(l.start, l.stop), l.place.ifEmpty { if (f.quotes.isEmpty()) l.group else "" }) else if (r != null) listOf(r.date.take(5), clock(r.start, r.stop), if (source.pasted) "" else "baris ${r.row}") else emptyList()
+    val parts = if (l != null) listOf(l.date.take(5), clock(l.start, l.stop), l.place.ifEmpty { if (f.quotes.isEmpty()) l.group else "" }) else if (r != null) listOf(r.date.take(5), clock(r.start, r.stop), if (source.pasted) "" else source.title(r)) else emptyList()
     return parts.filter { it.isNotEmpty() }.joinToString(" · ")
 }
 

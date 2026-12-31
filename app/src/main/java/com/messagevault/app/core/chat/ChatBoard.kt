@@ -107,7 +107,7 @@ internal object ChatBoard {
     fun tell(u: UnitNow, board: UnitBoard, now: Long, zone: ZoneId, ask: Ask = Ask.STATE): String {
         val c = u.case ?: return "${u.unit} tidak tercatat BD di sheet maupun di grup."
         val what = "\"${c.problem.replace('\n', ' ').trim().ifEmpty { "masalahnya belum ditulis" }}\""
-        val row = if (c.entered) " (baris ${c.row})" else ""
+        val row = if (c.entered) " (${c.where})" else ""
         val began = if (c.from > 0) "sejak ${BdStory.clock(c.from, zone)} ${day(c.from, now, zone)}" else ""
         // Lamanya ditulis sekali: di depan bila itu yang ditanyakan.
         val since = if (c.from <= 0 || ask == Ask.SPAN) "" else ", $began, sudah ${BdStory.duration(now - c.from)}"
@@ -120,10 +120,11 @@ internal object ChatBoard {
         }
         val more = ArrayList<String>()
         if (u.has(FindingKind.NOT_READY)) more += "Di grup sudah ditulis Ready" + said(u, UnitStatus.READY, now, zone) + ", jadi barisnya tinggal di-RFU-kan."
+        if (u.overnight) more += "Di grup sudah ditulis Ready" + said(u, UnitStatus.READY, now, zone) + ", jadi tinggal dibuat baris hari ininya."
         if (u.has(FindingKind.TWICE_OPEN)) more += "Baris yang lebih baru sudah RFU, baris lamanya belum."
         if (u.has(FindingKind.WRONG_READY)) more += "Di grup ditulis BD lagi" + said(u, UnitStatus.BD, now, zone) + ", jadi perlu dipastikan."
         if (u.has(FindingKind.MAYBE_READY)) more += "Grup juga menulis masalah lain di jam yang sama, jadi perlu dipastikan."
-        if (u.fromGroup) u.before?.let { b -> more += "Sebelumnya \"${b.problem}\" ${b.hoursText(board.newest)} ${if (b.status == UnitStatus.READY) "sudah RFU" else "masih ${b.status.label}"} (baris ${b.row})." }
+        if (u.fromGroup) u.before?.let { b -> more += "Sebelumnya \"${b.problem}\" ${b.hoursText(board.newest)} ${if (b.status == UnitStatus.READY) "sudah RFU" else "masih ${b.status.label}"} (${b.where})." }
         for (x in u.alsoMissing.take(2)) more += "Yang belum diinput: \"${x.problem.ifEmpty { "masalahnya belum ditulis" }}\" ${x.hoursText(board.newest)}."
         val yes = when (ask) {
             Ask.STATE -> ""
@@ -143,7 +144,7 @@ internal object ChatBoard {
     /** Semua kejadian unitnya, terbaru dulu, dengan status menurut sheet. */
     fun lines(u: UnitNow, board: UnitBoard, own: List<BdRecord>): List<ChatLine> = u.cases.map { c ->
         ChatLine(
-            u.unit, listOf(c.problem.replace('\n', ' ').ifEmpty { "problem belum ditulis" }, c.hoursText(board.newest), if (c.entered) "baris ${c.row}" else if (c.onlyReady) "hanya di grup" else "belum diinput").filter { it.isNotEmpty() }.joinToString(" · "),
+            u.unit, listOf(c.problem.replace('\n', ' ').ifEmpty { "problem belum ditulis" }, c.hoursText(board.newest), if (c.entered) c.where else if (c.onlyReady) "hanya di grup" else "belum diinput").filter { it.isNotEmpty() }.joinToString(" · "),
             statusOf(c), itemOf(c, own)
         )
     }

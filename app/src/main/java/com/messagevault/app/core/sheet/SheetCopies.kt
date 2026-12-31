@@ -19,7 +19,7 @@ class SheetCopies(val marks: Map<String, SheetCopied> = emptyMap()) {
     /** Sel tempat menempel [finding]; [before] = baris baru lain yang ditempel lebih dulu di tempelan yang sama. Null = tidak diketahui. */
     fun cell(finding: Finding, check: SheetCheck, before: Int = 0): String? {
         val s = check.source
-        if (!finding.kind.newRow) return finding.row?.let { s.letter + it.row }
+        if (!finding.kind.newRow) return finding.row?.let { s.name(s.letter + it.row, it.tab) }
         if (s.last <= 0) return null
         // Yang disalin sesudah pembacaan terakhir dan temuannya masih ada: barisnya mungkin sudah ditempel, tetapi belum terbaca.
         val waiting = marks.entries.sumOf { (id, m) -> if (m.rows > 0 && m.at > check.setup.readAt - LATE_MS && check.findings.any { it.id == id }) m.rows else 0 }
