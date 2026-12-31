@@ -1405,7 +1405,9 @@ def periksa_sambungan_lama(antara, baru):
     tunggu("Masuk dengan akun Base Control", 20)
     kembali()
     menu("Beranda")
-    cek("Sesudah diputuskan, Beranda menulis bahwa laporannya belum muncul di website", tunggu("Belum tersambung ke website", 30))
+    # Berandanya masih tergulir dari pemeriksaan sebelumnya; kartunya di paling atas.
+    time.sleep(2)
+    cek("Sesudah diputuskan, Beranda menulis bahwa laporannya belum muncul di website", gulir_ke("Belum tersambung ke website", turun=False))
     foto("3-beranda-belum-tersambung")
     ketuk("Sembunyikan")
     time.sleep(2)
